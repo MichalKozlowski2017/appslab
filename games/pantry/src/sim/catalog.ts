@@ -1,0 +1,73 @@
+/**
+ * Product catalog: one list feeds packing, promo hunting and (later) recipes and the weekly leaflet.
+ * Names live in sim/locales (key = product id). Prices are in grosze (1/100 PLN) and are only the bundled
+ * fallback: the live price pack from the server overrides them (sim/prices.ts).
+ */
+import type { Shape } from './shape.ts';
+
+export type Category = 'dairy' | 'bakery' | 'produce' | 'pantry' | 'meat' | 'drinks' | 'sweets';
+
+export interface Product {
+  id: string;
+  /** Placeholder art for the grey prototype. */
+  emoji: string;
+  category: Category;
+  /** Cells in the bag grid, [x, y] with y pointing down. */
+  shape: Shape;
+  /** 1 light, 2 medium, 3 heavy. */
+  weight: 1 | 2 | 3;
+  /** Gets crushed under a heavy load. */
+  fragile: boolean;
+  /** Bundled fallback price in grosze. */
+  price: number;
+}
+
+const I: Shape = [[0, 0]];
+const H2: Shape = [[0, 0], [1, 0]];
+const V2: Shape = [[0, 0], [0, 1]];
+const H3: Shape = [[0, 0], [1, 0], [2, 0]];
+const SQ: Shape = [[0, 0], [1, 0], [0, 1], [1, 1]];
+const L3: Shape = [[0, 0], [0, 1], [1, 1]];
+
+export const PRODUCTS: readonly Product[] = [
+  { id: 'milk', emoji: '🥛', category: 'dairy', shape: V2, weight: 2, fragile: false, price: 429 },
+  { id: 'eggs', emoji: '🥚', category: 'dairy', shape: H2, weight: 1, fragile: true, price: 1299 },
+  { id: 'butter', emoji: '🧈', category: 'dairy', shape: I, weight: 1, fragile: false, price: 749 },
+  { id: 'cheese', emoji: '🧀', category: 'dairy', shape: I, weight: 1, fragile: false, price: 699 },
+  { id: 'yogurt', emoji: '🥣', category: 'dairy', shape: I, weight: 1, fragile: false, price: 249 },
+  { id: 'bread', emoji: '🍞', category: 'bakery', shape: H2, weight: 1, fragile: true, price: 549 },
+  { id: 'baguette', emoji: '🥖', category: 'bakery', shape: H3, weight: 1, fragile: true, price: 399 },
+  { id: 'croissant', emoji: '🥐', category: 'bakery', shape: I, weight: 1, fragile: true, price: 299 },
+  { id: 'potatoes', emoji: '🥔', category: 'produce', shape: SQ, weight: 3, fragile: false, price: 699 },
+  { id: 'apples', emoji: '🍎', category: 'produce', shape: H2, weight: 2, fragile: false, price: 399 },
+  { id: 'tomatoes', emoji: '🍅', category: 'produce', shape: I, weight: 1, fragile: true, price: 649 },
+  { id: 'bananas', emoji: '🍌', category: 'produce', shape: L3, weight: 1, fragile: true, price: 599 },
+  { id: 'carrots', emoji: '🥕', category: 'produce', shape: V2, weight: 1, fragile: false, price: 349 },
+  { id: 'cucumber', emoji: '🥒', category: 'produce', shape: V2, weight: 1, fragile: false, price: 399 },
+  { id: 'onions', emoji: '🧅', category: 'produce', shape: I, weight: 1, fragile: false, price: 329 },
+  { id: 'watermelon', emoji: '🍉', category: 'produce', shape: SQ, weight: 3, fragile: false, price: 1499 },
+  { id: 'flour', emoji: '🌾', category: 'pantry', shape: V2, weight: 3, fragile: false, price: 329 },
+  { id: 'sugar', emoji: '🍬', category: 'pantry', shape: V2, weight: 3, fragile: false, price: 379 },
+  { id: 'rice', emoji: '🍚', category: 'pantry', shape: H2, weight: 2, fragile: false, price: 649 },
+  { id: 'pasta', emoji: '🍝', category: 'pantry', shape: H2, weight: 1, fragile: false, price: 499 },
+  { id: 'oil', emoji: '🫒', category: 'pantry', shape: V2, weight: 2, fragile: false, price: 999 },
+  { id: 'cannedTomatoes', emoji: '🥫', category: 'pantry', shape: I, weight: 2, fragile: false, price: 399 },
+  { id: 'honey', emoji: '🍯', category: 'pantry', shape: I, weight: 2, fragile: false, price: 2199 },
+  { id: 'coffee', emoji: '☕', category: 'drinks', shape: I, weight: 1, fragile: false, price: 1999 },
+  { id: 'tea', emoji: '🍵', category: 'drinks', shape: I, weight: 1, fragile: false, price: 699 },
+  { id: 'juice', emoji: '🧃', category: 'drinks', shape: V2, weight: 2, fragile: false, price: 599 },
+  { id: 'water', emoji: '💧', category: 'drinks', shape: V2, weight: 3, fragile: false, price: 229 },
+  { id: 'chicken', emoji: '🍗', category: 'meat', shape: H2, weight: 2, fragile: false, price: 1239 },
+  { id: 'chocolate', emoji: '🍫', category: 'sweets', shape: H2, weight: 1, fragile: false, price: 549 },
+  { id: 'popcorn', emoji: '🍿', category: 'sweets', shape: SQ, weight: 1, fragile: true, price: 699 },
+];
+
+const BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
+
+export function product(id: string): Product {
+  const p = BY_ID.get(id);
+  if (!p) throw new Error(`unknown product: ${id}`);
+  return p;
+}
+
+export const PRODUCT_IDS: readonly string[] = PRODUCTS.map((p) => p.id);

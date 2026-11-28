@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "updated": "2026-10",
+  "source": "GUS, Eurostat",
+  "prices": {
+    "bread": 557,
+    "flour": 361,
+    "chicken": 1235,
+    "milk": 400,
+    "eggs": 1170,
+    "butter": 613,
+    "oil": 830,
+    "apples": 496,
+    "carrots": 325,
+    "onions": 323,
+    "potatoes": 410,
+    "sugar": 265,
+    "juice": 530
+  },
+  "foodIndex": 1
+}

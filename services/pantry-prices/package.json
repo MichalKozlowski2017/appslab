@@ -1,0 +1,14 @@
+{
+  "name": "pantry-prices",
+  "private": true,
+  "type": "module",
+  "description": "Price pack for the Pantry game (games/pantry): GET /api/prices, built from GUS and Eurostat open data.",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2"
+  },
+  "engines": { "node": ">=22.18" }
+}
