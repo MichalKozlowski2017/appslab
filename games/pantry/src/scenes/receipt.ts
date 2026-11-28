@@ -3,6 +3,7 @@ import { haptics } from '@funfactory/core';
 import { dotTexture, Particles, popIn, pulse, Scene, type View } from '@funfactory/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { TEMPOS, type Receipt } from '../sim/hunt.ts';
+import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, HEX, label, money, tickButtons } from '../ui.ts';
@@ -13,21 +14,23 @@ const PAPER_W = 600;
 export class ReceiptScene extends Scene {
   readonly id = 'receipt';
   private readonly receipt: Receipt;
+  private readonly trip: Trip | null;
   private paper = new Container();
   private buttons = new Container();
   private record = false;
   private particles!: Particles;
   private paperH = 0;
 
-  constructor(receipt: Receipt) {
+  constructor(receipt: Receipt, trip: Trip | null = null) {
     super();
     this.receipt = receipt;
+    this.trip = trip;
   }
 
   override enter(): void {
     const r = this.receipt;
     const key = TEMPOS[r.startLevel]!.id;
-    this.record = r.saved > 0 && r.saved > (save.bestSaved[key] ?? 0);
+    this.record = !this.trip && r.saved > 0 && r.saved > (save.bestSaved[key] ?? 0);
     if (this.record) {
       save.bestSaved[key] = r.saved;
       persist();
@@ -35,7 +38,9 @@ export class ReceiptScene extends Scene {
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
     this.buildPaper();
     this.addChild(this.paper, this.particles.view, this.buttons);
-    const again = button(this.game, { label: tr('again'), width: 330, color: HEX.terracotta, onTap: () => void this.again() });
+    const again = this.trip
+      ? button(this.game, { label: tr('packGroceries'), width: 330, color: HEX.sage, onTap: () => void this.pack() })
+      : button(this.game, { label: tr('again'), width: 330, color: HEX.terracotta, onTap: () => void this.again() });
     again.x = 110;
     const menu = button(this.game, { label: tr('menu'), width: 210, color: HEX.muted, onTap: () => void this.menu() });
     menu.x = -190;
@@ -47,14 +52,15 @@ export class ReceiptScene extends Scene {
 
   private buildPaper(): void {
     const r = this.receipt;
-    // Same products in one line: "Milk x3".
-    const grouped = new Map<string, { n: number; regular: number; paid: number }>();
+    // Same products in one line: "Milk x3" (bought at the checkout: a separate line).
+    const grouped = new Map<string, { id: string; checkout: boolean; n: number; regular: number; paid: number }>();
     for (const l of r.lines) {
-      const g = grouped.get(l.product) ?? { n: 0, regular: 0, paid: 0 };
+      const key = `${l.product}|${l.checkout}`;
+      const g = grouped.get(key) ?? { id: l.product, checkout: l.checkout, n: 0, regular: 0, paid: 0 };
       g.n++;
       g.regular += l.regular;
       g.paid += l.paid;
-      grouped.set(l.product, g);
+      grouped.set(key, g);
     }
     const rows: Text[][] = [];
     const left = -PAPER_W / 2 + 40;
@@ -69,7 +75,7 @@ export class ReceiptScene extends Scene {
     };
     add(label(this.game, tr('receipt').toUpperCase(), 44, C.ink, '800'), 0, 0.5);
     y += 58;
-    add(label(this.game, tr('receiptShop'), 24, C.muted, '600'), 0, 0.5);
+    add(label(this.game, tr(this.trip ? 'receiptShopTrip' : 'receiptShop'), 24, C.muted, '600'), 0, 0.5);
     y += 54;
     const dash = () => {
       const g = new Graphics();
@@ -82,15 +88,19 @@ export class ReceiptScene extends Scene {
       add(label(this.game, tr('receiptNothing'), 28, C.muted, '600'), 0, 0.5);
       y += 48;
     }
-    for (const [id, g] of grouped) {
-      const name = add(label(this.game, g.n > 1 ? `${tr(id)} x${g.n}` : tr(id), 28, C.ink, '600'), left, 0);
+    for (const g of grouped.values()) {
+      const base = g.n > 1 ? `${tr(g.id)} x${g.n}` : tr(g.id);
+      const name = add(label(this.game, g.checkout ? `${base} (${tr('checkout')})` : base, 28, g.checkout ? C.muted : C.ink, '600'), left, 0);
       const paid = add(label(this.game, money(g.paid), 28, C.ink, '700'), right, 1);
       y += 34;
-      const was = add(label(this.game, money(g.regular), 22, C.muted, '600'), right, 1);
-      const line = new Graphics().rect(was.x - was.width, y + 12, was.width, 2).fill({ color: C.muted });
-      content.addChild(line);
-      y += 36;
-      rows.push([name, paid, was]);
+      const row = [name, paid];
+      if (g.paid < g.regular) {
+        const was = add(label(this.game, money(g.regular), 22, C.muted, '600'), right, 1);
+        content.addChild(new Graphics().rect(was.x - was.width, y + 12, was.width, 2).fill({ color: C.muted }));
+        row.push(was);
+        y += 36;
+      } else y += 8;
+      rows.push(row);
     }
     dash();
     add(label(this.game, tr('receiptTotal'), 32, C.ink, '800'), left, 0);
@@ -116,8 +126,10 @@ export class ReceiptScene extends Scene {
         });
       });
     }
-    add(label(this.game, tr('receiptBestCombo', { n: r.bestCombo }), 24, C.muted, '600'), 0, 0.5);
-    y += 34;
+    if (r.bestCombo > 1) {
+      add(label(this.game, tr('receiptBestCombo', { n: r.bestCombo }), 24, C.muted, '600'), 0, 0.5);
+      y += 34;
+    }
     add(label(this.game, tr('receiptTopTempo', { name: tr(`tempo_${TEMPOS[r.topLevel]!.id}`) }), 24, C.muted, '600'), 0, 0.5);
     y += 50;
 
@@ -157,6 +169,18 @@ export class ReceiptScene extends Scene {
   private async again(): Promise<void> {
     const { TempoScene } = await import('./tempo.ts');
     void this.game.scenes.go(new TempoScene());
+  }
+
+  private async pack(): Promise<void> {
+    const items = this.receipt.lines.map((l) => l.product);
+    if (items.length === 0 && this.trip?.kind === 'self') {
+      // Nothing bought: straight to the kitchen with what is at home.
+      const { KitchenScene } = await import('./kitchen.ts');
+      void this.game.scenes.go(new KitchenScene(this.trip, this.receipt.saved, []));
+      return;
+    }
+    const { PackScene } = await import('./pack.ts');
+    void this.game.scenes.go(new PackScene({ trip: this.trip!, saved: this.receipt.saved, items: this.receipt.lines.map((l) => l.product) }));
   }
 
   private async menu(): Promise<void> {

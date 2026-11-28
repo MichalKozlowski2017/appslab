@@ -5,6 +5,9 @@ import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { Hunt, OFFER_SECONDS, RIVAL_WARNING, TEMPOS, type HuntEvent, promoPrice } from '../sim/hunt.ts';
 import { formatAmount, price } from '../sim/prices.ts';
+import type { Trip } from '../sim/recipes.ts';
+import { pantryGrid } from '../pantry-view.ts';
+import { save } from '../state.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, HEX, label, money, tickButtons } from '../ui.ts';
 import { Rng } from '@funfactory/core';
@@ -21,6 +24,11 @@ interface SlotView {
   promo: Text;
   strike: Graphics;
   timer: Graphics;
+  tag: Container;
+  tagBg: Graphics;
+  tagText: Text;
+  check: Text;
+  cart: Text;
   w: number;
   h: number;
 }
@@ -33,6 +41,10 @@ export class HuntScene extends Scene {
   private hunt!: Hunt;
   private readonly startLevel: number;
   private readonly autoRamp: boolean;
+  private readonly trip: Trip | null;
+  private tripHint: Text | null = null;
+  private bottomBar: Container | null = null;
+  private peek: Container | null = null;
 
   private readonly world = new Container();
   private readonly shelf = new Container();
@@ -60,14 +72,21 @@ export class HuntScene extends Scene {
   private lastSecond = -1;
   private finished = false;
 
-  constructor(startLevel: number, autoRamp: boolean) {
+  constructor(startLevel: number, autoRamp: boolean, trip: Trip | null = null) {
     super();
     this.startLevel = startLevel;
     this.autoRamp = autoRamp;
+    this.trip = trip;
+  }
+
+  /** Shopping for yourself (no fixed list). */
+  private get free(): boolean {
+    return this.trip?.kind === 'self';
   }
 
   override enter(): void {
-    this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp });
+    const opts = this.free ? { free: { wanted: Object.keys(this.trip!.needs) } } : this.trip ? { list: this.trip.list } : {};
+    this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp, ...opts });
     this.addChild(this.world);
     this.world.addChild(this.shelf, this.listBox);
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
@@ -88,6 +107,23 @@ export class HuntScene extends Scene {
     this.listTitle = label(this.game, tr('onList'), 26, C.muted, '700');
     this.listTitle.anchor.set(0, 0.5);
     this.listBox.addChild(this.listTitle);
+    if (this.trip) {
+      // Shopping trip: the list lives on the shelf cards (a tag with how many are still needed).
+      this.listTitle.visible = false;
+      this.tripHint = label(this.game, tr(this.free ? 'freeHint' : 'tripHint'), 26, C.sage, '700', { wordWrap: true, wordWrapWidth: 640, align: 'center' });
+      this.listBox.addChild(this.tripHint);
+    }
+    if (this.free) {
+      // Shopping for yourself: a short look at the pantry (time keeps running) and the way to the checkout.
+      const bar = new Container();
+      const call = button(this.game, { label: tr('callHome'), width: 250, height: 96, fontSize: 34, color: HEX.muted, onTap: () => this.callHome() });
+      call.x = -170;
+      const pay = button(this.game, { label: tr('toCheckout'), width: 300, height: 96, fontSize: 36, color: HEX.terracotta, onTap: () => this.hunt.checkout() });
+      pay.x = 150;
+      bar.addChild(call, pay);
+      this.bottomBar = bar;
+      this.addChild(bar);
+    }
 
     this.hunt.slots.forEach((s) => {
       const v = this.slotView(s.product);
@@ -102,7 +138,7 @@ export class HuntScene extends Scene {
       this.slots.push(v);
       this.shelf.addChild(v.root);
     });
-    this.buildChips();
+    if (!this.trip) this.buildChips();
     this.refreshTempo();
     this.restartBeat();
     this.game.markReady();
@@ -123,6 +159,20 @@ export class HuntScene extends Scene {
     name.y = 30;
     const regular = label(this.game, money(price(id)), 26, C.muted, '700');
     regular.y = 72;
+    const tag = new Container();
+    const tagBg = new Graphics().roundRect(-44, -22, 88, 44, 14).fill({ color: C.sage });
+    tag.addChild(tagBg);
+    const tagText = label(this.game, '', 26, 0xffffff, '800', { align: 'center', lineHeight: 22 });
+    tag.addChild(tagText);
+    tag.position.set(-w / 2 + 44, -h / 2 + 24);
+    tag.visible = false;
+    const check = label(this.game, '✓', 120, C.sage, '800');
+    check.y = -30;
+    check.visible = false;
+    const cart = label(this.game, '', 26, C.ink, '800');
+    cart.anchor.set(1, 0.5);
+    cart.position.set(w / 2 - 14, -h / 2 + 26);
+    cart.visible = false;
     const deal = new Container();
     const badgeBg = new Graphics().roundRect(-56, -26, 112, 52, 16).fill({ color: C.danger });
     const badge = label(this.game, '', 32, 0xffffff, '800');
@@ -136,8 +186,8 @@ export class HuntScene extends Scene {
     const timer = new Graphics();
     deal.addChild(strike, promo, badgeBox, timer);
     deal.visible = false;
-    root.addChild(bg, ring, icon, name, regular, deal);
-    return { root, bg, ring, icon, name, regular, deal, badge, promo, strike, timer, w, h };
+    root.addChild(bg, ring, icon, name, regular, deal, tag, check, cart);
+    return { root, bg, ring, icon, name, regular, deal, badge, promo, strike, timer, tag, tagBg, tagText, check, cart, w, h };
   }
 
   private buildChips(): void {
@@ -181,12 +231,14 @@ export class HuntScene extends Scene {
     this.brakeBtn.position.set(view.width - 130, top + 178);
     this.listBox.position.set(0, top + 250);
     this.listTitle.position.set(40, 6);
+    this.tripHint?.position.set(view.width / 2, 10);
     this.layoutChips();
 
-    const shelfTop = top + 400;
-    // Room under the shelf for the speed-up question.
-    const room = bottom - shelfTop - 250;
-    const h = Math.max(160, Math.min(240, Math.floor((room - 40) / 3)));
+    const shelfTop = this.trip ? top + 310 : top + 400;
+    const rows = Math.ceil(this.slots.length / 3);
+    // Room under the shelf for the speed-up question (and the call/checkout bar when shopping for yourself).
+    const room = bottom - shelfTop - (this.free ? 370 : 250);
+    const h = Math.max(150, Math.min(240, Math.floor((room - 20 * rows) / rows)));
     this.slots.forEach((v, i) => {
       const col = i % 3;
       const row = Math.floor(i / 3);
@@ -194,7 +246,9 @@ export class HuntScene extends Scene {
       v.root.scale.set(Math.min(1, k + 0.05), k);
       v.root.position.set(view.width / 2 + (col - 1) * 226, shelfTop + h / 2 + row * (h + 20));
     });
-    if (this.offer) this.offer.position.set(view.width / 2, bottom - 110);
+    this.bottomBar?.position.set(view.width / 2, bottom - 70);
+    if (this.offer) this.offer.position.set(view.width / 2, bottom - (this.free ? 250 : 110));
+    this.peek?.position.set(view.width / 2, view.height / 2);
     if (this.pauseLayer) this.pauseLayer.position.set(view.width / 2, view.height / 2);
   }
 
@@ -236,6 +290,26 @@ export class HuntScene extends Scene {
       v.deal.visible = !!d;
       v.regular.visible = !d;
       v.ring.clear();
+      if (this.free) {
+        const need = this.trip!.needs[s.product];
+        v.tag.visible = need !== undefined;
+        if (need !== undefined && v.tagText.text === '') {
+          v.tagText.text = `${tr('needTag', { n: need })}\n${tr('packTag', { n: product(s.product).pack })}`;
+          v.tagText.style.fontSize = 19;
+          v.tagBg.clear().roundRect(-70, -26, 140, 52, 14).fill({ color: C.sage });
+          v.tag.position.set(-v.w / 2 + 70, -v.h / 2 + 28);
+        }
+        const n = this.hunt.count.get(s.product) ?? 0;
+        v.cart.visible = n > 0;
+        v.cart.text = tr('inCart', { n });
+      } else if (this.trip) {
+        const left = this.hunt.need.get(s.product) ?? 0;
+        const planned = this.hunt.planned.has(s.product);
+        v.tag.visible = planned && left > 0;
+        v.tagText.text = `×${left}`;
+        v.check.visible = planned && left === 0;
+        v.icon.alpha = v.check.visible ? 0.35 : 1;
+      }
       if (!d) return;
       const onList = this.hunt.list.includes(s.product);
       if (onList) listLive.add(s.product);
@@ -286,6 +360,22 @@ export class HuntScene extends Scene {
         haptics.tap();
         void squash(this.tweens, v.root, 0.06, 0.2);
         this.floatText(v.root, tr('notOnList'), C.danger);
+        break;
+      }
+      case 'buy': {
+        const v = this.slots[ev.slot]!;
+        sfx(this.game, 'pick', 1.1);
+        haptics.tap();
+        void squash(this.tweens, v.root, 0.06, 0.2);
+        this.floatText(v.root, money(ev.paid), C.ink, 30);
+        this.temptation(ev.product, v.root);
+        break;
+      }
+      case 'alreadyHave': {
+        const v = this.slots[ev.slot]!;
+        sfx(this.game, 'nope', 1.1);
+        void squash(this.tweens, v.root, 0.04, 0.18);
+        this.floatText(v.root, tr(this.free ? 'enough' : 'alreadyHave'), C.sage);
         break;
       }
       case 'noDeal':
@@ -353,6 +443,46 @@ export class HuntScene extends Scene {
       haptics.hit();
     }
     void squash(this.tweens, v.root, 0.08, 0.22);
+    this.temptation(ev.product, v.root);
+  }
+
+  /** Shopping for yourself: something off the recipes went into the cart. */
+  private temptation(id: string, at: Container): void {
+    if (!this.free || id in this.trip!.needs) return;
+    this.timers.after(0.25, () => this.floatText(at, tr('forLater'), C.terracotta, 28));
+  }
+
+  /** Call home: the pantry for a moment; the clock keeps running, so it costs time. */
+  private callHome(): void {
+    if (this.peek || this.finished) return;
+    const p = new Container();
+    const dim = new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.35 });
+    dim.eventMode = 'static';
+    dim.on('pointertap', () => this.closePeek());
+    const grid = pantryGrid(this.game, save.pantry, save.day, 4, Object.keys(this.trip!.needs));
+    const k = Math.min(1, 640 / Math.max(1, grid.width), (this.game.view.height * 0.6) / Math.max(1, grid.height));
+    grid.scale.set(k);
+    grid.y = -(grid.height * 1) / 2;
+    const panel = new Graphics().roundRect(-340, -grid.height / 2 - 70, 680, grid.height + 110, 36).fill({ color: C.card });
+    const title = label(this.game, `📞 ${tr('pantry')}`, 34, C.ink, '800');
+    title.y = -grid.height / 2 - 36;
+    p.addChild(dim, panel, title, grid);
+    p.position.set(this.game.view.width / 2, this.game.view.height / 2);
+    this.addChild(p);
+    this.peek = p;
+    void popIn(this.tweens, panel, 0.2);
+    sfx(this.game, 'offer', 0.8);
+    haptics.tap();
+    this.timers.after(2.5, () => this.closePeek());
+  }
+
+  private closePeek(): void {
+    if (!this.peek) return;
+    const p = this.peek;
+    this.peek = null;
+    p.eventMode = 'none';
+    this.tweens.to(p, { alpha: 0 }, { duration: 0.15 });
+    this.timers.after(0.16, () => p.destroy({ children: true }));
   }
 
   private swapChip(removed: string, added: string): void {
@@ -488,7 +618,7 @@ export class HuntScene extends Scene {
     this.stopBeat?.();
     const receipt = this.hunt.receipt();
     const { ReceiptScene } = await import('./receipt.ts');
-    void this.game.scenes.go(new ReceiptScene(receipt));
+    void this.game.scenes.go(new ReceiptScene(receipt, this.trip));
   }
 
   override exit(): void {

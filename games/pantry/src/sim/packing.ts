@@ -199,3 +199,30 @@ export function makeLevel(index: number, rng: Rng): PackLevel {
   // Practically unreachable: a tiny safe level.
   return { index, bagW: spec.w, bagH: spec.h, items: ['potatoes', 'milk', 'eggs'] };
 }
+
+/** Bag sizes from small to large, for packing what was actually bought. */
+const BAG_SIZES: readonly [number, number][] = [
+  [4, 4],
+  [4, 5],
+  [5, 5],
+  [5, 6],
+  [5, 7],
+  [6, 7],
+  [6, 8],
+];
+
+/**
+ * The smallest bag that the greedy packer fills perfectly with these items, so the player's own shopping is
+ * always a fair puzzle. Never fuller than 90%, so there is room to breathe.
+ */
+export function levelFor(items: readonly string[], index = 0): PackLevel {
+  const cells = items.reduce((s, id) => s + product(id).shape.length, 0);
+  for (const [w, h] of BAG_SIZES) {
+    if (cells > w * h * 0.9) continue;
+    const level: PackLevel = { index, bagW: w, bagH: h, items: [...items] };
+    const bag = autoPack(level);
+    if (bag && stars(bag, items.length) === 3) return level;
+  }
+  const [w, h] = BAG_SIZES[BAG_SIZES.length - 1]!;
+  return { index, bagW: w, bagH: h, items: [...items] };
+}

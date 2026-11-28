@@ -1,7 +1,15 @@
 /**
  * Promo hour: a shelf of products, a short shopping list and promos that light up for a few seconds.
- * Grab a promo for something on the list before it goes out or another shopper takes it. A grabbed item
- * leaves the list and a new one takes its place, so the hour is about saving as much as possible in time.
+ * Grab a promo for something on the list before it goes out or another shopper takes it.
+ *
+ * Two modes:
+ * - practice (no `list` option): a grabbed item leaves the list and a new one takes its place, so the hour
+ *   is about saving as much as possible in time;
+ * - shopping trip (`list` from recipes): a fixed list with quantities. Anything on it can be bought at the
+ *   regular price at any moment, or the player waits for a promo. Whatever is missing when the time is up
+ *   is bought at the checkout at the regular price;
+ * - shopping for yourself (`free`): no fixed list. The recipe products are on the shelf (with temptations),
+ *   you buy as many packs as you think you need (remembering your pantry) and go to the checkout yourself.
  *
  * The pace only goes up with the player's consent: every OFFER_EVERY seconds the game asks
  * "speed up?" and nothing changes without a yes (unless the player turned on auto ramp in settings).
@@ -37,6 +45,8 @@ export const TEMPOS: readonly Tempo[] = [
 export const START_TEMPOS = 3;
 
 export const HUNT_SECONDS = 60;
+/** A shopping trip is shorter: the list is fixed and you can always buy at the regular price. */
+export const TRIP_SECONDS = 45;
 export const SHELF_SLOTS = 9;
 export const LIST_SIZE = 4;
 export const OFFER_EVERY = 20;
@@ -71,6 +81,8 @@ export type HuntEvent =
   | { type: 'rivalComing'; slot: number }
   | { type: 'rivalTook'; slot: number }
   | { type: 'grab'; slot: number; product: string; saved: number; discount: number; combo: number }
+  | { type: 'buy'; slot: number; product: string; paid: number }
+  | { type: 'alreadyHave'; slot: number }
   | { type: 'notOnList'; slot: number }
   | { type: 'noDeal'; slot: number }
   | { type: 'offer' }
@@ -84,6 +96,8 @@ export interface ReceiptLine {
   regular: number;
   paid: number;
   discount: number;
+  /** Bought at the checkout at the end because time ran out. */
+  checkout: boolean;
 }
 
 export interface Receipt {
@@ -103,14 +117,31 @@ export interface Receipt {
 export interface HuntOptions {
   startLevel: number;
   autoRamp: boolean;
+  /** Shopping trip: product id -> how many to buy. Without it: practice mode. */
+  list?: Record<string, number>;
+  /** Shopping for yourself: the recipe products (promos favour them); anything on the shelf can be bought. */
+  free?: { wanted: string[] };
 }
+
+/** Shopping for yourself: at most this many packs of one product per trip. */
+export const MAX_PACKS = 3;
 
 export class Hunt {
   readonly slots: Slot[];
   /** What is on the list right now. */
   readonly list: string[];
-  /** Everything bought on promo, in order. */
-  readonly bought: { product: string; discount: number }[] = [];
+  /** Everything bought, in order (discount 0 = regular price). */
+  readonly bought: { product: string; discount: number; checkout: boolean }[] = [];
+  /** Shopping trip: how many of each product are still missing. */
+  readonly need = new Map<string, number>();
+  /** Shopping trip: the whole list as planned. */
+  readonly planned = new Map<string, number>();
+  readonly trip: boolean;
+  /** Shopping for yourself. */
+  readonly free: boolean;
+  /** Packs bought per product. */
+  readonly count = new Map<string, number>();
+  readonly seconds: number;
   /** Promos for list items that lit up (the most the player could have grabbed). */
   wantedDeals = 0;
   time = 0;
@@ -136,9 +167,34 @@ export class Hunt {
     this.startLevel = this.level;
     this.topLevel = this.level;
     this.autoRamp = opts.autoRamp;
-    const ids = rng.shuffle([...PRODUCT_IDS]).slice(0, SHELF_SLOTS);
-    this.slots = ids.map((product, index) => ({ index, product, deal: null, cooldown: 0 }));
-    this.list = rng.shuffle([...ids]).slice(0, LIST_SIZE);
+    this.trip = !!opts.list;
+    this.free = !!opts.free && !opts.list;
+    this.seconds = this.trip || this.free ? TRIP_SECONDS : HUNT_SECONDS;
+    if (this.free) {
+      const wanted = [...new Set(opts.free!.wanted)];
+      for (const id of wanted) this.planned.set(id, 0);
+      const size = wanted.length <= 6 ? 9 : 12;
+      const decoys = rng.shuffle(PRODUCT_IDS.filter((id) => !wanted.includes(id))).slice(0, Math.max(0, size - wanted.length));
+      const ids = rng.shuffle([...wanted, ...decoys]);
+      this.slots = ids.map((product, index) => ({ index, product, deal: null, cooldown: 0 }));
+      this.list = [...wanted];
+    } else if (opts.list) {
+      const wanted = Object.keys(opts.list).filter((id) => (opts.list![id] ?? 0) > 0);
+      for (const id of wanted) {
+        this.need.set(id, opts.list[id]!);
+        this.planned.set(id, opts.list[id]!);
+      }
+      // The list plus a few temptations: a 3x3 shelf, or 3x4 for long lists.
+      const size = wanted.length <= 6 ? 9 : 12;
+      const decoys = rng.shuffle(PRODUCT_IDS.filter((id) => !wanted.includes(id))).slice(0, Math.max(0, size - wanted.length));
+      const ids = rng.shuffle([...wanted, ...decoys]);
+      this.slots = ids.map((product, index) => ({ index, product, deal: null, cooldown: 0 }));
+      this.list = [...wanted];
+    } else {
+      const ids = rng.shuffle([...PRODUCT_IDS]).slice(0, SHELF_SLOTS);
+      this.slots = ids.map((product, index) => ({ index, product, deal: null, cooldown: 0 }));
+      this.list = rng.shuffle([...ids]).slice(0, LIST_SIZE);
+    }
   }
 
   get tempo(): Tempo {
@@ -146,7 +202,7 @@ export class Hunt {
   }
 
   get left(): number {
-    return Math.max(0, HUNT_SECONDS - this.time);
+    return Math.max(0, this.seconds - this.time);
   }
 
   /** Events since the last call (the scene animates them). */
@@ -186,10 +242,12 @@ export class Hunt {
 
     this.updateOffer(dt);
 
-    if (this.time >= HUNT_SECONDS) this.finish();
+    if (this.time >= this.seconds) this.finish();
   }
 
   tap(index: number): HuntEvent {
+    if (this.trip) return this.tapTrip(index);
+    if (this.free) return this.tapFree(index);
     const slot = this.slots[index];
     let ev: HuntEvent;
     if (!slot || this.ended) ev = { type: 'noDeal', slot: index };
@@ -202,7 +260,7 @@ export class Hunt {
       this.combo = this.time - this.lastGrab <= COMBO_GAP ? this.combo + 1 : 1;
       this.bestCombo = Math.max(this.bestCombo, this.combo);
       this.lastGrab = this.time;
-      this.bought.push({ product: slot.product, discount });
+      this.bought.push({ product: slot.product, discount, checkout: false });
       const regular = price(slot.product);
       ev = { type: 'grab', slot: index, product: slot.product, saved: regular - promoPrice(regular, discount), discount, combo: this.combo };
       this.endDeal(slot);
@@ -212,6 +270,69 @@ export class Hunt {
     }
     this.events.push(ev);
     return ev;
+  }
+
+  /** Shopping trip: a promo buys cheaper, no promo buys at the regular price. */
+  private tapTrip(index: number): HuntEvent {
+    const slot = this.slots[index];
+    let ev: HuntEvent;
+    if (!slot || this.ended) ev = { type: 'noDeal', slot: index };
+    else if (!this.planned.has(slot.product)) {
+      ev = { type: 'notOnList', slot: index };
+      this.combo = 0;
+    } else if ((this.need.get(slot.product) ?? 0) <= 0) ev = { type: 'alreadyHave', slot: index };
+    else {
+      const regular = price(slot.product);
+      if (slot.deal) {
+        const discount = slot.deal.discount;
+        this.combo = this.time - this.lastGrab <= COMBO_GAP ? this.combo + 1 : 1;
+        this.bestCombo = Math.max(this.bestCombo, this.combo);
+        this.lastGrab = this.time;
+        this.bought.push({ product: slot.product, discount, checkout: false });
+        ev = { type: 'grab', slot: index, product: slot.product, saved: regular - promoPrice(regular, discount), discount, combo: this.combo };
+        this.endDeal(slot);
+      } else {
+        this.bought.push({ product: slot.product, discount: 0, checkout: false });
+        ev = { type: 'buy', slot: index, product: slot.product, paid: regular };
+      }
+      const left = (this.need.get(slot.product) ?? 1) - 1;
+      this.need.set(slot.product, left);
+      if (left <= 0) this.list.splice(this.list.indexOf(slot.product), 1);
+    }
+    this.events.push(ev);
+    if (this.trip && this.list.length === 0) this.finish();
+    return ev;
+  }
+
+  /** Shopping for yourself: anything can go in the cart, up to MAX_PACKS of a kind. */
+  private tapFree(index: number): HuntEvent {
+    const slot = this.slots[index];
+    let ev: HuntEvent;
+    if (!slot || this.ended) ev = { type: 'noDeal', slot: index };
+    else if ((this.count.get(slot.product) ?? 0) >= MAX_PACKS) ev = { type: 'alreadyHave', slot: index };
+    else {
+      const regular = price(slot.product);
+      this.count.set(slot.product, (this.count.get(slot.product) ?? 0) + 1);
+      if (slot.deal) {
+        const discount = slot.deal.discount;
+        this.combo = this.time - this.lastGrab <= COMBO_GAP ? this.combo + 1 : 1;
+        this.bestCombo = Math.max(this.bestCombo, this.combo);
+        this.lastGrab = this.time;
+        this.bought.push({ product: slot.product, discount, checkout: false });
+        ev = { type: 'grab', slot: index, product: slot.product, saved: regular - promoPrice(regular, discount), discount, combo: this.combo };
+        this.endDeal(slot);
+      } else {
+        this.bought.push({ product: slot.product, discount: 0, checkout: false });
+        ev = { type: 'buy', slot: index, product: slot.product, paid: regular };
+      }
+    }
+    this.events.push(ev);
+    return ev;
+  }
+
+  /** Shopping for yourself: the player goes to the checkout. */
+  checkout(): void {
+    this.finish();
   }
 
   /** Yes to the speed-up question. */
@@ -237,9 +358,9 @@ export class Hunt {
   }
 
   receipt(): Receipt {
-    const lines = this.bought.map(({ product: id, discount }) => {
+    const lines = this.bought.map(({ product: id, discount, checkout }) => {
       const regular = price(id);
-      return { product: id, regular, paid: promoPrice(regular, discount), discount };
+      return { product: id, regular, paid: promoPrice(regular, discount), discount, checkout };
     });
     return {
       lines,
@@ -251,7 +372,7 @@ export class Hunt {
       bestCombo: this.bestCombo,
       topLevel: this.topLevel,
       startLevel: this.startLevel,
-      seconds: Math.min(this.time, HUNT_SECONDS),
+      seconds: Math.min(this.time, this.seconds),
     };
   }
 
@@ -315,6 +436,9 @@ export class Hunt {
   private finish(): void {
     if (this.ended) return;
     this.ended = true;
+    // Shopping trip: the rest of the list at the checkout, regular price.
+    for (const [id, n] of this.need) for (let i = 0; i < n; i++) this.bought.push({ product: id, discount: 0, checkout: true });
+    this.need.clear();
     this.offerLeft = 0;
     this.events.push({ type: 'end' });
   }

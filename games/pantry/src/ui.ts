@@ -1,5 +1,6 @@
 import { Container, Graphics, Text, type TextStyleOptions } from 'pixi.js';
-import { Button, type ButtonOptions, type Game } from '@funfactory/kit2d';
+import { Button, type ButtonOptions, type Game, setRestScale } from '@funfactory/kit2d';
+import type { Tweens } from '@funfactory/core';
 import { formatAmount } from './sim/prices.ts';
 import { tr } from './sim/i18n.ts';
 
@@ -70,6 +71,12 @@ export function button(game: Game, opts: ButtonOptions): Button {
 }
 
 export const money = (grosze: number): string => tr('money', { v: formatAmount(grosze) });
+
+/** Scales a card to fit the screen; also the scale its pop-in and squash animations return to. */
+export function fitScale(tweens: Tweens, c: Container, k: number): void {
+  tweens.killOf(c.scale);
+  setRestScale(c, k);
+}
 
 /** Ticks every Button in a container tree (kit2d buttons need a tick for their spring). */
 export function tickButtons(root: Container, dt: number): void {

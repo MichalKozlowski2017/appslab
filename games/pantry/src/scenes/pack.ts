@@ -3,7 +3,8 @@ import { haptics, Rng } from '@funfactory/core';
 import { dotTexture, Particles, popIn, pulse, Scene, Shaker, squash, type View } from '@funfactory/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
-import { Bag, makeLevel, stars, type PackLevel } from '../sim/packing.ts';
+import { Bag, levelFor, makeLevel, stars, type PackLevel } from '../sim/packing.ts';
+import { recipe, type Trip } from '../sim/recipes.ts';
 import { bounds, rotated } from '../sim/shape.ts';
 import { crackOverlay, drawFlatShape, productTile, type ProductTile } from '../product-art.ts';
 import { sfx } from '../sfx.ts';
@@ -21,6 +22,14 @@ interface Item {
 }
 
 const TEMP_UID = 9999;
+
+/** Packing what a shopping trip bought (instead of a practice bag). */
+export interface PackTrip {
+  trip: Trip;
+  saved: number;
+  /** What was bought (one entry per pack). */
+  items: string[];
+}
 /** Space between items in the tray. */
 const GAP = 22;
 
@@ -52,10 +61,16 @@ export class PackScene extends Scene {
 
   private drag: { item: Item; startX: number; startY: number; moved: boolean; fromBag: boolean; col: number | null } | null = null;
   private result: Container | null = null;
+  private readonly fromTrip: PackTrip | null;
+
+  constructor(fromTrip: PackTrip | null = null) {
+    super();
+    this.fromTrip = fromTrip;
+  }
 
   override enter(): void {
     const index = save.packLevel;
-    this.level = makeLevel(index, new Rng(9001 + index * 7919));
+    this.level = this.fromTrip ? levelFor(this.fromTrip.items) : makeLevel(index, new Rng(9001 + index * 7919));
     this.bag = new Bag(this.level.bagW, this.level.bagH);
 
     this.world.addChild(this.bagBack, this.bagLayer, this.ghost, this.bagFront);
@@ -65,7 +80,8 @@ export class PackScene extends Scene {
     this.shaker = new Shaker(this.world, this.game.rng);
     this.shaker.maxOffset = 10;
 
-    this.title = label(this.game, tr('packTitle', { n: index + 1 }), 48, C.ink, '800');
+    const title = this.fromTrip ? this.fromTrip.trip.recipes.map((id) => recipe(id).emoji).join(' ') + ' ' + tr('packGroceries') : tr('packTitle', { n: index + 1 });
+    this.title = label(this.game, title, this.fromTrip ? 36 : 48, C.ink, '800');
     this.help = label(this.game, tr('packHelp'), 26, C.muted, '600', { wordWrap: true, wordWrapWidth: 620, align: 'center' });
     this.warn = label(this.game, '', 30, C.danger, '800');
     this.warn.alpha = 0;
@@ -461,10 +477,12 @@ export class PackScene extends Scene {
   private finish(): void {
     if (this.result) return;
     const s = stars(this.bag, this.items.length);
-    const i = this.level.index;
-    save.packStars[i] = Math.max(save.packStars[i] ?? 0, s);
-    save.packLevel = i + 1;
-    persist();
+    if (!this.fromTrip) {
+      const i = this.level.index;
+      save.packStars[i] = Math.max(save.packStars[i] ?? 0, s);
+      save.packLevel = i + 1;
+      persist();
+    }
     sfx(this.game, 'done');
     haptics.success();
 
@@ -487,7 +505,9 @@ export class PackScene extends Scene {
       void popIn(this.tweens, star, 0.4, 0.25 + k * 0.15);
       if (k < s) this.timers.after(0.25 + k * 0.15, () => sfx(this.game, 'ding', 0.8 + k * 0.12, 0.6));
     }
-    const next = button(this.game, { label: tr('next'), width: 260, color: HEX.sage, onTap: () => void this.nextBag() });
+    const next = this.fromTrip
+      ? button(this.game, { label: tr('cook'), width: 260, color: HEX.terracotta, onTap: () => void this.cook(s) })
+      : button(this.game, { label: tr('next'), width: 260, color: HEX.sage, onTap: () => void this.nextBag() });
     next.position.set(110, 180);
     const menu = button(this.game, { label: tr('menu'), width: 200, color: HEX.muted, onTap: () => void this.toMenu() });
     menu.position.set(-140, 180);
@@ -511,7 +531,18 @@ export class PackScene extends Scene {
   }
 
   private async restart(): Promise<void> {
-    void this.game.scenes.go(new PackScene(), { fade: 0.15 });
+    void this.game.scenes.go(new PackScene(this.fromTrip), { fade: 0.15 });
+  }
+
+  private async cook(_stars: number): Promise<void> {
+    const t = this.fromTrip!;
+    if (t.trip.kind === 'self') {
+      const { KitchenScene } = await import('./kitchen.ts');
+      void this.game.scenes.go(new KitchenScene(t.trip, t.saved, t.items));
+      return;
+    }
+    const { CookedScene } = await import('./cooked.ts');
+    void this.game.scenes.go(new CookedScene(t.trip, { saved: t.saved, extraCost: 0, complete: true }));
   }
 
   private async toMenu(): Promise<void> {

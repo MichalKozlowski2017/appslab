@@ -47,6 +47,20 @@ Postaci mówią tekstem z krótkimi „bełkotliwymi” dźwiękami głosu (typo
 
 **Bez porażki:** przekroczysz budżet, to odkładasz coś na półkę. Nie ma długu, głodu ani psucia się jedzenia, które karałoby za przerwę w graniu. Świeże produkty mogą najwyżej dawać bonus do dania.
 
+## Spiżarnia (zakupy dla siebie, 2026-11-28)
+
+Właściciel: spiżarnia ma być w trybie „dla siebie”, z logiką, w której trzeba pamiętać, co jest w domu, żeby nie kupować podwójnie.
+
+- **Porcje i opakowania:** przepis zużywa porcje, sklep sprzedaje całe opakowania (jajka: 10 porcji, mąka: 4 po 250 g, masło: 4). Szarlotka bierze 3 jajka, więc z 10 kupionych 7 zostaje w spiżarni.
+- **Terminy:** każdy produkt ma liczbę dni ważności (mleko 4, chleb 3, kurczak 2, mąka 60, cukier i konserwy rok). Rano gra wyrzuca to, co się zepsuło, i pokazuje „Zmarnowane: 2,00 zł”. Kafelki w spiżarni ostrzegają „do jutra” i „dziś”, a książka kucharska i karta „dla siebie” podpowiadają „Zużyj: 🥛🥚”.
+- **Przebieg:** książka kucharska (1–2 przepisy), potem spiżarnia: co potrzeba (w porcjach) i co jest w domu. „Zapamiętaj, co masz. W sklepie spiżarni nie widać!”
+- **Sklep dla siebie:** bez narzuconej listy. Na produktach z przepisów naklejka „potrzeba 6 / w opak. 4”, reszta półki to pokusy (można kupić „na zapas?”). Najwyżej 3 opakowania jednego produktu. „📞 Dom” pokazuje spiżarnię na 2,5 s, a zegar biegnie dalej, więc podgląd kosztuje czas. Zakupy kończy „Do kasy” albo koniec czasu (bez dokupowania).
+- **Kuchnia:** zakupy trafiają do spiżarni, przepisy biorą porcje (najpierw te z najkrótszym terminem). Lista pokazuje „potrzeba 2, masz 1” i ✓ albo „brakuje 1”. Brak: „Sklepik na rogu” (całe opakowania, 30% drożej, koszt odejmowany od oszczędności dnia) albo „Gotuj bez tego” (danie wychodzi gorsze). Nadmiar zostaje i może się zepsuć.
+- **Na start** gracz ma w spiżarni trochę rzeczy (mąka, cukier, olej, 4 jajka, mleko do jutra, masło, cebula, cynamon, makaron, puszka pomidorów), żeby pamiętanie miało znaczenie od pierwszego dnia.
+- Zakupy dla sąsiada zostają przy gotowej liście (całe opakowania, bez spiżarni).
+
+Pomysły na później: rozpakowywanie zakupów na półki spiżarni jako łamigłówka (jak pakowanie torby), odznaka „bez marnowania” za tydzień bez zepsutego jedzenia, przepisy „z resztek” odblokowywane, gdy w spiżarni zbiera się dużo jednego produktu.
+
 ## Tryb: Polowanie na promki
 
 Raz na dzień w grze w małym markecie zaczyna się **Godzina promocji**. Jest nieobowiązkowa i kto ją pomija, nic nie traci.
@@ -123,7 +137,7 @@ Na starcie gra nic takiego nie wysyła. Układamy kod tak, żeby dało się to w
 
 1. **Szary prototyp dwóch rdzeni** (bez grafiki): pakowanie torby i polowanie na promki z trzema tempami. Symulacja w `sim/`, bot do strojenia polowania. Cel: sprawdzić, czy oba są przyjemne. **Zrobione 2026-11-28, czeka na test właściciela.** Zmiana po bocie: lista w polowaniu się odnawia (złapany produkt zastępuje nowy), runda trwa 60 s, a wynik to oszczędności; przy stałej liście z 5 produktów runda kończyła się po 7–14 s.
 2. **Wybór stylu:** 3–4 warianty z Fluxa (sklepik, produkt, postać). Wybiera właściciel.
-3. **Pętla dnia:** cel dnia, lista zakupów z przepisów, sklepiki, spiżarnia, gotowanie, budżet tygodnia.
+3. **Pętla dnia:** cel dnia, lista zakupów z przepisów, sklepiki, spiżarnia, gotowanie, budżet tygodnia. **Częściowo zrobione 2026-11-28** (na prośbę właściciela przed testem prototypu): wybór sąsiad / dla siebie, 10 przepisów, 5 sąsiadów, lista z przepisów, zakupy w jednym sklepie (kup od razu albo czekaj na promocję), pakowanie kupionych rzeczy, ekran gotowego dania i skarbonka. Brakuje: spiżarni (odejmowania tego, co już jest w domu), kilku sklepików, minigry gotowania i budżetu tygodnia.
 4. **Serwer cen i gazetka tygodnia.**
 5. **Treść do 1.0** (propozycja): 4 sklepiki + targ, ok. 80 produktów, 15–20 przepisów, 4–6 postaci.
 6. Strefa zakupu pełnej wersji, buildy, testy na telefonie, sklepy.

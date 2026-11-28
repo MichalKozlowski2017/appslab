@@ -6,7 +6,7 @@ import { priceInfo } from '../sim/prices.ts';
 import { TEMPOS } from '../sim/hunt.ts';
 import { sfx } from '../sfx.ts';
 import { save } from '../state.ts';
-import { C, card, emoji, label, money } from '../ui.ts';
+import { C, card, emoji, fitScale, label, money } from '../ui.ts';
 
 /** Start screen: two big cards, one per prototype mode. */
 export class MenuScene extends Scene {
@@ -28,14 +28,18 @@ export class MenuScene extends Scene {
 
     const best = Math.max(0, ...Object.values(save.bestSaved));
     this.cards = [
-      this.modeCard('📦', tr('packBag'), tr('packBagHint'), tr('bagLevel', { n: save.packLevel + 1 }), C.kraftLight, async () => {
+      this.modeCard('🧺', tr('newDay'), tr('newDayHint'), `${tr('dayN', { n: save.day + 1 })} · ${tr('piggy', { v: money(save.piggy) })}`, 0xf6c9b8, async () => {
+        const { DayScene } = await import('./day.ts');
+        void this.game.scenes.go(new DayScene());
+      }),
+      this.modeCard('📦', `${tr('practice')}: ${tr('practicePack')}`, tr('packBagHint'), tr('bagLevel', { n: save.packLevel + 1 }), C.kraftLight, async () => {
         const { PackScene } = await import('./pack.ts');
         void this.game.scenes.go(new PackScene());
-      }),
-      this.modeCard('🏷️', tr('promoHour'), tr('promoHourHint'), best > 0 ? tr('bestSaved', { v: money(best) }) : tr(`tempo_${TEMPOS[save.lastTempo]?.id ?? 'brisk'}`), 0xffe7a3, async () => {
+      }, true),
+      this.modeCard('🏷️', `${tr('practice')}: ${tr('practiceHunt')}`, tr('promoHourHint'), best > 0 ? tr('bestSaved', { v: money(best) }) : tr(`tempo_${TEMPOS[save.lastTempo]?.id ?? 'brisk'}`), 0xffe7a3, async () => {
         const { TempoScene } = await import('./tempo.ts');
         void this.game.scenes.go(new TempoScene());
-      }),
+      }, true),
     ];
     for (const c of this.cards) this.addChild(c);
 
@@ -46,25 +50,25 @@ export class MenuScene extends Scene {
     this.game.markReady();
   }
 
-  private modeCard(icon: string, title: string, hint: string, meta: string, color: number, go: () => void): Container {
+  private modeCard(icon: string, title: string, hint: string, meta: string, color: number, go: () => void, small = false): Container {
     const w = 600;
-    const h = 250;
+    const h = small ? 190 : 250;
     const c = new Container();
     c.addChild(card(w, h, C.card, 36));
     const band = new Graphics().roundRect(-w / 2 + 18, -h / 2 + 18, 180, h - 36, 26).fill({ color });
     c.addChild(band);
-    const ic = emoji(this.game, icon, 96);
+    const ic = emoji(this.game, icon, small ? 72 : 96);
     ic.x = -w / 2 + 108;
     c.addChild(ic);
-    const t = label(this.game, title, 46, C.ink, '800');
+    const t = label(this.game, title, small ? 32 : 46, C.ink, '800');
     t.anchor.set(0, 0.5);
-    t.position.set(-w / 2 + 226, -50);
-    const hn = label(this.game, hint, 28, C.muted, '600', { wordWrap: true, wordWrapWidth: 340 });
+    t.position.set(-w / 2 + 226, small ? -46 : -50);
+    const hn = label(this.game, hint, small ? 24 : 28, C.muted, '600', { wordWrap: true, wordWrapWidth: 340 });
     hn.anchor.set(0, 0.5);
-    hn.position.set(-w / 2 + 226, 8);
-    const m = label(this.game, meta, 26, C.sage, '700');
+    hn.position.set(-w / 2 + 226, small ? 0 : 8);
+    const m = label(this.game, meta, small ? 22 : 26, C.sage, '700');
     m.anchor.set(0, 0.5);
-    m.position.set(-w / 2 + 226, 70);
+    m.position.set(-w / 2 + 226, small ? 46 : 70);
     c.addChild(t, hn, m);
     c.eventMode = 'static';
     c.cursor = 'pointer';
@@ -89,9 +93,12 @@ export class MenuScene extends Scene {
     }
     const top = view.safe.top + 70;
     const room = view.height - top - view.safe.bottom;
-    this.title.position.set(cx, top + room * 0.22);
-    this.cards[0]?.position.set(cx, top + room * 0.5);
-    this.cards[1]?.position.set(cx, top + room * 0.5 + 290);
+    this.title.position.set(cx, top + room * 0.17);
+    const k = Math.min(1, (room * 0.66) / 700);
+    this.cards.forEach((c) => fitScale(this.tweens, c, k));
+    this.cards[0]?.position.set(cx, top + room * 0.17 + 280 * k);
+    this.cards[1]?.position.set(cx, top + room * 0.17 + (280 + 250) * k);
+    this.cards[2]?.position.set(cx, top + room * 0.17 + (280 + 250 + 210) * k);
     this.info.position.set(cx, view.height - view.safe.bottom - 40);
   }
 }
