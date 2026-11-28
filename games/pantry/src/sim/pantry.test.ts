@@ -10,7 +10,8 @@ describe('pantry', () => {
   it('a bought pack gives its portions and a best-before day', () => {
     const stock = addPacks([], ['eggs', 'eggs'], 5);
     expect(have(stock, 'eggs')).toBe(20);
-    expect(stock[0]!.expires).toBe(5 + product('eggs').keeps);
+    expect(stock[0]!.expires).toBe(5 + 3); // no fridge yet: eggs keep a quarter as long
+    expect(addPacks([], ['eggs'], 5, ['fridge'])[0]!.expires).toBe(5 + product('eggs').keeps);
   });
 
   it('cooking takes the oldest first and leaves the rest', () => {

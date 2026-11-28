@@ -8,6 +8,7 @@
  */
 import { product } from './catalog.ts';
 import { price } from './prices.ts';
+import { keepsFor, type Owned } from './upgrades.ts';
 
 /** One pack (or what is left of it) on a pantry shelf. */
 export interface Stock {
@@ -20,16 +21,16 @@ export interface Stock {
 /** Corner shop surcharge for what turns out to be missing at the stove. */
 export const CORNER_SHOP_MARKUP = 1.3;
 
-/** What a new player has at home on day 0: enough to make remembering matter from the first trip. */
+/** What a new player has at home on day 0 (no fridge yet): enough to make remembering matter from the first trip. */
 export function starterPantry(): Stock[] {
   const s = (id: string, portions: number, keeps: number): Stock => ({ product: id, portions, expires: keeps });
   return [
     s('flour', 3, 60),
     s('sugar', 2, 365),
     s('oil', 4, 120),
-    s('eggs', 4, 3),
+    s('eggs', 4, 2),
     s('milk', 2, 1),
-    s('butter', 1, 5),
+    s('butter', 1, 2),
     s('onions', 3, 15),
     s('cinnamon', 6, 365),
     s('pasta', 2, 120),
@@ -42,9 +43,9 @@ export function have(stock: readonly Stock[], id: string): number {
   return stock.filter((s) => s.product === id).reduce((n, s) => n + s.portions, 0);
 }
 
-/** Bought packs go on the shelf, each with its own best-before day. */
-export function addPacks(stock: readonly Stock[], items: readonly string[], day: number): Stock[] {
-  return [...stock, ...items.map((id) => ({ product: id, portions: product(id).pack, expires: day + product(id).keeps }))];
+/** Bought packs go on the shelf, each with its own best-before day (depends on the fridge and co.). */
+export function addPacks(stock: readonly Stock[], items: readonly string[], day: number, owned: Owned = []): Stock[] {
+  return [...stock, ...items.map((id) => ({ product: id, portions: product(id).pack, expires: day + keepsFor(id, owned) }))];
 }
 
 /** Morning check: what went off overnight is thrown away. */

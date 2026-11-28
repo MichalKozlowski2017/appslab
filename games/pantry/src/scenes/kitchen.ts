@@ -32,7 +32,7 @@ export class KitchenScene extends Scene {
 
   override enter(): void {
     // Unpacking: everything bought goes on the shelves (once, even if this scene is entered again).
-    save.pantry = addPacks(save.pantry, this.bought, save.day);
+    save.pantry = addPacks(save.pantry, this.bought, save.day, save.upgrades);
     persist();
     this.lines = check(save.pantry, this.trip.needs);
     const missing = this.lines.filter((l) => l.missing > 0);
@@ -94,7 +94,7 @@ export class KitchenScene extends Scene {
 
   private async cook(extra: string[], extraCost: number): Promise<void> {
     this.buttons.eventMode = 'none';
-    if (extra.length) save.pantry = addPacks(save.pantry, extra, save.day);
+    if (extra.length) save.pantry = addPacks(save.pantry, extra, save.day, save.upgrades);
     const r = consume(save.pantry, this.trip.needs);
     save.pantry = r.stock;
     persist();

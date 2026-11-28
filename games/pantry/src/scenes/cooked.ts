@@ -2,7 +2,7 @@ import { Container, Text } from 'pixi.js';
 import { haptics } from '@funfactory/core';
 import { dotTexture, idleBreath, Particles, popIn, pulse, Scene, type View } from '@funfactory/kit2d';
 import { tr } from '../sim/i18n.ts';
-import { NEIGHBORS, recipe, type Trip } from '../sim/recipes.ts';
+import { NEIGHBOR_TIP, NEIGHBORS, recipe, type Trip } from '../sim/recipes.ts';
 import { product } from '../sim/catalog.ts';
 import { pantryProducts } from '../pantry-view.ts';
 import { have } from '../sim/pantry.ts';
@@ -40,7 +40,8 @@ export class CookedScene extends Scene {
 
   override enter(): void {
     const t = this.trip;
-    const net = this.result.saved - this.result.extraCost;
+    const tip = t.neighbor ? NEIGHBOR_TIP : 0;
+    const net = this.result.saved - this.result.extraCost + tip;
     save.piggy = Math.max(0, save.piggy + net);
     if (t.neighbor) save.neighborDishes[t.neighbor] = (save.neighborDishes[t.neighbor] ?? 0) + 1;
     save.day += 1;
@@ -67,7 +68,9 @@ export class CookedScene extends Scene {
       face.y = 120;
       const thanks = label(this.game, tr('neighborThanks', { name: tr(`neighbor_${n.id}`) }), 34, C.terracotta, '800');
       thanks.y = 200;
-      this.body.addChild(face, thanks);
+      const tipText = label(this.game, tr('tip', { v: money(tip) }), 26, C.sage, '800');
+      tipText.y = 238;
+      this.body.addChild(face, thanks, tipText);
       void popIn(this.tweens, face, 0.4, 0.7);
     } else {
       const enjoy = label(this.game, this.result.complete ? tr('enjoy') : tr('notQuite'), this.result.complete ? 44 : 30, C.terracotta, '800', { wordWrap: true, wordWrapWidth: 620, align: 'center' });
@@ -87,9 +90,9 @@ export class CookedScene extends Scene {
       this.body.addChild(extra);
     }
     const piggy = net >= 0 ? label(this.game, tr('savedToPiggy', { v: money(net) }), 32, C.sage, '800') : label(this.game, tr('fromPiggy', { v: money(-net) }), 32, C.danger, '800');
-    piggy.y = 280;
+    piggy.y = 290;
     const total = label(this.game, tr('piggy', { v: money(save.piggy) }), 26, C.muted, '700');
-    total.y = 326;
+    total.y = 336;
     this.body.addChild(piggy, total);
     this.timers.after(1.1, () => void pulse(this.tweens, piggy, 0.2, 0.3));
 

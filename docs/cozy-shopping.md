@@ -61,6 +61,20 @@ Właściciel: spiżarnia ma być w trybie „dla siebie”, z logiką, w której
 
 Pomysły na później: rozpakowywanie zakupów na półki spiżarni jako łamigłówka (jak pakowanie torby), odznaka „bez marnowania” za tydzień bez zepsutego jedzenia, przepisy „z resztek” odblokowywane, gdy w spiżarni zbiera się dużo jednego produktu.
 
+## Ulepszenia domu i skarbonka (2026-11-28)
+
+Właściciel: najpierw sama spiżarnia, potem kupujemy lodówkę, w której produkty wytrzymują dłużej; zmarnowane jedzenie odejmujemy od skarbonki.
+
+- **Start bez lodówki:** produkty chłodzone (nabiał, kurczak) wytrzymują około jednej czwartej swojego czasu (mleko i kurczak 1 dzień, jajka i masło 3). Suche zapasy bez zmian.
+- **Ulepszenia** (ekran „Dom”, przycisk „🏠 Dom” na ekranie dnia), ceny wstępne:
+  - Chlebak, 15 zł: pieczywo +2 dni.
+  - Lodówka, 40 zł: produkty chłodzone trzymają się normalnie (mleko 4 dni, jajka 10). To, co już jest w domu, „wkłada się” do lodówki i też zyskuje dni.
+  - Tablica na lodówce, 30 zł: „📞 Dom” w sklepie trwa 5 s zamiast 2,5.
+  - Zamrażarka, 90 zł (po lodówce): mięso i pieczywo trzymają się 30 dni.
+- **Skarbonka:** wpływają oszczędności z promocji i napiwek od sąsiada (5 zł za danie); odpływają sklepik na rogu i zmarnowane jedzenie (wartość zepsutych porcji, rano). Skarbonka nie spada poniżej zera.
+- W spiżarni produkty w lodówce lub zamrażarce mają ❄️.
+- Do strojenia po testach: ceny ulepszeń względem tego, ile gracz odkłada dziennie (szacunek: 5–10 zł).
+
 ## Tryb: Polowanie na promki
 
 Raz na dzień w grze w małym markecie zaczyna się **Godzina promocji**. Jest nieobowiązkowa i kto ją pomija, nic nie traci.

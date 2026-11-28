@@ -17,6 +17,8 @@ Koncepcja: `docs/cozy-shopping.md`. Nazwa i slug są robocze.
 
 **Spiżarnia** (tylko „dla siebie”, `src/sim/pantry.ts`, sceny `pantry`, `kitchen`, widok `pantry-view.ts`): przepisy liczą porcje, sklep sprzedaje opakowania, produkty się psują. Przed sklepem gracz ogląda spiżarnię, w sklepie jej nie widać (tylko „📞 Dom” na 2,5 s), w kuchni wychodzi, czego zabrakło (sklepik na rogu +30%) albo co kupił podwójnie. Zasady: `docs/cozy-shopping.md`, sekcja „Spiżarnia”.
 
+**Ulepszenia domu** (`src/sim/upgrades.ts`, scena `home`): chlebak, lodówka, tablica, zamrażarka za pieniądze ze skarbonki. Bez lodówki nabiał i mięso psują się szybko. Zmarnowane jedzenie zabiera pieniądze ze skarbonki, sąsiedzi dają napiwek. Skrót: `?scene=home`.
+
 Trening (z menu), dwa rdzenie osobno:
 
 - **Pakowanie torby** (`src/sim/packing.ts`, `src/scenes/pack.ts`): przedmioty spadają w torbie, kruche zgniatają się pod ciężarem 3+. Każda torba jest rozwiązywalna (sprawdza ją `autoPack`).

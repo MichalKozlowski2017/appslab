@@ -9,6 +9,7 @@ import { tr } from './sim/i18n.ts';
 import { have, soonest, type Stock } from './sim/pantry.ts';
 import { CATEGORY_COLOR } from './product-art.ts';
 import { C, emoji, label } from './ui.ts';
+import { save } from './state.ts';
 
 export const TILE_W = 150;
 export const TILE_H = 158;
@@ -36,10 +37,17 @@ export function pantryTile(game: Game, stock: readonly Stock[], id: string, day:
   if (glow) bg.roundRect(-TILE_W / 2 - 3, -TILE_H / 2 - 3, TILE_W + 6, TILE_H + 6, 24).stroke({ color: C.sage, width: 6 });
   const icon = emoji(game, p.emoji, 60);
   icon.y = -30;
+  // In the fridge (or freezer): a small snowflake.
+  const cold = (p.chilled && save.upgrades.includes('fridge')) || (save.upgrades.includes('freezer') && ['meat', 'bakery'].includes(p.category));
   const n = have(stock, id);
   const count = label(game, tr('portions', { n }), 26, C.ink, '800');
   count.y = 30;
   c.addChild(bg, icon, count);
+  if (cold) {
+    const flake = emoji(game, '❄️', 26);
+    flake.position.set(-TILE_W / 2 + 22, -TILE_H / 2 + 22);
+    c.addChild(flake);
+  }
   const days = soonest(stock, id, day);
   if (days !== null && days <= 2) {
     const pill = new Container();

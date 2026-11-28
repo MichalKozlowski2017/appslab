@@ -7,6 +7,7 @@ import { Hunt, OFFER_SECONDS, RIVAL_WARNING, TEMPOS, type HuntEvent, promoPrice 
 import { formatAmount, price } from '../sim/prices.ts';
 import type { Trip } from '../sim/recipes.ts';
 import { pantryGrid } from '../pantry-view.ts';
+import { peekSeconds } from '../sim/upgrades.ts';
 import { save } from '../state.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, HEX, label, money, tickButtons } from '../ui.ts';
@@ -473,7 +474,7 @@ export class HuntScene extends Scene {
     void popIn(this.tweens, panel, 0.2);
     sfx(this.game, 'offer', 0.8);
     haptics.tap();
-    this.timers.after(2.5, () => this.closePeek());
+    this.timers.after(peekSeconds(save.upgrades), () => this.closePeek());
   }
 
   private closePeek(): void {

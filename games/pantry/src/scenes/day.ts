@@ -27,7 +27,10 @@ export class DayScene extends Scene {
       const r = spoil(save.pantry, save.day);
       save.pantry = r.stock;
       save.lastSpoiled = r.spoiled;
-      save.wasted += wasteValue(r.spoiled);
+      const lost = wasteValue(r.spoiled);
+      save.wasted += lost;
+      // Wasted food costs real savings.
+      save.piggy = Math.max(0, save.piggy - lost);
       save.spoilDay = save.day;
       persist();
     }
@@ -88,7 +91,7 @@ export class DayScene extends Scene {
       const what = label(this.game, [...new Set(save.lastSpoiled.map((s) => product(s.product).emoji))].join(' '), 34, C.ink, '700');
       what.anchor.set(0, 0.5);
       what.position.set(-280, 24);
-      const cost = label(this.game, tr('wasteValue', { v: money(wasteValue(save.lastSpoiled)) }), 24, C.danger, '800');
+      const cost = label(this.game, tr('wasteFromPiggy', { v: money(wasteValue(save.lastSpoiled)) }), 24, C.danger, '800');
       cost.anchor.set(1, 0.5);
       cost.position.set(280, 24);
       n.addChild(head, what, cost);
@@ -101,7 +104,12 @@ export class DayScene extends Scene {
       void this.game.scenes.go(new CookbookScene());
     });
 
-    this.back = button(this.game, { label: tr('menu'), width: 240, color: HEX.muted, onTap: () => void this.menu() });
+    this.back = new Container();
+    const menuBtn = button(this.game, { label: tr('menu'), width: 220, color: HEX.muted, onTap: () => void this.menu() });
+    menuBtn.x = -150;
+    const homeBtn = button(this.game, { label: tr('homeBtn'), width: 260, color: HEX.sage, onTap: () => void this.home() });
+    homeBtn.x = 130;
+    this.back.addChild(menuBtn, homeBtn);
     this.addChild(this.neighborCard, this.selfCard, this.back);
     void popIn(this.tweens, this.neighborCard, 0.45, 0.05);
     void popIn(this.tweens, this.selfCard, 0.45, 0.15);
@@ -117,6 +125,11 @@ export class DayScene extends Scene {
       void squash(this.tweens, c, 0.05, 0.2);
       this.timers.after(0.12, go);
     });
+  }
+
+  private async home(): Promise<void> {
+    const { HomeScene } = await import('./home.ts');
+    void this.game.scenes.go(new HomeScene('day'));
   }
 
   private async menu(): Promise<void> {

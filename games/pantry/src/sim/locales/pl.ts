@@ -80,6 +80,26 @@ export const PL: Record<string, string> = {
   notQuite: 'Zabrakło składników, ale i tak smakuje',
   extraCost: 'Dokupione na rogu: {v}',
 
+  // Home upgrades
+  home: 'Dom',
+  homeBtn: '🏠 Dom',
+  homeHint: 'Urządzaj kuchnię za oszczędności. Zmarnowane jedzenie zabiera pieniądze ze skarbonki.',
+  up_breadBox: 'Chlebak',
+  up_fridge: 'Lodówka',
+  up_board: 'Tablica na lodówce',
+  up_freezer: 'Zamrażarka',
+  upDesc_breadBox: 'Pieczywo wytrzymuje 2 dni dłużej.',
+  upDesc_fridge: 'Nabiał i mięso trzymają się kilka razy dłużej.',
+  upDesc_board: 'W sklepie „📞 Dom” pokazuje spiżarnię dwa razy dłużej.',
+  upDesc_freezer: 'Mięso i pieczywo w zamrażarce wytrzymują miesiąc.',
+  buyFor: 'Kup za {v}',
+  owned: 'Masz ✓',
+  missingMoney: 'Brakuje {v}',
+  needsFirst: 'Najpierw: {name}',
+  boughtUp: 'Nowe w kuchni: {name}!',
+  wasteFromPiggy: 'Ze skarbonki: -{v}',
+  tip: 'Napiwek od sąsiada: {v}',
+
   // Recipes
   recipe_applePie: 'Szarlotka',
   recipe_pancakes: 'Naleśniki z serem',

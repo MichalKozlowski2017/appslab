@@ -24,6 +24,8 @@ export interface Save {
   lastSpoiled: Stock[];
   /** Money thrown away with spoiled food, all time (grosze). */
   wasted: number;
+  /** Home upgrades owned (sim/upgrades.ts). */
+  upgrades: string[];
 }
 
 const defaults = (): Save => ({
@@ -39,6 +41,7 @@ const defaults = (): Save => ({
   spoilDay: 0,
   lastSpoiled: [],
   wasted: 0,
+  upgrades: [],
 });
 const store = new SaveStore<Save>('pantry.save.v1', defaults());
 

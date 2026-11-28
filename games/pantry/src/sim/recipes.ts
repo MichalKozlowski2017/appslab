@@ -41,6 +41,9 @@ export const NEIGHBORS: readonly Neighbor[] = [
   { id: 'marek', emoji: '🧔', recipe: 'tomatoSoup' },
 ];
 
+/** A neighbour's thank-you for the shopping and cooking (grosze), on top of what the promos saved. */
+export const NEIGHBOR_TIP = 500;
+
 /** Most recipes the player can pick for one trip (a bag and a 3x4 shelf must hold the list). */
 export const MAX_RECIPES = 2;
 
