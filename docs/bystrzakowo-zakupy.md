@@ -26,6 +26,8 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
    Zrzut do recenzji: karta próby z powitania. Dołącz go do wersji 1.0.0 razem z `bystrzakowo.full`.
 
 ### Google (Play Console)
+**Zrobione 2026-11-29 przez API** (konto sprzedawcy założone tego dnia; `play.ts product-set`): `bystrzakowo.full` aktywny, PL 39,99 zł, US 9,99 $, strefa euro 9,99 €, reszta przeliczona przez Google z 9,99 $; opisy pl, en, de, es. Do zrobienia przez właściciela: forma wypłaty (konto bankowe) w profilu płatności, opłata 15% (grupa kont i akceptacja warunków), testerzy licencji.
+
 1. Bystrzakowo → Zarabianie → Produkty → Produkty w aplikacji → Utwórz produkt.
 2. Identyfikator: `bystrzakowo.full`, nazwa „Pełna wersja”, opis jak wyżej, cena 39,99 zł (USA 9,99 $, kraje euro 9,99 €; resztę przelicz automatycznie), aktywuj.
 3. Do testów: Ustawienia → Testowanie licencji → dodaj swój adres Gmail (zakupy testowe bez płacenia).
