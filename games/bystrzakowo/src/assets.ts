@@ -30,6 +30,8 @@ export interface Art {
   gear: Texture | null;
   /** Tutorial hand (src/hand.ts). */
   hand: Texture | null;
+  /** Parent report icon (chart and postcard) for the full version offer. */
+  report: Texture | null;
   signs: Map<string, Texture>;
   /** Faces (emotions riddle). */
   emotions: Map<string, Texture>;
@@ -88,7 +90,7 @@ export async function loadArt(): Promise<Art> {
   if (art) return art;
   const load = (path: string) => Assets.load<Texture>(url(path));
   const opt = (path: string) => load(path).catch(() => null);
-  const [items, lusia, bazyl, houses, realmBg, playBg, crate, bucket, signs, emotions, stories, gear, hand] = await Promise.all([
+  const [items, lusia, bazyl, houses, realmBg, playBg, crate, bucket, signs, emotions, stories, gear, hand, report] = await Promise.all([
     // An object without art (e.g. not generated yet) simply drops out of the game.
     Promise.all(ITEMS.map(async (i) => [i.id, await opt(`art/items/${i.id}.webp`)] as const)),
     load('art/lusia.webp'),
@@ -108,6 +110,7 @@ export async function loadArt(): Promise<Art> {
     Promise.all(STORIES.flatMap((st) => Array.from({ length: FRAMES }, (_, i) => `${st}-${i + 1}`)).map(async (id): Promise<readonly [string, Texture | null]> => [id, await opt(`art/stories/${id}.webp`)])),
     opt('art/gear.webp'),
     opt('art/hand.webp'),
+    opt('art/report.webp'),
   ]);
   const loaded = items.filter((e): e is readonly [string, Texture] => e[1] !== null);
   keepOnly(new Set(loaded.map(([id]) => id)));
@@ -122,6 +125,7 @@ export async function loadArt(): Promise<Art> {
     bucket,
     gear,
     hand,
+    report,
     signs: new Map(signs.filter((e): e is readonly [string, Texture] => e[1] !== null)),
     emotions: new Map(emotions.filter((e): e is readonly [string, Texture] => e[1] !== null)),
     stories: new Map(stories.filter((e): e is readonly [string, Texture] => e[1] !== null)),

@@ -474,17 +474,68 @@ export class ParentPanel extends Container {
     } else add(this.text(tr('shopGrowsBody'), 24, { color: SOFT, wrap: iw }), 8);
     add(this.text(tr('trialHasEndedPuzzle') + '.', 21, { color: PT.faint, wrap: iw }), 6);
     add(this.text(tr('shopUnlocksHeader'), 26, { weight: '800', wrap: iw }), 22);
-    for (const k of ['shopPointWriting', 'shopPointReading', 'shopPointLogic', 'shopPointCreative', 'shopPointReport']) {
-      const tick = this.text('✓', 26, { color: PT.goodText, weight: '800' });
-      const t = this.text(tr(k), 24, { wrap: iw - 40 });
-      tick.y = h + 8;
-      t.position.set(40, h + 8);
-      c.addChild(tick, t);
-      h = t.y + t.height;
-    }
+    if (this.art) h = this.offerTiles(c, iw, h + 14, this.art);
+    else
+      for (const k of ['shopPointWriting', 'shopPointReading', 'shopPointLogic', 'shopPointCreative', 'shopPointReport']) {
+        const tick = this.text('✓', 26, { color: PT.goodText, weight: '800' });
+        const t = this.text(tr(k), 24, { wrap: iw - 40 });
+        tick.y = h + 8;
+        t.position.set(40, h + 8);
+        c.addChild(tick, t);
+        h = t.y + t.height;
+      }
     add(this.text(this.storePrice ? tr('shopPayOncePrice', { price: this.storePrice }) : tr('shopPayOnce'), 28, { weight: '800', wrap: iw }), 22);
     add(this.text(tr(platformName() === 'android' ? 'shopNoSubscriptionAndroid' : 'shopNoSubscription'), 23, { color: SOFT, wrap: iw }), 2);
     return h + 20;
+  }
+
+  /**
+   * What the full version gives, as picture tiles (the activities' own clay art and the report icon) with a short
+   * name and a line under it: 5 in a row on a tablet, 3 + 2 on a phone. Returns the bottom edge.
+   */
+  private offerTiles(c: Container, iw: number, top: number, art: Art): number {
+    const tiles: { tex: Texture | null; key: string }[] = [
+      { tex: art.houses.letters, key: 'Writing' },
+      { tex: art.houses.syllables, key: 'Reading' },
+      { tex: art.houses.jigsaw, key: 'Logic' },
+      { tex: art.houses.coloring, key: 'Creative' },
+      { tex: art.report, key: 'Report' },
+    ];
+    const cols = iw >= 900 ? 5 : 3;
+    const gap = 16;
+    const tw = (iw - gap * (cols - 1)) / cols;
+    const imgH = Math.min(130, tw * 0.62);
+    const built = tiles.map(({ tex, key }) => {
+      const name = this.text(tr(`shopTile${key}`), 25, { weight: '800', align: 'center', wrap: tw - 20 });
+      const sub = this.text(tr(`shopTile${key}Sub`), 20, { color: SOFT, align: 'center', wrap: tw - 24 });
+      return { tex, name, sub };
+    });
+    let y = top;
+    for (let r = 0; r * cols < built.length; r++) {
+      const row = built.slice(r * cols, r * cols + cols);
+      const th = 18 + imgH + 10 + Math.max(...row.map((b) => b.name.height + 2 + b.sub.height)) + 16;
+      // A shorter last row (phone: 3 + 2) is centered.
+      const x0 = (iw - (row.length * tw + (row.length - 1) * gap)) / 2;
+      row.forEach((b, i) => {
+        const tile = new Container();
+        tile.position.set(x0 + i * (tw + gap), y);
+        tile.addChild(new Graphics().roundRect(0, 0, tw, th, 22).fill({ color: num(PT.surface) }).stroke({ color: num(PT.line), width: 3 }));
+        if (b.tex) {
+          const s = new Sprite({ texture: b.tex, anchor: 0.5 });
+          s.scale.set(Math.min((tw - 30) / b.tex.width, imgH / b.tex.height));
+          s.position.set(tw / 2, 18 + imgH / 2);
+          tile.addChild(s);
+        }
+        b.name.anchor.set(0.5, 0);
+        b.name.position.set(tw / 2, 18 + imgH + 10);
+        b.sub.anchor.set(0.5, 0);
+        b.sub.position.set(tw / 2, b.name.y + b.name.height + 2);
+        tile.addChild(b.name, b.sub);
+        c.addChild(tile);
+      });
+      y += th + gap;
+    }
+    return y - gap;
   }
 
   /** The parent starts the free trial (iOS: the free "3-day Trial" product). */

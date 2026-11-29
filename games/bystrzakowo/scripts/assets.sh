@@ -136,6 +136,8 @@ background proto/background-meadow-21.png meadow
 background proto/background-riddle-21.png background-riddle
 # Parent zone gear.
 sprite extra/gear-a-22.png gear 256
+# Parent zone offer: the report (chart and weekly postcard).
+sprite report-icon/report-icon-23.png report 400
 # Tutorial hand (gesture demo); fingertip: HAND_TIP in src/hand.ts.
 sprite ui/hand-d-302.png hand 320
 # Pictures for letter tracing (src/sim/letter-pics.ts): the chosen variant (seed 401 or 402).
