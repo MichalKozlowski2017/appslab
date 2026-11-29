@@ -226,7 +226,8 @@ Stan na 2026-11-27 (szczegóły i kroki w sklepach: `docs/bystrzakowo-zakupy.md`
 - **Jednorazowy zakup pełnej wersji** (`bystrzakowo.full`) za bramką rodzica, bez abonamentu i reklam. Abonament rozważony i odrzucony (decyzja właściciela 2026-11-27): trudniejsza recenzja (3.1.2 wymaga „ciągłej wartości”), rodzice nie lubią subskrypcji (research), gra ma skończoną zawartość.
 - **Za darmo na zawsze:** Polana Zagadek. **Próba:** 3 dni kalendarzowe pełnego dostępu od rozpoczęcia (`sim/trial.ts`).
 - **Później możliwe płatne dodatki** (nowe paczki treści jako osobne produkty jednorazowe). Teksty w grze i w sklepach obiecują tylko to, co pełna wersja otwiera dziś (trzy krainy, raport, pocztówka), a nie przyszłe treści. Przy dodatkach zdecydować, czy dostają je wcześniejsi kupujący.
-- Do decyzji: cena (propozycja 39,99 zł i 9,99 €/$, na start promocja 29,99 zł) i zakres części darmowej (warianty A/B/C z rozmowy 2026-11-27).
+- **Cena (decyzja 2026-11-29): 39,99 zł, za granicą 9,99 $ / 9,99 €**, bez promocji na start. Uzasadnienie (analiza konkurencji): to tyle, co miesiąc abonamentu u Kids Academy czy Preschool Playhouse i tyle, co Endless Alphabet; „raz i na zawsze, bez subskrypcji” to wyróżnik.
+- Do decyzji po teście Baśki: zakres części darmowej (warianty A/B/C z rozmowy 2026-11-27) i moment końca próby dla rodzica.
 
 ## Wymogi sklepów (Kids / Families)
 

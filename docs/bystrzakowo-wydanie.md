@@ -14,7 +14,7 @@ Wzór: wydanie Gluta (`docs/release.md`).
 | Zrzuty do sklepów: iPhone 6,9", iPad 13", telefon i tablet z Androidem, w 4 językach (8 kart: okładka, 4 krainy, litery, zagadki, wykres, rozwój, twórcza zabawa, „dziecko gra samo”) | `games/bystrzakowo/store/screens/<rozmiar>-<język>/1..8.jpg` (`tools/store/bystrzakowo-shots.sh`, potem `bystrzakowo-cards.sh`) |
 | Grafika Google Play 1024×500 | `games/bystrzakowo/store/feature-graphic-<język>.png` |
 | Teksty kart (pl, en, de, es), kategorie, ocena wiekowa, prywatność, notatki dla recenzji | `games/bystrzakowo/store/listing.md` |
-| Zakup w aplikacji | `docs/bystrzakowo-zakupy.md` (produkt `bystrzakowo.full`, 24,99 zł) |
+| Zakup w aplikacji | `docs/bystrzakowo-zakupy.md` (produkt `bystrzakowo.full`, 39,99 zł, 9,99 $/€) |
 | Polityka prywatności i strona aplikacji | opublikowane: https://mkdev.com.pl/apps/bystrzakowo i https://mkdev.com.pl/apps/bystrzakowo/privacy-policy (z nazwami Smartyville, Schlaudorf, Listolandia) |
 
 ## Twoje kroki [Ty], po kolei

@@ -3,7 +3,7 @@
 Model (decyzja właściciela, 21.11.2026, skrócone do 3 dni 24.11.2026, próba włączana przez rodzica od 25.11.2026):
 Polana Zagadek za darmo na zawsze. Rodzic może włączyć próbę (za pytaniem dla rodzica): 3 dni z pełnym dostępem (kalendarzowe, od dnia rozpoczęcia; dzień startu w bonusie), potem znów tylko Polana Zagadek.
 Na iOS próba to darmowy produkt „3-day Trial” (wytyczna App Store 3.1.1), na Androidzie włącza się w aplikacji (Google Play nie ma darmowych produktów w aplikacji).
-Pełna wersja: jednorazowo **24,99 zł**, bez subskrypcji i reklam, bez zewnętrznych serwisów
+Pełna wersja: jednorazowo **39,99 zł** (za granicą 9,99 $ / 9,99 €; decyzja właściciela 29.11.2026), bez subskrypcji i reklam, bez zewnętrznych serwisów
 (wtyczka `@capgo/native-purchases`: StoreKit 2 i Google Play Billing). Kod: `games/bystrzakowo/src/premium.ts`,
 logika próby z testami: `src/sim/trial.ts`.
 
@@ -15,7 +15,7 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
 1. Aplikacja Bystrzakowo → Monetyzacja → Zakupy w aplikacji → „+”.
 2. Typ: **Bez możliwości ponownego użycia** (Non-Consumable). Nazwa referencyjna: „Pełna wersja”.
    Identyfikator produktu: `bystrzakowo.full`.
-3. Cena: 24,99 zł (Polska jako kraj bazowy, resztę Apple przeliczy). Dostępność: wszystkie kraje.
+3. Cena: 39,99 zł (Polska jako kraj bazowy). Potem ręcznie: USA 9,99 $, strefa euro 9,99 € (resztę Apple przeliczy). Dostępność: wszystkie kraje.
 4. Lokalizacja PL: nazwa „Pełna wersja”, opis „Wszystkie krainy, pełny raport dla rodzica i pocztówka tygodnia. Jednorazowo.”
 5. **Chmura rodzinna**: włącz (jeden zakup dla całej rodziny).
 6. Zrzut do recenzji: ekran zakupu ze strefy rodzica (zrobię go).
@@ -27,7 +27,7 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
 
 ### Google (Play Console)
 1. Bystrzakowo → Zarabianie → Produkty → Produkty w aplikacji → Utwórz produkt.
-2. Identyfikator: `bystrzakowo.full`, nazwa „Pełna wersja”, opis jak wyżej, cena 24,99 zł, aktywuj.
+2. Identyfikator: `bystrzakowo.full`, nazwa „Pełna wersja”, opis jak wyżej, cena 39,99 zł (USA 9,99 $, kraje euro 9,99 €; resztę przelicz automatycznie), aktywuj.
 3. Do testów: Ustawienia → Testowanie licencji → dodaj swój adres Gmail (zakupy testowe bez płacenia).
    Produkt jest widoczny w aplikacji dopiero, gdy jakikolwiek build jest na ścieżce testów (test wewnętrzny).
 

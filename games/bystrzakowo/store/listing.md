@@ -170,7 +170,7 @@ Idiomas: español, inglés, alemán, polaco.
 
 ## Zakup w aplikacji
 
-- Produkt: `bystrzakowo.full`, typ: bez możliwości ponownego użycia (Non-Consumable / jednorazowy), cena 24,99 zł (Apple: odpowiedni próg cenowy), Chmura rodzinna: włączona.
+- Produkt: `bystrzakowo.full`, typ: bez możliwości ponownego użycia (Non-Consumable / jednorazowy), cena 39,99 zł, USA 9,99 $, strefa euro 9,99 € (Apple: odpowiedni próg cenowy), Chmura rodzinna: włączona.
 - Nazwa i opis produktu: pl „Pełna wersja: Wszystkie krainy, pełny raport dla rodzica i pocztówka tygodnia. Jednorazowo.”; en „Full version: All lands, the full parent report and the weekly postcard. One-time purchase.”; de „Vollversion: Alle Länder, ausführlicher Elternbericht und Wochenpostkarte. Einmaliger Kauf.”; es „Versión completa: Todos los mundos, el informe completo para padres y la postal semanal. Un solo pago.”
 - Szczegóły ustawienia w sklepach: `docs/bystrzakowo-zakupy.md`.
 - Zrzut do recenzji zakupu (Apple): `store/iap-review.png` (karta „Buy the full version” w Ustawieniach strefy rodzica, po końcu próby).
