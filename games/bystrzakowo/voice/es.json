@@ -1236,8 +1236,8 @@
    "seed": 1
   },
   {
-   "name": "lusia-house-asleep",
-   "text": "Esta casita todavía duerme. Elige otra.",
+   "name": "lusia-activity-asleep",
+   "text": "Este juego todavía duerme. Elige otro.",
    "voice": "voices/alt"
   },
   {

@@ -491,14 +491,14 @@ export class WorldScene extends Scene {
 
   /**
    * Sleeping activity: the tile sways and Lusia says it's still asleep (neutral, no call to buy). On the Riddle Meadow
-   * she suggests another little house, elsewhere the whole realm sleeps and she invites to the Meadow.
+   * she suggests another game, elsewhere the whole realm sleeps and she invites to the Meadow.
    */
   private sleepingTap(house: Container, kind: Activity): void {
     haptics.tap();
     sfx.pop(this.game.sound, 0.6);
     void squash(this.tweens, house, 0.1);
     void squash(this.tweens, this.lusia, 0.12);
-    say(this.game, 'lusia', realmOf(kind).id === 'meadow' ? 'house-asleep' : 'realm-asleep');
+    say(this.game, 'lusia', realmOf(kind).id === 'meadow' ? 'activity-asleep' : 'realm-asleep');
   }
 
   /** First launch: the hand taps the first puzzle's house (an easy one, matched to the age). */

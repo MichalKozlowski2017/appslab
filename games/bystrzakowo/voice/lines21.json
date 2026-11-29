@@ -3,8 +3,8 @@
  "tries": 8,
  "lines": [
   {
-   "name": "lusia-house-asleep",
-   "text": "Ten domek jeszcze śpi. Wybierzmy inny.",
+   "name": "lusia-activity-asleep",
+   "text": "Ta zabawa jeszcze śpi. Wybierzmy inną.",
    "voice": "voices/alt"
   }
  ]

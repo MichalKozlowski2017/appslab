@@ -33,7 +33,7 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
 
 ## Zachowanie w grze
 - Próba trwa 3 dni kalendarzowe po dniu rozpoczęcia (start 27-go: dostęp do końca 30-go). Od 2026-11-27, wcześniej liczyły się dni zabawy (zmiana dla prostszej recenzji Apple, wytyczna 3.1.1). Cofnięcie zegara nie przywraca próby. Po ponownej instalacji na iOS próba liczy się od daty pobrania produktu „3-day Trial”.
-- Po próbie płatne zabawy „śpią” (księżyc, Zzz; `FREE_ACTIVITIES` w `src/sim/trial.ts`); dotknięcie: na Polanie Lusia „Ten domek jeszcze śpi. Wybierzmy inny.”, w innych krainach „Ta kraina jeszcze śpi. Pobawmy się na Polanie Zagadek.” (neutralnie: bez namawiania dziecka, by poprosiło dorosłego o zakup; dyrektywa UE o nieuczciwych praktykach, zał. I pkt 28; zmiana 2026-11-24).
+- Po próbie płatne zabawy „śpią” (księżyc, Zzz; `FREE_ACTIVITIES` w `src/sim/trial.ts`); dotknięcie: na Polanie Lusia „Ta zabawa jeszcze śpi. Wybierzmy inną.”, w innych krainach „Ta kraina jeszcze śpi. Pobawmy się na Polanie Zagadek.” (neutralnie: bez namawiania dziecka, by poprosiło dorosłego o zakup; dyrektywa UE o nieuczciwych praktykach, zał. I pkt 28; zmiana 2026-11-24).
 - Zakup i „Przywróć zakup” tylko w strefie rodzica (za bramką): zakładki Postępy i Ustawienia.
 - Przy starcie gra po cichu sprawdza zakup (np. po reinstalacji albo zakup przez Chmurę rodzinną).
 - Playtesty: `?free` (koniec próby bez zakupu), `?full` (kupione).

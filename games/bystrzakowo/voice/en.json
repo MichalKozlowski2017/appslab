@@ -885,8 +885,8 @@
    "seed": 1
   },
   {
-   "name": "lusia-house-asleep",
-   "text": "This little house is still asleep. Let's pick another one.",
+   "name": "lusia-activity-asleep",
+   "text": "This game is still asleep. Let's pick another one.",
    "voice": "voices/lusia-en-calm"
   },
   {

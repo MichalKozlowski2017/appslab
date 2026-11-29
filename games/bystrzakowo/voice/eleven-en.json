@@ -5028,12 +5028,12 @@
    "per": 0.2,
    "cer": 0
   },
-  "lusia-house-asleep": {
-   "text": "This little house is still asleep. Let's pick another one.",
+  "lusia-activity-asleep": {
+   "text": "This game is still asleep. Let's pick another one.",
    "voice": "Hope - Vibrant, Warm and Innocent",
    "model": "eleven_v4",
-   "seed": 1,
-   "per": 0.053,
+   "seed": 2,
+   "per": 0,
    "cer": 0
   }
  }

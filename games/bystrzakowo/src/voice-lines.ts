@@ -21,7 +21,7 @@ const COMMON = ['bravo-1', 'bravo-2', 'bravo-3', 'bravo-4', 'bravo-5', 'oops-1',
 /** Recording names of each guide in language `l` (without the voice prefix). */
 export function voiceLines(l: Lang): Record<Guide, string[]> {
   return {
-  lusia: [...COMMON, 'realm-meadow', 'realm-asleep', 'house-asleep', 'realm-path', 'dots', 'memory', 'realm-studio', 'good-night', 'melody', 'syllables', ...wordsOf(l).map((w) => `read-${w.item}`), 'coloring', 'coloring-done', 'stickers', 'letters', 'digits', 'number-0', ...letterLines(l).map((x) => x.line), ...MAZE_PAIRS.map(([hero]) => `maze-${hero}`), 'shadows', 'counting', 'counting-touch', 'album', ...Array.from({ length: 10 }, (_, i) => `number-${i + 1}`), ...soundsOf(l).map((s) => `phoneme-${soundSlug(s)}`)],
+  lusia: [...COMMON, 'realm-meadow', 'realm-asleep', 'activity-asleep', 'realm-path', 'dots', 'memory', 'realm-studio', 'good-night', 'melody', 'syllables', ...wordsOf(l).map((w) => `read-${w.item}`), 'coloring', 'coloring-done', 'stickers', 'letters', 'digits', 'number-0', ...letterLines(l).map((x) => x.line), ...MAZE_PAIRS.map(([hero]) => `maze-${hero}`), 'shadows', 'counting', 'counting-touch', 'album', ...Array.from({ length: 10 }, (_, i) => `number-${i + 1}`), ...soundsOf(l).map((s) => `phoneme-${soundSlug(s)}`)],
   bazyl: [...COMMON, 'realms', 'stories', ...STORIES.map((x) => `history-${x}`), ...EMOTIONS.flatMap((e) => [`emotions-${e}`, `face-${e}`]), 'realm-workshop', 'patterns', 'shapes', ...SHAPES.map((x) => `shape-${x}`), 'matching', 'jigsaw', 'drag', ...SORT_LINES, ...COLORS_SPOKEN.map((c) => `color-${c}`), ...ITEMS.filter((i) => i.mother).map((i) => `mother-${i.id}`)],
   };
 }
