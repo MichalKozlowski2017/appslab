@@ -494,21 +494,22 @@ export class ParentPanel extends Container {
    * name and a line under it: 5 in a row on a tablet, 3 + 2 on a phone. Returns the bottom edge.
    */
   private offerTiles(c: Container, iw: number, top: number, art: Art): number {
-    const tiles: { tex: Texture | null; key: string }[] = [
+    // dx: optical centering (share of the picture width), the report's postcard sticks out on the right.
+    const tiles: { tex: Texture | null; key: string; dx?: number }[] = [
       { tex: art.houses.letters, key: 'Writing' },
       { tex: art.houses.syllables, key: 'Reading' },
       { tex: art.houses.jigsaw, key: 'Logic' },
       { tex: art.houses.coloring, key: 'Creative' },
-      { tex: art.report, key: 'Report' },
+      { tex: art.report, key: 'Report', dx: 0.08 },
     ];
     const cols = iw >= 900 ? 5 : 3;
     const gap = 16;
     const tw = (iw - gap * (cols - 1)) / cols;
     const imgH = Math.min(130, tw * 0.62);
-    const built = tiles.map(({ tex, key }) => {
+    const built = tiles.map(({ tex, key, dx }) => {
       const name = this.text(tr(`shopTile${key}`), 25, { weight: '800', align: 'center', wrap: tw - 20 });
       const sub = this.text(tr(`shopTile${key}Sub`), 20, { color: SOFT, align: 'center', wrap: tw - 24 });
-      return { tex, name, sub };
+      return { tex, name, sub, dx: dx ?? 0 };
     });
     let y = top;
     for (let r = 0; r * cols < built.length; r++) {
@@ -523,7 +524,7 @@ export class ParentPanel extends Container {
         if (b.tex) {
           const s = new Sprite({ texture: b.tex, anchor: 0.5 });
           s.scale.set(Math.min((tw - 30) / b.tex.width, imgH / b.tex.height));
-          s.position.set(tw / 2, 18 + imgH / 2);
+          s.position.set(tw / 2 + b.dx * s.width, 18 + imgH / 2);
           tile.addChild(s);
         }
         b.name.anchor.set(0.5, 0);
