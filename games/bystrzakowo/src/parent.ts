@@ -412,12 +412,17 @@ export class ParentPanel extends Container {
       : t.active
       ? tr('trialEndsBody', { date: longDate(t.lastDay!) })
       : tr(platformName() === 'android' ? 'fullVersionUnlocksAndroid' : 'fullVersionUnlocksBasils');
+    // After the trial: the child's progress, what the full version gives (skills, not realm names) and "pay once".
+    const ended = t.started && !t.active;
     return this.card({ x, y }, cw, (c, iw) => {
-      const tt = this.text(title, 29, { weight: '800', wrap: iw });
-      const b = this.text(body, 24, { color: SOFT, wrap: iw });
-      b.y = tt.height + 10;
-      c.addChild(tt, b);
-      let h = b.y + b.height + 20;
+      let h = ended ? this.offer(c, iw) : 0;
+      if (!ended) {
+        const tt = this.text(title, 29, { weight: '800', wrap: iw });
+        const b = this.text(body, 24, { color: SOFT, wrap: iw });
+        b.y = tt.height + 10;
+        c.addChild(tt, b);
+        h = b.y + b.height + 20;
+      }
       if (!t.started) {
         const sw = Math.min(440, iw);
         const st = this.button(tr('startTrialButton', { n: TRIAL_DAYS }), sw, PT.good, () => this.askAdult(() => void this.doStartTrial()), 80, 27);
@@ -441,6 +446,45 @@ export class ParentPanel extends Container {
       }
       return h;
     }, t.active ? num(PT.goodBg) : num(PT.warmBg));
+  }
+
+  /**
+   * Offer after the trial, for the parent (behind the gate): the child's best skills so far, what the full version
+   * gives in skills, and the one-time price. No timers or "today only": calm, like the game. Returns the height.
+   */
+  private offer(c: Container, iw: number): number {
+    const name = state.progress.childName || tr('yourChild');
+    const j = journal();
+    const day = today();
+    const best = SKILLS.map((def) => ({ def, m: mastery(def, j, state.progress.levels, day) }))
+      .filter(({ m }) => (m.of !== undefined ? (m.ok ?? 0) > 0 : (m.stage ?? 0) >= 2))
+      .sort((a, b) => b.m.value - a.m.value || b.m.tasks - a.m.tasks)
+      .slice(0, 2);
+    let h = 0;
+    const add = (t: Text, gap: number): void => {
+      t.y = h + gap;
+      c.addChild(t);
+      h = t.y + t.height;
+    };
+    add(this.text(best.length ? tr('shopProgressTitle', { name }) : tr('shopGrowsTitle'), 30, { weight: '800', wrap: iw }), 0);
+    if (best.length) {
+      const line = best.map(({ def, m }) => `${tr(def.name)}: ${m.of !== undefined ? tr('okOfTotal', { ok: m.ok ?? 0, of: m.of }) : this.stageName(m.stage ?? 0)}`).join('   ·   ');
+      add(this.text(line, 25, { color: PT.goodText, weight: '800', wrap: iw }), 8);
+      add(this.text(tr('shopKeepPracticing'), 24, { color: SOFT, wrap: iw }), 4);
+    } else add(this.text(tr('shopGrowsBody'), 24, { color: SOFT, wrap: iw }), 8);
+    add(this.text(tr('trialHasEndedPuzzle') + '.', 21, { color: PT.faint, wrap: iw }), 6);
+    add(this.text(tr('shopUnlocksHeader'), 26, { weight: '800', wrap: iw }), 22);
+    for (const k of ['shopPointWriting', 'shopPointReading', 'shopPointLogic', 'shopPointCreative', 'shopPointReport']) {
+      const tick = this.text('✓', 26, { color: PT.goodText, weight: '800' });
+      const t = this.text(tr(k), 24, { wrap: iw - 40 });
+      tick.y = h + 8;
+      t.position.set(40, h + 8);
+      c.addChild(tick, t);
+      h = t.y + t.height;
+    }
+    add(this.text(this.storePrice ? tr('shopPayOncePrice', { price: this.storePrice }) : tr('shopPayOnce'), 28, { weight: '800', wrap: iw }), 22);
+    add(this.text(tr(platformName() === 'android' ? 'shopNoSubscriptionAndroid' : 'shopNoSubscription'), 23, { color: SOFT, wrap: iw }), 2);
+    return h + 20;
   }
 
   /** The parent starts the free trial (iOS: the free "3-day Trial" product). */
