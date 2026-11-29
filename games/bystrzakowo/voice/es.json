@@ -1236,6 +1236,11 @@
    "seed": 1
   },
   {
+   "name": "lusia-house-asleep",
+   "text": "Esta casita todavía duerme. Elige otra.",
+   "voice": "voices/alt"
+  },
+  {
    "name": "lusia-realm-path",
    "text": "Este es mi Sendero. Aquí dibujamos con el dedo.",
    "voice": "voices/alt",

@@ -224,10 +224,10 @@ Strona odsłuchu: https://claude.ai/artifact/Q5E8oLERasRL9weZYReRmK (wszystkie ~
 
 Stan na 2026-11-27 (szczegóły i kroki w sklepach: `docs/bystrzakowo-zakupy.md`):
 - **Jednorazowy zakup pełnej wersji** (`bystrzakowo.full`) za bramką rodzica, bez abonamentu i reklam. Abonament rozważony i odrzucony (decyzja właściciela 2026-11-27): trudniejsza recenzja (3.1.2 wymaga „ciągłej wartości”), rodzice nie lubią subskrypcji (research), gra ma skończoną zawartość.
-- **Za darmo na zawsze:** Polana Zagadek. **Próba:** 3 dni kalendarzowe pełnego dostępu od rozpoczęcia (`sim/trial.ts`).
-- **Później możliwe płatne dodatki** (nowe paczki treści jako osobne produkty jednorazowe). Teksty w grze i w sklepach obiecują tylko to, co pełna wersja otwiera dziś (trzy krainy, raport, pocztówka), a nie przyszłe treści. Przy dodatkach zdecydować, czy dostają je wcześniejsi kupujący.
+- **Za darmo na zawsze (decyzja 2026-11-29, wariant B):** 4 zabawy z Polany Zagadek: cienie, kolory, mamy, „co nie pasuje?” (ok. 20% gry; darmowe kafelki stoją razem po lewej). Uzasadnienie: próba pokazuje całą grę, a część darmowa ma tylko trzymać aplikację w telefonie; darmową część łatwo później powiększyć, zmniejszyć się jej nie da. Liczenie, głoski, pary i minki są w pełnej wersji. **Próba:** 3 dni kalendarzowe pełnego dostępu od rozpoczęcia (`sim/trial.ts`).
+- **Później możliwe płatne dodatki** (nowe paczki treści jako osobne produkty jednorazowe). Teksty w grze i w sklepach obiecują tylko to, co pełna wersja otwiera dziś (wszystkie 21 zabaw, raport, pocztówka), a nie przyszłe treści. Przy dodatkach zdecydować, czy dostają je wcześniejsi kupujący.
 - **Cena (decyzja 2026-11-29): 39,99 zł, za granicą 9,99 $ / 9,99 €**, bez promocji na start. Uzasadnienie (analiza konkurencji): to tyle, co miesiąc abonamentu u Kids Academy czy Preschool Playhouse i tyle, co Endless Alphabet; „raz i na zawsze, bez subskrypcji” to wyróżnik.
-- Do decyzji po teście Baśki: zakres części darmowej (warianty A/B/C z rozmowy 2026-11-27) i moment końca próby dla rodzica.
+- Do decyzji po teście Baśki: moment końca próby dla rodzica (kropka przy zębatce, podsumowanie próby).
 
 ## Wymogi sklepów (Kids / Families)
 

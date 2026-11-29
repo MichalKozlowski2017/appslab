@@ -1236,6 +1236,11 @@
    "seed": 2
   },
   {
+   "name": "lusia-house-asleep",
+   "text": "Dieses Häuschen schläft noch. Such dir ein anderes aus.",
+   "voice": "voices/alt"
+  },
+  {
    "name": "lusia-realm-path",
    "text": "Das ist mein Pfad. Hier malen wir mit dem Finger.",
    "voice": "voices/alt",

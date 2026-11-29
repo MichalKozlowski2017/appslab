@@ -1,15 +1,18 @@
 /**
  * Full version trial: the parent starts it (behind the adult gate; on iOS as a free "3-day Trial" product, App Store 3.1.1).
- * Before that only the Riddle Meadow (meadow) is open. Once started, all realms are open for 3 calendar days after the
- * start day (started on the 27th: open until the end of the 30th, so starting in the evening loses nothing), then only
- * the Riddle Meadow remains until the parent buys the full version. Turning the clock back doesn't bring the trial back:
+ * Before that only the free activities (four on the Riddle Meadow) are open. Once started, everything is open for 3
+ * calendar days after the start day (started on the 27th: open until the end of the 30th, so starting in the evening
+ * loses nothing), then only the free activities remain until the parent buys the full version. Turning the clock back doesn't bring the trial back:
  * once the game has seen the trial end, it stays ended.
  */
-import type { RealmId } from './realms.ts';
+import type { Activity } from './realms.ts';
 
 export const TRIAL_DAYS = 3;
-/** Realm that is always free. */
-export const FREE_REALM: RealmId = 'meadow';
+/**
+ * Activities that are always free (owner's decision 2026-11-29, variant B): four easy Riddle Meadow games. Counting,
+ * first letters, pairs, faces and the other three realms come with the full version (after the trial).
+ */
+export const FREE_ACTIVITIES: readonly Activity[] = ['shadows', 'mothers', 'colors', 'matching'];
 
 export interface TrialSave {
   /** The parent started the trial. */
@@ -83,8 +86,8 @@ export function startTrial(save: TrialSave, day: string): void {
   save.trialStart = day;
 }
 
-/** Whether the realm is open today. */
-export function realmOpen(save: TrialSave, today: string, realm: RealmId): boolean {
-  if (realm === FREE_REALM || save.full) return true;
+/** Whether the activity is open today. */
+export function activityOpen(save: TrialSave, today: string, activity: Activity): boolean {
+  if (save.full || FREE_ACTIVITIES.includes(activity)) return true;
   return trialState(save, today).active;
 }

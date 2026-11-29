@@ -1,0 +1,11 @@
+{
+ "voice": "voices/alt",
+ "tries": 8,
+ "lines": [
+  {
+   "name": "lusia-house-asleep",
+   "text": "Ten domek jeszcze śpi. Wybierzmy inny.",
+   "voice": "voices/alt"
+  }
+ ]
+}

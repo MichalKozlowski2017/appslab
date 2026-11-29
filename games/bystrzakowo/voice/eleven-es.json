@@ -5019,6 +5019,14 @@
    "seed": 1,
    "per": 0,
    "cer": 0.083
+  },
+  "lusia-house-asleep": {
+   "text": "Esta casita todavía duerme. Elige otra.",
+   "voice": "Gaby - Warm, Tender and Inviting",
+   "model": "eleven_v4",
+   "seed": 1,
+   "per": 0.094,
+   "cer": 0
   }
  }
 }

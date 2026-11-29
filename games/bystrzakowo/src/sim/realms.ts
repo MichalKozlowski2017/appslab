@@ -36,7 +36,7 @@ export interface Realm {
 }
 
 export const REALMS: readonly Realm[] = [
-  { id: 'meadow', name: 'puzzleMeadow', guide: 'lusia', rows: [['colors', 'phonemes', 'mothers', 'memory'], ['shadows', 'matching', 'counting', 'emotions']] },
+  { id: 'meadow', name: 'puzzleMeadow', guide: 'lusia', rows: [['colors', 'mothers', 'phonemes', 'memory'], ['shadows', 'matching', 'counting', 'emotions']] },
   { id: 'workshop', name: 'basilsWorkshop', guide: 'bazyl', rows: [['patterns', 'shapes', 'syllables'], ['sorting', 'jigsaw', 'stories']] },
   { id: 'path', name: 'lusiasPath', guide: 'lusia', rows: [['letters', 'digits'], ['dots', 'maze']] },
   { id: 'studio', name: 'littleStudio', guide: 'lusia', rows: [['coloring', 'stickers', 'melody']] },

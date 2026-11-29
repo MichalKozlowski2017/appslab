@@ -7,7 +7,7 @@ import { ACTIVITY_NAMES, isPuzzle, realmOf, REALMS, type Activity } from '../sim
 import { saveState, state } from '../state.ts';
 import { COLORS, cover, label, sfx } from '../ui.ts';
 import { AdultCheck, ParentGate, ParentPanel } from '../parent.ts';
-import { realmIsOpen } from '../premium.ts';
+import { activityIsOpen } from '../premium.ts';
 import { lang } from '../sim/lang.ts';
 import { journal, today } from '../log.ts';
 import { addTask, addTempo, addTime, noteFact, playDaysAfter, shiftDay } from '../sim/journal.ts';
@@ -453,14 +453,15 @@ export class WorldScene extends Scene {
   }
 
   /**
-   * After the trial, without the full version, realms "sleep": dimmed tiles with a moon and "Zzz".
+   * After the trial, without the full version, the paid activities "sleep": dimmed tiles with a moon and "Zzz" (on the
+   * Riddle Meadow only four games stay awake, the other realms sleep whole).
    * Also called after a purchase in the parent zone (the tiles wake up).
    */
   applyLocks(): void {
     const NIGHT_TINT = 0x8a86b8;
     for (const realm of REALMS) {
-      const open = realmIsOpen(realm.id);
       for (const kind of realm.rows.flat()) {
+        const open = activityIsOpen(kind);
         const house = this.houses.get(kind);
         if (!house) continue;
         const night = house.getChildByLabel('night');
@@ -488,13 +489,16 @@ export class WorldScene extends Scene {
     }
   }
 
-  /** Sleeping realm: the tile sways and Lusia says it's still asleep and invites to the Riddle Meadow (neutral, no call to buy). */
-  private sleepingTap(house: Container): void {
+  /**
+   * Sleeping activity: the tile sways and Lusia says it's still asleep (neutral, no call to buy). On the Riddle Meadow
+   * she suggests another little house, elsewhere the whole realm sleeps and she invites to the Meadow.
+   */
+  private sleepingTap(house: Container, kind: Activity): void {
     haptics.tap();
     sfx.pop(this.game.sound, 0.6);
     void squash(this.tweens, house, 0.1);
     void squash(this.tweens, this.lusia, 0.12);
-    say(this.game, 'lusia', 'realm-asleep');
+    say(this.game, 'lusia', realmOf(kind).id === 'meadow' ? 'house-asleep' : 'realm-asleep');
   }
 
   /** First launch: the hand taps the first puzzle's house (an easy one, matched to the age). */
@@ -519,7 +523,7 @@ export class WorldScene extends Scene {
 
   private open(kind: Activity, house: Container): void {
     if (this.leaving) return;
-    if (!realmIsOpen(realmOf(kind).id)) return this.sleepingTap(house);
+    if (!activityIsOpen(kind)) return this.sleepingTap(house, kind);
     this.leaving = true;
     this.hand.stop();
     markHand(state.progress, 'world');

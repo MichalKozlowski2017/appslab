@@ -885,6 +885,11 @@
    "seed": 1
   },
   {
+   "name": "lusia-house-asleep",
+   "text": "This little house is still asleep. Let's pick another one.",
+   "voice": "voices/lusia-en-calm"
+  },
+  {
    "name": "lusia-realm-path",
    "text": "This is my Path. Here we draw with a finger.",
    "voice": "voices/lusia-en-calm"

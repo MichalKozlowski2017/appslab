@@ -10,8 +10,8 @@ import { platformName } from '@funfactory/core';
 import { buy, getProduct, owns, ownedSince, restore, type BuyResult } from '@funfactory/core/purchases';
 import { today } from './log.ts';
 import { dayKey } from './sim/journal.ts';
-import { markPlayDay, realmOpen, startTrial as startTrialSave, trialState, type TrialSave, type TrialState } from './sim/trial.ts';
-import type { RealmId } from './sim/realms.ts';
+import { activityOpen, markPlayDay, startTrial as startTrialSave, trialState, type TrialSave, type TrialState } from './sim/trial.ts';
+import type { Activity } from './sim/realms.ts';
 import { saveState, state } from './state.ts';
 
 /** Product id in App Store Connect and Google Play Console (one-time, "non-consumable"). */
@@ -41,7 +41,7 @@ export const hasFull = (): boolean => {
 
 export const isBought = (): boolean => trial().full;
 
-export const realmIsOpen = (realm: RealmId): boolean => realmOpen(save(), today(), realm);
+export const activityIsOpen = (activity: Activity): boolean => activityOpen(save(), today(), activity);
 
 /** First task of the day: fixes the trial start day and remembers when the trial has ended (sim/trial.ts). */
 export function countPlayDay(): void {

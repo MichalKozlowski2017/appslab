@@ -5043,6 +5043,14 @@
    "seed": 1,
    "per": 0.154,
    "cer": 0
+  },
+  "lusia-house-asleep": {
+   "text": "Dieses Häuschen schläft noch. Such dir ein anderes aus.",
+   "voice": "Julia - Cheerful and Fun",
+   "model": "eleven_v4",
+   "seed": 1,
+   "per": 0.077,
+   "cer": 0
   }
  }
 }
