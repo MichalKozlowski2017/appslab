@@ -12,6 +12,8 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
 ## Kroki [właściciel]
 
 ### Apple (App Store Connect)
+**Zrobione 2026-11-29:** umowa Paid Apps podpisana (status Processing do weryfikacji konta mBank), W-8BEN (art. 13(1), 10%) i Certificate of Foreign Status złożone. Produkty założone przez API (`asc.ts iap-set`): `bystrzakowo.full` (PL 39,99 zł, USA 9,99 $, kraje euro 9,99 €, reszta przeliczona przez Apple; Chmura rodzinna) i `bystrzakowo.trial` (bezpłatny), opisy pl/en/de/es, zrzuty do recenzji i notatki dla recenzenta; oba READY_TO_SUBMIT. Pierwsze zakupy w aplikacji idą do recenzji razem z wersją aplikacji (dołącz je przy wysyłaniu 1.0.0).
+
 1. Aplikacja Bystrzakowo → Monetyzacja → Zakupy w aplikacji → „+”.
 2. Typ: **Bez możliwości ponownego użycia** (Non-Consumable). Nazwa referencyjna: „Pełna wersja”.
    Identyfikator produktu: `bystrzakowo.full`.
