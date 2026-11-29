@@ -106,10 +106,7 @@ export class CookedScene extends Scene {
     this.timers.after(1.1, () => void pulse(this.tweens, piggy, 0.2, 0.3));
 
     const next = button(this.game, { label: tr('nextDay'), width: 360, color: HEX.terracotta, onTap: () => void this.nextDay() });
-    next.x = 110;
-    const menu = button(this.game, { label: tr('menu'), width: 200, color: HEX.muted, onTap: () => void this.menu() });
-    menu.x = -200;
-    this.buttons.addChild(menu, next);
+    this.buttons.addChild(next);
     this.addChild(this.body, this.particles.view, this.buttons);
 
     sfx(this.game, 'done');
@@ -130,11 +127,6 @@ export class CookedScene extends Scene {
   private async nextDay(): Promise<void> {
     const { DayScene } = await import('./day.ts');
     void this.game.scenes.go(new DayScene());
-  }
-
-  private async menu(): Promise<void> {
-    const { MenuScene } = await import('./menu.ts');
-    void this.game.scenes.go(new MenuScene());
   }
 
   override update(dt: number): void {

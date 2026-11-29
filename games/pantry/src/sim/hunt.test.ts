@@ -1,7 +1,7 @@
 import { Rng } from '@funfactory/core';
 import { describe, expect, it } from 'vitest';
 import { tempoReport } from './bot.ts';
-import { Hunt, HUNT_SECONDS, LIST_SIZE, OFFER_EVERY, OFFER_SECONDS, promoPrice, TEMPOS } from './hunt.ts';
+import { Hunt, HUNT_SECONDS, LIST_SIZE, OFFER_EVERY, OFFER_SECONDS, promoPrice, TEMPOS, TRIP_FIRST_OFFER } from './hunt.ts';
 import { price } from './prices.ts';
 
 const run = (hunt: Hunt, seconds: number) => {
@@ -82,6 +82,25 @@ describe('promo hour', () => {
     const took = seen.filter((s) => s.startsWith('rivalTook'));
     expect(took.length).toBeGreaterThan(0);
     for (const t of took) expect(seen.indexOf(t.replace('rivalTook', 'rivalComing'))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('the first trip: no promos, no clock, no speed-up; it ends when the list is done', () => {
+    const hunt = new Hunt(new Rng(7), { startLevel: 0, autoRamp: false, list: { milk: 1, eggs: 1 }, promos: false, timed: false, speedUps: false });
+    run(hunt, 120);
+    expect(hunt.ended).toBe(false);
+    expect(hunt.slots.some((s) => s.deal)).toBe(false);
+    expect(hunt.offerLeft).toBe(0);
+    for (const id of ['milk', 'eggs']) hunt.tap(hunt.slots.findIndex((s) => s.product === id));
+    expect(hunt.ended).toBe(true);
+    expect(hunt.receipt().saved).toBe(0);
+  });
+
+  it('on a trip the first speed-up question comes early', () => {
+    const hunt = new Hunt(new Rng(8), { startLevel: 0, autoRamp: false, list: { milk: 2, flour: 1, apples: 1 } });
+    run(hunt, TRIP_FIRST_OFFER - 0.5);
+    expect(hunt.offerLeft).toBe(0);
+    run(hunt, 0.6);
+    expect(hunt.offerLeft).toBeGreaterThan(0);
   });
 
   it('promo prices round to the grosz', () => {

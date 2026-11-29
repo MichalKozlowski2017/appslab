@@ -15,18 +15,13 @@ const CARD_H = 190;
 export class HomeScene extends Scene {
   readonly id = 'home';
   private backdrop!: Backdrop;
-  private readonly backTo: 'day' | 'menu';
   private title!: Text;
   private piggy!: Text;
   private hint!: Text;
   private list = new Container();
   private back!: Container;
   private particles!: Particles;
-
-  constructor(backTo: 'day' | 'menu' = 'day') {
-    super();
-    this.backTo = backTo;
-  }
+  private practice = new Container();
 
   override enter(): void {
     this.backdrop = new Backdrop('kitchen', 0.6);
@@ -36,7 +31,8 @@ export class HomeScene extends Scene {
     this.hint = label(this.game, tr('homeHint'), 24, C.muted, '700', { wordWrap: true, wordWrapWidth: 620, align: 'center' });
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
     this.back = button(this.game, { label: tr('back'), width: 260, color: HEX.muted, onTap: () => void this.goBack() });
-    this.addChild(this.title, this.piggy, this.hint, this.list, this.particles.view, this.back);
+    this.buildPractice();
+    this.addChild(this.title, this.piggy, this.hint, this.list, this.practice, this.particles.view, this.back);
     this.build(true);
     this.game.markReady();
   }
@@ -111,10 +107,31 @@ export class HomeScene extends Scene {
     this.timers.after(1.75, () => toast.destroy());
   }
 
+  /** A corner for practice: packing bags and the promo hour, outside the days. */
+  private buildPractice(): void {
+    const head = label(this.game, tr('practiceCorner'), 28, C.muted, '800');
+    head.y = -64;
+    const pack = button(this.game, { label: tr('practicePackBtn'), width: 290, height: 92, fontSize: 30, color: HEX.mustard, onTap: () => void this.goPractice('pack') });
+    pack.x = -152;
+    const hunt = button(this.game, { label: tr('practiceHuntBtn'), width: 290, height: 92, fontSize: 30, color: HEX.terracotta, onTap: () => void this.goPractice('hunt') });
+    hunt.x = 152;
+    this.practice.addChild(head, pack, hunt);
+  }
+
+  private async goPractice(what: 'pack' | 'hunt'): Promise<void> {
+    if (what === 'pack') {
+      const { PackScene } = await import('./pack.ts');
+      void this.game.scenes.go(new PackScene());
+    } else {
+      const { TempoScene } = await import('./tempo.ts');
+      void this.game.scenes.go(new TempoScene());
+    }
+  }
+
   private layoutList(): void {
     const view = this.game.view;
     const top = view.safe.top + 250;
-    const room = view.height - view.safe.bottom - 160 - top;
+    const room = view.height - view.safe.bottom - 330 - top;
     const k = Math.min(1, room / (UPGRADES.length * (CARD_H + 16)));
     this.list.children.forEach((c, i) => {
       fitScale(this.tweens, c as Container, k);
@@ -123,13 +140,8 @@ export class HomeScene extends Scene {
   }
 
   private async goBack(): Promise<void> {
-    if (this.backTo === 'menu') {
-      const { MenuScene } = await import('./menu.ts');
-      void this.game.scenes.go(new MenuScene());
-    } else {
-      const { DayScene } = await import('./day.ts');
-      void this.game.scenes.go(new DayScene());
-    }
+    const { DayScene } = await import('./day.ts');
+    void this.game.scenes.go(new DayScene());
   }
 
   override update(dt: number): void {
@@ -145,6 +157,7 @@ export class HomeScene extends Scene {
     this.piggy.position.set(cx, top + 145);
     this.hint.position.set(cx, top + 205);
     this.layoutList();
+    this.practice.position.set(cx, view.height - view.safe.bottom - 220);
     this.back.position.set(cx, view.height - view.safe.bottom - 80);
   }
 }

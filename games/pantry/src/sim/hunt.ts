@@ -121,7 +121,16 @@ export interface HuntOptions {
   list?: Record<string, number>;
   /** Shopping for yourself: the recipe products (promos favour them); anything on the shelf can be bought. */
   free?: { wanted: string[] };
+  /** Promos light up (default true). The very first trip has none: just buying from the list. */
+  promos?: boolean;
+  /** The clock runs (default true). Without it a trip ends when the list is done. */
+  timed?: boolean;
+  /** The game may offer to speed up (default true). */
+  speedUps?: boolean;
 }
+
+/** On a shopping trip the first speed-up question comes this early (trips are short). */
+export const TRIP_FIRST_OFFER = 8;
 
 /** Shopping for yourself: at most this many packs of one product per trip. */
 export const MAX_PACKS = 3;
@@ -158,6 +167,8 @@ export class Hunt {
   private spawnIn = 1;
   private lastGrab = -99;
   private readonly autoRamp: boolean;
+  private readonly promos: boolean;
+  private readonly speedUps: boolean;
   private readonly rng: Rng;
   private readonly events: HuntEvent[] = [];
 
@@ -169,7 +180,10 @@ export class Hunt {
     this.autoRamp = opts.autoRamp;
     this.trip = !!opts.list;
     this.free = !!opts.free && !opts.list;
-    this.seconds = this.trip || this.free ? TRIP_SECONDS : HUNT_SECONDS;
+    this.promos = opts.promos ?? true;
+    this.speedUps = opts.speedUps ?? true;
+    this.seconds = opts.timed === false ? Infinity : this.trip || this.free ? TRIP_SECONDS : HUNT_SECONDS;
+    if (this.trip || this.free) this.sinceTempo = OFFER_EVERY - TRIP_FIRST_OFFER;
     if (this.free) {
       const wanted = [...new Set(opts.free!.wanted)];
       for (const id of wanted) this.planned.set(id, 0);
@@ -235,7 +249,7 @@ export class Hunt {
     }
 
     this.spawnIn -= dt;
-    if (this.spawnIn <= 0) {
+    if (this.promos && this.spawnIn <= 0) {
       this.spawn();
       this.spawnIn = this.tempo.spawnEvery * this.rng.range(0.7, 1.3);
     }
@@ -396,7 +410,7 @@ export class Hunt {
       }
       return;
     }
-    if (this.sinceTempo < OFFER_EVERY || this.level >= TEMPOS.length - 1 || this.left < 10) return;
+    if (!this.speedUps || this.sinceTempo < OFFER_EVERY || this.level >= TEMPOS.length - 1 || this.left < 10) return;
     if (this.autoRamp) this.setLevel(this.level + 1, 'auto');
     else {
       this.offerLeft = OFFER_SECONDS;

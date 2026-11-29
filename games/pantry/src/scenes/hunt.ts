@@ -8,7 +8,8 @@ import { formatAmount, price } from '../sim/prices.ts';
 import type { Trip } from '../sim/recipes.ts';
 import { pantryGrid } from '../pantry-view.ts';
 import { peekSeconds } from '../sim/upgrades.ts';
-import { save } from '../state.ts';
+import { markIntro, save, seen, unlocked } from '../state.ts';
+import type { Features } from '../sim/progress.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, HEX, label, money, tickButtons } from '../ui.ts';
 import { Rng } from '@funfactory/core';
@@ -75,11 +76,21 @@ export class HuntScene extends Scene {
   private lastSecond = -1;
   private finished = false;
 
+  /** What the player knows so far (a practice hour has everything). */
+  private feat!: Features;
+  private intro: Container | null = null;
+  private pointer: Container | null = null;
+
   constructor(startLevel: number, autoRamp: boolean, trip: Trip | null = null) {
     super();
     this.startLevel = startLevel;
     this.autoRamp = autoRamp;
     this.trip = trip;
+  }
+
+  /** Shopping for a trip: starts calm; faster only after a yes to "speed up?" (once that is unlocked). */
+  static forTrip(trip: Trip): HuntScene {
+    return new HuntScene(0, false, trip);
   }
 
   /** Shopping for yourself (no fixed list). */
@@ -90,8 +101,10 @@ export class HuntScene extends Scene {
   override enter(): void {
     this.backdrop = new Backdrop('shop', 0.55);
     this.addChildAt(this.backdrop, 0);
+    this.feat = this.trip ? unlocked() : { promos: true, timed: true, speedUps: true, forMe: true, home: true };
     const opts = this.free ? { free: { wanted: Object.keys(this.trip!.needs) } } : this.trip ? { list: this.trip.list } : {};
-    this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp, ...opts });
+    const { promos, timed, speedUps } = this.feat;
+    this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp, promos, timed, speedUps, ...opts });
     this.addChild(this.world);
     this.world.addChild(this.shelf, this.listBox);
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
@@ -108,6 +121,10 @@ export class HuntScene extends Scene {
     this.addChild(this.brakeBtn);
     this.pauseBtn = button(this.game, { label: 'II', width: 96, height: 88, fontSize: 34, color: HEX.muted, onTap: () => this.setPaused(true) });
     this.addChild(this.pauseBtn);
+    // Only what the player has met so far: no savings before promos, no pace before speed-ups, no clock at first.
+    this.savedTitle.visible = this.savedText.visible = promos;
+    this.tempoText.visible = this.tempoBar.visible = this.brakeBtn.visible = speedUps;
+    this.timeText.visible = timed;
 
     this.listTitle = label(this.game, tr('onList'), 26, C.muted, '700');
     this.listTitle.anchor.set(0, 0.5);
@@ -115,7 +132,7 @@ export class HuntScene extends Scene {
     if (this.trip) {
       // Shopping trip: the list lives on the shelf cards (a tag with how many are still needed).
       this.listTitle.visible = false;
-      this.tripHint = label(this.game, tr(this.free ? 'freeHint' : 'tripHint'), 26, C.sage, '700', { wordWrap: true, wordWrapWidth: 640, align: 'center' });
+      this.tripHint = label(this.game, tr(this.free ? 'freeHint' : promos ? 'tripHint' : 'firstTripHint'), 26, C.sage, '800', { wordWrap: true, wordWrapWidth: 640, align: 'center', stroke: { color: 0xffffff, width: 6 } });
       this.listBox.addChild(this.tripHint);
     }
     if (this.free) {
@@ -146,6 +163,8 @@ export class HuntScene extends Scene {
     if (!this.trip) this.buildChips();
     this.refreshTempo();
     this.restartBeat();
+    if (this.trip && !this.free && !seen('firstTrip')) this.timers.after(0.6, () => this.pointAtNext());
+    if (this.trip && promos && !seen('promos')) this.promoIntro();
     this.game.markReady();
   }
 
@@ -253,7 +272,8 @@ export class HuntScene extends Scene {
       v.root.position.set(view.width / 2 + (col - 1) * 226, shelfTop + h / 2 + row * (h + 20));
     });
     this.bottomBar?.position.set(view.width / 2, bottom - 70);
-    if (this.offer) this.offer.position.set(view.width / 2, bottom - (this.free ? 250 : 110));
+    if (this.offer) this.offer.position.set(view.width / 2, bottom - (this.free ? 250 : this.offerBar ? 110 : 190));
+    this.intro?.position.set(view.width / 2, view.height / 2);
     this.peek?.position.set(view.width / 2, view.height / 2);
     if (this.pauseLayer) this.pauseLayer.position.set(view.width / 2, view.height / 2);
   }
@@ -370,6 +390,7 @@ export class HuntScene extends Scene {
       }
       case 'buy': {
         const v = this.slots[ev.slot]!;
+        if (this.pointer) this.timers.after(0.3, () => this.pointAtNext());
         sfx(this.game, 'pick', 1.1);
         haptics.tap();
         void squash(this.tweens, v.root, 0.06, 0.2);
@@ -391,7 +412,7 @@ export class HuntScene extends Scene {
         this.swapChip(ev.removed, ev.added);
         break;
       case 'offer':
-        this.showOffer();
+        this.showOffer(this.trip !== null && !seen('speedUp'));
         break;
       case 'offerGone':
         this.hideOffer();
@@ -562,24 +583,97 @@ export class HuntScene extends Scene {
 
   // ---------- speed-up question
 
-  private showOffer(): void {
+  /** "Speed up?" The first time it explains itself and the shop waits for the answer. */
+  private showOffer(intro = false): void {
     this.hideOffer();
     const o = new Container();
-    o.addChild(card(600, 230, 0xfff6dd, 36));
-    const t = label(this.game, tr('speedUp'), 40, C.ink, '800');
-    t.y = -66;
-    const yes = button(this.game, { label: tr('speedUpYes'), width: 300, height: 100, color: HEX.terracotta, onTap: () => this.hunt.acceptOffer() });
-    yes.position.set(-110, 24);
-    const no = button(this.game, { label: tr('speedUpNo'), width: 200, height: 88, fontSize: 32, color: HEX.muted, onTap: () => this.hunt.declineOffer() });
-    no.position.set(160, 24);
-    this.offerBar = new Graphics();
-    o.addChild(t, yes, no, this.offerBar);
-    o.position.set(this.game.view.width / 2, this.game.view.height - this.game.view.safe.bottom - 110);
+    const h = intro ? 330 : 230;
+    o.addChild(card(600, h, 0xfff6dd, 36));
+    const answered = () => {
+      if (!intro) return;
+      markIntro('speedUp');
+      this.paused = false;
+    };
+    const t = label(this.game, tr(intro ? 'speedUpFirst' : 'speedUp'), 40, C.ink, '800');
+    t.y = -h / 2 + 50;
+    o.addChild(t);
+    if (intro) {
+      const why = label(this.game, tr('speedUpIntro'), 25, C.muted, '700', { wordWrap: true, wordWrapWidth: 540, align: 'center', lineHeight: 32 });
+      why.y = -40;
+      o.addChild(why);
+      this.paused = true;
+    }
+    const by = h / 2 - 90;
+    const yes = button(this.game, { label: tr('speedUpYes'), width: 300, height: 100, color: HEX.terracotta, onTap: () => { this.hunt.acceptOffer(); answered(); } });
+    yes.position.set(-110, by);
+    const no = button(this.game, { label: tr('speedUpNo'), width: 200, height: 88, fontSize: 32, color: HEX.muted, onTap: () => { this.hunt.declineOffer(); answered(); } });
+    no.position.set(160, by);
+    this.offerBar = intro ? null : new Graphics();
+    if (this.offerBar) o.addChild(this.offerBar);
+    o.addChild(yes, no);
+    o.position.set(this.game.view.width / 2, this.game.view.height - this.game.view.safe.bottom - (intro ? 190 : 110));
     this.addChild(o);
     this.offer = o;
     void popIn(this.tweens, o, 0.3);
     sfx(this.game, 'offer');
     haptics.tap();
+  }
+
+  /** The first trip with promos: the shop waits while the shopkeeper explains them. */
+  private promoIntro(): void {
+    this.paused = true;
+    const o = new Container();
+    o.addChild(new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.35 }));
+    o.getChildAt(0).eventMode = 'static';
+    o.addChild(card(600, 560, C.card, 40));
+    const tag = emoji(this.game, '🏷️', 110);
+    tag.y = -180;
+    const head = label(this.game, tr('promoIntroTitle'), 44, C.danger, '800');
+    head.y = -95;
+    const text = label(this.game, tr('promoIntro'), 28, C.ink, '700', { wordWrap: true, wordWrapWidth: 520, align: 'center', lineHeight: 38 });
+    text.y = 20;
+    const ok = button(this.game, {
+      label: tr('promoIntroOk'),
+      width: 320,
+      color: HEX.terracotta,
+      onTap: () => {
+        markIntro('promos');
+        this.intro?.destroy({ children: true });
+        this.intro = null;
+        this.paused = false;
+      },
+    });
+    ok.y = 185;
+    o.addChild(tag, head, text, ok);
+    o.position.set(this.game.view.width / 2, this.game.view.height / 2);
+    this.intro = o;
+    this.addChild(o);
+    void popIn(this.tweens, o.getChildAt(1) as Container, 0.35);
+    void popIn(this.tweens, tag, 0.4, 0.2);
+  }
+
+  /** The first trip: a finger shows what to tap next, until the list is done. */
+  private pointAtNext(): void {
+    this.pointer?.destroy();
+    this.pointer = null;
+    const i = this.hunt.slots.findIndex((s) => (this.hunt.need.get(s.product) ?? 0) > 0);
+    if (i < 0 || this.finished) {
+      markIntro('firstTrip');
+      return;
+    }
+    const v = this.slots[i]!;
+    const hand = emoji(this.game, '👆', 80);
+    const at = this.fx.toLocal(v.root.getGlobalPosition());
+    hand.position.set(at.x + 50, at.y + 70);
+    this.fx.addChild(hand);
+    this.pointer = hand;
+    const bob = () => {
+      if (hand.destroyed) return;
+      this.tweens.to(hand, { y: at.y + 40 }, { duration: 0.35, ease: 'quadOut' });
+      this.timers.after(0.4, () => !hand.destroyed && this.tweens.to(hand, { y: at.y + 70 }, { duration: 0.35, ease: 'quadIn' }));
+      this.timers.after(0.85, bob);
+    };
+    bob();
   }
 
   private hideOffer(): void {
@@ -622,6 +716,7 @@ export class HuntScene extends Scene {
     if (this.finished) return;
     this.finished = true;
     this.stopBeat?.();
+    if (this.trip && !this.free) markIntro('firstTrip');
     const receipt = this.hunt.receipt();
     const { ReceiptScene } = await import('./receipt.ts');
     void this.game.scenes.go(new ReceiptScene(receipt, this.trip));

@@ -19,15 +19,17 @@ Koncepcja: `docs/cozy-shopping.md`. Nazwa i slug są robocze.
 
 **Ulepszenia domu** (`src/sim/upgrades.ts`, scena `home`): chlebak, lodówka, tablica, zamrażarka za pieniądze ze skarbonki. Bez lodówki nabiał i mięso psują się szybko. Zmarnowane jedzenie zabiera pieniądze ze skarbonki, sąsiedzi dają napiwek. Skrót: `?scene=home`.
 
-Trening (z menu), dwa rdzenie osobno:
+**Wprowadzanie przez granie** (`src/sim/progress.ts`, flagi `seen` w zapisie): gra nie ma menu, startuje od ekranu dnia. Dzień 1: tylko Pani Halina, sklep bez zegara i promocji, rączka pokazuje, co stuknąć, a przy pierwszej torbie, jak przeciągać. Dzień 2: promocje (zapowiedź w sklepie). Dzień 3: książka kucharska od Haliny, „Dla siebie” i spiżarnia. Od dnia 4: Dom, gdy skarbonka wystarczy na pierwsze ulepszenie. Dzień 5: pierwsze „Godzina promocji! Przyspieszyć?” w trakcie zakupów (sklep czeka na odpowiedź). Zakupy zawsze zaczynają się w tempie „Spokojnie”. Ustawienia (⚙ na ekranie dnia): styl grafiki, „Zacznij od nowa”, źródło cen.
+
+Ćwiczenia (w Domu), dwa rdzenie osobno:
 
 - **Pakowanie torby** (`src/sim/bag-physics.ts` na planck.js, `src/scenes/pack.ts`): prawdziwa fizyka, bez kratki. Kruche produkty pękają po chwili pod ciężarem 3+. Każda torba jest rozwiązywalna w kratce (`autoPack`) i w fizyce (`src/sim/levels.ts`).
 - **Godzina promocji** (`src/sim/hunt.ts`, `src/scenes/hunt.ts`, paragon w `receipt.ts`): 60 s, odnawiana lista, 4 tempa. Przyspieszenie tylko po „Dawaj!” albo z włączonym „Rozkręcaj się sam”. Strojenie: `node games/pantry/src/sim/bot.ts`.
 
-Skróty do playtestów: `?scene=day`, `?scene=pack`, `?scene=tempo`, `?scene=hunt`.
+Skróty do playtestów: `?scene=pack`, `?scene=tempo`, `?scene=hunt`, `?scene=home`; dzień ustawiasz zapisem w `localStorage` (`pantry.save.v1`, np. `{"day": 4}`).
 
 ## Ceny
 
 - Wbudowane: `public/prices.json` (odświeżanie: `pnpm --filter @funfactory-game/pantry prices`). Ceny z GUS (DBW, zmienna 303, średnie ceny detaliczne, miesięcznie) dla 13 produktów, pozostałe to ceny z katalogu przeliczane indeksem cen żywności Eurostatu (HICP CP011).
 - Na żywo: serwis `services/pantry-prices` na Vercelu, https://pantry-prices.vercel.app/api/prices (inny adres: `VITE_PRICES_URL` przy buildzie). Paczka jest liczona przy zapytaniu i trzymana w CDN przez dobę; przy awarii GUS CDN podaje ostatnią dobrą przez tydzień. Gra zapisuje ostatnią paczkę i działa offline. W playtestach (Playwright) zostaje paczka wbudowana.
-- Licencja danych GUS: CC BY 4.0, podpis „GUS” (widać go w menu).
+- Licencja danych GUS: CC BY 4.0, podpis „GUS” (widać go w ustawieniach).

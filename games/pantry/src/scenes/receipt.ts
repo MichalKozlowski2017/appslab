@@ -5,7 +5,7 @@ import { tr } from '../sim/i18n.ts';
 import { TEMPOS, type Receipt } from '../sim/hunt.ts';
 import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
-import { persist, save } from '../state.ts';
+import { persist, save, unlocked } from '../state.ts';
 import { button, C, HEX, label, money, tickButtons } from '../ui.ts';
 import { Backdrop } from '../art.ts';
 
@@ -45,10 +45,14 @@ export class ReceiptScene extends Scene {
     const again = this.trip
       ? button(this.game, { label: tr('packGroceries'), width: 330, color: HEX.sage, onTap: () => void this.pack() })
       : button(this.game, { label: tr('again'), width: 330, color: HEX.terracotta, onTap: () => void this.again() });
-    again.x = 110;
-    const menu = button(this.game, { label: tr('menu'), width: 210, color: HEX.muted, onTap: () => void this.menu() });
-    menu.x = -190;
-    this.buttons.addChild(again, menu);
+    if (this.trip) this.buttons.addChild(again);
+    else {
+      // Practice (from the home corner): again, or back home.
+      again.x = 110;
+      const back = button(this.game, { label: tr('back'), width: 210, color: HEX.muted, onTap: () => void this.home() });
+      back.x = -190;
+      this.buttons.addChild(again, back);
+    }
     sfx(this.game, 'register');
     haptics.success();
     this.game.markReady();
@@ -110,10 +114,15 @@ export class ReceiptScene extends Scene {
     add(label(this.game, tr('receiptTotal'), 32, C.ink, '800'), left, 0);
     add(label(this.game, money(r.total), 32, C.ink, '800'), right, 1);
     y += 60;
-    add(label(this.game, tr('receiptSaved'), 30, C.sage, '800'), 0, 0.5);
-    y += 40;
-    const saved = add(label(this.game, money(r.saved), 72, C.sage, '800'), 0, 0.5);
-    y += 96;
+    // A trip shows only what the player has met: savings once there are promos, the pace once it can change.
+    const f = this.trip ? unlocked() : null;
+    let saved: Container | null = null;
+    if (!f || f.promos) {
+      add(label(this.game, tr('receiptSaved'), 30, C.sage, '800'), 0, 0.5);
+      y += 40;
+      saved = add(label(this.game, money(r.saved), 72, C.sage, '800'), 0, 0.5);
+      y += 96;
+    }
     if (this.record) {
       const rec = add(label(this.game, tr('receiptRecord'), 34, C.terracotta, '800'), 0, 0.5);
       y += 50;
@@ -134,8 +143,10 @@ export class ReceiptScene extends Scene {
       add(label(this.game, tr('receiptBestCombo', { n: r.bestCombo }), 24, C.muted, '600'), 0, 0.5);
       y += 34;
     }
-    add(label(this.game, tr('receiptTopTempo', { name: tr(`tempo_${TEMPOS[r.topLevel]!.id}`) }), 24, C.muted, '600'), 0, 0.5);
-    y += 50;
+    if (!f || f.speedUps) {
+      add(label(this.game, tr('receiptTopTempo', { name: tr(`tempo_${TEMPOS[r.topLevel]!.id}`) }), 24, C.muted, '600'), 0, 0.5);
+      y += 50;
+    }
 
     const h = y + 70;
     this.paperH = h;
@@ -154,7 +165,7 @@ export class ReceiptScene extends Scene {
     content.y = 30;
     this.paper.addChild(shadow, paper, content);
     rows.forEach((row, i) => row.forEach((t) => void popIn(this.tweens, t, 0.25, 0.35 + i * 0.07)));
-    this.timers.after(0.5, () => void pulse(this.tweens, saved, 0.2, 0.3));
+    if (saved) this.timers.after(0.5, () => void pulse(this.tweens, saved, 0.2, 0.3));
   }
 
   override resize(view: View): void {
@@ -188,9 +199,9 @@ export class ReceiptScene extends Scene {
     void this.game.scenes.go(new PackScene({ trip: this.trip!, saved: this.receipt.saved, items: this.receipt.lines.map((l) => l.product) }));
   }
 
-  private async menu(): Promise<void> {
-    const { MenuScene } = await import('./menu.ts');
-    void this.game.scenes.go(new MenuScene());
+  private async home(): Promise<void> {
+    const { HomeScene } = await import('./home.ts');
+    void this.game.scenes.go(new HomeScene());
   }
 
   override update(dt: number): void {

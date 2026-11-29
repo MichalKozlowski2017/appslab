@@ -3,7 +3,6 @@ import { haptics } from '@funfactory/core';
 import { popIn, pulse, Scene, type View } from '@funfactory/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { START_TEMPOS, TEMPOS } from '../sim/hunt.ts';
-import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, card, emoji, HEX, label, tickButtons } from '../ui.ts';
@@ -12,7 +11,7 @@ import { Backdrop } from '../art.ts';
 const ICONS = ['🐢', '🚶', '🏃'];
 const COLORS = [C.sage, C.mustard, C.terracotta];
 
-/** Before the promo hour: pick the starting pace and whether it may ramp up without asking. */
+/** Practice promo hour (from the home corner): pick the starting pace and whether it may ramp up without asking. */
 export class TempoScene extends Scene {
   readonly id = 'tempo';
   private backdrop!: Backdrop;
@@ -24,12 +23,6 @@ export class TempoScene extends Scene {
   private toggleTrack!: Graphics;
   private bottom!: Container;
   private choice = save.lastTempo;
-  private readonly trip: Trip | null;
-
-  constructor(trip: Trip | null = null) {
-    super();
-    this.trip = trip;
-  }
 
   override enter(): void {
     this.backdrop = new Backdrop('shop', 0.55);
@@ -45,7 +38,7 @@ export class TempoScene extends Scene {
     this.addChild(this.toggle);
 
     this.bottom = new Container();
-    const back = button(this.game, { label: this.trip ? tr('back') : tr('menu'), width: 220, color: HEX.muted, onTap: () => void this.menu() });
+    const back = button(this.game, { label: tr('back'), width: 220, color: HEX.muted, onTap: () => void this.back() });
     back.x = -170;
     const start = button(this.game, { label: tr('start'), width: 300, color: HEX.terracotta, onTap: () => void this.start() });
     start.x = 120;
@@ -124,26 +117,16 @@ export class TempoScene extends Scene {
     this.toggleText.text = on ? tr('autoRampOn') : tr('autoRampOff');
   }
 
-  private async menu(): Promise<void> {
-    if (this.trip?.kind === 'self') {
-      const { PantryScene } = await import('./pantry.ts');
-      void this.game.scenes.go(new PantryScene(this.trip));
-      return;
-    }
-    if (this.trip) {
-      const { ListScene } = await import('./list.ts');
-      void this.game.scenes.go(new ListScene(this.trip));
-      return;
-    }
-    const { MenuScene } = await import('./menu.ts');
-    void this.game.scenes.go(new MenuScene());
+  private async back(): Promise<void> {
+    const { HomeScene } = await import('./home.ts');
+    void this.game.scenes.go(new HomeScene());
   }
 
   private async start(): Promise<void> {
     save.lastTempo = this.choice;
     persist();
     const { HuntScene } = await import('./hunt.ts');
-    void this.game.scenes.go(new HuntScene(this.choice, save.autoRamp, this.trip));
+    void this.game.scenes.go(new HuntScene(this.choice, save.autoRamp));
   }
 
   override update(dt: number): void {

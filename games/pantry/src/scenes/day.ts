@@ -1,47 +1,44 @@
-import { Container, Text } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import { haptics } from '@funfactory/core';
-import { popIn, Scene, squash, type View } from '@funfactory/kit2d';
+import { popIn, pulse, Scene, squash, type Button, type View } from '@funfactory/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { neighborOfDay, neighborTrip, recipe } from '../sim/recipes.ts';
 import { product } from '../sim/catalog.ts';
-import { soonest, spoil, wasteValue } from '../sim/pantry.ts';
+import { soonest, spoil, starterPantry, wasteValue } from '../sim/pantry.ts';
 import { pantryProducts } from '../pantry-view.ts';
-import { persist } from '../state.ts';
+import { markIntro, persist, save, seen, unlocked } from '../state.ts';
 import { sfx } from '../sfx.ts';
-import { save } from '../state.ts';
 import { button, C, card, emoji, fitScale, HEX, label, money, tickButtons } from '../ui.ts';
-import { artIcon, Backdrop } from '../art.ts';
+import { artIcon, Backdrop, releaseStale } from '../art.ts';
+import { settingsPanel } from '../settings.ts';
 
-/** The start of a day: shopping for today's neighbour, or for yourself. */
+/**
+ * The start of a day (and of the game: there is no menu). At first a neighbour knocks with one request; from
+ * the third day there is also cooking for yourself, later the home upgrades.
+ */
 export class DayScene extends Scene {
   readonly id = 'day';
   private backdrop!: Backdrop;
   private heading!: Text;
   private sub!: Text;
   private neighborCard!: Container;
-  private selfCard!: Container;
-  private back!: Container;
+  private selfCard: Container | null = null;
+  private go: Button | null = null;
+  private homeBtn: Container | null = null;
+  private gear!: Button;
   private notice: Container | null = null;
+  private overlay: Container | null = null;
 
   override enter(): void {
     this.backdrop = new Backdrop('street', 0.5);
     this.addChildAt(this.backdrop, 0);
-    // Morning check of the pantry: what went off overnight is thrown away (once per day).
-    if (save.spoilDay !== save.day) {
-      const r = spoil(save.pantry, save.day);
-      save.pantry = r.stock;
-      save.lastSpoiled = r.spoiled;
-      const lost = wasteValue(r.spoiled);
-      save.wasted += lost;
-      // Wasted food costs real savings.
-      save.piggy = Math.max(0, save.piggy - lost);
-      save.spoilDay = save.day;
-      persist();
-    }
+    const f = unlocked();
+    if (f.forMe) this.morningCheck();
     const n = neighborOfDay(save.day);
     const dish = recipe(n.recipe);
-    this.heading = label(this.game, tr('forWhom'), 56, C.ink, '800');
-    this.sub = label(this.game, `${tr('dayN', { n: save.day + 1 })}  ·  ${tr('piggy', { v: money(save.piggy) })}`, 26, C.muted, '700');
+    this.heading = label(this.game, f.forMe ? tr('forWhom') : save.day === 0 ? tr('knock') : tr('dayN', { n: save.day + 1 }), 56, C.ink, '800');
+    const subText = save.day === 0 ? tr('dayN', { n: 1 }) : `${tr('dayN', { n: save.day + 1 })}  ·  ${tr('piggy', { v: money(save.piggy) })}`;
+    this.sub = label(this.game, subText, 26, C.muted, '700');
     this.addChild(this.heading, this.sub);
 
     // Neighbour: who, what they ask for, the dish.
@@ -63,13 +60,65 @@ export class DayScene extends Scene {
     const plate = artIcon(this.game, 'dish', dish.id, 84, dish.emoji);
     plate.position.set(-200, 118);
     this.neighborCard.addChild(tag, face, name, line, want, plate);
-    this.tappable(this.neighborCard, async () => {
+    const toNeighbor = async () => {
       const { ListScene } = await import('./list.ts');
       void this.game.scenes.go(new ListScene(neighborTrip(n)));
-    });
+    };
+    this.tappable(this.neighborCard, toNeighbor);
+    this.addChild(this.neighborCard);
+    void popIn(this.tweens, this.neighborCard, 0.45, 0.05);
 
-    this.selfCard = new Container();
-    this.selfCard.addChild(card(620, 260, C.card, 40));
+    if (f.forMe) this.buildSelfCard();
+    else {
+      // Only the neighbour for now: one clear answer.
+      this.go = button(this.game, { label: tr('sure'), width: 440, height: 110, fontSize: 40, color: HEX.terracotta, onTap: () => void toNeighbor() });
+      this.addChild(this.go);
+      void popIn(this.tweens, this.go, 0.4, 0.35);
+      this.timers.after(1.2, () => this.go && void pulse(this.tweens, this.go, 0.06, 0.4));
+    }
+
+    if (f.home) {
+      const fresh = !seen('home');
+      if (fresh) markIntro('home');
+      const h = new Container();
+      h.addChild(button(this.game, { label: tr('homeBtn'), width: 300, color: HEX.sage, onTap: () => void this.home() }));
+      if (fresh) {
+        // A "new" badge the first time it shows up.
+        const badge = new Container();
+        badge.addChild(new Graphics().roundRect(-56, -22, 112, 44, 22).fill({ color: C.danger }), label(this.game, tr('newBadge'), 24, 0xffffff, '800'));
+        badge.position.set(130, -50);
+        badge.rotation = 0.15;
+        h.addChild(badge);
+        void popIn(this.tweens, badge, 0.4, 0.6);
+      }
+      this.homeBtn = h;
+      this.addChild(h);
+    }
+
+    this.gear = button(this.game, { label: '⚙', width: 96, height: 88, fontSize: 40, color: HEX.muted, onTap: () => this.openSettings() });
+    this.addChild(this.gear);
+
+    if (f.forMe && !seen('cookbook')) this.timers.after(0.5, () => this.cookbookGift());
+    this.game.markReady();
+  }
+
+  /** Morning check of the pantry: what went off overnight is thrown away (once per day). */
+  private morningCheck(): void {
+    if (save.spoilDay === save.day) return;
+    const r = spoil(save.pantry, save.day);
+    save.pantry = r.stock;
+    save.lastSpoiled = r.spoiled;
+    const lost = wasteValue(r.spoiled);
+    save.wasted += lost;
+    // Wasted food costs real savings.
+    save.piggy = Math.max(0, save.piggy - lost);
+    save.spoilDay = save.day;
+    persist();
+  }
+
+  private buildSelfCard(): void {
+    const c = new Container();
+    c.addChild(card(620, 260, C.card, 40));
     const me = label(this.game, tr('forMe'), 40, C.ink, '800');
     me.anchor.set(0, 0.5);
     me.position.set(-120, -40);
@@ -78,13 +127,13 @@ export class DayScene extends Scene {
     hint.position.set(-120, 0);
     const book = emoji(this.game, '📖', 100);
     book.x = -210;
-    this.selfCard.addChild(me, hint, book);
+    c.addChild(me, hint, book);
     const soon = pantryProducts(save.pantry, save.day).filter((id) => (soonest(save.pantry, id, save.day) ?? 99) <= 1);
     if (soon.length) {
       const use = label(this.game, tr('useSoon', { items: soon.map((id) => product(id).emoji).join('') }), 24, C.terracotta, '800');
       use.anchor.set(0, 0.5);
       use.position.set(-120, 90);
-      this.selfCard.addChild(use);
+      c.addChild(use);
     }
     if (save.lastSpoiled.length) {
       const n = new Container();
@@ -103,27 +152,83 @@ export class DayScene extends Scene {
       this.addChild(n);
       void popIn(this.tweens, n, 0.4, 0.4);
     }
-    this.tappable(this.selfCard, async () => {
+    this.tappable(c, async () => {
       const { CookbookScene } = await import('./cookbook.ts');
       void this.game.scenes.go(new CookbookScene());
     });
+    this.selfCard = c;
+    this.addChild(c);
+    void popIn(this.tweens, c, 0.45, 0.15);
+  }
 
-    this.back = new Container();
-    const menuBtn = button(this.game, { label: tr('menu'), width: 220, color: HEX.muted, onTap: () => void this.menu() });
-    menuBtn.x = -150;
-    const homeBtn = button(this.game, { label: tr('homeBtn'), width: 260, color: HEX.sage, onTap: () => void this.home() });
-    homeBtn.x = 130;
-    this.back.addChild(menuBtn, homeBtn);
-    this.addChild(this.neighborCard, this.selfCard, this.back);
-    void popIn(this.tweens, this.neighborCard, 0.45, 0.05);
-    void popIn(this.tweens, this.selfCard, 0.45, 0.15);
-    this.game.markReady();
+  /** The first neighbour says thank you with her cookbook: cooking for yourself (and the pantry) starts. */
+  private cookbookGift(): void {
+    const o = new Container();
+    const dim = new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.4 });
+    dim.eventMode = 'static';
+    const panel = card(600, 640, C.card, 40);
+    const who = artIcon(this.game, 'npc', 'halina', 170, '👵');
+    who.position.set(-90, -190);
+    const book = emoji(this.game, '📖', 120);
+    book.position.set(90, -180);
+    const text = label(this.game, tr('cookbookGift'), 30, C.ink, '700', { wordWrap: true, wordWrapWidth: 520, align: 'center', lineHeight: 40 });
+    text.y = 10;
+    const ok = button(this.game, {
+      label: tr('cookbookGiftOk'),
+      width: 340,
+      color: HEX.terracotta,
+      onTap: () => {
+        markIntro('cookbook');
+        // The pantry starts today with a few basics at home.
+        if (save.pantry.length === 0) {
+          save.pantry = starterPantry(save.day);
+          save.spoilDay = save.day;
+          persist();
+        }
+        this.closeOverlay();
+        if (this.selfCard) void pulse(this.tweens, this.selfCard, 0.08, 0.3);
+      },
+    });
+    ok.y = 220;
+    o.addChild(dim, panel, who, book, text, ok);
+    this.showOverlay(o);
+    void popIn(this.tweens, panel, 0.35);
+    void popIn(this.tweens, book, 0.4, 0.3);
+    sfx(this.game, 'done');
+    haptics.success();
+  }
+
+  private openSettings(): void {
+    this.showOverlay(
+      settingsPanel(this.game, this.tweens, {
+        close: () => this.closeOverlay(),
+        redraw: () => void this.redraw(),
+      }),
+    );
+  }
+
+  private async redraw(): Promise<void> {
+    await this.game.scenes.go(new DayScene(), { fade: 0.12 });
+    await releaseStale();
+  }
+
+  private showOverlay(o: Container): void {
+    this.closeOverlay();
+    o.position.set(this.game.view.width / 2, this.game.view.height / 2);
+    this.overlay = o;
+    this.addChild(o);
+  }
+
+  private closeOverlay(): void {
+    this.overlay?.destroy({ children: true });
+    this.overlay = null;
   }
 
   private tappable(c: Container, go: () => void): void {
     c.eventMode = 'static';
     c.cursor = 'pointer';
     c.on('pointertap', () => {
+      if (this.overlay) return;
       haptics.tap();
       sfx(this.game, 'pick');
       void squash(this.tweens, c, 0.05, 0.2);
@@ -133,12 +238,7 @@ export class DayScene extends Scene {
 
   private async home(): Promise<void> {
     const { HomeScene } = await import('./home.ts');
-    void this.game.scenes.go(new HomeScene('day'));
-  }
-
-  private async menu(): Promise<void> {
-    const { MenuScene } = await import('./menu.ts');
-    void this.game.scenes.go(new MenuScene());
+    void this.game.scenes.go(new HomeScene());
   }
 
   override update(dt: number): void {
@@ -150,15 +250,26 @@ export class DayScene extends Scene {
     const cx = view.width / 2;
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom;
+    this.gear.position.set(view.width - 70, top + 64);
     this.heading.position.set(cx, top + 100);
     this.sub.position.set(cx, top + 160);
-    const room = bottom - 140 - (top + 200);
-    const k = Math.min(1, room / 690);
-    fitScale(this.tweens, this.neighborCard, k);
-    fitScale(this.tweens, this.selfCard, k);
-    this.neighborCard.position.set(cx, top + 200 + 190 * k + 10);
-    this.selfCard.position.set(cx, top + 200 + (380 + 40 + 130) * k + 10);
-    this.back.position.set(cx, bottom - 80);
+    if (this.selfCard) {
+      const room = bottom - 140 - (top + 200);
+      const k = Math.min(1, room / 690);
+      fitScale(this.tweens, this.neighborCard, k);
+      fitScale(this.tweens, this.selfCard, k);
+      this.neighborCard.position.set(cx, top + 200 + 190 * k + 10);
+      this.selfCard.position.set(cx, top + 200 + (380 + 40 + 130) * k + 10);
+    } else {
+      // The neighbour alone, in the middle, with the answer under the card.
+      const k = Math.min(1, (bottom - top - 420) / 380);
+      fitScale(this.tweens, this.neighborCard, k);
+      const mid = top + 200 + (bottom - top - 420) / 2;
+      this.neighborCard.position.set(cx, mid);
+      this.go?.position.set(cx, mid + 190 * k + 100);
+    }
+    this.homeBtn?.position.set(cx, bottom - 80);
     this.notice?.position.set(cx, bottom - 210);
+    this.overlay?.position.set(cx, view.height / 2);
   }
 }

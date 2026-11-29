@@ -10,7 +10,7 @@ import { recipe, type Trip } from '../sim/recipes.ts';
 import { bounds, rotated } from '../sim/shape.ts';
 import { crackOverlay, productTile, type ProductTile } from '../product-art.ts';
 import { sfx } from '../sfx.ts';
-import { persist, save } from '../state.ts';
+import { markIntro, persist, save, seen } from '../state.ts';
 import { button, C, card, emoji, HEX, label, tickButtons } from '../ui.ts';
 import { Backdrop } from '../art.ts';
 
@@ -71,6 +71,7 @@ export class PackScene extends Scene {
   private stillFor = 0;
   private warnedSticking = false;
   private result: Container | null = null;
+  private ghost: Container | null = null;
   private readonly fromTrip: PackTrip | null;
 
   constructor(fromTrip: PackTrip | null = null) {
@@ -94,11 +95,16 @@ export class PackScene extends Scene {
 
     const title = this.fromTrip ? this.fromTrip.trip.recipes.map((id) => recipe(id).emoji).join(' ') + ' ' + tr('packGroceries') : tr('packTitle', { n: index + 1 });
     this.title = label(this.game, title, this.fromTrip ? 36 : 48, C.ink, '800');
-    this.help = label(this.game, tr('packHelp'), 26, C.muted, '600', { wordWrap: true, wordWrapWidth: 620, align: 'center' });
+    // Words only while they are new: how to pack the first time, then once about fragile things.
+    const fragile = this.level.items.some((id) => product(id).fragile);
+    const helpText = !this.fromTrip || !seen('pack') ? tr('packHelp') : fragile && !seen('fragile') ? tr('fragileHint') : '';
+    this.help = label(this.game, helpText, 26, helpText === tr('fragileHint') ? C.terracotta : C.muted, '700', { wordWrap: true, wordWrapWidth: 620, align: 'center' });
     this.warn = label(this.game, '', 30, C.danger, '800');
     this.warn.alpha = 0;
-    const menu = button(this.game, { label: tr('menu'), width: 170, height: 88, fontSize: 30, color: HEX.muted, onTap: () => void this.toMenu() });
+    // Practice bags (from the home corner) have a way back; a shopping trip goes on to the kitchen.
+    const menu = button(this.game, { label: tr('back'), width: 170, height: 88, fontSize: 30, color: HEX.muted, onTap: () => void this.toHome() });
     menu.label = 'menuBtn';
+    menu.visible = !this.fromTrip;
     const restart = button(this.game, { label: tr('restart'), width: 190, height: 88, fontSize: 30, color: HEX.mustard, onTap: () => void this.restart() });
     restart.label = 'restartBtn';
     this.ui.addChild(this.title, this.help, this.warn, menu, restart);
@@ -114,6 +120,7 @@ export class PackScene extends Scene {
     this.on('globalpointermove', (e) => this.move(e));
     this.on('pointerup', () => this.up());
     this.on('pointerupoutside', () => this.up());
+    if (!seen('pack')) this.timers.after(0.8, () => this.showGhost());
     this.game.markReady();
   }
 
@@ -269,6 +276,7 @@ export class PackScene extends Scene {
       const hh = (b.h * this.trayCell) / 2 + 14;
       if (Math.abs(p.x - it.home.x) <= hw && Math.abs(p.y - it.home.y) <= hh) {
         this.drag = { item: it, startX: p.x, startY: p.y, moved: false, offsetY: 0 };
+        this.hideGhost();
         return;
       }
     }
@@ -461,8 +469,36 @@ export class PackScene extends Scene {
 
   // ---------- end of the bag
 
+  /** The first bag: a finger drags the first item into the bag, again and again, until the player does. */
+  private showGhost(): void {
+    if (this.drag || this.result || this.items.some((i) => i.where === 'bag')) return;
+    const first = this.items.find((i) => i.where === 'tray');
+    if (!first) return;
+    const hand = emoji(this.game, '👆', 90);
+    this.ghost = hand;
+    this.ui.addChild(hand);
+    const loop = () => {
+      if (hand.destroyed) return;
+      hand.alpha = 1;
+      hand.position.set(first.home.x + 30, first.home.y + 50);
+      const to = { x: this.bagX + (this.bag.w * this.cell) / 2 + 30, y: this.bagY + (this.bag.h * this.cell) / 2 + 50 };
+      this.tweens.to(hand, { x: to.x, y: to.y }, { duration: 1.1, ease: 'quadInOut', delay: 0.3 });
+      this.timers.after(1.5, () => !hand.destroyed && this.tweens.to(hand, { alpha: 0 }, { duration: 0.3 }));
+      this.timers.after(2.2, loop);
+    };
+    loop();
+  }
+
+  private hideGhost(): void {
+    this.ghost?.destroy();
+    this.ghost = null;
+  }
+
   private finish(): void {
     if (this.result) return;
+    this.hideGhost();
+    markIntro('pack');
+    if (this.level.items.some((id) => product(id).fragile)) markIntro('fragile');
     const s = physicsStars(this.bag, this.items.length);
     if (!this.fromTrip) {
       const i = this.level.index;
@@ -498,10 +534,15 @@ export class PackScene extends Scene {
     const next = this.fromTrip
       ? button(this.game, { label: tr('cook'), width: 260, color: HEX.terracotta, onTap: () => void this.cook() })
       : button(this.game, { label: tr('next'), width: 260, color: HEX.sage, onTap: () => void this.nextBag() });
-    next.position.set(110, 180);
-    const menu = button(this.game, { label: tr('menu'), width: 200, color: HEX.muted, onTap: () => void this.toMenu() });
-    menu.position.set(-140, 180);
-    r.addChild(next, menu);
+    if (this.fromTrip) {
+      next.position.set(0, 180);
+      r.addChild(next);
+    } else {
+      next.position.set(110, 180);
+      const back = button(this.game, { label: tr('back'), width: 200, color: HEX.muted, onTap: () => void this.toHome() });
+      back.position.set(-140, 180);
+      r.addChild(next, back);
+    }
     r.position.set(this.game.view.width / 2, this.game.view.height / 2);
     this.addChild(r);
     this.result = r;
@@ -535,9 +576,9 @@ export class PackScene extends Scene {
     void this.game.scenes.go(new CookedScene(t.trip, { saved: t.saved, extraCost: 0, complete: true }));
   }
 
-  private async toMenu(): Promise<void> {
-    const { MenuScene } = await import('./menu.ts');
-    void this.game.scenes.go(new MenuScene());
+  private async toHome(): Promise<void> {
+    const { HomeScene } = await import('./home.ts');
+    void this.game.scenes.go(new HomeScene());
   }
 }
 

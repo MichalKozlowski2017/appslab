@@ -85,6 +85,21 @@ Właściciel: najpierw sama spiżarnia, potem kupujemy lodówkę, w której prod
 - W spiżarni produkty w lodówce lub zamrażarce mają ❄️.
 - Do strojenia po testach: ceny ulepszeń względem tego, ile gracz odkłada dziennie (szacunek: 5–10 zł).
 
+## Wprowadzanie przez granie (2026-11-29)
+
+Właściciel: na start za dużo naraz (menu z trzema kartami, wybór tempa przed sklepem). Przepływ ma być naturalny, a elementy mają się pojawiać w trakcie gry.
+
+- **Bez menu.** Gra startuje od ekranu dnia; ustawienia (styl, zacznij od nowa, źródło cen) pod ⚙.
+- **Jedna nowość dziennie:**
+  - Dzień 1: puk, puk, Pani Halina prosi o szarlotkę; jedyny przycisk „Jasne, idę do sklepu!”. Sklep bez zegara i bez promocji, rączka wskazuje produkty z listy. Pierwsza torba z rączką, która pokazuje przeciąganie.
+  - Dzień 2: promocje i licznik oszczędności (zapowiedź „Dziś promocje!”, zegar stoi, dopóki gracz jej nie zamknie). Przy pierwszych kruchych produktach w torbie podpowiedź „Jajka i pieczywo na wierzch”.
+  - Dzień 3: Halina w podziękowaniu daje książkę kucharską: „Dla siebie” i spiżarnia (zapasy startowe pojawiają się tego dnia).
+  - Od dnia 4: „🏠 Dom” z plakietką „Nowe!”, gdy skarbonka wystarczy na pierwsze ulepszenie (nigdy tego samego dnia co książka).
+  - Dzień 5: pierwsze „Godzina promocji! Przyspieszyć?” w trakcie zakupów, z jednym zdaniem wyjaśnienia; sklep czeka na odpowiedź.
+- **Tempo tylko w sklepie:** zakupy zaczynają się spokojnie, pytanie o przyspieszenie przychodzi po 8 s, potem co 20 s. Ekran wyboru tempa został tylko w ćwiczeniach.
+- **Ćwiczenia** (pakowanie, godzina promocji z wyborem tempa) są w Domu.
+- Słowa tylko przy pierwszym razie; później ekrany bez instrukcji.
+
 ## Tryb: Polowanie na promki
 
 Raz na dzień w grze w małym markecie zaczyna się **Godzina promocji**. Jest nieobowiązkowa i kto ją pomija, nic nie traci.

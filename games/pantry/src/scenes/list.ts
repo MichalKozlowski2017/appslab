@@ -98,8 +98,8 @@ export class ListScene extends Scene {
   }
 
   private async goShop(): Promise<void> {
-    const { TempoScene } = await import('./tempo.ts');
-    void this.game.scenes.go(new TempoScene(this.trip));
+    const { HuntScene } = await import('./hunt.ts');
+    void this.game.scenes.go(HuntScene.forTrip(this.trip));
   }
 
   override update(dt: number): void {

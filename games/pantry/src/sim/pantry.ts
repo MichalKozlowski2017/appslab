@@ -21,9 +21,12 @@ export interface Stock {
 /** Corner shop surcharge for what turns out to be missing at the stove. */
 export const CORNER_SHOP_MARKUP = 1.3;
 
-/** What a new player has at home on day 0 (no fridge yet): enough to make remembering matter from the first trip. */
-export function starterPantry(): Stock[] {
-  const s = (id: string, portions: number, keeps: number): Stock => ({ product: id, portions, expires: keeps });
+/**
+ * What is at home when cooking for yourself starts (on `day`, no fridge yet): enough to make remembering
+ * matter from the first trip.
+ */
+export function starterPantry(day = 0): Stock[] {
+  const s = (id: string, portions: number, keeps: number): Stock => ({ product: id, portions, expires: day + keeps });
   return [
     s('flour', 3, 60),
     s('sugar', 2, 365),
