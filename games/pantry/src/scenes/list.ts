@@ -5,10 +5,12 @@ import { tr } from '../sim/i18n.ts';
 import { price } from '../sim/prices.ts';
 import { listCost, recipe, type Trip } from '../sim/recipes.ts';
 import { button, C, emoji, HEX, label, money, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 /** The shopping list built from the chosen recipes, on a sheet of paper. */
 export class ListScene extends Scene {
   readonly id = 'list';
+  private backdrop!: Backdrop;
   private readonly trip: Trip;
   private paper = new Container();
   private paperH = 0;
@@ -20,6 +22,8 @@ export class ListScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('street', 0.55);
+    this.addChildAt(this.backdrop, 0);
     const t = this.trip;
     const w = 600;
     const content = new Container();
@@ -39,7 +43,7 @@ export class ListScene extends Scene {
     for (const [id, n] of Object.entries(t.list)) {
       const row = new Container();
       const box = new Graphics().roundRect(-w / 2 + 36, -16, 32, 32, 8).stroke({ color: C.muted, width: 3 });
-      const icon = emoji(this.game, product(id).emoji, 40);
+      const icon = artIcon(this.game, 'prod', id, 52, product(id).emoji);
       icon.x = -w / 2 + 110;
       const name = label(this.game, n > 1 ? `${tr(id)} ×${n}` : tr(id), 30, C.ink, '600');
       name.anchor.set(0, 0.5);
@@ -103,6 +107,7 @@ export class ListScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const top = view.safe.top + 30;
     const bottom = view.height - view.safe.bottom - 170;
     const k = Math.min(1, (bottom - top) / this.paperH);

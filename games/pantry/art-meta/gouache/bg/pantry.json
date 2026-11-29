@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "an open wooden pantry cupboard with empty shelves and a few unlabeled jars, front view, cozy, vertical composition, cozy storybook gouache illustration, soft painterly brush texture, warm soft light, natural colors, warm palette of cream, terracotta, sage green and mustard, no text, letters, numbers or logos",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 1344,
+  "PREFIX": "gouache-bg-pantry",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-28T22:13:13.010Z"
+}

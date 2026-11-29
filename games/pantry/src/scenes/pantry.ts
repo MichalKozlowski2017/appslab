@@ -6,6 +6,7 @@ import { recipe, type Trip } from '../sim/recipes.ts';
 import { pantryGrid } from '../pantry-view.ts';
 import { save } from '../state.ts';
 import { button, C, emoji, fitScale, HEX, label, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 /**
  * Before shopping for yourself: what the recipes need and what is at home. The shop will not show the
@@ -13,6 +14,7 @@ import { button, C, emoji, fitScale, HEX, label, tickButtons } from '../ui.ts';
  */
 export class PantryScene extends Scene {
   readonly id = 'pantry';
+  private backdrop!: Backdrop;
   private readonly trip: Trip;
   private head = new Container();
   private grid!: Container;
@@ -26,6 +28,8 @@ export class PantryScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('pantry', 0.5);
+    this.addChildAt(this.backdrop, 0);
     const t = this.trip;
     const title = label(this.game, tr('pantry'), 52, C.ink, '800');
     title.y = 0;
@@ -38,7 +42,7 @@ export class PantryScene extends Scene {
     const perRow = 5;
     needs.forEach(([id, n], i) => {
       const chip = new Container();
-      const icon = emoji(this.game, product(id).emoji, 40);
+      const icon = artIcon(this.game, 'prod', id, 52, product(id).emoji);
       icon.x = -22;
       const count = label(this.game, `×${n}`, 26, C.ink, '800');
       count.anchor.set(0, 0.5);
@@ -78,6 +82,7 @@ export class PantryScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const cx = view.width / 2;
     const top = view.safe.top + 60;
     const bottom = view.height - view.safe.bottom;

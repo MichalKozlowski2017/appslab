@@ -9,6 +9,7 @@ import { have } from '../sim/pantry.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, emoji, HEX, label, money, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 /**
  * End of the day: the dish is ready, the neighbour thanks you, savings go to the piggy bank.
@@ -25,6 +26,7 @@ export interface CookResult {
 
 export class CookedScene extends Scene {
   readonly id = 'cooked';
+  private backdrop!: Backdrop;
   private readonly trip: Trip;
   private readonly result: CookResult;
   private body = new Container();
@@ -39,6 +41,8 @@ export class CookedScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('kitchen', 0.5);
+    this.addChildAt(this.backdrop, 0);
     const t = this.trip;
     const tip = t.neighbor ? NEIGHBOR_TIP : 0;
     const net = this.result.saved - this.result.extraCost + tip;
@@ -52,7 +56,7 @@ export class CookedScene extends Scene {
     this.body.addChild(this.title);
     this.title.y = -330;
     t.recipes.forEach((id, i) => {
-      const dish = emoji(this.game, recipe(id).emoji, 170);
+      const dish = artIcon(this.game, 'dish', id, 230, recipe(id).emoji);
       dish.position.set((i - (t.recipes.length - 1) / 2) * 220, -150);
       this.body.addChild(dish);
       void popIn(this.tweens, dish, 0.5, 0.2 + i * 0.15);
@@ -64,8 +68,13 @@ export class CookedScene extends Scene {
 
     const n = t.neighbor ? NEIGHBORS.find((x) => x.id === t.neighbor) : null;
     if (n) {
-      const face = emoji(this.game, `${n.emoji}❤️`, 90);
-      face.y = 120;
+      const face = new Container();
+      const who = artIcon(this.game, 'npc', n.id, 130, n.emoji);
+      who.x = -30;
+      const heart = emoji(this.game, '❤️', 56);
+      heart.position.set(55, 20);
+      face.addChild(who, heart);
+      face.y = 110;
       const thanks = label(this.game, tr('neighborThanks', { name: tr(`neighbor_${n.id}`) }), 34, C.terracotta, '800');
       thanks.y = 200;
       const tipText = label(this.game, tr('tip', { v: money(tip) }), 26, C.sage, '800');
@@ -134,6 +143,7 @@ export class CookedScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom;
     const k = Math.min(1, (bottom - top - 200) / 760);

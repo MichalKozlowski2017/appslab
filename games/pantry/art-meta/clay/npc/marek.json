@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "a middle-aged bearded man wrapped in a scarf holding a tissue, slightly sick but smiling, waist-up cozy game character portrait, soft 3D clay render, rounded chunky toy-like shapes, matte plasticine texture, gentle studio light, natural colors, centered, no text, letters, numbers or logos, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "clay-npc-marek",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-29T00:46:28.856Z"
+}

@@ -8,6 +8,7 @@ import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, emoji, HEX, label, money, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 /**
  * Back home from shopping for yourself: the groceries go into the pantry, then the recipes take what they
@@ -15,6 +16,7 @@ import { button, C, emoji, HEX, label, money, tickButtons } from '../ui.ts';
  */
 export class KitchenScene extends Scene {
   readonly id = 'kitchen';
+  private backdrop!: Backdrop;
   private readonly trip: Trip;
   private readonly saved: number;
   private readonly bought: string[];
@@ -31,6 +33,8 @@ export class KitchenScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('kitchen', 0.6);
+    this.addChildAt(this.backdrop, 0);
     // Unpacking: everything bought goes on the shelves (once, even if this scene is entered again).
     save.pantry = addPacks(save.pantry, this.bought, save.day, save.upgrades);
     persist();
@@ -47,7 +51,7 @@ export class KitchenScene extends Scene {
       const row = new Container();
       const ok = l.missing === 0;
       row.addChild(new Graphics().roundRect(-w / 2, -34, w, 68, 18).fill({ color: ok ? 0xe6f2df : 0xfbe1db }));
-      const icon = emoji(this.game, product(l.product).emoji, 40);
+      const icon = artIcon(this.game, 'prod', l.product, 54, product(l.product).emoji);
       icon.x = -w / 2 + 44;
       const name = label(this.game, tr(l.product), 26, C.ink, '700');
       name.anchor.set(0, 0.5);
@@ -108,6 +112,7 @@ export class KitchenScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const top = view.safe.top + 60;
     const bottom = view.height - view.safe.bottom;
     const room = bottom - 260 - top;

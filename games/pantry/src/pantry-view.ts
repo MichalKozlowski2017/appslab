@@ -10,6 +10,7 @@ import { have, soonest, type Stock } from './sim/pantry.ts';
 import { CATEGORY_COLOR } from './product-art.ts';
 import { C, emoji, label } from './ui.ts';
 import { save } from './state.ts';
+import { artIcon } from './art.ts';
 
 export const TILE_W = 150;
 export const TILE_H = 158;
@@ -35,7 +36,7 @@ export function pantryTile(game: Game, stock: readonly Stock[], id: string, day:
     .roundRect(-TILE_W / 2, -TILE_H / 2, TILE_W, TILE_H, 22)
     .fill({ color: CATEGORY_COLOR[p.category] });
   if (glow) bg.roundRect(-TILE_W / 2 - 3, -TILE_H / 2 - 3, TILE_W + 6, TILE_H + 6, 24).stroke({ color: C.sage, width: 6 });
-  const icon = emoji(game, p.emoji, 60);
+  const icon = artIcon(game, 'prod', id, 84, p.emoji);
   icon.y = -30;
   // In the fridge (or freezer): a small snowflake.
   const cold = (p.chilled && save.upgrades.includes('fridge')) || (save.upgrades.includes('freezer') && ['meat', 'bakery'].includes(p.category));

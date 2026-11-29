@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "a bowl of tomato soup with rice and a swirl of cream, soft 3D clay render, rounded chunky toy-like shapes, matte plasticine texture, gentle studio light, natural colors, centered, no text, letters, numbers or logos, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "clay-dish-tomatoSoup",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-29T01:18:38.219Z"
+}

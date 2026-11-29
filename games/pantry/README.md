@@ -21,7 +21,7 @@ Koncepcja: `docs/cozy-shopping.md`. Nazwa i slug są robocze.
 
 Trening (z menu), dwa rdzenie osobno:
 
-- **Pakowanie torby** (`src/sim/packing.ts`, `src/scenes/pack.ts`): przedmioty spadają w torbie, kruche zgniatają się pod ciężarem 3+. Każda torba jest rozwiązywalna (sprawdza ją `autoPack`).
+- **Pakowanie torby** (`src/sim/bag-physics.ts` na planck.js, `src/scenes/pack.ts`): prawdziwa fizyka, bez kratki. Kruche produkty pękają po chwili pod ciężarem 3+. Każda torba jest rozwiązywalna w kratce (`autoPack`) i w fizyce (`src/sim/levels.ts`).
 - **Godzina promocji** (`src/sim/hunt.ts`, `src/scenes/hunt.ts`, paragon w `receipt.ts`): 60 s, odnawiana lista, 4 tempa. Przyspieszenie tylko po „Dawaj!” albo z włączonym „Rozkręcaj się sam”. Strojenie: `node games/pantry/src/sim/bot.ts`.
 
 Skróty do playtestów: `?scene=day`, `?scene=pack`, `?scene=tempo`, `?scene=hunt`.

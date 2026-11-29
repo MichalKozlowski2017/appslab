@@ -2,7 +2,8 @@
  * Grey-prototype product tiles: the item's grid shape as one soft block in its category colour, an emoji
  * in the middle, weight marks in the corner and a small badge on fragile items. Replaced by Flux art later.
  */
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { artTexture } from './art.ts';
 import type { Game } from '@funfactory/kit2d';
 import { product, type Category } from './sim/catalog.ts';
 import { bounds, type Shape } from './sim/shape.ts';
@@ -85,9 +86,22 @@ export function productTile(game: Game, id: string, shape: Shape, cell: number):
 
   const [ax, ay] = anchorCell(shape);
   const big = shape.length >= 4;
-  const icon = emoji(game, p.emoji, cell * (big ? 0.95 : 0.56));
-  icon.position.set((ax + 0.5) * cell, (ay + 0.5) * cell);
-  tile.addChild(icon);
+  const tex = artTexture('prod', id);
+  if (tex) {
+    // Real art: the picture fills the item's box (it is the whole item, not a label on it).
+    const { w, h } = bounds(shape);
+    const art = new Sprite(tex);
+    art.anchor.set(0.5);
+    const k = Math.min((w * cell * 0.92) / tex.width, (h * cell * 0.92) / tex.height);
+    art.scale.set(k);
+    art.position.set((w * cell) / 2, (h * cell) / 2);
+    body.alpha = 0.55;
+    tile.addChild(art);
+  } else {
+    const icon = emoji(game, p.emoji, cell * (big ? 0.95 : 0.56));
+    icon.position.set((ax + 0.5) * cell, (ay + 0.5) * cell);
+    tile.addChild(icon);
+  }
 
   // Weight: 1-3 small bars in the lowest, leftmost cell.
   const first = shape[0]!;

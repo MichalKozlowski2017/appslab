@@ -7,12 +7,14 @@ import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, HEX, label, money, tickButtons } from '../ui.ts';
+import { Backdrop } from '../art.ts';
 
 const PAPER_W = 600;
 
 /** The receipt after the promo hour: what was bought, what it cost and how much was saved. */
 export class ReceiptScene extends Scene {
   readonly id = 'receipt';
+  private backdrop!: Backdrop;
   private readonly receipt: Receipt;
   private readonly trip: Trip | null;
   private paper = new Container();
@@ -28,6 +30,8 @@ export class ReceiptScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('shop', 0.5);
+    this.addChildAt(this.backdrop, 0);
     const r = this.receipt;
     const key = TEMPOS[r.startLevel]!.id;
     this.record = !this.trip && r.saved > 0 && r.saved > (save.bestSaved[key] ?? 0);
@@ -154,6 +158,7 @@ export class ReceiptScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const top = view.safe.top + 40;
     const bottom = view.height - view.safe.bottom - 200;
     const k = Math.min(1, (bottom - top) / (this.paperH + 20));

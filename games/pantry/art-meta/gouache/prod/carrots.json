@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "a bundle of orange carrots with green tops, single grocery item, cozy storybook gouache illustration, soft painterly brush texture, warm soft light, natural colors, centered, no text, letters, numbers or logos, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "gouache-prod-carrots",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-28T23:18:49.720Z"
+}

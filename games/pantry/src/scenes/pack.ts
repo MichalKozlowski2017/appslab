@@ -1,27 +1,29 @@
 import { Container, type FederatedPointerEvent, Graphics, Rectangle, Text } from 'pixi.js';
-import { haptics, Rng } from '@funfactory/core';
+import { haptics } from '@funfactory/core';
 import { dotTexture, Particles, popIn, pulse, Scene, Shaker, squash, type View } from '@funfactory/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
-import { Bag, levelFor, makeLevel, stars, type PackLevel } from '../sim/packing.ts';
+import { PhysicsBag, physicsStars } from '../sim/bag-physics.ts';
+import type { PackLevel } from '../sim/packing.ts';
+import { fairLevel, fairLevelFor, SLACK_ROWS } from '../sim/levels.ts';
 import { recipe, type Trip } from '../sim/recipes.ts';
 import { bounds, rotated } from '../sim/shape.ts';
-import { crackOverlay, drawFlatShape, productTile, type ProductTile } from '../product-art.ts';
+import { crackOverlay, productTile, type ProductTile } from '../product-art.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, card, emoji, HEX, label, tickButtons } from '../ui.ts';
+import { Backdrop } from '../art.ts';
 
 interface Item {
   uid: number;
   id: string;
   turns: number;
   tile: ProductTile;
-  where: 'tray' | 'bag' | 'drag';
+  where: 'tray' | 'bag';
+  /** Centre of its tray spot. */
   home: { x: number; y: number };
   crack: Container | null;
 }
-
-const TEMP_UID = 9999;
 
 /** Packing what a shopping trip bought (instead of a practice bag). */
 export interface PackTrip {
@@ -30,16 +32,24 @@ export interface PackTrip {
   /** What was bought (one entry per pack). */
   items: string[];
 }
+
 /** Space between items in the tray. */
 const GAP = 22;
+/** Seconds everything must lie still before the bag counts as packed. */
+const SETTLE_SECONDS = 0.8;
 
-/** Packing a shopping bag: drag items in, tap to rotate, keep fragile things off the bottom. */
+/**
+ * Packing a shopping bag with real physics: drag groceries in (they stay upright while held), let go and they
+ * fall, tip and lean. Heavy things crack fragile ones after a moment of pressure. Tap an item in the tray to
+ * turn it.
+ */
 export class PackScene extends Scene {
   readonly id = 'pack';
+  private backdrop!: Backdrop;
   private level!: PackLevel;
-  private bag!: Bag;
+  private bag!: PhysicsBag;
   private items: Item[] = [];
-  private cell = 104;
+  private cell = 100;
   private trayCell = 64;
   private bagX = 0;
   private bagY = 0;
@@ -48,10 +58,8 @@ export class PackScene extends Scene {
   private readonly world = new Container();
   private readonly bagBack = new Graphics();
   private readonly bagLayer = new Container();
-  private readonly ghost = new Graphics();
   private readonly bagFront = new Graphics();
   private readonly trayLayer = new Container();
-  private readonly dragLayer = new Container();
   private readonly ui = new Container();
   private title!: Text;
   private help!: Text;
@@ -59,7 +67,9 @@ export class PackScene extends Scene {
   private particles!: Particles;
   private shaker!: Shaker;
 
-  private drag: { item: Item; startX: number; startY: number; moved: boolean; fromBag: boolean; col: number | null } | null = null;
+  private drag: { item: Item; startX: number; startY: number; moved: boolean; offsetY: number } | null = null;
+  private stillFor = 0;
+  private warnedSticking = false;
   private result: Container | null = null;
   private readonly fromTrip: PackTrip | null;
 
@@ -69,14 +79,16 @@ export class PackScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('kitchen', 0.65);
+    this.addChildAt(this.backdrop, 0);
     const index = save.packLevel;
-    this.level = this.fromTrip ? levelFor(this.fromTrip.items) : makeLevel(index, new Rng(9001 + index * 7919));
-    this.bag = new Bag(this.level.bagW, this.level.bagH);
+    this.level = this.fromTrip ? fairLevelFor(this.fromTrip.items) : fairLevel(index, 9001 + index * 7919);
+    this.bag = new PhysicsBag(this.level.bagW, this.level.bagH + SLACK_ROWS);
 
-    this.world.addChild(this.bagBack, this.bagLayer, this.ghost, this.bagFront);
+    this.world.addChild(this.bagBack, this.bagLayer, this.bagFront);
     this.addChild(this.world, this.trayLayer);
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
-    this.addChild(this.particles.view, this.dragLayer, this.ui);
+    this.addChild(this.particles.view, this.ui);
     this.shaker = new Shaker(this.world, this.game.rng);
     this.shaker.maxOffset = 10;
 
@@ -100,85 +112,85 @@ export class PackScene extends Scene {
     this.eventMode = 'static';
     this.on('pointerdown', (e) => this.down(e));
     this.on('globalpointermove', (e) => this.move(e));
-    this.on('pointerup', (e) => this.up(e));
-    this.on('pointerupoutside', (e) => this.up(e));
+    this.on('pointerup', () => this.up());
+    this.on('pointerupoutside', () => this.up());
     this.game.markReady();
   }
 
   // ---------- layout
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     this.hitArea = new Rectangle(0, 0, view.width, view.height);
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom;
-    const menu = this.ui.getChildByLabel('menuBtn')!;
-    const restart = this.ui.getChildByLabel('restartBtn')!;
-    menu.position.set(110, top + 70);
-    restart.position.set(view.width - 120, top + 70);
+    this.ui.getChildByLabel('menuBtn')!.position.set(110, top + 70);
+    this.ui.getChildByLabel('restartBtn')!.position.set(view.width - 120, top + 70);
     this.title.position.set(view.width / 2, top + 70);
     this.help.position.set(view.width / 2, top + 150);
 
-    const { bagW, bagH } = this.level;
-    const bagRoom = Math.min(view.height * 0.44, bottom - top - 560);
-    this.cell = Math.floor(Math.min(112, (view.width - 120) / bagW, bagRoom / bagH));
-    this.bagX = Math.round((view.width - this.cell * bagW) / 2);
-    this.bagY = Math.round(bottom - 50 - this.cell * bagH);
+    const w = this.bag.w;
+    const h = this.bag.h;
+    const bagRoom = Math.min(view.height * 0.46, bottom - top - 560);
+    this.cell = Math.floor(Math.min(104, (view.width - 120) / w, bagRoom / h));
+    this.bagX = Math.round((view.width - this.cell * w) / 2);
+    this.bagY = Math.round(bottom - 50 - this.cell * h);
     this.trayTop = top + 200;
     this.warn.position.set(view.width / 2, this.bagY - 120);
     this.drawBag();
-    this.bagLayer.position.set(this.bagX, this.bagY);
-    this.ghost.position.set(this.bagX, this.bagY);
     for (const item of this.items) this.buildTile(item);
     this.layoutTray(view);
+    this.syncBodies();
     if (this.result) this.result.position.set(view.width / 2, view.height / 2);
   }
 
   private drawBag(): void {
-    const { bagW, bagH } = this.level;
-    const w = this.cell * bagW;
-    const h = this.cell * bagH;
-    const pad = 22;
+    const w = this.cell * this.bag.w;
+    const h = this.cell * this.bag.h;
+    const pad = 20;
     const g = this.bagBack.clear();
-    // Handles behind the bag.
     g.roundRect(this.bagX + w * 0.16, this.bagY - 84, w * 0.24, 110, 36).stroke({ color: C.kraftDark, width: 14 });
     g.roundRect(this.bagX + w * 0.6, this.bagY - 84, w * 0.24, 110, 36).stroke({ color: C.kraftDark, width: 14 });
     g.roundRect(this.bagX - pad, this.bagY - pad, w + pad * 2, h + pad * 2 + 8, 30).fill({ color: C.kraftDark });
     g.roundRect(this.bagX - pad, this.bagY - pad, w + pad * 2, h + pad * 2, 30).fill({ color: C.kraft });
     g.rect(this.bagX, this.bagY, w, h).fill({ color: C.kraftLight, alpha: 0.55 });
-    for (let x = 1; x < bagW; x++) g.moveTo(this.bagX + x * this.cell, this.bagY).lineTo(this.bagX + x * this.cell, this.bagY + h).stroke({ color: C.kraftDark, width: 2, alpha: 0.25 });
-    for (let y = 1; y < bagH; y++) g.moveTo(this.bagX, this.bagY + y * this.cell).lineTo(this.bagX + w, this.bagY + y * this.cell).stroke({ color: C.kraftDark, width: 2, alpha: 0.25 });
-    // Front lip of the bag: items sink into it a little.
-    this.bagFront.clear().roundRect(this.bagX - pad, this.bagY - pad, w + pad * 2, 16, 8).fill({ color: C.kraftDark, alpha: 0.6 });
+    // Paper folds instead of a grid: nothing snaps to slots any more.
+    for (const k of [0.33, 0.66]) g.moveTo(this.bagX + w * k, this.bagY + 6).lineTo(this.bagX + w * k + 6, this.bagY + h).stroke({ color: C.kraftDark, width: 2, alpha: 0.18 });
+    // The side edges and the rim are in front of the groceries: they sit in the bag.
+    const f = this.bagFront.clear();
+    f.rect(this.bagX - pad, this.bagY - pad, pad, h + pad * 2).fill({ color: C.kraft });
+    f.rect(this.bagX + w, this.bagY - pad, pad, h + pad * 2).fill({ color: C.kraft });
+    f.roundRect(this.bagX - pad, this.bagY - pad, w + pad * 2, 16, 8).fill({ color: C.kraftDark, alpha: 0.6 });
   }
 
   private layoutTray(view: View): void {
-    const tray = this.items.filter((i) => i.where === 'tray');
+    const tray = this.items.filter((i) => i.where === 'tray' && i !== this.drag?.item);
     const maxW = view.width - 80;
     const bottom = this.bagY - 150;
     let size = Math.min(84, this.cell * 0.75);
-    // Shrink the tray scale until every item fits between the header and the bag.
     for (let attempt = 0; attempt < 12; attempt++) {
       const rows = this.flow(tray, size, maxW);
-      const h = rows.reduce((s, r) => s + r.h + GAP, 0);
-      if (this.trayTop + h <= bottom || size < 40) break;
+      const hh = rows.reduce((s, r) => s + r.h + GAP, 0);
+      if (this.trayTop + hh <= bottom || size < 40) break;
       size *= 0.9;
     }
     this.trayCell = size;
-    const rows = this.flow(tray, size, maxW);
     let y = this.trayTop;
-    for (const row of rows) {
+    for (const row of this.flow(tray, size, maxW)) {
       let x = (view.width - row.w) / 2;
       for (const it of row.items) {
         const b = bounds(rotated(product(it.id).shape, it.turns));
-        it.home = { x, y: y + (row.h - b.h * size) / 2 };
+        it.home = { x: x + (b.w * size) / 2, y: y + row.h / 2 };
         x += b.w * size + GAP;
       }
       y += row.h + GAP;
     }
     const k = this.trayCell / this.cell;
     for (const it of tray) {
-      it.tile.scale.set(k);
       this.tweens.killOf(it.tile);
+      this.tweens.killOf(it.tile.scale);
+      it.tile.scale.set(k);
+      it.tile.rotation = 0;
       it.tile.position.set(it.home.x, it.home.y);
     }
   }
@@ -201,197 +213,146 @@ export class PackScene extends Scene {
     return rows;
   }
 
+  /** Tile drawn at bag scale with its pivot in the middle (where the physics body's origin is). */
   private buildTile(item: Item): void {
     const old = item.tile;
     const shape = rotated(product(item.id).shape, item.turns);
+    const b = bounds(shape);
     const tile = productTile(this.game, item.id, shape, this.cell);
+    tile.pivot.set((b.w * this.cell) / 2, (b.h * this.cell) / 2);
     if (old) {
       tile.position.copyFrom(old.position);
       tile.scale.copyFrom(old.scale);
+      tile.rotation = old.rotation;
       old.parent?.addChildAt(tile, old.parent.getChildIndex(old));
       old.destroy({ children: true });
     } else this.trayLayer.addChild(tile);
     item.tile = tile;
-    if (item.where === 'bag') {
-      const p = this.bag.placed.get(item.uid);
-      if (p) tile.position.set(p.x * this.cell, p.y * this.cell);
-      tile.scale.set(1);
-      if (item.crack) {
-        item.crack.destroy({ children: true });
-        item.crack = crackOverlay(shape, this.cell);
-        tile.addChild(item.crack);
-      }
+    if (item.crack) {
+      item.crack = crackOverlay(shape, this.cell);
+      tile.addChild(item.crack);
+    }
+  }
+
+  // ---------- physics <-> screen
+
+  private toCells(x: number, y: number) {
+    return { x: (x - this.bagX) / this.cell, y: (y - this.bagY) / this.cell };
+  }
+
+  private syncBodies(): void {
+    for (const it of this.items) {
+      if (it.where !== 'bag') continue;
+      const body = this.bag.items.get(it.uid)?.body;
+      if (!body) continue;
+      const p = body.getPosition();
+      const state = this.bag.items.get(it.uid)!;
+      // Pressure shows as a red tint and a shake; once cracked, the cracks say it all.
+      const pressure = state.crushed ? 0 : state.pressure;
+      const jitter = pressure > 0 ? (this.game.rng.next() - 0.5) * pressure * 8 : 0;
+      it.tile.position.set(this.bagX + p.x * this.cell + jitter, this.bagY + p.y * this.cell);
+      it.tile.rotation = body.getAngle();
+      it.tile.tint = pressure > 0 ? lerpColor(0xffffff, 0xff8a7a, pressure) : 0xffffff;
     }
   }
 
   // ---------- input
 
-  private point(e: FederatedPointerEvent) {
-    return this.toLocal(e.global);
-  }
-
   private down(e: FederatedPointerEvent): void {
     if (this.drag || this.result) return;
-    const p = this.point(e);
-    // Items in the tray: their box in tray units, with a little slack for fingers.
+    const p = this.toLocal(e.global);
+    // Tray items: their box at tray scale, with some slack for fingers.
     for (const it of this.items) {
       if (it.where !== 'tray') continue;
       const b = bounds(rotated(product(it.id).shape, it.turns));
-      const x = it.tile.x;
-      const y = it.tile.y;
-      if (p.x >= x - 14 && p.x <= x + b.w * this.trayCell + 14 && p.y >= y - 14 && p.y <= y + b.h * this.trayCell + 14) {
-        this.drag = { item: it, startX: p.x, startY: p.y, moved: false, fromBag: false, col: null };
+      const hw = (b.w * this.trayCell) / 2 + 14;
+      const hh = (b.h * this.trayCell) / 2 + 14;
+      if (Math.abs(p.x - it.home.x) <= hw && Math.abs(p.y - it.home.y) <= hh) {
+        this.drag = { item: it, startX: p.x, startY: p.y, moved: false, offsetY: 0 };
         return;
       }
     }
-    // Items in the bag that nothing rests on.
-    const gx = Math.floor((p.x - this.bagX) / this.cell);
-    const gy = Math.floor((p.y - this.bagY) / this.cell);
-    const uid = this.bag.at(gx, gy);
-    if (uid > 0) {
-      const it = this.items.find((i) => i.uid === uid);
-      if (!it) return;
-      if (!this.bag.canLift(uid)) {
-        sfx(this.game, 'nope');
-        void squash(this.tweens, it.tile, 0.06, 0.18);
-        return;
-      }
-      this.drag = { item: it, startX: p.x, startY: p.y, moved: false, fromBag: true, col: null };
+    // Items in the bag: grabbed right where the finger is.
+    const c = this.toCells(p.x, p.y);
+    const uid = this.bag.pick(c.x, c.y);
+    if (uid !== null) {
+      const it = this.items.find((i) => i.uid === uid)!;
+      this.drag = { item: it, startX: p.x, startY: p.y, moved: true, offsetY: 0 };
+      this.bag.grab(uid, c.x, c.y);
+      this.bagLayer.addChild(it.tile); // on top of the other groceries while held
+      haptics.tap();
+      sfx(this.game, 'pick');
     }
   }
 
   private move(e: FederatedPointerEvent): void {
     const d = this.drag;
     if (!d) return;
-    const p = this.point(e);
+    const p = this.toLocal(e.global);
     if (!d.moved) {
       if (Math.hypot(p.x - d.startX, p.y - d.startY) < 14) return;
       d.moved = true;
-      this.lift(d.item);
+      this.takeFromTray(d.item, p.x, p.y);
     }
-    const shape = rotated(product(d.item.id).shape, d.item.turns);
-    const b = bounds(shape);
-    const tx = p.x - (b.w * this.cell) / 2;
-    const ty = p.y - b.h * this.cell - 40;
-    d.item.tile.position.set(tx, ty);
-    const col = Math.round((tx - this.bagX) / this.cell);
-    const overBag = p.y > this.bagY - 260 && p.x > this.bagX - this.cell && p.x < this.bagX + this.cell * (this.level.bagW + 1);
-    d.col = overBag ? Math.max(0, Math.min(this.level.bagW - b.w, col)) : null;
-    this.showGhost(d.item, d.col);
+    const c = this.toCells(p.x, p.y - d.offsetY);
+    this.bag.moveTo(c.x, c.y);
   }
 
-  private up(e: FederatedPointerEvent): void {
+  private up(): void {
     const d = this.drag;
     if (!d) return;
     this.drag = null;
-    this.ghost.clear();
-    this.hideWarn();
-    if (!d.moved) {
-      if (d.fromBag) this.takeOut(d.item);
-      else this.rotateItem(d.item);
+    if (d.item.where === 'tray') {
+      this.rotateItem(d.item);
       return;
     }
-    void e;
-    if (d.col !== null && this.drop(d.item, d.col)) return;
-    if (d.col !== null) {
-      sfx(this.game, 'nope');
-      this.flashWarn(tr('doesNotFit'));
-    }
-    this.backToTray(d.item);
+    // Let go over the bag: it falls in. Anywhere else: back to the tray.
+    const body = this.bag.items.get(d.item.uid)!.body;
+    const x = body.getPosition().x;
+    this.bag.release();
+    if (x < 0 || x > this.bag.w) this.backToTray(d.item);
+    this.stillFor = 0;
+    this.warnedSticking = false;
   }
 
   // ---------- actions
 
-  private lift(item: Item): void {
-    if (item.where === 'bag') {
-      this.bag.remove(item.uid);
-      this.refreshCracks(false);
-    }
-    item.where = 'drag';
-    const g = item.tile.getGlobalPosition();
-    const local = this.dragLayer.toLocal(g);
-    this.dragLayer.addChild(item.tile);
-    item.tile.position.copyFrom(local);
+  private takeFromTray(item: Item, x: number, y: number): void {
+    const b = bounds(rotated(product(item.id).shape, item.turns));
+    // The item hangs above the finger so the finger does not hide it.
+    const offsetY = (b.h * this.cell) / 2 + 30;
+    this.drag!.offsetY = offsetY;
+    const c = this.toCells(x, y - offsetY);
+    this.bag.add(item.uid, item.id, item.turns, c.x, c.y);
+    this.bag.grab(item.uid, c.x, c.y);
+    item.where = 'bag';
+    this.bagLayer.addChild(item.tile);
     this.tweens.killOf(item.tile.scale);
     this.tweens.to(item.tile.scale, { x: 1, y: 1 }, { duration: 0.14, ease: 'backOut' });
     haptics.tap();
     sfx(this.game, 'pick');
+    this.layoutTray(this.game.view);
   }
 
-  private showGhost(item: Item, col: number | null): void {
-    this.ghost.clear();
-    if (col === null) {
-      this.hideWarn();
-      return;
-    }
-    const shape = rotated(product(item.id).shape, item.turns);
-    const row = this.bag.dropRow(shape, col);
-    if (row === null) {
-      this.hideWarn();
-      return;
-    }
-    const crushes = this.wouldCrush(item, col);
-    drawFlatShape(this.ghost, shape.map(([x, y]) => [x + col, y + row] as const), this.cell, crushes ? C.danger : 0xffffff);
-    this.ghost.alpha = crushes ? 0.45 : 0.5;
-    if (crushes) this.showWarn(tr('crushedWarn'));
-    else this.hideWarn();
-  }
-
-  private wouldCrush(item: Item, col: number): boolean {
-    const before = new Set(this.bag.crushed());
-    if (!this.bag.place(TEMP_UID, item.id, item.turns, col)) return false;
-    const after = this.bag.crushed();
-    this.bag.remove(TEMP_UID);
-    return after.some((u) => !before.has(u));
-  }
-
-  private drop(item: Item, col: number): boolean {
-    const placed = this.bag.place(item.uid, item.id, item.turns, col);
-    if (!placed) return false;
-    item.where = 'bag';
-    const global = item.tile.getGlobalPosition();
-    this.bagLayer.addChild(item.tile);
-    item.tile.position.copyFrom(this.bagLayer.toLocal(global));
-    const tx = placed.x * this.cell;
-    const ty = placed.y * this.cell;
-    const fall = Math.max(0.12, Math.min(0.32, Math.abs(ty - item.tile.y) / 2400));
-    this.tweens.to(item.tile, { x: tx, y: ty }, { duration: fall, ease: 'quadIn' });
-    const p = product(item.id);
-    this.timers.after(fall, () => {
-      sfx(this.game, 'thud', 1.25 - p.weight * 0.15, 0.7 + p.weight * 0.15);
-      if (p.weight >= 3) {
-        haptics.hit();
-        this.shaker.add(0.25);
-      } else haptics.tap();
-      void squash(this.tweens, item.tile, 0.08 + p.weight * 0.03, 0.24);
-      const b = bounds(placed.shape);
-      this.particles.burst(this.bagX + tx + (b.w * this.cell) / 2, this.bagY + ty + b.h * this.cell, {
-        count: 6 + p.weight * 3,
-        speed: [60, 180],
-        angle: -Math.PI / 2,
-        spread: Math.PI * 0.9,
-        life: [0.25, 0.5],
-        scale: [0.4, 0.8],
-        gravity: 500,
-        colors: [C.kraftLight, C.kraftDark],
-      });
-      this.refreshCracks(true);
-      this.layoutTray(this.game.view);
-      if (this.items.every((i) => i.where === 'bag')) this.timers.after(0.5, () => this.finish());
-    });
-    return true;
-  }
-
-  private takeOut(item: Item): void {
+  private backToTray(item: Item): void {
     this.bag.remove(item.uid);
-    this.refreshCracks(false);
     item.where = 'tray';
-    const global = item.tile.getGlobalPosition();
+    if (item.crack) {
+      item.crack.destroy({ children: true });
+      item.crack = null;
+    }
+    item.tile.tint = 0xffffff;
     this.trayLayer.addChild(item.tile);
-    item.tile.position.copyFrom(this.trayLayer.toLocal(global));
+    const from = { x: item.tile.x, y: item.tile.y, r: item.tile.rotation };
+    this.layoutTray(this.game.view);
+    const to = { ...item.home };
+    const k = this.trayCell / this.cell;
+    item.tile.position.set(from.x, from.y);
+    item.tile.rotation = from.r;
+    item.tile.scale.set(1);
+    this.tweens.to(item.tile, { x: to.x, y: to.y, rotation: 0 }, { duration: 0.25, ease: 'quadOut' });
+    this.tweens.to(item.tile.scale, { x: k, y: k }, { duration: 0.25, ease: 'quadOut' });
     sfx(this.game, 'pick', 0.9);
-    haptics.tap();
-    this.layoutTrayAnimated(item);
   }
 
   private rotateItem(item: Item): void {
@@ -403,55 +364,87 @@ export class PackScene extends Scene {
     void pulse(this.tweens, item.tile, 0.12);
   }
 
-  private backToTray(item: Item): void {
-    item.where = 'tray';
-    const global = item.tile.getGlobalPosition();
-    this.trayLayer.addChild(item.tile);
-    item.tile.position.copyFrom(this.trayLayer.toLocal(global));
-    this.layoutTrayAnimated(item);
+  // ---------- loop
+
+  override fixedUpdate(dt: number): void {
+    if (this.result) return;
+    this.bag.step(dt);
   }
 
-  /** Re-flows the tray but lets `moving` glide to its new spot. */
-  private layoutTrayAnimated(moving: Item): void {
-    const from = { x: moving.tile.x, y: moving.tile.y };
-    this.layoutTray(this.game.view);
-    const to = { ...moving.home };
-    moving.tile.position.set(from.x, from.y);
-    moving.tile.scale.set(1);
-    const k = this.trayCell / this.cell;
-    this.tweens.to(moving.tile, { x: to.x, y: to.y }, { duration: 0.22, ease: 'quadOut' });
-    this.tweens.to(moving.tile.scale, { x: k, y: k }, { duration: 0.22, ease: 'quadOut' });
-  }
-
-  private refreshCracks(fx: boolean): void {
-    const crushed = new Set(this.bag.crushed());
-    for (const it of this.items) {
-      const now = crushed.has(it.uid);
-      if (now && !it.crack) {
-        const shape = rotated(product(it.id).shape, it.turns);
-        it.crack = crackOverlay(shape, this.cell);
-        it.tile.addChild(it.crack);
-        if (fx) {
-          sfx(this.game, 'crunch');
-          haptics.error();
-          this.shaker.add(0.4);
-          const b = bounds(shape);
-          const p = this.bag.placed.get(it.uid)!;
-          this.particles.burst(this.bagX + (p.x + b.w / 2) * this.cell, this.bagY + (p.y + b.h / 2) * this.cell, {
-            count: 18,
-            speed: [120, 320],
-            life: [0.3, 0.6],
-            scale: [0.4, 0.9],
-            gravity: 700,
-            colors: [0xfff3c4, 0xf6d36b, 0xffffff],
-          });
-          this.flashWarn(tr('crushed'));
-        }
-      } else if (!now && it.crack) {
-        it.crack.destroy({ children: true });
-        it.crack = null;
-      }
+  override update(dt: number): void {
+    this.particles.update(dt);
+    this.shaker.update(dt);
+    tickButtons(this, dt);
+    if (this.result) return;
+    this.syncBodies();
+    for (const ev of this.bag.drain()) {
+      const it = this.items.find((i) => i.uid === ev.uid);
+      if (!it) continue;
+      if (ev.type === 'impact') this.onImpact(it, ev.strength);
+      else if (ev.type === 'creak') {
+        sfx(this.game, 'crunch', 1.6, 0.35);
+        haptics.tap();
+        this.flashWarn(tr('crushedWarn'));
+      } else if (ev.type === 'crush') this.onCrush(it);
     }
+    // Fell out over a wall: back to the tray.
+    for (const it of this.items) if (it.where === 'bag' && this.bag.lost(it.uid)) this.backToTray(it);
+    this.checkDone(dt);
+  }
+
+  private onImpact(it: Item, strength: number): void {
+    const p = product(it.id);
+    sfx(this.game, 'thud', 1.25 - p.weight * 0.15, 0.25 + strength * 0.8);
+    if (strength > 0.6 && p.weight >= 3) {
+      haptics.hit();
+      this.shaker.add(0.2);
+    } else if (strength > 0.3) haptics.tap();
+    if (strength > 0.4) {
+      this.particles.burst(it.tile.x, it.tile.y + 20, {
+        count: 4 + Math.round(strength * 8),
+        speed: [60, 180],
+        angle: -Math.PI / 2,
+        spread: Math.PI * 0.9,
+        life: [0.25, 0.5],
+        scale: [0.4, 0.8],
+        gravity: 500,
+        colors: [C.kraftLight, C.kraftDark],
+      });
+    }
+  }
+
+  private onCrush(it: Item): void {
+    const shape = rotated(product(it.id).shape, it.turns);
+    it.crack = crackOverlay(shape, this.cell);
+    it.tile.addChild(it.crack);
+    sfx(this.game, 'crunch');
+    haptics.error();
+    this.shaker.add(0.4);
+    this.particles.burst(it.tile.x, it.tile.y, { count: 18, speed: [120, 320], life: [0.3, 0.6], scale: [0.4, 0.9], gravity: 700, colors: [0xfff3c4, 0xf6d36b, 0xffffff] });
+    this.flashWarn(tr('crushed'));
+    void squash(this.tweens, it.tile, 0.12, 0.25);
+  }
+
+  /** Everything in the bag, nothing held and all still for a moment: packed. */
+  private checkDone(dt: number): void {
+    const allIn = this.items.every((i) => i.where === 'bag');
+    if (!allIn || this.drag || this.bag.holding !== null || !this.bag.settled()) {
+      this.stillFor = 0;
+      return;
+    }
+    this.stillFor += dt;
+    if (this.stillFor < SETTLE_SECONDS) return;
+    const sticking = this.items.filter((i) => !this.bag.inside(i.uid));
+    if (sticking.length) {
+      if (!this.warnedSticking) {
+        this.warnedSticking = true;
+        this.flashWarn(tr('sticksOut'));
+        sfx(this.game, 'nope');
+        for (const i of sticking) void pulse(this.tweens, i.tile, 0.1);
+      }
+      return;
+    }
+    this.finish();
   }
 
   private showWarn(text: string): void {
@@ -460,23 +453,17 @@ export class PackScene extends Scene {
     this.warn.alpha = 1;
   }
 
-  private hideWarn(): void {
-    if (this.warn.alpha === 0) return;
-    this.tweens.killOf(this.warn);
-    this.tweens.to(this.warn, { alpha: 0 }, { duration: 0.15 });
-  }
-
   private flashWarn(text: string): void {
     this.showWarn(text);
     void pulse(this.tweens, this.warn, 0.15);
-    this.timers.after(1.1, () => this.hideWarn());
+    this.timers.after(1.1, () => this.tweens.to(this.warn, { alpha: 0 }, { duration: 0.2 }));
   }
 
   // ---------- end of the bag
 
   private finish(): void {
     if (this.result) return;
-    const s = stars(this.bag, this.items.length);
+    const s = physicsStars(this.bag, this.items.length);
     if (!this.fromTrip) {
       const i = this.level.index;
       save.packStars[i] = Math.max(save.packStars[i] ?? 0, s);
@@ -487,8 +474,11 @@ export class PackScene extends Scene {
     haptics.success();
 
     const r = new Container();
-    r.addChild(new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.35 }));
-    r.addChild(card(560, 520, C.card, 40));
+    const dim = new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.35 });
+    dim.eventMode = 'static';
+    r.addChild(dim);
+    const panel = card(560, 520, C.card, 40);
+    r.addChild(panel);
     const t = label(this.game, tr('allPacked'), 56, C.ink, '800');
     t.y = -180;
     const sub = label(this.game, tr(s === 3 ? 'starsPerfect' : s === 2 ? 'starsGood' : 'starsOk'), 30, C.muted, '600');
@@ -506,7 +496,7 @@ export class PackScene extends Scene {
       if (k < s) this.timers.after(0.25 + k * 0.15, () => sfx(this.game, 'ding', 0.8 + k * 0.12, 0.6));
     }
     const next = this.fromTrip
-      ? button(this.game, { label: tr('cook'), width: 260, color: HEX.terracotta, onTap: () => void this.cook(s) })
+      ? button(this.game, { label: tr('cook'), width: 260, color: HEX.terracotta, onTap: () => void this.cook() })
       : button(this.game, { label: tr('next'), width: 260, color: HEX.sage, onTap: () => void this.nextBag() });
     next.position.set(110, 180);
     const menu = button(this.game, { label: tr('menu'), width: 200, color: HEX.muted, onTap: () => void this.toMenu() });
@@ -515,7 +505,7 @@ export class PackScene extends Scene {
     r.position.set(this.game.view.width / 2, this.game.view.height / 2);
     this.addChild(r);
     this.result = r;
-    void popIn(this.tweens, r.children[1] as Container, 0.35);
+    void popIn(this.tweens, panel, 0.35);
     this.particles.burst(this.game.view.width / 2, this.game.view.height / 2 - 200, {
       count: 50,
       speed: [200, 600],
@@ -534,7 +524,7 @@ export class PackScene extends Scene {
     void this.game.scenes.go(new PackScene(this.fromTrip), { fade: 0.15 });
   }
 
-  private async cook(_stars: number): Promise<void> {
+  private async cook(): Promise<void> {
     const t = this.fromTrip!;
     if (t.trip.kind === 'self') {
       const { KitchenScene } = await import('./kitchen.ts');
@@ -549,10 +539,9 @@ export class PackScene extends Scene {
     const { MenuScene } = await import('./menu.ts');
     void this.game.scenes.go(new MenuScene());
   }
+}
 
-  override update(dt: number): void {
-    this.particles.update(dt);
-    this.shaker.update(dt);
-    tickButtons(this, dt);
-  }
+function lerpColor(a: number, b: number, t: number): number {
+  const ch = (shift: number) => Math.round(((a >> shift) & 255) + ((((b >> shift) & 255) - ((a >> shift) & 255)) * t));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }

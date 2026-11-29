@@ -6,6 +6,7 @@ import { applyUpgrade, buyState, upgrade, UPGRADES } from '../sim/upgrades.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, card, emoji, fitScale, HEX, label, money, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 const CARD_W = 620;
 const CARD_H = 190;
@@ -13,6 +14,7 @@ const CARD_H = 190;
 /** Home: kitchen upgrades bought with the piggy bank. */
 export class HomeScene extends Scene {
   readonly id = 'home';
+  private backdrop!: Backdrop;
   private readonly backTo: 'day' | 'menu';
   private title!: Text;
   private piggy!: Text;
@@ -27,6 +29,8 @@ export class HomeScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('kitchen', 0.6);
+    this.addChildAt(this.backdrop, 0);
     this.title = label(this.game, tr('home'), 56, C.ink, '800');
     this.piggy = label(this.game, tr('piggy', { v: money(save.piggy) }), 38, C.sage, '800');
     this.hint = label(this.game, tr('homeHint'), 24, C.muted, '700', { wordWrap: true, wordWrapWidth: 620, align: 'center' });
@@ -43,7 +47,7 @@ export class HomeScene extends Scene {
       const c = new Container();
       const state = buyState(u.id, save.upgrades, save.piggy);
       c.addChild(card(CARD_W, CARD_H, state === 'owned' ? 0xeaf3e4 : C.card, 30));
-      const icon = emoji(this.game, u.emoji, 76);
+      const icon = artIcon(this.game, 'up', u.id, 110, u.emoji);
       icon.x = -CARD_W / 2 + 70;
       if (state === 'locked') icon.alpha = 0.4;
       const name = label(this.game, tr(`up_${u.id}`), 32, C.ink, '800');
@@ -134,6 +138,7 @@ export class HomeScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const cx = view.width / 2;
     const top = view.safe.top;
     this.title.position.set(cx, top + 80);

@@ -12,7 +12,8 @@
     "android": "vite build && cap sync android && cap open android",
     "apk": "vite build && cap sync android && cd android && JAVA_HOME=\"${JAVA_HOME_21:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}\" ./gradlew assembleDebug",
     "prices": "node scripts/prices.ts",
-    "ios:device": "vite build && cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination generic/platform=iOS -derivedDataPath ios/App/build -allowProvisioningUpdates -quiet build && xcrun devicectl device install app --device \"${IOS_DEVICE:?set IOS_DEVICE: device name or UDID from xcrun devicectl list devices}\" ios/App/build/Build/Products/Debug-iphoneos/App.app"
+    "ios:device": "vite build && cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination generic/platform=iOS -derivedDataPath ios/App/build -allowProvisioningUpdates -quiet build && xcrun devicectl device install app --device \"${IOS_DEVICE:?set IOS_DEVICE: device name or UDID from xcrun devicectl list devices}\" ios/App/build/Build/Products/Debug-iphoneos/App.app",
+    "art": "scripts/art.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
@@ -23,7 +24,8 @@
     "@funfactory/art": "workspace:*",
     "@funfactory/core": "workspace:*",
     "@funfactory/kit2d": "workspace:*",
-    "pixi.js": "^8.23.0"
+    "pixi.js": "^8.23.0",
+    "planck": "1.4.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2"

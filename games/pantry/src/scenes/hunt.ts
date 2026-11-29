@@ -12,12 +12,13 @@ import { save } from '../state.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, HEX, label, money, tickButtons } from '../ui.ts';
 import { Rng } from '@funfactory/core';
+import { artIcon, Backdrop } from '../art.ts';
 
 interface SlotView {
   root: Container;
   bg: Graphics;
   ring: Graphics;
-  icon: Text;
+  icon: Container;
   name: Text;
   regular: Text;
   deal: Container;
@@ -39,6 +40,7 @@ const TEMPO_COLORS = [C.sage, C.mustard, C.terracotta, C.berry];
 /** The promo hour: tap lit promos for things on the list before they go out or someone else takes them. */
 export class HuntScene extends Scene {
   readonly id = 'hunt';
+  private backdrop!: Backdrop;
   private hunt!: Hunt;
   private readonly startLevel: number;
   private readonly autoRamp: boolean;
@@ -86,6 +88,8 @@ export class HuntScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('shop', 0.55);
+    this.addChildAt(this.backdrop, 0);
     const opts = this.free ? { free: { wanted: Object.keys(this.trip!.needs) } } : this.trip ? { list: this.trip.list } : {};
     this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp, ...opts });
     this.addChild(this.world);
@@ -154,7 +158,7 @@ export class HuntScene extends Scene {
     const bg = card(w, h, C.card, 26);
     const ring = new Graphics();
     const p = product(id);
-    const icon = emoji(this.game, p.emoji, 78);
+    const icon = artIcon(this.game, 'prod', id, 112, p.emoji);
     icon.y = -40;
     const name = label(this.game, tr(id), 22, C.ink, '700', { wordWrap: true, wordWrapWidth: w - 20, align: 'center' });
     name.y = 30;
@@ -200,7 +204,7 @@ export class HuntScene extends Scene {
   private chip(id: string) {
     const root = new Container();
     const bg = new Graphics();
-    const icon = emoji(this.game, product(id).emoji, 44);
+    const icon = artIcon(this.game, 'prod', id, 56, product(id).emoji);
     icon.x = -44;
     const name = label(this.game, tr(id), 20, C.ink, '700', { wordWrap: true, wordWrapWidth: 90, align: 'left', lineHeight: 22 });
     name.anchor.set(0, 0.5);
@@ -219,6 +223,7 @@ export class HuntScene extends Scene {
   // ---------- layout
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     this.hitArea = new Rectangle(0, 0, view.width, view.height);
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom;
@@ -420,7 +425,7 @@ export class HuntScene extends Scene {
     sfx(this.game, 'ding', 1 + Math.min(ev.combo, 8) * 0.06);
     haptics.tap();
     // The product flies to the savings counter.
-    const fly = emoji(this.game, product(ev.product).emoji, 70);
+    const fly = artIcon(this.game, 'prod', ev.product, 90, product(ev.product).emoji);
     const from = this.fx.toLocal(v.icon.getGlobalPosition());
     fly.position.copyFrom(from);
     this.fx.addChild(fly);

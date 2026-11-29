@@ -6,17 +6,24 @@ import { priceInfo } from '../sim/prices.ts';
 import { TEMPOS } from '../sim/hunt.ts';
 import { sfx } from '../sfx.ts';
 import { save } from '../state.ts';
-import { C, card, emoji, fitScale, label, money } from '../ui.ts';
+import { button, C, card, emoji, fitScale, HEX, label, money, tickButtons } from '../ui.ts';
+import { availableStyles, Backdrop, currentStyle, releaseStale, setStyle } from '../art.ts';
+import type { Button } from '@funfactory/kit2d';
+import { persist } from '../state.ts';
 
 /** Start screen: two big cards, one per prototype mode. */
 export class MenuScene extends Scene {
   readonly id = 'menu';
+  private backdrop!: Backdrop;
   private title!: Container;
   private cards: Container[] = [];
   private info!: Text;
+  private styleBtn!: Button;
   private deco = new Graphics();
 
   override enter(): void {
+    this.backdrop = new Backdrop('street', 0.35);
+    this.addChildAt(this.backdrop, 0);
     this.addChild(this.deco);
     this.title = new Container();
     const name = label(this.game, tr('title'), 76, C.ink, '800');
@@ -43,8 +50,12 @@ export class MenuScene extends Scene {
     ];
     for (const c of this.cards) this.addChild(c);
 
+    // Style under test: one tap switches to the next one and redraws the screen.
+    this.styleBtn = button(this.game, { label: tr('artStyle', { name: tr(`style_${currentStyle()}`) }), width: 420, height: 80, fontSize: 28, color: HEX.terracotta, onTap: () => void this.nextStyle() });
+    this.addChild(this.styleBtn);
+
     const pi = priceInfo();
-    this.info = label(this.game, pi ? tr('pricesFrom', { source: pi.source, date: pi.updated }) : tr('pricesBundled'), 24, C.muted, '600');
+    this.info = label(this.game, pi ? tr('pricesFrom', { source: pi.source, date: pi.updated }) : tr('pricesBundled'), 24, C.ink, '700');
     this.addChild(this.info);
     this.cards.forEach((c, i) => void popIn(this.tweens, c, 0.45, 0.1 + i * 0.08));
     this.game.markReady();
@@ -60,7 +71,7 @@ export class MenuScene extends Scene {
     const ic = emoji(this.game, icon, small ? 72 : 96);
     ic.x = -w / 2 + 108;
     c.addChild(ic);
-    const t = label(this.game, title, small ? 32 : 46, C.ink, '800');
+    const t = label(this.game, title, small ? 28 : 46, C.ink, '800');
     t.anchor.set(0, 0.5);
     t.position.set(-w / 2 + 226, small ? -46 : -50);
     const hn = label(this.game, hint, small ? 24 : 28, C.muted, '600', { wordWrap: true, wordWrapWidth: 340 });
@@ -81,7 +92,22 @@ export class MenuScene extends Scene {
     return c;
   }
 
+  private async nextStyle(): Promise<void> {
+    const list = availableStyles();
+    const next = list[(list.indexOf(currentStyle()) + 1) % list.length]!;
+    await setStyle(next);
+    save.artStyle = next;
+    persist();
+    await this.game.scenes.go(new MenuScene(), { fade: 0.12 });
+    await releaseStale();
+  }
+
+  override update(dt: number): void {
+    tickButtons(this, dt);
+  }
+
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const cx = view.width / 2;
     this.deco.clear();
     // Soft awning stripes at the top: a shop front.
@@ -93,12 +119,20 @@ export class MenuScene extends Scene {
     }
     const top = view.safe.top + 70;
     const room = view.height - top - view.safe.bottom;
-    this.title.position.set(cx, top + room * 0.17);
-    const k = Math.min(1, (room * 0.66) / 700);
-    this.cards.forEach((c) => fitScale(this.tweens, c, k));
-    this.cards[0]?.position.set(cx, top + room * 0.17 + 280 * k);
-    this.cards[1]?.position.set(cx, top + room * 0.17 + (280 + 250) * k);
-    this.cards[2]?.position.set(cx, top + room * 0.17 + (280 + 250 + 210) * k);
+    this.title.position.set(cx, top + Math.max(230, room * 0.17));
+    // Cards between the title and the style button, scaled down on short screens.
+    const cardsTop = this.title.y + 120;
+    const cardsBottom = view.height - view.safe.bottom - 165;
+    const heights = [250, 190, 190];
+    const need = heights.reduce((a, h) => a + h, 0) + 2 * 22;
+    const k = Math.min(1, (cardsBottom - cardsTop) / need);
+    let y = cardsTop;
+    this.cards.forEach((c, i) => {
+      fitScale(this.tweens, c, k);
+      c.position.set(cx, y + (heights[i]! * k) / 2);
+      y += (heights[i]! + 22) * k;
+    });
     this.info.position.set(cx, view.height - view.safe.bottom - 40);
+    this.styleBtn.position.set(cx, view.height - view.safe.bottom - 110);
   }
 }

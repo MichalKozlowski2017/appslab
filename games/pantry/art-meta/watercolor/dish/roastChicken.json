@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "roast chicken with baked potatoes and carrots on a platter, hand-drawn ink line and loose watercolor wash, cozy cookbook illustration, natural colors, centered, no text, letters, numbers or logos, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "watercolor-dish-roastChicken",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-29T01:37:07.617Z"
+}

@@ -47,6 +47,16 @@ Postaci mówią tekstem z krótkimi „bełkotliwymi” dźwiękami głosu (typo
 
 **Bez porażki:** przekroczysz budżet, to odkładasz coś na półkę. Nie ma długu, głodu ani psucia się jedzenia, które karałoby za przerwę w graniu. Świeże produkty mogą najwyżej dawać bonus do dania.
 
+## Pakowanie fizyczne (2026-11-28)
+
+Właściciel: pakowanie torby bardziej fizycznie, nie na slotach.
+
+- Fizyka 2D planck.js (port Box2D, MIT), `src/sim/bag-physics.ts`. Produkty to bryły z komórek swojego kształtu, z masą zależną od wagi (1–3). Spadają, przechylają się, opierają o siebie i o ścianki torby.
+- Trzymany produkt wisi na „sprężynie” pod palcem (nad palcem, żeby go nie zasłaniać) i pozostaje prosto. Po puszczeniu robi to, co mówi fizyka. Produkty w torbie można chwycić i przełożyć. Puszczony poza torbą wraca na półkę; obrót stuknięciem na półce.
+- Kruche produkty czują ciężar leżący na nich (suma wag przez kontakty, jak wcześniej próg 3). Przy przeciążeniu przez 0,45 s czerwienieją i drżą (jest czas zdjąć ciężar), potem pękają.
+- Torba ma jeden zapasowy rząd nad wysokością z planu. Spakowane = wszystko w torbie, pod brzegiem, nic się nie rusza przez 0,8 s; jeśli coś wystaje, gra mówi „Coś wystaje z torby!”.
+- Uczciwość: generator (`src/sim/levels.ts`) wrzuca produkty w fizyce tam, gdzie zaplanował je w kratce; torba, która się nie zmieści (np. L wiszące nad pustką), jest odrzucana.
+
 ## Spiżarnia (zakupy dla siebie, 2026-11-28)
 
 Właściciel: spiżarnia ma być w trybie „dla siebie”, z logiką, w której trzeba pamiętać, co jest w domu, żeby nie kupować podwójnie.

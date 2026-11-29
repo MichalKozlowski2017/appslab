@@ -26,6 +26,8 @@ export interface Save {
   wasted: number;
   /** Home upgrades owned (sim/upgrades.ts). */
   upgrades: string[];
+  /** Art style under test (src/art.ts). */
+  artStyle: string;
 }
 
 const defaults = (): Save => ({
@@ -42,6 +44,7 @@ const defaults = (): Save => ({
   lastSpoiled: [],
   wasted: 0,
   upgrades: [],
+  artStyle: 'cartoon3d',
 });
 const store = new SaveStore<Save>('pantry.save.v1', defaults());
 

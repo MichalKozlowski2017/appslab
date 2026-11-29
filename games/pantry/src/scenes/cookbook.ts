@@ -8,6 +8,7 @@ import { listCost, MAX_RECIPES, packsFor, RECIPES, selfTrip } from '../sim/recip
 import { save } from '../state.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, fitScale, HEX, label, money, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 const CARD_W = 320;
 const CARD_H = 180;
@@ -15,6 +16,7 @@ const CARD_H = 180;
 /** Cooking for yourself: pick one or two recipes; the shopping list follows from them. */
 export class CookbookScene extends Scene {
   readonly id = 'cookbook';
+  private backdrop!: Backdrop;
   private heading!: Text;
   private hint!: Text;
   private grid = new Container();
@@ -24,6 +26,8 @@ export class CookbookScene extends Scene {
   private next!: Button;
 
   override enter(): void {
+    this.backdrop = new Backdrop('kitchen', 0.6);
+    this.addChildAt(this.backdrop, 0);
     this.heading = label(this.game, tr('cookbook'), 52, C.ink, '800');
     this.hint = label(this.game, tr('cookbookHint'), 26, C.muted, '700');
     this.addChild(this.heading, this.hint, this.grid);
@@ -32,7 +36,7 @@ export class CookbookScene extends Scene {
       root.addChild(card(CARD_W, CARD_H, C.card, 28));
       const ring = new Graphics();
       root.addChild(ring);
-      const dish = emoji(this.game, r.emoji, 64);
+      const dish = artIcon(this.game, 'dish', r.id, 84, r.emoji);
       dish.position.set(-CARD_W / 2 + 56, -30);
       const name = label(this.game, tr(`recipe_${r.id}`), 26, C.ink, '800', { wordWrap: true, wordWrapWidth: 210, lineHeight: 28 });
       name.anchor.set(0, 0.5);
@@ -109,6 +113,7 @@ export class CookbookScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const cx = view.width / 2;
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom;

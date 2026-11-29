@@ -1,11 +1,15 @@
 import { Game } from '@funfactory/kit2d';
 import { loadPrices } from './price-feed.ts';
+import { loadManifest, setStyle } from './art.ts';
+import { save } from './state.ts';
 import { MenuScene } from './scenes/menu.ts';
 import { loadSave } from './state.ts';
 import { loadFont } from './ui.ts';
 
 const game = await new Game({ background: '#f7efe2' }).start();
-await Promise.all([loadFont(), loadSave(), loadPrices()]);
+await Promise.all([loadFont(), loadSave(), loadPrices(), loadManifest()]);
+// Art style: ?style= in playtests, otherwise the one picked in the menu.
+await setStyle(new URLSearchParams(location.search).get('style') ?? save.artStyle);
 
 // Playtests can jump straight to a screen: ?scene=home | day | pack | tempo | hunt.
 const scene = new URLSearchParams(location.search).get('scene');

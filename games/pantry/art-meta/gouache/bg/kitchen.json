@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "a cozy small home kitchen with a stove and a window, morning light, no people, vertical composition, cozy storybook gouache illustration, soft painterly brush texture, warm soft light, natural colors, warm palette of cream, terracotta, sage green and mustard, no text, letters, numbers or logos",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 1344,
+  "PREFIX": "gouache-bg-kitchen",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-28T21:56:23.613Z"
+}

@@ -10,10 +10,12 @@ import { persist } from '../state.ts';
 import { sfx } from '../sfx.ts';
 import { save } from '../state.ts';
 import { button, C, card, emoji, fitScale, HEX, label, money, tickButtons } from '../ui.ts';
+import { artIcon, Backdrop } from '../art.ts';
 
 /** The start of a day: shopping for today's neighbour, or for yourself. */
 export class DayScene extends Scene {
   readonly id = 'day';
+  private backdrop!: Backdrop;
   private heading!: Text;
   private sub!: Text;
   private neighborCard!: Container;
@@ -22,6 +24,8 @@ export class DayScene extends Scene {
   private notice: Container | null = null;
 
   override enter(): void {
+    this.backdrop = new Backdrop('street', 0.5);
+    this.addChildAt(this.backdrop, 0);
     // Morning check of the pantry: what went off overnight is thrown away (once per day).
     if (save.spoilDay !== save.day) {
       const r = spoil(save.pantry, save.day);
@@ -45,7 +49,7 @@ export class DayScene extends Scene {
     this.neighborCard.addChild(card(620, 380, C.card, 40));
     const tag = label(this.game, tr(`for_${n.id}`), 30, C.terracotta, '800');
     tag.y = -150;
-    const face = emoji(this.game, n.emoji, 110);
+    const face = artIcon(this.game, 'npc', n.id, 160, n.emoji);
     face.position.set(-200, -30);
     const name = label(this.game, tr(`neighbor_${n.id}`), 38, C.ink, '800');
     name.anchor.set(0, 0.5);
@@ -56,7 +60,7 @@ export class DayScene extends Scene {
     const want = label(this.game, tr('wants', { dish: tr(`recipe_${dish.id}`) }), 30, C.sage, '800', { wordWrap: true, wordWrapWidth: 420 });
     want.anchor.set(0, 0.5);
     want.position.set(-120, 120);
-    const plate = emoji(this.game, dish.emoji, 64);
+    const plate = artIcon(this.game, 'dish', dish.id, 84, dish.emoji);
     plate.position.set(-200, 118);
     this.neighborCard.addChild(tag, face, name, line, want, plate);
     this.tappable(this.neighborCard, async () => {
@@ -142,6 +146,7 @@ export class DayScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const cx = view.width / 2;
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom;

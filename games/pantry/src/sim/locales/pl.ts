@@ -80,6 +80,15 @@ export const PL: Record<string, string> = {
   notQuite: 'Zabrakło składników, ale i tak smakuje',
   extraCost: 'Dokupione na rogu: {v}',
 
+  // Art styles (for the test)
+  artStyle: 'Styl: {name} ▸',
+  style_emoji: 'emoji',
+  style_cartoon3d: '3D cartoon',
+  style_clay: 'plastelina',
+  style_gouache: 'gwasz',
+  style_vector: 'wektor',
+  style_watercolor: 'akwarela',
+
   // Home upgrades
   home: 'Dom',
   homeBtn: '🏠 Dom',
@@ -131,7 +140,8 @@ export const PL: Record<string, string> = {
 
   // Packing
   packTitle: 'Torba {n}',
-  packHelp: 'Przeciągnij zakupy do torby. Stuknij, żeby obrócić.',
+  packHelp: 'Przeciągnij do torby. Stuknij na półce, żeby obrócić.',
+  sticksOut: 'Coś wystaje z torby!',
   crushedWarn: 'Uwaga, zgniecie się!',
   crushed: 'Zgniecione!',
   doesNotFit: 'Tu się nie zmieści',

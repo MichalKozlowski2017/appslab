@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "an open wooden pantry cupboard with empty shelves and a few unlabeled jars, front view, cozy, vertical composition, flat vector game art, clean thick dark brown outline, soft cel shading, natural colors, warm palette of cream, terracotta, sage green and mustard, no text, letters, numbers or logos",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 1344,
+  "PREFIX": "vector-bg-pantry",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-28T22:17:19.773Z"
+}

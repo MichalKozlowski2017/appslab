@@ -7,6 +7,7 @@ import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
 import { persist, save } from '../state.ts';
 import { button, C, card, emoji, HEX, label, tickButtons } from '../ui.ts';
+import { Backdrop } from '../art.ts';
 
 const ICONS = ['🐢', '🚶', '🏃'];
 const COLORS = [C.sage, C.mustard, C.terracotta];
@@ -14,6 +15,7 @@ const COLORS = [C.sage, C.mustard, C.terracotta];
 /** Before the promo hour: pick the starting pace and whether it may ramp up without asking. */
 export class TempoScene extends Scene {
   readonly id = 'tempo';
+  private backdrop!: Backdrop;
   private heading!: Text;
   private options: Container[] = [];
   private toggle!: Container;
@@ -30,6 +32,8 @@ export class TempoScene extends Scene {
   }
 
   override enter(): void {
+    this.backdrop = new Backdrop('shop', 0.55);
+    this.addChildAt(this.backdrop, 0);
     this.heading = label(this.game, tr('chooseTempo'), 56, C.ink, '800');
     this.addChild(this.heading);
     for (let i = 0; i < START_TEMPOS; i++) {
@@ -147,6 +151,7 @@ export class TempoScene extends Scene {
   }
 
   override resize(view: View): void {
+    this.backdrop.layout(view);
     const cx = view.width / 2;
     const top = view.safe.top;
     this.heading.position.set(cx, top + 110);

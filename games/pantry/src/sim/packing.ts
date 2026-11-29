@@ -201,7 +201,7 @@ export function makeLevel(index: number, rng: Rng): PackLevel {
 }
 
 /** Bag sizes from small to large, for packing what was actually bought. */
-const BAG_SIZES: readonly [number, number][] = [
+export const BAG_SIZES: readonly [number, number][] = [
   [4, 4],
   [4, 5],
   [5, 5],
@@ -215,9 +215,9 @@ const BAG_SIZES: readonly [number, number][] = [
  * The smallest bag that the greedy packer fills perfectly with these items, so the player's own shopping is
  * always a fair puzzle. Never fuller than 90%, so there is room to breathe.
  */
-export function levelFor(items: readonly string[], index = 0): PackLevel {
+export function levelFor(items: readonly string[], index = 0, from = 0): PackLevel {
   const cells = items.reduce((s, id) => s + product(id).shape.length, 0);
-  for (const [w, h] of BAG_SIZES) {
+  for (const [w, h] of BAG_SIZES.slice(from)) {
     if (cells > w * h * 0.9) continue;
     const level: PackLevel = { index, bagW: w, bagH: h, items: [...items] };
     const bag = autoPack(level);
