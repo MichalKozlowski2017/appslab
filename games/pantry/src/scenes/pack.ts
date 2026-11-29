@@ -572,8 +572,10 @@ export class PackScene extends Scene {
       void this.game.scenes.go(new KitchenScene(t.trip, t.saved, t.items));
       return;
     }
+    // Paying without everything is allowed: the dish is made anyway, just not quite as planned.
+    const complete = Object.entries(t.trip.list).every(([id, n]) => t.items.filter((x) => x === id).length >= n);
     const { CookedScene } = await import('./cooked.ts');
-    void this.game.scenes.go(new CookedScene(t.trip, { saved: t.saved, extraCost: 0, complete: true }));
+    void this.game.scenes.go(new CookedScene(t.trip, { saved: t.saved, extraCost: 0, complete }));
   }
 
   private async toHome(): Promise<void> {

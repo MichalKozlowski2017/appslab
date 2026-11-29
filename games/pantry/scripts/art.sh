@@ -1,6 +1,6 @@
 #!/bin/bash
 # Art from assets-raw/pantry/night1 (Flux on Legion) -> public/art/<style>/: trimmed, resized, WebP / JPG,
-# plus public/art/manifest.json (what exists). Only the clay style ships (the owners picked it on 2026-11-29).
+# plus public/art/manifest.json (what exists). Only the cartoon3d style ships (the owners picked it on 2026-11-29).
 # Each file gets the .json with its prompt and seed next to it in art-meta/ (not shipped).
 # Variant: seed 101, or 102 when 101 is missing; art-picks.txt overrides ("<style>-<group>-<item> <seed>").
 # Usage: games/pantry/scripts/art.sh
@@ -35,9 +35,26 @@ for f in "$RAW"/*.png; do
   base=$(basename "$f" .png); key=${base%-*}
   IFS=- read -r style group item <<<"$key"
   # Only the chosen style ships (decided 2026-11-29); the raw files of the others stay in assets-raw.
-  [ "$style" = clay ] || continue
+  [ "$style" = cartoon3d ] || continue
   convert_one "$key" "$group" "$item" "$style"
 done
+
+# Shop props and fixes from assets-raw/pantry/shop1 (picked by the owner on 2026-11-29). They are wider than
+# products, so each has its own size; the cork board was generated without the cutout and keyed out by hand
+# (the "-cut" file), because the automatic cutout removed the cork.
+SHOP=../../assets-raw/pantry/shop1
+shop_one() { # source (without .png), destination group/item, max size
+  [ -f "$SHOP/$1.png" ] || return 0
+  mkdir -p "$(dirname "$OUT/cartoon3d/$2")" "$(dirname "$META/cartoon3d/$2")"
+  magick "$SHOP/$1.png" -trim +repage -resize "$3>" -quality 88 -define webp:alpha-quality=95 "$OUT/cartoon3d/$2.webp"
+  local json="$SHOP/${1%-cut}.json"
+  [ -f "$json" ] && cp "$json" "$META/cartoon3d/$2.json"
+  return 0
+}
+shop_one cartoon3d-shop-plank-203 shop/plank 1024x
+shop_one cartoon3d-shop-basketwide-212 shop/basket 1024x
+shop_one cartoon3d-shop-tag-204 shop/tag 400x
+shop_one cartoon3d-up-board-223-cut up/board 320x320
 
 # Manifest: { style: { group: [item, ...] } }
 python3 - "$OUT" <<'PY'

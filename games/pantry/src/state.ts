@@ -1,5 +1,6 @@
 import { SaveStore } from '@funfactory/core';
 import type { Stock } from './sim/pantry.ts';
+import type { DayRun } from './sim/run.ts';
 import { features, isNew, markSeen, type Features, type Intro } from './sim/progress.ts';
 
 export interface Save {
@@ -29,6 +30,8 @@ export interface Save {
   upgrades: string[];
   /** One-time introductions already shown (sim/progress.ts). */
   seen: string[];
+  /** Today's errand in progress (sim/run.ts), so a restart continues it. */
+  run: DayRun | null;
 }
 
 const defaults = (): Save => ({
@@ -47,6 +50,7 @@ const defaults = (): Save => ({
   wasted: 0,
   upgrades: [],
   seen: [],
+  run: null,
 });
 const store = new SaveStore<Save>('pantry.save.v1', defaults());
 
@@ -69,6 +73,12 @@ export function seen(intro: Intro): boolean {
 
 export function markIntro(intro: Intro): void {
   save.seen = markSeen(save.seen, intro);
+  persist();
+}
+
+/** Remembers today's errand (or clears it with null). */
+export function saveRun(run: DayRun | null): void {
+  save.run = run;
   persist();
 }
 

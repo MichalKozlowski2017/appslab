@@ -1,1 +1,4 @@
-# Overrides: "<style>-<group>-<item> <seed>" (only the clay style ships).
+# Overrides: "<style>-<group>-<item> <seed>" (only the cartoon3d style ships).
+cartoon3d-prod-quark 103
+cartoon3d-prod-flour 103
+cartoon3d-prod-onions 103

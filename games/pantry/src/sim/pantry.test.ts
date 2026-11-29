@@ -42,10 +42,10 @@ describe('pantry', () => {
     expect(spoil(stock, 1).spoiled).toEqual([]);
   });
 
-  it('the corner shop sells whole packs, dearer', () => {
+  it('the corner shop sells whole packs at the regular price', () => {
     const r = cornerShop({ eggs: 2, apples: 5 });
     expect(r.items).toEqual(['eggs', 'apples', 'apples']);
-    expect(r.cost).toBeGreaterThan(price('eggs') + 2 * price('apples'));
+    expect(r.cost).toBe(price('eggs') + 2 * price('apples'));
   });
 
   it('the starter pantry covers part of an apple pie, so remembering matters', () => {

@@ -4,16 +4,13 @@ import { features, isNew, markSeen, UNLOCK_DAY } from './progress.ts';
 const at = (day: number, piggy = 0, seen: string[] = [], upgrades: string[] = []) => features({ day, piggy, seen, upgrades });
 
 describe('progress', () => {
-  it('the first day is only a neighbour and a calm shop without a clock', () => {
-    expect(at(0)).toEqual({ promos: false, timed: false, speedUps: false, forMe: false, home: false });
+  it('the first day is only a neighbour', () => {
+    expect(at(0)).toEqual({ forMe: false, home: false });
   });
 
-  it('one new thing per day', () => {
-    expect(at(UNLOCK_DAY.promos).promos).toBe(true);
-    expect(at(UNLOCK_DAY.promos).forMe).toBe(false);
+  it('cooking for yourself comes on its own day', () => {
+    expect(at(UNLOCK_DAY.forMe - 1).forMe).toBe(false);
     expect(at(UNLOCK_DAY.forMe).forMe).toBe(true);
-    expect(at(UNLOCK_DAY.forMe).speedUps).toBe(false);
-    expect(at(UNLOCK_DAY.speedUps).speedUps).toBe(true);
   });
 
   it('home opens when the piggy bank can buy something, and stays open', () => {
@@ -26,9 +23,9 @@ describe('progress', () => {
   });
 
   it('intros are shown once', () => {
-    const seen = markSeen([], 'promos');
-    expect(isNew(seen, 'promos')).toBe(false);
+    const seen = markSeen([], 'pack');
+    expect(isNew(seen, 'pack')).toBe(false);
     expect(isNew(seen, 'cookbook')).toBe(true);
-    expect(markSeen(seen, 'promos')).toEqual(['promos']);
+    expect(markSeen(seen, 'pack')).toEqual(['pack']);
   });
 });

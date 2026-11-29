@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "an empty long low rectangular woven wicker basket tray with two short rounded side handles and no handle on top, seen from the front and slightly above so the wide empty inside is visible, warm honey brown weave, glossy 3D cartoon render, cute chunky proportions, bright saturated cheerful colors, soft studio lighting, smooth rounded shapes, casual mobile game art, centered, no text, letters, numbers or logos, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 212,
+  "WIDTH": 1536,
+  "HEIGHT": 640,
+  "PREFIX": "cartoon3d-shop-basketwide",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-29T20:09:45.353Z"
+}

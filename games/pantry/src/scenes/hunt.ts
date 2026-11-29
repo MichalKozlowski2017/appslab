@@ -5,11 +5,6 @@ import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { Hunt, OFFER_SECONDS, RIVAL_WARNING, TEMPOS, type HuntEvent, promoPrice } from '../sim/hunt.ts';
 import { formatAmount, price } from '../sim/prices.ts';
-import type { Trip } from '../sim/recipes.ts';
-import { pantryGrid } from '../pantry-view.ts';
-import { peekSeconds } from '../sim/upgrades.ts';
-import { markIntro, save, seen, unlocked } from '../state.ts';
-import type { Features } from '../sim/progress.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, HEX, label, money, tickButtons } from '../ui.ts';
 import { Rng } from '@funfactory/core';
@@ -45,10 +40,6 @@ export class HuntScene extends Scene {
   private hunt!: Hunt;
   private readonly startLevel: number;
   private readonly autoRamp: boolean;
-  private readonly trip: Trip | null;
-  private tripHint: Text | null = null;
-  private bottomBar: Container | null = null;
-  private peek: Container | null = null;
 
   private readonly world = new Container();
   private readonly shelf = new Container();
@@ -77,34 +68,17 @@ export class HuntScene extends Scene {
   private finished = false;
 
   /** What the player knows so far (a practice hour has everything). */
-  private feat!: Features;
-  private intro: Container | null = null;
-  private pointer: Container | null = null;
 
-  constructor(startLevel: number, autoRamp: boolean, trip: Trip | null = null) {
+  constructor(startLevel: number, autoRamp: boolean) {
     super();
     this.startLevel = startLevel;
     this.autoRamp = autoRamp;
-    this.trip = trip;
-  }
-
-  /** Shopping for a trip: starts calm; faster only after a yes to "speed up?" (once that is unlocked). */
-  static forTrip(trip: Trip): HuntScene {
-    return new HuntScene(0, false, trip);
-  }
-
-  /** Shopping for yourself (no fixed list). */
-  private get free(): boolean {
-    return this.trip?.kind === 'self';
   }
 
   override enter(): void {
     this.backdrop = new Backdrop('shop', 0.55);
     this.addChildAt(this.backdrop, 0);
-    this.feat = this.trip ? unlocked() : { promos: true, timed: true, speedUps: true, forMe: true, home: true };
-    const opts = this.free ? { free: { wanted: Object.keys(this.trip!.needs) } } : this.trip ? { list: this.trip.list } : {};
-    const { promos, timed, speedUps } = this.feat;
-    this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp, promos, timed, speedUps, ...opts });
+    this.hunt = new Hunt(new Rng(this.game.rng.int(1, 2 ** 31)), { startLevel: this.startLevel, autoRamp: this.autoRamp });
     this.addChild(this.world);
     this.world.addChild(this.shelf, this.listBox);
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
@@ -121,31 +95,10 @@ export class HuntScene extends Scene {
     this.addChild(this.brakeBtn);
     this.pauseBtn = button(this.game, { label: 'II', width: 96, height: 88, fontSize: 34, color: HEX.muted, onTap: () => this.setPaused(true) });
     this.addChild(this.pauseBtn);
-    // Only what the player has met so far: no savings before promos, no pace before speed-ups, no clock at first.
-    this.savedTitle.visible = this.savedText.visible = promos;
-    this.tempoText.visible = this.tempoBar.visible = this.brakeBtn.visible = speedUps;
-    this.timeText.visible = timed;
 
     this.listTitle = label(this.game, tr('onList'), 26, C.muted, '700');
     this.listTitle.anchor.set(0, 0.5);
     this.listBox.addChild(this.listTitle);
-    if (this.trip) {
-      // Shopping trip: the list lives on the shelf cards (a tag with how many are still needed).
-      this.listTitle.visible = false;
-      this.tripHint = label(this.game, tr(this.free ? 'freeHint' : promos ? 'tripHint' : 'firstTripHint'), 26, C.sage, '800', { wordWrap: true, wordWrapWidth: 640, align: 'center', stroke: { color: 0xffffff, width: 6 } });
-      this.listBox.addChild(this.tripHint);
-    }
-    if (this.free) {
-      // Shopping for yourself: a short look at the pantry (time keeps running) and the way to the checkout.
-      const bar = new Container();
-      const call = button(this.game, { label: tr('callHome'), width: 250, height: 96, fontSize: 34, color: HEX.muted, onTap: () => this.callHome() });
-      call.x = -170;
-      const pay = button(this.game, { label: tr('toCheckout'), width: 300, height: 96, fontSize: 36, color: HEX.terracotta, onTap: () => this.hunt.checkout() });
-      pay.x = 150;
-      bar.addChild(call, pay);
-      this.bottomBar = bar;
-      this.addChild(bar);
-    }
 
     this.hunt.slots.forEach((s) => {
       const v = this.slotView(s.product);
@@ -160,11 +113,9 @@ export class HuntScene extends Scene {
       this.slots.push(v);
       this.shelf.addChild(v.root);
     });
-    if (!this.trip) this.buildChips();
+    this.buildChips();
     this.refreshTempo();
     this.restartBeat();
-    if (this.trip && !this.free && !seen('firstTrip')) this.timers.after(0.6, () => this.pointAtNext());
-    if (this.trip && promos && !seen('promos')) this.promoIntro();
     this.game.markReady();
   }
 
@@ -256,13 +207,12 @@ export class HuntScene extends Scene {
     this.brakeBtn.position.set(view.width - 130, top + 178);
     this.listBox.position.set(0, top + 250);
     this.listTitle.position.set(40, 6);
-    this.tripHint?.position.set(view.width / 2, 10);
     this.layoutChips();
 
-    const shelfTop = this.trip ? top + 310 : top + 400;
+    const shelfTop = top + 400;
     const rows = Math.ceil(this.slots.length / 3);
-    // Room under the shelf for the speed-up question (and the call/checkout bar when shopping for yourself).
-    const room = bottom - shelfTop - (this.free ? 370 : 250);
+    // Room under the shelf for the speed-up question.
+    const room = bottom - shelfTop - 250;
     const h = Math.max(150, Math.min(240, Math.floor((room - 20 * rows) / rows)));
     this.slots.forEach((v, i) => {
       const col = i % 3;
@@ -271,10 +221,7 @@ export class HuntScene extends Scene {
       v.root.scale.set(Math.min(1, k + 0.05), k);
       v.root.position.set(view.width / 2 + (col - 1) * 226, shelfTop + h / 2 + row * (h + 20));
     });
-    this.bottomBar?.position.set(view.width / 2, bottom - 70);
-    if (this.offer) this.offer.position.set(view.width / 2, bottom - (this.free ? 250 : this.offerBar ? 110 : 190));
-    this.intro?.position.set(view.width / 2, view.height / 2);
-    this.peek?.position.set(view.width / 2, view.height / 2);
+    if (this.offer) this.offer.position.set(view.width / 2, bottom - 110);
     if (this.pauseLayer) this.pauseLayer.position.set(view.width / 2, view.height / 2);
   }
 
@@ -316,26 +263,6 @@ export class HuntScene extends Scene {
       v.deal.visible = !!d;
       v.regular.visible = !d;
       v.ring.clear();
-      if (this.free) {
-        const need = this.trip!.needs[s.product];
-        v.tag.visible = need !== undefined;
-        if (need !== undefined && v.tagText.text === '') {
-          v.tagText.text = `${tr('needTag', { n: need })}\n${tr('packTag', { n: product(s.product).pack })}`;
-          v.tagText.style.fontSize = 19;
-          v.tagBg.clear().roundRect(-70, -26, 140, 52, 14).fill({ color: C.sage });
-          v.tag.position.set(-v.w / 2 + 70, -v.h / 2 + 28);
-        }
-        const n = this.hunt.count.get(s.product) ?? 0;
-        v.cart.visible = n > 0;
-        v.cart.text = tr('inCart', { n });
-      } else if (this.trip) {
-        const left = this.hunt.need.get(s.product) ?? 0;
-        const planned = this.hunt.planned.has(s.product);
-        v.tag.visible = planned && left > 0;
-        v.tagText.text = `×${left}`;
-        v.check.visible = planned && left === 0;
-        v.icon.alpha = v.check.visible ? 0.35 : 1;
-      }
       if (!d) return;
       const onList = this.hunt.list.includes(s.product);
       if (onList) listLive.add(s.product);
@@ -390,19 +317,17 @@ export class HuntScene extends Scene {
       }
       case 'buy': {
         const v = this.slots[ev.slot]!;
-        if (this.pointer) this.timers.after(0.3, () => this.pointAtNext());
         sfx(this.game, 'pick', 1.1);
         haptics.tap();
         void squash(this.tweens, v.root, 0.06, 0.2);
         this.floatText(v.root, money(ev.paid), C.ink, 30);
-        this.temptation(ev.product, v.root);
         break;
       }
       case 'alreadyHave': {
         const v = this.slots[ev.slot]!;
         sfx(this.game, 'nope', 1.1);
         void squash(this.tweens, v.root, 0.04, 0.18);
-        this.floatText(v.root, tr(this.free ? 'enough' : 'alreadyHave'), C.sage);
+        this.floatText(v.root, tr('alreadyHave'), C.sage);
         break;
       }
       case 'noDeal':
@@ -412,7 +337,7 @@ export class HuntScene extends Scene {
         this.swapChip(ev.removed, ev.added);
         break;
       case 'offer':
-        this.showOffer(this.trip !== null && !seen('speedUp'));
+        this.showOffer();
         break;
       case 'offerGone':
         this.hideOffer();
@@ -470,46 +395,6 @@ export class HuntScene extends Scene {
       haptics.hit();
     }
     void squash(this.tweens, v.root, 0.08, 0.22);
-    this.temptation(ev.product, v.root);
-  }
-
-  /** Shopping for yourself: something off the recipes went into the cart. */
-  private temptation(id: string, at: Container): void {
-    if (!this.free || id in this.trip!.needs) return;
-    this.timers.after(0.25, () => this.floatText(at, tr('forLater'), C.terracotta, 28));
-  }
-
-  /** Call home: the pantry for a moment; the clock keeps running, so it costs time. */
-  private callHome(): void {
-    if (this.peek || this.finished) return;
-    const p = new Container();
-    const dim = new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.35 });
-    dim.eventMode = 'static';
-    dim.on('pointertap', () => this.closePeek());
-    const grid = pantryGrid(this.game, save.pantry, save.day, 4, Object.keys(this.trip!.needs));
-    const k = Math.min(1, 640 / Math.max(1, grid.width), (this.game.view.height * 0.6) / Math.max(1, grid.height));
-    grid.scale.set(k);
-    grid.y = -(grid.height * 1) / 2;
-    const panel = new Graphics().roundRect(-340, -grid.height / 2 - 70, 680, grid.height + 110, 36).fill({ color: C.card });
-    const title = label(this.game, `📞 ${tr('pantry')}`, 34, C.ink, '800');
-    title.y = -grid.height / 2 - 36;
-    p.addChild(dim, panel, title, grid);
-    p.position.set(this.game.view.width / 2, this.game.view.height / 2);
-    this.addChild(p);
-    this.peek = p;
-    void popIn(this.tweens, panel, 0.2);
-    sfx(this.game, 'offer', 0.8);
-    haptics.tap();
-    this.timers.after(peekSeconds(save.upgrades), () => this.closePeek());
-  }
-
-  private closePeek(): void {
-    if (!this.peek) return;
-    const p = this.peek;
-    this.peek = null;
-    p.eventMode = 'none';
-    this.tweens.to(p, { alpha: 0 }, { duration: 0.15 });
-    this.timers.after(0.16, () => p.destroy({ children: true }));
   }
 
   private swapChip(removed: string, added: string): void {
@@ -583,97 +468,28 @@ export class HuntScene extends Scene {
 
   // ---------- speed-up question
 
-  /** "Speed up?" The first time it explains itself and the shop waits for the answer. */
-  private showOffer(intro = false): void {
+  /** "Speed up?" Nothing changes without a yes; no answer in time means no. */
+  private showOffer(): void {
     this.hideOffer();
     const o = new Container();
-    const h = intro ? 330 : 230;
+    const h = 230;
     o.addChild(card(600, h, 0xfff6dd, 36));
-    const answered = () => {
-      if (!intro) return;
-      markIntro('speedUp');
-      this.paused = false;
-    };
-    const t = label(this.game, tr(intro ? 'speedUpFirst' : 'speedUp'), 40, C.ink, '800');
+    const t = label(this.game, tr('speedUp'), 40, C.ink, '800');
     t.y = -h / 2 + 50;
     o.addChild(t);
-    if (intro) {
-      const why = label(this.game, tr('speedUpIntro'), 25, C.muted, '700', { wordWrap: true, wordWrapWidth: 540, align: 'center', lineHeight: 32 });
-      why.y = -40;
-      o.addChild(why);
-      this.paused = true;
-    }
     const by = h / 2 - 90;
-    const yes = button(this.game, { label: tr('speedUpYes'), width: 300, height: 100, color: HEX.terracotta, onTap: () => { this.hunt.acceptOffer(); answered(); } });
+    const yes = button(this.game, { label: tr('speedUpYes'), width: 300, height: 100, color: HEX.terracotta, onTap: () => this.hunt.acceptOffer() });
     yes.position.set(-110, by);
-    const no = button(this.game, { label: tr('speedUpNo'), width: 200, height: 88, fontSize: 32, color: HEX.muted, onTap: () => { this.hunt.declineOffer(); answered(); } });
+    const no = button(this.game, { label: tr('speedUpNo'), width: 200, height: 88, fontSize: 32, color: HEX.muted, onTap: () => this.hunt.declineOffer() });
     no.position.set(160, by);
-    this.offerBar = intro ? null : new Graphics();
-    if (this.offerBar) o.addChild(this.offerBar);
-    o.addChild(yes, no);
-    o.position.set(this.game.view.width / 2, this.game.view.height - this.game.view.safe.bottom - (intro ? 190 : 110));
+    this.offerBar = new Graphics();
+    o.addChild(this.offerBar, yes, no);
+    o.position.set(this.game.view.width / 2, this.game.view.height - this.game.view.safe.bottom - 110);
     this.addChild(o);
     this.offer = o;
     void popIn(this.tweens, o, 0.3);
     sfx(this.game, 'offer');
     haptics.tap();
-  }
-
-  /** The first trip with promos: the shop waits while the shopkeeper explains them. */
-  private promoIntro(): void {
-    this.paused = true;
-    const o = new Container();
-    o.addChild(new Graphics().rect(-2000, -2000, 4000, 4000).fill({ color: C.ink, alpha: 0.35 }));
-    o.getChildAt(0).eventMode = 'static';
-    o.addChild(card(600, 560, C.card, 40));
-    const tag = emoji(this.game, '🏷️', 110);
-    tag.y = -180;
-    const head = label(this.game, tr('promoIntroTitle'), 44, C.danger, '800');
-    head.y = -95;
-    const text = label(this.game, tr('promoIntro'), 28, C.ink, '700', { wordWrap: true, wordWrapWidth: 520, align: 'center', lineHeight: 38 });
-    text.y = 20;
-    const ok = button(this.game, {
-      label: tr('promoIntroOk'),
-      width: 320,
-      color: HEX.terracotta,
-      onTap: () => {
-        markIntro('promos');
-        this.intro?.destroy({ children: true });
-        this.intro = null;
-        this.paused = false;
-      },
-    });
-    ok.y = 185;
-    o.addChild(tag, head, text, ok);
-    o.position.set(this.game.view.width / 2, this.game.view.height / 2);
-    this.intro = o;
-    this.addChild(o);
-    void popIn(this.tweens, o.getChildAt(1) as Container, 0.35);
-    void popIn(this.tweens, tag, 0.4, 0.2);
-  }
-
-  /** The first trip: a finger shows what to tap next, until the list is done. */
-  private pointAtNext(): void {
-    this.pointer?.destroy();
-    this.pointer = null;
-    const i = this.hunt.slots.findIndex((s) => (this.hunt.need.get(s.product) ?? 0) > 0);
-    if (i < 0 || this.finished) {
-      markIntro('firstTrip');
-      return;
-    }
-    const v = this.slots[i]!;
-    const hand = emoji(this.game, '👆', 80);
-    const at = this.fx.toLocal(v.root.getGlobalPosition());
-    hand.position.set(at.x + 50, at.y + 70);
-    this.fx.addChild(hand);
-    this.pointer = hand;
-    const bob = () => {
-      if (hand.destroyed) return;
-      this.tweens.to(hand, { y: at.y + 40 }, { duration: 0.35, ease: 'quadOut' });
-      this.timers.after(0.4, () => !hand.destroyed && this.tweens.to(hand, { y: at.y + 70 }, { duration: 0.35, ease: 'quadIn' }));
-      this.timers.after(0.85, bob);
-    };
-    bob();
   }
 
   private hideOffer(): void {
@@ -716,10 +532,9 @@ export class HuntScene extends Scene {
     if (this.finished) return;
     this.finished = true;
     this.stopBeat?.();
-    if (this.trip && !this.free) markIntro('firstTrip');
     const receipt = this.hunt.receipt();
     const { ReceiptScene } = await import('./receipt.ts');
-    void this.game.scenes.go(new ReceiptScene(receipt, this.trip));
+    void this.game.scenes.go(new ReceiptScene(receipt));
   }
 
   override exit(): void {

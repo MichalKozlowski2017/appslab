@@ -1,5 +1,5 @@
 /**
- * Game art: the clay style made in Flux and prepared by scripts/art.sh into
+ * Game art: the cartoon3d style made in Flux and prepared by scripts/art.sh into
  * public/art/<style>/<group>/<item>.webp|jpg (groups: prod, dish, npc, up, misc, bg). Missing art falls back to
  * emoji, and playtests can force the emoji placeholders with ?style=emoji.
  */
@@ -8,8 +8,8 @@ import type { Game, View } from '@funfactory/kit2d';
 import { C, emoji } from './ui.ts';
 import { Graphics } from 'pixi.js';
 
-export const ART_STYLES = ['emoji', 'clay'] as const;
-export const DEFAULT_STYLE: ArtStyle = 'clay';
+export const ART_STYLES = ['emoji', 'cartoon3d'] as const;
+export const DEFAULT_STYLE: ArtStyle = 'cartoon3d';
 export type ArtStyle = (typeof ART_STYLES)[number];
 
 type Manifest = Record<string, Record<string, string[]>>;

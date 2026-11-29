@@ -45,10 +45,12 @@ export class CookedScene extends Scene {
     this.addChildAt(this.backdrop, 0);
     const t = this.trip;
     const tip = t.neighbor ? NEIGHBOR_TIP : 0;
-    const net = this.result.saved - this.result.extraCost + tip;
+    // Groceries never come out of the piggy bank (not even the corner shop): only savings and tips go in.
+    const net = this.result.saved + tip;
     save.piggy = Math.max(0, save.piggy + net);
     if (t.neighbor) save.neighborDishes[t.neighbor] = (save.neighborDishes[t.neighbor] ?? 0) + 1;
     save.day += 1;
+    save.run = null;
     persist();
 
     this.particles = new Particles(dotTexture(this.game.app.renderer, 8), this.game.rng);
@@ -94,7 +96,7 @@ export class CookedScene extends Scene {
       this.body.addChild(left, shelf);
     }
     if (this.result.extraCost > 0) {
-      const extra = label(this.game, tr('extraCost', { v: money(this.result.extraCost) }), 24, C.danger, '700');
+      const extra = label(this.game, tr('extraCost', { v: money(this.result.extraCost) }), 24, C.muted, '700');
       extra.y = 240;
       this.body.addChild(extra);
     }

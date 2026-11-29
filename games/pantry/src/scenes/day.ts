@@ -109,9 +109,8 @@ export class DayScene extends Scene {
     save.pantry = r.stock;
     save.lastSpoiled = r.spoiled;
     const lost = wasteValue(r.spoiled);
+    // Kept as a statistic only: spoiled food never costs savings (redesign v2.0, no penalties).
     save.wasted += lost;
-    // Wasted food costs real savings.
-    save.piggy = Math.max(0, save.piggy - lost);
     save.spoilDay = save.day;
     persist();
   }
@@ -138,16 +137,13 @@ export class DayScene extends Scene {
     if (save.lastSpoiled.length) {
       const n = new Container();
       n.addChild(card(620, 120, 0xfbe1db, 28, false));
-      const head = label(this.game, tr('spoiledOvernight'), 24, C.danger, '800');
+      const head = label(this.game, tr('spoiledOvernight'), 24, C.terracotta, '800');
       head.anchor.set(0, 0.5);
       head.position.set(-280, -24);
       const what = label(this.game, [...new Set(save.lastSpoiled.map((s) => product(s.product).emoji))].join(' '), 34, C.ink, '700');
       what.anchor.set(0, 0.5);
       what.position.set(-280, 24);
-      const cost = label(this.game, tr('wasteFromPiggy', { v: money(wasteValue(save.lastSpoiled)) }), 24, C.danger, '800');
-      cost.anchor.set(1, 0.5);
-      cost.position.set(280, 24);
-      n.addChild(head, what, cost);
+      n.addChild(head, what);
       this.notice = n;
       this.addChild(n);
       void popIn(this.tweens, n, 0.4, 0.4);

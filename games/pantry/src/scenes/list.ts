@@ -2,9 +2,10 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { popIn, Scene, type View } from '@funfactory/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
-import { price } from '../sim/prices.ts';
-import { listCost, recipe, type Trip } from '../sim/recipes.ts';
-import { button, C, emoji, HEX, label, money, tickButtons } from '../ui.ts';
+import { recipe, type Trip } from '../sim/recipes.ts';
+import { runToResume, sameTrip, startRun } from '../sim/run.ts';
+import { save, saveRun } from '../state.ts';
+import { button, C, HEX, label, tickButtons } from '../ui.ts';
 import { artIcon, Backdrop } from '../art.ts';
 
 /** The shopping list built from the chosen recipes, on a sheet of paper. */
@@ -22,6 +23,9 @@ export class ListScene extends Scene {
   }
 
   override enter(): void {
+    // Today's errand begins here (kept when the app is reopened on this screen).
+    const run = runToResume(save.run, save.day);
+    if (!run || !sameTrip(run.trip, this.trip)) saveRun(startRun(save.day, this.trip));
     this.backdrop = new Backdrop('street', 0.55);
     this.addChildAt(this.backdrop, 0);
     const t = this.trip;
@@ -48,21 +52,15 @@ export class ListScene extends Scene {
       const name = label(this.game, n > 1 ? `${tr(id)} ×${n}` : tr(id), 30, C.ink, '600');
       name.anchor.set(0, 0.5);
       name.x = -w / 2 + 150;
-      const cost = label(this.game, money(price(id) * n), 28, C.muted, '700');
-      cost.anchor.set(1, 0.5);
-      cost.x = w / 2 - 36;
-      row.addChild(box, icon, name, cost);
+      row.addChild(box, icon, name);
       row.y = y;
       content.addChild(row);
       rows.push(row);
       y += 62;
     }
     y += 14;
-    const total = label(this.game, tr('estimate', { v: money(listCost(t.list)) }), 30, C.ink, '800');
-    total.y = y;
-    content.addChild(total);
-    y += 50;
-    const hint = label(this.game, tr('tripHint'), 24, C.sage, '700', { wordWrap: true, wordWrapWidth: w - 80, align: 'center' });
+    // No prices: the list is about remembering what to buy, not what it costs.
+    const hint = label(this.game, tr('listMemo'), 24, C.sage, '700', { wordWrap: true, wordWrapWidth: w - 80, align: 'center' });
     hint.anchor.set(0.5, 0);
     hint.y = y;
     content.addChild(hint);
@@ -81,13 +79,15 @@ export class ListScene extends Scene {
 
     const back = button(this.game, { label: tr('back'), width: 200, color: HEX.muted, onTap: () => void this.goBack() });
     back.x = -200;
-    const go = button(this.game, { label: tr('toShop'), width: 360, color: HEX.terracotta, onTap: () => void this.goShop() });
+    const go = button(this.game, { label: tr('gotIt'), width: 360, color: HEX.terracotta, onTap: () => void this.goShop() });
     go.x = 110;
     this.buttons.addChild(back, go);
     this.game.markReady();
   }
 
   private async goBack(): Promise<void> {
+    // A changed mind: today's errand starts again from the day screen.
+    saveRun(null);
     if (this.trip.kind === 'self') {
       const { CookbookScene } = await import('./cookbook.ts');
       void this.game.scenes.go(new CookbookScene());
@@ -98,8 +98,8 @@ export class ListScene extends Scene {
   }
 
   private async goShop(): Promise<void> {
-    const { HuntScene } = await import('./hunt.ts');
-    void this.game.scenes.go(HuntScene.forTrip(this.trip));
+    const { ShopScene } = await import('./shop.ts');
+    void this.game.scenes.go(new ShopScene(this.trip));
   }
 
   override update(dt: number): void {

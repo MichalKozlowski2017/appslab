@@ -4,7 +4,8 @@ import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { recipe, type Trip } from '../sim/recipes.ts';
 import { pantryGrid } from '../pantry-view.ts';
-import { save } from '../state.ts';
+import { runToResume, sameTrip, startRun } from '../sim/run.ts';
+import { save, saveRun } from '../state.ts';
 import { button, C, emoji, fitScale, HEX, label, tickButtons } from '../ui.ts';
 import { artIcon, Backdrop } from '../art.ts';
 
@@ -28,6 +29,9 @@ export class PantryScene extends Scene {
   }
 
   override enter(): void {
+    // Shopping for yourself: today's errand begins with the look at the pantry.
+    const run = runToResume(save.run, save.day);
+    if (!run || !sameTrip(run.trip, this.trip)) saveRun(startRun(save.day, this.trip));
     this.backdrop = new Backdrop('pantry', 0.5);
     this.addChildAt(this.backdrop, 0);
     const t = this.trip;
@@ -68,13 +72,14 @@ export class PantryScene extends Scene {
   }
 
   private async goBack(): Promise<void> {
+    saveRun(null);
     const { CookbookScene } = await import('./cookbook.ts');
     void this.game.scenes.go(new CookbookScene());
   }
 
   private async goShop(): Promise<void> {
-    const { HuntScene } = await import('./hunt.ts');
-    void this.game.scenes.go(HuntScene.forTrip(this.trip));
+    const { ShopScene } = await import('./shop.ts');
+    void this.game.scenes.go(new ShopScene(this.trip));
   }
 
   override update(dt: number): void {

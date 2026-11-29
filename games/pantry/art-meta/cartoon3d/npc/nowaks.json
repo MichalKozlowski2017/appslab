@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "a young family of a mother, a father and a little daughter standing together, waist-up cozy game character portrait, chibi proportions, glossy 3D cartoon render, cute chunky proportions, bright saturated cheerful colors, soft studio lighting, smooth rounded shapes, casual mobile game art, centered, no text, letters, numbers or logos, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 101,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "cartoon3d-npc-nowaks",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-28T22:11:58.373Z"
+}

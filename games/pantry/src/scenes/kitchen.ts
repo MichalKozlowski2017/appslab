@@ -37,6 +37,8 @@ export class KitchenScene extends Scene {
     this.addChildAt(this.backdrop, 0);
     // Unpacking: everything bought goes on the shelves (once, even if this scene is entered again).
     save.pantry = addPacks(save.pantry, this.bought, save.day, save.upgrades);
+    // The groceries are home: today's errand is done (a restart must not unpack them twice).
+    save.run = null;
     persist();
     this.lines = check(save.pantry, this.trip.needs);
     const missing = this.lines.filter((l) => l.missing > 0);

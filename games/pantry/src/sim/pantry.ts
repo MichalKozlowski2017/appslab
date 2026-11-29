@@ -4,7 +4,8 @@
  *
  * The game around it: before leaving you look into the pantry; in the shop you cannot see it (only a short
  * call home that costs time), so you have to remember what you have. At the stove it shows whether you
- * remembered well: missing things cost extra at the corner shop, doubles may spoil before you use them.
+ * remembered well: missing things are fetched from the corner shop, doubles may spoil before you use them.
+ * Nothing here costs savings (redesign v2.0: no penalties); remembering well is its own reward.
  */
 import { product } from './catalog.ts';
 import { price } from './prices.ts';
@@ -18,8 +19,8 @@ export interface Stock {
   expires: number;
 }
 
-/** Corner shop surcharge for what turns out to be missing at the stove. */
-export const CORNER_SHOP_MARKUP = 1.3;
+/** Corner shop price factor for what turns out to be missing at the stove: the regular price (no penalty). */
+export const CORNER_SHOP_MARKUP = 1;
 
 /**
  * What is at home when cooking for yourself starts (on `day`, no fridge yet): enough to make remembering

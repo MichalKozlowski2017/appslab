@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "a small square corkboard with a thick rounded light wooden frame, the whole inside filled with warm brown speckled cork, three blank cream paper notes pinned with colorful round pins, the full board visible, glossy 3D cartoon render, cute chunky proportions, bright saturated cheerful colors, soft studio lighting, smooth rounded shapes, casual mobile game art, centered, no text, letters, numbers or logos, plain flat light gray background",
+  "NEGATIVE": "",
+  "SEED": 223,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "cartoon3d-up-board",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-29T20:17:47.154Z"
+}

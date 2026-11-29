@@ -5,7 +5,7 @@ import { tr } from '../sim/i18n.ts';
 import { TEMPOS, type Receipt } from '../sim/hunt.ts';
 import type { Trip } from '../sim/recipes.ts';
 import { sfx } from '../sfx.ts';
-import { persist, save, unlocked } from '../state.ts';
+import { persist, save } from '../state.ts';
 import { button, C, HEX, label, money, tickButtons } from '../ui.ts';
 import { Backdrop } from '../art.ts';
 
@@ -114,10 +114,10 @@ export class ReceiptScene extends Scene {
     add(label(this.game, tr('receiptTotal'), 32, C.ink, '800'), left, 0);
     add(label(this.game, money(r.total), 32, C.ink, '800'), right, 1);
     y += 60;
-    // A trip shows only what the player has met: savings once there are promos, the pace once it can change.
-    const f = this.trip ? unlocked() : null;
+    // A calm trip shows savings only when something was cheaper; the pace belongs to the practice hour.
+    const practice = !this.trip;
     let saved: Container | null = null;
-    if (!f || f.promos) {
+    if (practice || r.saved > 0) {
       add(label(this.game, tr('receiptSaved'), 30, C.sage, '800'), 0, 0.5);
       y += 40;
       saved = add(label(this.game, money(r.saved), 72, C.sage, '800'), 0, 0.5);
@@ -143,7 +143,7 @@ export class ReceiptScene extends Scene {
       add(label(this.game, tr('receiptBestCombo', { n: r.bestCombo }), 24, C.muted, '600'), 0, 0.5);
       y += 34;
     }
-    if (!f || f.speedUps) {
+    if (practice) {
       add(label(this.game, tr('receiptTopTempo', { name: tr(`tempo_${TEMPOS[r.topLevel]!.id}`) }), 24, C.muted, '600'), 0, 0.5);
       y += 50;
     }

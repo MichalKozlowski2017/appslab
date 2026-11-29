@@ -1,5 +1,5 @@
 {
- "clay": {
+ "cartoon3d": {
   "bg": [
    "kitchen",
    "pantry",
@@ -62,6 +62,11 @@
    "water",
    "watermelon",
    "yogurt"
+  ],
+  "shop": [
+   "basket",
+   "plank",
+   "tag"
   ],
   "up": [
    "board",
