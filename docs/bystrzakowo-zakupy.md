@@ -12,7 +12,7 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
 ## Kroki [właściciel]
 
 ### Apple (App Store Connect)
-**Zrobione 2026-11-29:** umowa Paid Apps **aktywna** (od 29.11.2026, konto mBank zweryfikowane), W-8BEN (art. 13(1), 10%) i Certificate of Foreign Status złożone. Produkty założone przez API (`asc.ts iap-set`): `bystrzakowo.full` (PL 39,99 zł, USA 9,99 $, kraje euro 9,99 €, reszta przeliczona przez Apple; Chmura rodzinna) i `bystrzakowo.trial` (bezpłatny), opisy pl/en/de/es, zrzuty do recenzji i notatki dla recenzenta; oba READY_TO_SUBMIT. Pierwsze zakupy w aplikacji idą do recenzji razem z wersją aplikacji (dołącz je przy wysyłaniu 1.0.0). Testy w sandboxie działają. Do uzupełnienia przez właściciela: Business → Compliance → „Directive on Administrative Cooperation – 7th Amendment” (DAC7, Missing Info).
+**Zrobione 2026-11-29:** umowa Paid Apps **aktywna** (od 29.11.2026, konto mBank zweryfikowane), W-8BEN (art. 13(1), 10%) i Certificate of Foreign Status złożone. Produkty założone przez API (`asc.ts iap-set`): `bystrzakowo.full` (PL 39,99 zł, USA 9,99 $, kraje euro 9,99 €, reszta przeliczona przez Apple; Chmura rodzinna) i `bystrzakowo.trial` (bezpłatny), opisy pl/en/de/es, zrzuty do recenzji i notatki dla recenzenta; oba READY_TO_SUBMIT. Pierwsze zakupy w aplikacji idą do recenzji razem z wersją aplikacji (dołącz je przy wysyłaniu 1.0.0). Testy w sandboxie działają. DAC7 (Compliance) uzupełniony 29.11.2026: aplikacje nie świadczą usług osobistych, status Active.
 
 1. Aplikacja Bystrzakowo → Monetyzacja → Zakupy w aplikacji → „+”.
 2. Typ: **Bez możliwości ponownego użycia** (Non-Consumable). Nazwa referencyjna: „Pełna wersja”.
