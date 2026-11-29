@@ -11,6 +11,7 @@ import { TRIAL_DAYS } from '../sim/trial.ts';
 import { saveState, state } from '../state.ts';
 import { COLORS, cover, FONT, sfx } from '../ui.ts';
 import { WorldScene } from './world.ts';
+import { track } from '../stats.ts';
 
 type Page = 'hello' | 'gate' | 'trial' | 'age';
 
@@ -43,6 +44,7 @@ export class WelcomeScene extends Scene {
   private leaving = false;
 
   override async enter(): Promise<void> {
+    if (!state.progress.onboarded) track('funnel', { step: 'welcome_shown' });
     this.art = await loadArt();
     this.pages = ['hello', 'gate', ...(trial().full || trial().started ? [] : (['trial'] as Page[])), 'age'];
     this.bg = new Sprite(this.art.realmBg.meadow);
@@ -325,6 +327,7 @@ export class WelcomeScene extends Scene {
     this.leaving = true;
     const p = state.progress;
     if (withAge && this.age !== null) applyAge(p, this.age);
+    if (!p.onboarded) track('funnel', { step: withAge ? 'welcome_done' : 'welcome_skip' });
     p.onboarded = true;
     void saveState();
     void this.game.scenes.go(new WorldScene(), { fade: 0.4, color: 0xfff6e8 });

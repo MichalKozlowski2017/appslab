@@ -8,6 +8,7 @@ import { logTime } from './log.ts';
 import { deviceLang, lang, LANGS, setLang, type Lang } from './sim/lang.ts';
 import { loadState, state } from './state.ts';
 import { loadFont } from './ui.ts';
+import { startStats } from './stats.ts';
 
 // Landscape game (tablets): fixed height of 720 units, width depends on the screen.
 // iPad in portrait and iPadOS 26 windows: width at least 960 (like a 4:3 tablet), beyond that the height grows, no black bars.
@@ -18,6 +19,7 @@ const forced = new URLSearchParams(location.search).get('lang');
 setLang((LANGS as readonly string[]).includes(forced ?? '') ? (forced as Lang) : (state.progress.lang ?? deviceLang(navigator.languages ?? [navigator.language])));
 document.documentElement.lang = lang();
 registerVoice(game);
+startStats();
 void import('./premium.ts').then((m) => m.syncPurchase());
 game.app.ticker.add((t) => logTime(t.deltaMS / 1000));
 // First launch: parent welcome. Playtests (browser driven by Playwright) start from the world,

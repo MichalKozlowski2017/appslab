@@ -18,6 +18,7 @@ import { sceneFor } from './factory.ts';
 import { tr } from '../sim/i18n.ts';
 import { Hand } from '../hand.ts';
 import { markHand, needsHand } from '../sim/onboarding.ts';
+import { track } from '../stats.ts';
 
 /** Picture on a realm tab (a catalog item). */
 const TAB_ICON: Record<string, string> = { meadow: 'little-flower', workshop: 'block', path: 'mushroom', studio: 'rainbow' };
@@ -494,6 +495,7 @@ export class WorldScene extends Scene {
    * she suggests another game, elsewhere the whole realm sleeps and she invites to the Meadow.
    */
   private sleepingTap(house: Container, kind: Activity): void {
+    track('asleep', { a: kind });
     haptics.tap();
     sfx.pop(this.game.sound, 0.6);
     void squash(this.tweens, house, 0.1);
@@ -525,6 +527,7 @@ export class WorldScene extends Scene {
     if (this.leaving) return;
     if (!activityIsOpen(kind)) return this.sleepingTap(house, kind);
     this.leaving = true;
+    track('open', { a: kind });
     this.hand.stop();
     markHand(state.progress, 'world');
     startMusic(this.game);
@@ -652,6 +655,7 @@ export class WorldScene extends Scene {
 
   private openParent(): void {
     if (this.parentPanel) return;
+    track('funnel', { step: 'parent_zone' });
     state.progress.parentSeen = today();
     void saveState();
     this.gate.setBadge(false);

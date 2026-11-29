@@ -4,6 +4,7 @@ import { dotTexture, Particles, popIn, popOut, pulse, Scene, setRestScale, squas
 import { loadArt, say, startMusic, type Art } from '../assets.ts';
 import { addPicture, gallery, stickerScale, LANDSCAPES, MAX_PICTURES, removePicture, type Landscape, type Picture } from '../sim/stickers.ts';
 import { logTask } from '../log.ts';
+import { track } from '../stats.ts';
 import { loadLandscapes, pictureView, STICKER, TRAY_H } from '../picture.ts';
 import { saveState, state } from '../state.ts';
 import { COLORS, cover, IconButton, sfx } from '../ui.ts';
@@ -471,9 +472,12 @@ export class StickerScene extends Scene {
   // ——— Rest ———
 
   private dispose: (() => void) | null = null;
+  /** Seconds on screen (anonymous statistics). */
+  private clock = 0;
 
   override exit(): void {
     this.dispose?.();
+    track('round', { a: 'stickers', tasks: this.placed.length, sec: Math.round(this.clock), done: this.placed.length > 0 });
   }
 
   private leave(): void {
@@ -502,6 +506,7 @@ export class StickerScene extends Scene {
   }
 
   override update(dt: number): void {
+    this.clock += dt;
     this.particles.update(dt);
     this.home.tick(dt);
     this.prev.tick(dt);

@@ -55,9 +55,11 @@ export const PL: Record<string, string> = {
   thisWeek: 'w tym tygodniu:',
   waitingPlayTogether: 'czeka na wspólną zabawę!',
   firstGamesBystrzakowo: 'Pierwsze zabawy w Bystrzakowie',
-  bystrzakowoWorksOfflineHas: 'Bystrzakowo działa bez internetu, bez reklam i nie zbiera żadnych danych. Postępy, imię i prace dziecka zapisują się tylko na tym urządzeniu.',
+  bystrzakowoWorksOfflineHas: "Bystrzakowo działa bez internetu i bez reklam. Postępy, imię i prace dziecka zapisują się tylko na tym urządzeniu. Anonimowe statystyki zabaw (bez żadnych danych dziecka) możesz wyłączyć poniżej.",
   childNameLabel: 'Imię dziecka: {name}',
   childsNameNotSet: 'Imię dziecka: nie podano',
+  statsOn: "Anonimowe statystyki: włączone",
+  statsOff: "Anonimowe statystyki: wyłączone",
   musicOn: 'Muzyka: włączona',
   musicOff: 'Muzyka: wyłączona',
   playTimeMin: 'Czas zabawy: {n} min',
@@ -198,5 +200,5 @@ export const PL: Record<string, string> = {
   demoChildName: 'Zosia',
   // Privacy policy (parent zone, settings).
   privacyPolicy: "Polityka prywatności",
-  privacyBody: "Ostatnia aktualizacja: listopad 2026.\n\nBystrzakowo nie zbiera, nie wysyła i nie udostępnia żadnych danych. Nie ma reklam, analityki, śledzenia ani kont, a aplikacja nie łączy się z naszymi serwerami.\n\nNa urządzeniu zapisujemy tylko to, co potrzebne do zabawy: postępy (poziomy, naklejki, rozwiązane zadania do raportu dla rodzica), imię dziecka, jeśli rodzic je poda, prace dziecka (kolorowanki i obrazki z naklejek) oraz ustawienia. Te dane nie opuszczają urządzenia. Wszystkie usuwa odinstalowanie aplikacji. „Wyzeruj postępy” usuwa postępy, imię zmienisz w Ustawieniach, a pojedyncze prace usuniesz w albumie.\n\nObrazek lub pocztówkę można udostępnić tylko w strefie rodzica, za bramką. Trafiają do aplikacji wybranej przez rodzica (np. Zdjęcia, wiadomości); my ich nie dostajemy.\n\nZakup pełnej wersji obsługuje w całości Apple (App Store) albo Google (Google Play). Dane płatności przetwarzają te firmy; my ich nie otrzymujemy.\n\nKontakt: mkdev.appslab@gmail.com\nPełna treść: mkdev.com.pl/apps/bystrzakowo/privacy-policy",
+  privacyBody: "Ostatnia aktualizacja: listopad 2026.\n\nBystrzakowo nie ma reklam, śledzenia ani kont i nie udostępnia danych innym firmom.\n\nAnonimowe statystyki: żeby wiedzieć, które zabawy dzieci lubią, a które trzeba poprawić, aplikacja wysyła na nasz serwer w UE zbiorcze informacje o korzystaniu z niej: którą zabawę otwarto, na jakim poziomie, ile zadań rozwiązano i z iloma pomyłkami, jak długo trwała zabawa, ile dni minęło od pierwszego uruchomienia, stan wersji próbnej i zakupu, wersję aplikacji i systemu, język, rodzaj urządzenia (telefon lub tablet) oraz błędy aplikacji. Nie wysyłamy żadnego identyfikatora urządzenia ani instalacji, więc tych informacji nie da się połączyć z konkretnym dzieckiem ani urządzeniem. Nie wysyłamy imienia, wieku, prac dziecka ani jego odpowiedzi. Adresów IP nie zapisujemy. Statystyki przechowujemy najwyżej 24 miesiące. Wyłączysz je w strefie rodzica: Ustawienia → „Anonimowe statystyki”.\n\nNa urządzeniu zapisujemy tylko to, co potrzebne do zabawy: postępy (poziomy, naklejki, rozwiązane zadania do raportu dla rodzica), imię dziecka, jeśli rodzic je poda, prace dziecka (kolorowanki i obrazki z naklejek) oraz ustawienia. Te dane nie opuszczają urządzenia. Wszystkie usuwa odinstalowanie aplikacji. „Wyzeruj postępy” usuwa postępy, imię zmienisz w Ustawieniach, a pojedyncze prace usuniesz w albumie.\n\nObrazek lub pocztówkę można udostępnić tylko w strefie rodzica, za bramką. Trafiają do aplikacji wybranej przez rodzica (np. Zdjęcia, wiadomości); my ich nie dostajemy.\n\nZakup pełnej wersji obsługuje w całości Apple (App Store) albo Google (Google Play). Dane płatności przetwarzają te firmy; my ich nie otrzymujemy.\n\nKontakt: mkdev.appslab@gmail.com\nPełna treść: mkdev.com.pl/apps/bystrzakowo/privacy-policy",
 };

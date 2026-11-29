@@ -13,6 +13,7 @@ import { dayKey } from './sim/journal.ts';
 import { activityOpen, markPlayDay, startTrial as startTrialSave, trialState, type TrialSave, type TrialState } from './sim/trial.ts';
 import type { Activity } from './sim/realms.ts';
 import { saveState, state } from './state.ts';
+import { track } from './stats.ts';
 
 /** Product id in App Store Connect and Google Play Console (one-time, "non-consumable"). */
 export const PRODUCT_ID = 'bystrzakowo.full';
@@ -70,6 +71,7 @@ export async function startTrial(): Promise<BuyResult> {
   // the product exists) the trial starts locally, as on Android.
   const viaStore = platformName() === 'ios' && (await getProduct(TRIAL_ID)) !== null;
   const r = viaStore ? await buy(TRIAL_ID) : 'bought';
+  track('funnel', { step: 'trial_start', result: r });
   if (r === 'bought') {
     startTrialSave(state.progress, today());
     await saveState();
@@ -91,8 +93,14 @@ async function unlock(ok: boolean): Promise<boolean> {
 
 /** Purchase: 'pending' (Ask to Buy, cash payment) unlocks later, at the next start (syncPurchase). */
 export const purchase = async (): Promise<BuyResult> => {
+  track('funnel', { step: 'buy_tap' });
   const r = await buy(PRODUCT_ID);
+  track('funnel', { step: 'buy', result: r });
   if (r === 'bought') await unlock(true);
   return r;
 };
-export const restorePurchase = async (): Promise<boolean> => unlock(await restore(PRODUCT_ID));
+export const restorePurchase = async (): Promise<boolean> => {
+  const ok = await restore(PRODUCT_ID);
+  track('funnel', { step: 'restore', result: ok ? 'bought' : 'failed' });
+  return unlock(ok);
+};

@@ -6,6 +6,7 @@ import { pickSticker } from '../sim/progress.ts';
 import { nextLevel } from '../sim/puzzles.ts';
 import { realmOf, type Activity } from '../sim/realms.ts';
 import { logFact, logTask, logTempo } from '../log.ts';
+import { track } from '../stats.ts';
 import { saveState, state } from '../state.ts';
 import { COLORS, cover, IconButton, sfx } from '../ui.ts';
 import { Hand, type Gesture, type P } from '../hand.ts';
@@ -46,6 +47,10 @@ export abstract class RoundScene extends Scene {
   private solvedAt = -1;
   /** Mistakes in the current task (for the journal). */
   private taskMisses = 0;
+  /** Tasks solved in this round and whether the round reached the reward (anonymous statistics). */
+  private solvedCount = 0;
+  private finished = false;
+  private startLevel = 0;
   private voices: string[] = [];
   private updateNext: ((dt: number) => void) | null = null;
   /** Hand showing the gesture: the first time in an activity and after a longer idle time. */
@@ -132,6 +137,7 @@ export abstract class RoundScene extends Scene {
   }
 
   override async enter(): Promise<void> {
+    this.startLevel = state.progress.levels[this.kind] ?? 0;
     this.art = await loadArt();
     await this.prepare();
     // Item names of this round: decoded before the start (at most 3 s of waiting), released on exit.
@@ -225,6 +231,7 @@ export abstract class RoundScene extends Scene {
     // Each task finishes once (e.g. in memory the last pairs can report the end almost simultaneously).
     if (this.solvedAt === this.index) return;
     this.solvedAt = this.index;
+    this.solvedCount++;
     this.busy = true;
     this.hand.stop();
     logTask(this.kind, this.taskMisses);
@@ -258,6 +265,7 @@ export abstract class RoundScene extends Scene {
   }
 
   private finish(): void {
+    this.finished = true;
     const p = state.progress;
     p.levels[this.kind] = nextLevel(p.levels[this.kind] ?? 0, this.mistakes);
     const sticker = pickSticker(this.game.rng, p.stickers);
@@ -365,6 +373,19 @@ export abstract class RoundScene extends Scene {
       if (i < this.index) g.star(x, 0, 5, 22, 10).fill({ color: COLORS.sun }).stroke({ color: COLORS.ink, width: 4, join: 'round' });
       else g.circle(x, 0, i === this.index ? 15 : 12).fill({ color: 0xffffff, alpha: 0.95 }).stroke({ color: COLORS.ink, width: 4 });
     }
+  }
+
+  /** One anonymous event per round: activity, level, how far the child got, mistakes, time on screen. */
+  override exit(): void {
+    track('round', {
+      a: this.kind,
+      lvl: this.startLevel,
+      tasks: this.solvedCount,
+      of: this.length,
+      miss: this.mistakes,
+      sec: Math.round(this.clock),
+      done: this.finished,
+    });
   }
 
   override update(dt: number): void {

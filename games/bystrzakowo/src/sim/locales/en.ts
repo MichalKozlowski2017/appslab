@@ -55,9 +55,11 @@ export const EN: Record<string, string> = {
   thisWeek: 'this week:',
   waitingPlayTogether: 'is waiting to play together!',
   firstGamesBystrzakowo: 'First games in Smartyville',
-  bystrzakowoWorksOfflineHas: 'Smartyville works offline, has no ads and collects no data. Progress, your child\'s name and creations are saved only on this device.',
+  bystrzakowoWorksOfflineHas: "Smartyville works offline and has no ads. Progress, your child's name and creations are saved only on this device. You can switch off the anonymous game statistics (no data about your child) below.",
   childNameLabel: 'Child\'s name: {name}',
   childsNameNotSet: 'Child\'s name: not set',
+  statsOn: "Anonymous statistics: on",
+  statsOff: "Anonymous statistics: off",
   musicOn: 'Music: on',
   musicOff: 'Music: off',
   playTimeMin: 'Play time: {n} min',
@@ -198,5 +200,5 @@ export const EN: Record<string, string> = {
   demoChildName: 'Emma',
   // Privacy policy (parent zone, settings).
   privacyPolicy: "Privacy policy",
-  privacyBody: "Last updated: November 2026.\n\nSmartyville does not collect, send or share any data. There are no ads, analytics, tracking or accounts, and the app does not connect to our servers.\n\nThe device stores only what the game needs: progress (levels, stickers, solved tasks for the parent report), the child's first name if a parent enters it, the child's creations (coloring pages and sticker pictures) and settings. This data never leaves the device. Uninstalling the app deletes all of it. \"Reset progress\" deletes the progress, the name can be changed in Settings, and single creations can be deleted in the album.\n\nA picture or postcard can be shared only in the parent zone, behind the parental gate. It goes to the app the parent chooses (for example Photos or Messages); we never receive it.\n\nThe full version is purchased entirely through Apple (App Store) or Google (Google Play). Payment data is handled by them; we never receive it.\n\nContact: mkdev.appslab@gmail.com\nFull policy: mkdev.com.pl/apps/bystrzakowo/privacy-policy",
+  privacyBody: "Last updated: November 2026.\n\nSmartyville has no ads, tracking or accounts and does not share data with other companies.\n\nAnonymous statistics: to learn which games children enjoy and which need improving, the app sends aggregate usage information to our server in the EU: which game was opened, at what level, how many tasks were solved and with how many mistakes, how long the game lasted, how many days have passed since the first launch, the trial and purchase state, the app and system version, the language, the device type (phone or tablet) and app errors. We send no device or install identifier, so this information cannot be linked to a particular child or device. We never send the child's name, age, creations or answers. We do not store IP addresses. Statistics are kept for at most 24 months. You can switch them off in the parent zone: Settings → \"Anonymous statistics\".\n\nThe device stores only what the game needs: progress (levels, stickers, solved tasks for the parent report), the child's first name if a parent enters it, the child's creations (coloring pages and sticker pictures) and settings. This data never leaves the device. Uninstalling the app deletes all of it. \"Reset progress\" deletes the progress, the name can be changed in Settings, and single creations can be deleted in the album.\n\nA picture or postcard can be shared only in the parent zone, behind the parental gate. It goes to the app the parent chooses (for example Photos or Messages); we never receive it.\n\nThe full version is purchased entirely through Apple (App Store) or Google (Google Play). Payment data is handled by them; we never receive it.\n\nContact: mkdev.appslab@gmail.com\nFull policy: mkdev.com.pl/apps/bystrzakowo/privacy-policy",
 };

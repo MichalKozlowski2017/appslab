@@ -17,10 +17,10 @@ Nazwa aplikacji zależy od języka: **Bystrzakowo** (pl), **Smartyville** (en), 
 
 ## Tekst promocyjny (App Store ≤ 170)
 
-- **pl:** 21 zabaw z Lusią i Bazylem: liczenie, literki, kolory, emocje i historyjki. Bez reklam i bez zbierania danych. Pełna wersja: raport i pocztówka.
-- **en:** 21 games with Lusia and Basil: counting, letters, colors, emotions and stories. No ads, no data collection. Full version: report and postcard.
-- **de:** 21 Spiele mit Lusia und Basil: Zählen, Buchstaben, Farben, Gefühle und Geschichten. Ohne Werbung und ohne Datensammeln. Vollversion: Bericht und Postkarte.
-- **es:** 21 juegos con Lusia y Basil: números, letras, colores, emociones y cuentos. Sin anuncios ni recopilación de datos. Versión completa: informe y postal.
+- **pl:** 21 zabaw z Lusią i Bazylem: liczenie, literki, kolory, emocje i historyjki. Bez reklam i bez śledzenia. Pełna wersja: raport i pocztówka.
+- **en:** 21 games with Lusia and Basil: counting, letters, colors, emotions and stories. No ads, no tracking. Full version: report and postcard.
+- **de:** 21 Spiele mit Lusia und Basil: Zählen, Buchstaben, Farben, Gefühle und Geschichten. Ohne Werbung und ohne Tracking. Vollversion: Bericht und Postkarte.
+- **es:** 21 juegos con Lusia y Basil: números, letras, colores, emociones y cuentos. Sin anuncios ni seguimiento. Versión completa: informe y postal.
 
 ## Opis (pl)
 
@@ -44,7 +44,7 @@ DLA RODZICA
 • Strefa rodzica za bramką (przytrzymanie zębatki).
 
 BEZPIECZNIE
-Bez reklam, bez internetu, bez kont i bez zbierania danych. Postępy, imię i prace dziecka zostają tylko na urządzeniu.
+Bez reklam, bez śledzenia i bez kont, działa bez internetu. Postępy, imię i prace dziecka zostają tylko na urządzeniu.
 
 WYPRÓBUJ ZA DARMO
 Cztery zabawy z Polany Zagadek (cienie, kolory, mamy zwierzątek i „co nie pasuje?”) są za darmo na zawsze. Pełną wersję możesz wypróbować za darmo przez 3 dni (włączasz próbę w aplikacji). Jednorazowy zakup pełnej wersji, bez subskrypcji, otwiera wszystkie 21 zabaw (całą Polanę Zagadek, Warsztat Bazyla, Ścieżkę Lusi i Pracownię Malucha), pełny raport z wykresami i pocztówkę tygodnia.
@@ -73,7 +73,7 @@ FOR PARENTS
 • A parent zone behind a gate (press and hold the gear).
 
 SAFE
-No ads, no internet, no accounts and no data collection. Progress, your child's name and creations stay on the device.
+No ads, no tracking, no accounts, and it works offline. Progress, your child's name and creations stay on the device.
 
 TRY IT FREE
 Four Puzzle Meadow games (shadows, colors, animal mommies and odd one out) are free forever. You can try the full version free for 3 days (you start the trial in the app). A one-time purchase of the full version, with no subscription, opens all 21 games (the whole Puzzle Meadow, Basil's Workshop, Lusia's Path and the Little Studio), the full report with charts and the weekly postcard.
@@ -102,7 +102,7 @@ FÜR ELTERN
 • Elternbereich hinter einer Sperre (Zahnrad gedrückt halten).
 
 SICHER
-Ohne Werbung, ohne Internet, ohne Konto und ohne Datensammeln. Fortschritt, Name und Werke bleiben auf dem Gerät.
+Ohne Werbung, ohne Tracking, ohne Konto, funktioniert ohne Internet. Fortschritt, Name und Werke bleiben auf dem Gerät.
 
 KOSTENLOS AUSPROBIEREN
 Vier Spiele der Rätselwiese (Schatten, Farben, Tiermamas und „Was passt nicht?“) sind für immer kostenlos. Die Vollversion können Sie 3 Tage lang gratis testen (Sie starten den Test in der App). Ein einmaliger Kauf der Vollversion, ohne Abo, öffnet alle 21 Spiele (die ganze Rätselwiese, Basils Werkstatt, Lusias Pfad und das Kleine Atelier), den ausführlichen Bericht mit Diagrammen und die Wochenpostkarte.
@@ -131,7 +131,7 @@ PARA PADRES
 • Zona para padres protegida (mantén presionado el engrane).
 
 SEGURO
-Sin anuncios, sin internet, sin cuentas y sin recopilación de datos. El progreso, el nombre y las creaciones se quedan en el dispositivo.
+Sin anuncios, sin seguimiento, sin cuentas y funciona sin internet. El progreso, el nombre y las creaciones se quedan en el dispositivo.
 
 PRUÉBALO GRATIS
 Cuatro juegos de la Pradera de Acertijos (sombras, colores, mamás de animales y ¿cuál sobra?) son gratis para siempre. Puedes probar gratis la versión completa durante 3 días (la prueba se activa en la app). Un solo pago de la versión completa, sin suscripción, abre los 21 juegos (toda la Pradera de Acertijos, el Taller de Basil, el Sendero de Lusia y el Pequeño Estudio), el informe completo con gráficos y la postal semanal.
@@ -157,14 +157,19 @@ Idiomas: español, inglés, alemán, polaco.
 
 ## Prywatność: Google Play „Bezpieczeństwo danych”
 
-- Czy aplikacja zbiera lub udostępnia dane użytkownika? **Nie.**
-- Wszystkie dane (postępy, imię dziecka, prace) zapisują się tylko na urządzeniu i nie opuszczają go. Udostępnianie obrazków odbywa się systemowym arkuszem „Udostępnij” na wyraźne polecenie rodzica.
+- Czy aplikacja zbiera lub udostępnia dane użytkownika? **Tak, zbiera (nie udostępnia).** Od 2026-11-29: anonimowe statystyki (`src/stats.ts`), bez żadnego identyfikatora.
+  - **Aktywność w aplikacji → Interakcje z aplikacją:** zbierane, nieudostępniane, przetwarzane nieefemerycznie, **opcjonalne** (rodzic wyłącza w Ustawieniach), cel: **Analityka**.
+  - **Informacje o aplikacji i wydajności → Dzienniki awarii / Inne informacje o aplikacji:** jw., cel: **Analityka**.
+  - Dane szyfrowane podczas przesyłania: **tak** (HTTPS). Możliwość prośby o usunięcie: **nie dotyczy w praktyce** (dane bez identyfikatora; w formularzu: nie).
+- Postępy, imię dziecka i prace zapisują się tylko na urządzeniu i nie opuszczają go. Udostępnianie obrazków odbywa się systemowym arkuszem „Udostępnij” na wyraźne polecenie rodzica.
 - Zakup pełnej wersji obsługuje Google Play (dane płatności zbiera Google, nie aplikacja).
-- Program „Rodzina”: brak reklam, brak SDK reklam i analityki, brak logowania, brak linków wychodzących poza strefą rodzica.
+- Program „Rodzina”: brak reklam, brak zewnętrznych SDK reklam i analityki (statystyki idą tylko na nasz serwer, bez identyfikatorów urządzenia), brak logowania, brak linków wychodzących poza strefą rodzica.
 
 ## Prywatność: App Store „App Privacy”
 
-- **Data Not Collected** (Dane nie są zbierane).
+- **Data Not Linked to You** (Dane niepowiązane z Tobą), od 2026-11-29 (anonimowe statystyki):
+  - **Usage Data → Product Interaction:** cel **Analytics**; niepowiązane z tożsamością; **nie** do śledzenia.
+  - **Diagnostics → Crash Data / Other Diagnostic Data:** cel **Analytics**; niepowiązane; nie do śledzenia.
 - Brak śledzenia (ATT nie jest używane), brak zewnętrznych SDK zbierających dane, brak kont.
 - Polityka prywatności: w aplikacji (strefa rodzica → Ustawienia → Polityka prywatności) i pod adresem https://mkdev.com.pl/apps/bystrzakowo/privacy-policy.
 
@@ -183,7 +188,7 @@ Parental gate: the parent zone (gear icon, top left) opens after pressing and ho
 
 In-app purchases: "bystrzakowo.full" (full version, non-consumable) and, on iOS only, "bystrzakowo.trial" (free non-consumable "3-day Trial", price 0, per guideline 3.1.1). A fresh install opens only four games of the first land (Puzzle Meadow: Shadows, Colors, Mommies, Odd One Out; free forever); the other games show a sleeping overlay and tapping them only plays a neutral voice line ("This game is still asleep. Let's pick another one." on the Meadow, "This land is still asleep. Let's play in the Puzzle Meadow." in the other lands). Before play starts, the welcome screens (Skip cannot jump past this card) show the trial offer: its length (3 days from the start; the parent zone then shows the last day of the trial), what stays free forever, what the paid full version contains (all 21 games, the full report with charts, the weekly postcard) and the store price of the one-time purchase. The parent starts the trial with "Try 3 days free" (welcome card or parent zone > Settings/Progress), which first asks the adult question and then, on iOS, claims the free "3-day Trial" product. After the trial only those four free games stay open. The purchase, the trial and "Restore purchase" are only behind the adult question. Holding the gear opens the parent zone only; it contains no purchase or link by itself.
 
-No ads, no analytics, no accounts, no data collection, and no third-party SDKs that collect data (only open-source Capacitor plugins; the purchase is handled by StoreKit / Google Play Billing). No network access except the store purchase. All progress and the optional child's name are stored only on the device. The privacy policy is available inside the app (parent zone > Settings > Privacy policy) and at https://mkdev.com.pl/apps/bystrzakowo/privacy-policy.
+No ads, no tracking, no accounts, and no third-party SDKs that collect data (only open-source Capacitor plugins; the purchase is handled by StoreKit / Google Play Billing). The only network traffic besides the store purchase is optional first-party anonymous usage statistics (which activity was played, level, tasks solved, mistakes, time, trial/purchase state, app version, language, phone or tablet, app errors) sent to our own server in the EU (glut-stats.vercel.app/api/bystrzakowo/events). They contain no device, advertising or install identifier and nothing about the child (no name, age, answers or creations); IP addresses are not stored; the parent can switch them off in the parent zone > Settings. The game works fully offline. All progress and the optional child's name are stored only on the device. The privacy policy is available inside the app (parent zone > Settings > Privacy policy) and at https://mkdev.com.pl/apps/bystrzakowo/privacy-policy.
 
 ## Wersja 1.0.0: „Co nowego”
 

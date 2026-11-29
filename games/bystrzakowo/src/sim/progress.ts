@@ -55,6 +55,10 @@ export interface Progress {
   limit?: number;
   /** Rotation memory of letters, digits and syllable words (sim/rotation.ts). */
   rotation?: Record<string, Rotation>;
+  /** Day of the first launch (YYYY-MM-DD), for the coarse "days since first launch" in statistics. */
+  firstDay?: string;
+  /** Anonymous statistics (src/stats.ts); false = the parent switched them off. Missing = on. */
+  stats?: boolean;
   /** Id format version (sim/migrate.ts); missing = old Polish ids. */
   ids?: number;
 }

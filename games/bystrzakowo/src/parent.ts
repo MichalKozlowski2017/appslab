@@ -19,6 +19,7 @@ import { tr } from './sim/i18n.ts';
 import { lang, LANGS, type Lang } from './sim/lang.ts';
 import { lineChart } from './chart.ts';
 import { accuracy, enoughPoints, itemName, itemsOf, itemState, mastery, milestones, sampleAccuracy, sampleTempo, SKILLS, tempo, type ItemState, type Point, type Range, type SkillDef, type SkillId } from './sim/skills.ts';
+import { setStats, statsOn, track } from './stats.ts';
 
 const HOLD = 2;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -219,6 +220,8 @@ export class ParentPanel extends Container {
   private scroll = 0;
   /** Settings tab shows the privacy policy instead of the buttons. */
   private privacy = false;
+  /** The after-trial offer was shown in this visit (anonymous statistics, once per visit). */
+  private offerSeen = false;
   private contentH = 0;
   private drag: { y: number; scroll: number; moved: number } | null = null;
   private overlay: Container | null = null;
@@ -460,6 +463,10 @@ export class ParentPanel extends Container {
       .filter(({ m }) => (m.of !== undefined ? (m.ok ?? 0) > 0 : (m.stage ?? 0) >= 2))
       .sort((a, b) => b.m.value - a.m.value || b.m.tasks - a.m.tasks)
       .slice(0, 2);
+    if (!this.offerSeen) {
+      this.offerSeen = true;
+      track('funnel', { step: 'offer_seen' });
+    }
     let h = 0;
     const add = (t: Text, gap: number): void => {
       t.y = h + gap;
@@ -1156,16 +1163,23 @@ export class ParentPanel extends Container {
       void saveState();
     });
     add(limit);
+    // Anonymous statistics (src/stats.ts): on by default, the parent can switch them off here.
+    const statsLabel = () => (statsOn() ? tr('statsOn') : tr('statsOff'));
+    const statsButton: Button = this.button(statsLabel(), bw, PT.accent3, () => {
+      setStats(!statsOn());
+      statsButton.setLabel(statsLabel());
+    });
+    add(statsButton);
     const reset: Button = this.button(tr('resetProgress'), bw, PT.danger, () => {
       if (!this.confirmReset) {
         this.confirmReset = true;
         reset.setLabel(tr('sureTouchAgain'));
         return;
       }
-      const { music: m, childName, age, lang: l, limit, full, trialStarted, trialStart, trialOver, trialDays } = state.progress;
-      // Reset the activities, but not the parent's settings (name, age = starting level, language, music, play time limit),
+      const { music: m, childName, age, lang: l, limit, full, trialStarted, trialStart, trialOver, trialDays, firstDay, stats } = state.progress;
+      // Reset the activities, but not the parent's settings (name, age = starting level, language, music, play time limit, statistics),
       // the purchase, the trial state (a reset must not restart the trial) and the fact that onboarding is done.
-      state.progress = { ...newProgress(), music: m, childName, lang: l, limit, full, trialStarted, trialStart, trialOver, trialDays, onboarded: true };
+      state.progress = { ...newProgress(), music: m, childName, lang: l, limit, full, trialStarted, trialStart, trialOver, trialDays, firstDay, stats, onboarded: true };
       if (age) applyAge(state.progress, age);
       void saveState();
       reset.setLabel(tr('progressReset'));
