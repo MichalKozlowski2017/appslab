@@ -582,13 +582,15 @@ export class ParentPanel extends Container {
 
   private renderProgress(cw: number): number {
     const r = this.report();
-    let y = 0;
+    // Breathing room under the tab bar.
+    let y = 34;
     const name = this.text(state.progress.childName ? r.who : tr('yourChild'), 40, { weight: '800' });
+    name.y = y;
     this.content.addChild(name);
     const edit = this.button(state.progress.childName ? tr('changeName') : tr('askChildName'), state.progress.childName ? 200 : 300, PT.accent1, () => this.askName(), 70, 24);
-    edit.position.set(name.width + 30 + edit.width / 2, 28);
+    edit.position.set(name.width + 30 + edit.width / 2, y + 28);
     this.content.addChild(edit);
-    y += 70;
+    y += 84;
     const week = this.text(r.weekText, 26, { color: SOFT, wrap: cw });
     week.y = y;
     this.content.addChild(week);
