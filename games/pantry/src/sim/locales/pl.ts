@@ -99,14 +99,12 @@ export const PL: Record<string, string> = {
   notQuite: 'Zabrakło składników, ale i tak smakuje',
   extraCost: 'Dokupione na rogu: {v}',
 
-  // Art styles (for the test)
-  artStyle: 'Styl: {name} ▸',
-  style_emoji: 'emoji',
-  style_cartoon3d: '3D cartoon',
-  style_clay: 'plastelina',
-  style_gouache: 'gwasz',
-  style_vector: 'wektor',
-  style_watercolor: 'akwarela',
+  // Touch table (prototype of the touch feel)
+  touchTable: 'Stół: test dotyku',
+  touchTitle: 'Pobaw się zakupami',
+  touchHint: 'Stuknij, przytrzymaj albo przesuń',
+  motionFull: 'Ruch: pełny',
+  motionReduced: 'Ruch: ograniczony',
 
   // Home upgrades
   home: 'Dom',

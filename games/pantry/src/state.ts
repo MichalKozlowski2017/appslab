@@ -27,8 +27,6 @@ export interface Save {
   wasted: number;
   /** Home upgrades owned (sim/upgrades.ts). */
   upgrades: string[];
-  /** Art style under test (src/art.ts). */
-  artStyle: string;
   /** One-time introductions already shown (sim/progress.ts). */
   seen: string[];
 }
@@ -48,7 +46,6 @@ const defaults = (): Save => ({
   lastSpoiled: [],
   wasted: 0,
   upgrades: [],
-  artStyle: 'cartoon3d',
   seen: [],
 });
 const store = new SaveStore<Save>('pantry.save.v1', defaults());
@@ -75,8 +72,8 @@ export function markIntro(intro: Intro): void {
   persist();
 }
 
-/** Start over from day one (the art style stays). */
+/** Start over from day one. */
 export function resetSave(): void {
-  save = { ...defaults(), artStyle: save.artStyle };
+  save = defaults();
   persist();
 }

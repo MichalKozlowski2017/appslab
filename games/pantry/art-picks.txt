@@ -1,7 +1,1 @@
-cartoon3d-prod-quark 103
-gouache-prod-quark 103
-cartoon3d-prod-flour 103
-watercolor-prod-flour 103
-watercolor-prod-juice 103
-gouache-prod-tea 103
-cartoon3d-prod-onions 103
+# Overrides: "<style>-<group>-<item> <seed>" (only the clay style ships).

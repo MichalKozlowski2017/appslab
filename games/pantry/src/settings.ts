@@ -1,19 +1,18 @@
 /**
- * Settings: a small panel over the day screen (sound later). For now the art style under test, where the
- * prices come from and starting over from day one.
+ * Settings: a small panel over the day screen (sound, haptics and motion come with phase 5). For now the touch
+ * table under test, where the prices come from and starting over from day one.
  */
 import { Container, Graphics } from 'pixi.js';
 import { haptics, type Tweens } from '@funfactory/core';
 import { popIn, type Game } from '@funfactory/kit2d';
 import { tr } from './sim/i18n.ts';
 import { priceInfo } from './sim/prices.ts';
-import { availableStyles, currentStyle, setStyle } from './art.ts';
-import { persist, resetSave, save } from './state.ts';
+import { resetSave } from './state.ts';
 import { sfx } from './sfx.ts';
 import { button, C, card, HEX, label } from './ui.ts';
 
 export interface SettingsActions {
-  /** The style changed or the game started over: redraw the screen. */
+  /** The game started over: redraw the screen. */
   redraw: () => void;
   close: () => void;
 }
@@ -28,22 +27,18 @@ export function settingsPanel(game: Game, tweens: Tweens, act: SettingsActions):
   const title = label(game, tr('settings'), 50, C.ink, '800');
   title.y = -240;
 
-  const style = button(game, {
-    label: tr('artStyle', { name: tr(`style_${currentStyle()}`) }),
+  const table = button(game, {
+    label: tr('touchTable'),
     width: 460,
     height: 96,
     fontSize: 30,
     color: HEX.terracotta,
     onTap: async () => {
-      const list = availableStyles();
-      const next = list[(list.indexOf(currentStyle()) + 1) % list.length]!;
-      await setStyle(next);
-      save.artStyle = next;
-      persist();
-      act.redraw();
+      const { TouchTableScene } = await import('./scenes/touch-table.ts');
+      void game.scenes.go(new TouchTableScene());
     },
   });
-  style.y = -120;
+  table.y = -120;
 
   let armed = false;
   const reset = button(game, {
@@ -73,7 +68,7 @@ export function settingsPanel(game: Game, tweens: Tweens, act: SettingsActions):
   prices.y = 100;
   const close = button(game, { label: tr('close'), width: 300, color: HEX.sage, onTap: act.close });
   close.y = 210;
-  p.addChild(dim, panel, title, style, reset, prices, close);
+  p.addChild(dim, panel, title, table, reset, prices, close);
   p.position.set(game.view.width / 2, game.view.height / 2);
   void popIn(tweens, panel, 0.25);
   return p;

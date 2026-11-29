@@ -19,14 +19,25 @@ Koncepcja: `docs/cozy-shopping.md`. Nazwa i slug są robocze.
 
 **Ulepszenia domu** (`src/sim/upgrades.ts`, scena `home`): chlebak, lodówka, tablica, zamrażarka za pieniądze ze skarbonki. Bez lodówki nabiał i mięso psują się szybko. Zmarnowane jedzenie zabiera pieniądze ze skarbonki, sąsiedzi dają napiwek. Skrót: `?scene=home`.
 
-**Wprowadzanie przez granie** (`src/sim/progress.ts`, flagi `seen` w zapisie): gra nie ma menu, startuje od ekranu dnia. Dzień 1: tylko Pani Halina, sklep bez zegara i promocji, rączka pokazuje, co stuknąć, a przy pierwszej torbie, jak przeciągać. Dzień 2: promocje (zapowiedź w sklepie). Dzień 3: książka kucharska od Haliny, „Dla siebie” i spiżarnia. Od dnia 4: Dom, gdy skarbonka wystarczy na pierwsze ulepszenie. Dzień 5: pierwsze „Godzina promocji! Przyspieszyć?” w trakcie zakupów (sklep czeka na odpowiedź). Zakupy zawsze zaczynają się w tempie „Spokojnie”. Ustawienia (⚙ na ekranie dnia): styl grafiki, „Zacznij od nowa”, źródło cen.
+**Wprowadzanie przez granie** (`src/sim/progress.ts`, flagi `seen` w zapisie): gra nie ma menu, startuje od ekranu dnia. Dzień 1: tylko Pani Halina, sklep bez zegara i promocji, rączka pokazuje, co stuknąć, a przy pierwszej torbie, jak przeciągać. Dzień 2: promocje (zapowiedź w sklepie). Dzień 3: książka kucharska od Haliny, „Dla siebie” i spiżarnia. Od dnia 4: Dom, gdy skarbonka wystarczy na pierwsze ulepszenie. Dzień 5: pierwsze „Godzina promocji! Przyspieszyć?” w trakcie zakupów (sklep czeka na odpowiedź). Zakupy zawsze zaczynają się w tempie „Spokojnie”. Ustawienia (⚙ na ekranie dnia): stół dotyku, „Zacznij od nowa”, źródło cen.
 
 Ćwiczenia (w Domu), dwa rdzenie osobno:
 
 - **Pakowanie torby** (`src/sim/bag-physics.ts` na planck.js, `src/scenes/pack.ts`): prawdziwa fizyka, bez kratki. Kruche produkty pękają po chwili pod ciężarem 3+. Każda torba jest rozwiązywalna w kratce (`autoPack`) i w fizyce (`src/sim/levels.ts`).
 - **Godzina promocji** (`src/sim/hunt.ts`, `src/scenes/hunt.ts`, paragon w `receipt.ts`): 60 s, odnawiana lista, 4 tempa. Przyspieszenie tylko po „Dawaj!” albo z włączonym „Rozkręcaj się sam”. Strojenie: `node games/pantry/src/sim/bot.ts`.
 
-Skróty do playtestów: `?scene=pack`, `?scene=tempo`, `?scene=hunt`, `?scene=home`; dzień ustawiasz zapisem w `localStorage` (`pantry.save.v1`, np. `{"day": 4}`).
+Skróty do playtestów: `?scene=pack`, `?scene=tempo`, `?scene=hunt`, `?scene=home`, `?scene=touch`; dzień ustawiasz zapisem w `localStorage` (`pantry.save.v1`, np. `{"day": 4}`).
+
+## Redesign v2.0: faza 0 (2026-11-29)
+
+Roadmapa redesignu (spokojna gra, zabawka dotykowa) jest w dokumencie „Pełna Spiżarnia: audyt i roadmapa redesignu v2.0”. Wszystkie rekomendacje przyjęte: zostaje tylko styl grafiki clay, godzina promocji zniknie z dnia (zostaje w Domu jako ćwiczenie), psucie bez kary pieniężnej, sklepik na rogu po zwykłej cenie.
+
+Faza 0 (prototyp dotyku):
+
+- `@funfactory/core`: `TouchTracker` (stany gestu: tap, przytrzymanie, przeciągnięcie, anulowanie; jeden gest = jeden wynik), `SoundBank` (warianty nagrań, losowa wysokość, odstęp między powtórzeniami, głośność grup).
+- `@funfactory/kit2d`: `MATERIALS` (miękki, worek, sprężysty, twardy, płynny, kruchy), `Squishy` (reakcja obrazka na dotyk według materiału), `Touchable` (zdarzenia Pixi → `TouchTracker`), `motion` (ograniczony ruch; animacje z `juice` go respektują, gra włącza `motion.followSystem()`).
+- Gra: `src/sim/materials.ts` (materiał każdego produktu), `src/sounds.ts` (nagrania z `public/audio`), scena **Stół** (`src/scenes/touch-table.ts`, ⚙ → „Stół: test dotyku”, skrót `?scene=touch`): sześć produktów, po jednym z każdego materiału, do stukania, ściskania i przestawiania, bez celu i punktów.
+- Bramka A: na iPhonie squish ma być przyjemny, a przeciąganie płynne (60 fps).
 
 ## Ceny
 

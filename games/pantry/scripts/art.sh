@@ -1,6 +1,6 @@
 #!/bin/bash
 # Art from assets-raw/pantry/night1 (Flux on Legion) -> public/art/<style>/: trimmed, resized, WebP / JPG,
-# plus public/art/manifest.json (what exists per style) for the in-game style switch.
+# plus public/art/manifest.json (what exists). Only the clay style ships (the owners picked it on 2026-11-29).
 # Each file gets the .json with its prompt and seed next to it in art-meta/ (not shipped).
 # Variant: seed 101, or 102 when 101 is missing; art-picks.txt overrides ("<style>-<group>-<item> <seed>").
 # Usage: games/pantry/scripts/art.sh
@@ -34,6 +34,8 @@ convert_one() { # key group item style
 for f in "$RAW"/*.png; do
   base=$(basename "$f" .png); key=${base%-*}
   IFS=- read -r style group item <<<"$key"
+  # Only the chosen style ships (decided 2026-11-29); the raw files of the others stay in assets-raw.
+  [ "$style" = clay ] || continue
   convert_one "$key" "$group" "$item" "$style"
 done
 

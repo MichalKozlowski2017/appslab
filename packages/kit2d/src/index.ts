@@ -6,3 +6,7 @@ export * from './textures.ts';
 export * from './button.ts';
 export * from './gestures.ts';
 export * from './camera.ts';
+export * from './motion.ts';
+export * from './material.ts';
+export * from './squishy.ts';
+export * from './touchable.ts';

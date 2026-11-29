@@ -1,14 +1,15 @@
 /**
- * Art styles under test: emoji placeholders or one of the Flux styles prepared by scripts/art.sh into
- * public/art/<style>/<group>/<item>.webp|jpg (groups: prod, dish, npc, up, misc, bg). The style can be switched
- * in the menu (or with ?style=), so the owners can compare them live on a phone. Missing art falls back to emoji.
+ * Game art: the clay style made in Flux and prepared by scripts/art.sh into
+ * public/art/<style>/<group>/<item>.webp|jpg (groups: prod, dish, npc, up, misc, bg). Missing art falls back to
+ * emoji, and playtests can force the emoji placeholders with ?style=emoji.
  */
 import { Assets, Container, Sprite, type Texture } from 'pixi.js';
 import type { Game, View } from '@funfactory/kit2d';
 import { C, emoji } from './ui.ts';
 import { Graphics } from 'pixi.js';
 
-export const ART_STYLES = ['emoji', 'cartoon3d', 'clay', 'gouache', 'vector', 'watercolor'] as const;
+export const ART_STYLES = ['emoji', 'clay'] as const;
+export const DEFAULT_STYLE: ArtStyle = 'clay';
 export type ArtStyle = (typeof ART_STYLES)[number];
 
 type Manifest = Record<string, Record<string, string[]>>;
