@@ -58,6 +58,22 @@ export class ListScene extends Scene {
       rows.push(row);
       y += 62;
     }
+    if (t.has?.length) {
+      // What the neighbour already has: icons only, no need to remember them.
+      const has = new Container();
+      const head = label(this.game, tr('neighborHas'), 24, C.muted, '700');
+      head.anchor.set(0, 0.5);
+      head.x = -w / 2 + 60;
+      has.addChild(head);
+      t.has.forEach((id, i) => {
+        const icon = artIcon(this.game, 'prod', id, 44, product(id).emoji);
+        icon.x = -w / 2 + 60 + head.width + 40 + i * 52;
+        has.addChild(icon);
+      });
+      has.y = y + 10;
+      content.addChild(has);
+      y += 56;
+    }
     y += 14;
     // No prices: the list is about remembering what to buy, not what it costs.
     const hint = label(this.game, tr('listMemo'), 24, C.sage, '700', { wordWrap: true, wordWrapWidth: w - 80, align: 'center' });

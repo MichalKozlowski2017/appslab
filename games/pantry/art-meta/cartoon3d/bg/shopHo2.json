@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "interior of a small cozy crowded corner grocery shop seen straight from the front, the whole back wall covered from floor to ceiling by tall wooden shelving units with many empty shelves at different heights, a wooden beam near the ceiling with small iron hooks, a long wooden counter across the bottom, warm natural light from a window, all shelves completely empty, no products anywhere, no people, vertical composition, glossy 3D cartoon render, cute chunky proportions, bright saturated cheerful colors, soft studio lighting, smooth rounded shapes, casual mobile game art, warm palette of cream, terracotta, sage green and honey, no text, letters, numbers or logos",
+  "NEGATIVE": "",
+  "SEED": 406,
+  "WIDTH": 1088,
+  "HEIGHT": 1904,
+  "PREFIX": "cartoon3d-ho2-shop",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-30T07:19:08.018Z"
+}

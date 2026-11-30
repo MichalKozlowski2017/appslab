@@ -32,6 +32,8 @@ export interface Save {
   seen: string[];
   /** Today's errand in progress (sim/run.ts), so a restart continues it. */
   run: DayRun | null;
+  /** Shop level (spec v3.0): one up after every finished shopping trip. */
+  level: number;
 }
 
 const defaults = (): Save => ({
@@ -51,6 +53,7 @@ const defaults = (): Save => ({
   upgrades: [],
   seen: [],
   run: null,
+  level: 1,
 });
 const store = new SaveStore<Save>('pantry.save.v1', defaults());
 

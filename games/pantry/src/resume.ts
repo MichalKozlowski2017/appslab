@@ -15,6 +15,6 @@ export async function resumeScene(): Promise<Scene | null> {
     case 'shop':
       return new (await import('./scenes/shop.ts')).ShopScene(trip);
     case 'pack':
-      return new (await import('./scenes/receipt.ts')).ReceiptScene(basketReceipt(run.basket), trip);
+      return new (await import('./scenes/receipt.ts')).ReceiptScene(basketReceipt(run.basket, run.promos ?? []), trip);
   }
 }

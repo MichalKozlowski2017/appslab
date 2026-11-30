@@ -4,6 +4,7 @@
    "kitchen",
    "pantry",
    "shop",
+   "shopHo2",
    "street"
   ],
   "dish": [
@@ -17,6 +18,30 @@
    "scrambledEggs",
    "spaghetti",
    "tomatoSoup"
+  ],
+  "ho": [
+   "crate"
+  ],
+  "ho2": [
+   "basilPot",
+   "bottleSyrup",
+   "boxCereal",
+   "breadBasket",
+   "canStack",
+   "cat",
+   "cheeseWheel",
+   "copperPan",
+   "flowerBucket",
+   "garlicBraid",
+   "herbBundle",
+   "jarJam",
+   "jarPickles",
+   "lemonHeap",
+   "orangeHeap",
+   "pearHeap",
+   "register",
+   "sackPotatoes",
+   "tinBiscuits"
   ],
   "misc": [
    "bag"

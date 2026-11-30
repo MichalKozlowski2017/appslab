@@ -94,6 +94,8 @@ export interface Trip {
   list: Record<string, number>;
   /** Portions the recipes use. */
   needs: Record<string, number>;
+  /** What the neighbour already has at home (left off the list on early levels). */
+  has?: string[];
 }
 
 export function neighborTrip(n: Neighbor): Trip {

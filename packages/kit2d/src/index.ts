@@ -10,3 +10,4 @@ export * from './motion.ts';
 export * from './material.ts';
 export * from './squishy.ts';
 export * from './touchable.ts';
+export * from './alpha-mask.ts';

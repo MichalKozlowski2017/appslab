@@ -1,42 +1,13 @@
 /**
- * The calm shop (redesign v2.0, phase 1): no clock and no promos. The player remembers the list, picks
- * products off the shelves into a basket (one tap = one pack), can take things out again, and goes to the
- * checkout when ready. Before paying, a gentle check says what is missing; it never blocks the way.
+ * The basket and the checkout of the calm shop: one tap = one pack, packs can be taken out again, and before
+ * paying a gentle check says what is missing; it never blocks the way. The scene itself is in scene.ts.
  */
-import type { Rng } from '@appslab/core';
-import { type Category, product, PRODUCT_IDS } from './catalog.ts';
 import type { Receipt } from './hunt.ts';
 import { price } from './prices.ts';
-import type { Trip } from './recipes.ts';
+import { priceToday, promoOf, type Promo } from './promos.ts';
 
 /** Packs in the basket by product, in the order they went in. */
 export type Basket = Record<string, number>;
-
-export const SHELF_SIZE = 12;
-
-/** Aisle order on the shelves, top to bottom. */
-const AISLES: readonly Category[] = ['bakery', 'produce', 'dairy', 'meat', 'pantry', 'drinks', 'sweets'];
-
-/** What the shelves hold for a trip: everything the recipes use, the rest filled with neighbours by category. */
-export function shelfFor(trip: Trip, rng: Rng): string[] {
-  const wanted = Object.keys(trip.kind === 'self' ? trip.needs : trip.list);
-  const cats = new Set(wanted.map((id) => product(id).category));
-  const others = PRODUCT_IDS.filter((id) => !wanted.includes(id));
-  // Products from the same aisles first, so the shelf looks like a real one and the list stays a memory task.
-  const near = rng.shuffle(others.filter((id) => cats.has(product(id).category)));
-  const far = rng.shuffle(others.filter((id) => !cats.has(product(id).category)));
-  const fill = [...near, ...far].slice(0, Math.max(0, SHELF_SIZE - wanted.length));
-  return groupByAisle(rng.shuffle([...wanted, ...fill]));
-}
-
-/** Shelves sorted by aisle (dairy with dairy), random inside an aisle. */
-function groupByAisle(ids: string[]): string[] {
-  const order = (id: string) => AISLES.indexOf(product(id).category);
-  return ids
-    .map((id, i) => ({ id, i }))
-    .sort((a, b) => order(a.id) - order(b.id) || a.i - b.i)
-    .map((x) => x.id);
-}
 
 export function addToBasket(b: Basket, id: string, n = 1): Basket {
   return { ...b, [id]: (b[id] ?? 0) + n };
@@ -89,13 +60,17 @@ export function checkoutNote(c: BasketCheck): CheckoutNote {
   return null;
 }
 
-/** The receipt for a calm trip: regular prices (discounts come with the leaflet). */
-export function basketReceipt(b: Basket): Receipt {
-  const lines = basketItems(b).map((id) => ({ product: id, regular: price(id), paid: price(id), discount: 0, checkout: false }));
+/** The receipt: shelf promotions (and leaflet offers) are taken off at the checkout. */
+export function basketReceipt(b: Basket, promos: readonly Promo[] = []): Receipt {
+  const lines = basketItems(b).map((id) => {
+    const paid = priceToday(promos, id);
+    return { product: id, regular: price(id), paid, discount: promoOf(promos, id)?.discount ?? 0, checkout: false };
+  });
+  const total = lines.reduce((s, l) => s + l.paid, 0);
   return {
     lines,
-    total: basketCost(b),
-    saved: 0,
+    total,
+    saved: lines.reduce((s, l) => s + l.regular - l.paid, 0),
     grabbed: 0,
     wanted: 0,
     stolen: 0,

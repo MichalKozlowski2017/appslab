@@ -3,6 +3,7 @@ import { haptics } from '@appslab/core';
 import { popIn, pulse, Scene, squash, type Button, type View } from '@appslab/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { neighborOfDay, neighborTrip, recipe } from '../sim/recipes.ts';
+import { difficulty, trimTrip } from '../sim/difficulty.ts';
 import { product } from '../sim/catalog.ts';
 import { soonest, spoil, starterPantry, wasteValue } from '../sim/pantry.ts';
 import { pantryProducts } from '../pantry-view.ts';
@@ -62,7 +63,8 @@ export class DayScene extends Scene {
     this.neighborCard.addChild(tag, face, name, line, want, plate);
     const toNeighbor = async () => {
       const { ListScene } = await import('./list.ts');
-      void this.game.scenes.go(new ListScene(neighborTrip(n)));
+      // Early levels: the neighbour has the basics at home, so the list is short.
+      void this.game.scenes.go(new ListScene(trimTrip(neighborTrip(n), difficulty(save.level).maxKinds)));
     };
     this.tappable(this.neighborCard, toNeighbor);
     this.addChild(this.neighborCard);

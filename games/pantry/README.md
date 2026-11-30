@@ -48,6 +48,24 @@ Faza 1 (spokojny sklep):
 - Godzina promocji tylko jako ćwiczenie w Domu (`scenes/hunt.ts` bez trybu wycieczki); `sim/hunt.ts` ma jeszcze tryby wycieczki, do usunięcia razem z decyzją o minigrze po bramce C.
 - Decyzje 2 i 3: psucie bez kary pieniężnej, sklepik na rogu po zwykłej cenie (i nie ze skarbonki).
 
+## Spec v3.0: sklep Hidden Object, faza A (2026-11-29)
+
+Plan: dokument „Pełna Spiżarnia v3.0: plan sklepu Hidden Object”. Styl zostaje cartoon3d.
+
+- `src/sim/scene.ts`: tło bez towaru + powierzchnie (półki, skrzynki, kosz, listwa) + przesłony; generator z seedem rozkłada cele wśród rozpraszaczy (najpierw cele, naturalne rozmiary z kształtu opakowania, nierówne odstępy, czasem przechył) i sprawdza, że każdy cel jest widoczny i do trafienia palcem; koszyk = obiekty zabrane ze sceny, odkładanie wraca obiekt na miejsce; licznik „Znalezione n/m”.
+- `src/sim/layouts.ts`: układ tła `bg/shopHo` (Legion, `assets-raw/pantry/ho1`, wariant 306), dzwonek i roślina reagują na dotyk. Podgląd układu: `?scene=shop&anchors`.
+- `src/sim/difficulty.ts`: tabela poziomów (cele, rozpraszacze, podobieństwo, odstępy, widoczność) i krótsze listy sąsiadów na początku (`trimTrip`: „Resztę ma w domu”).
+- `@appslab/kit2d` `alphaMask`: dotyk po przezroczystości obrazka (stuknięcie w przezroczysty róg trafia w produkt pod spodem).
+- `src/scenes/shop.ts`: scena na cały ekran, dotyk szuka od przodu, tap = 1 opakowanie, przytrzymanie = zabawa, nazwa i cena nad koszykiem, kompaktowy dół (Lista, koszyk, Do kasy), samouczek z jedną rączką, `save.level` rośnie po każdych zakupach, `save.run` pamięta seed i zabrane obiekty.
+
+Gęsta scena (uwagi właściciela 2026-11-30):
+
+- Tło `bg/shopHo2` (Legion `assets-raw/pantry/ho2`, wariant 406, 1088×1904, ostre przy przybliżeniu): ściana regałów 2 × 7 półek, szczyt regału, 5 haków, lada ze skrzynką i wiklinowym koszem.
+- Generator (`sim/scene.ts`): każda półka ma tylny rząd (mniejszy, ciemniejszy, wyziera między przednimi), skrzynki i kosze zasłaniają dolną część towaru, rekwizyty (`sim/decor.ts`, 19 grafik `ho2/*`) reagują na dotyk i nie są na sprzedaż, wiszące zioła/czosnek/rondelki na hakach, rozpraszacze w kilku egzemplarzach. ~60 obiektów w scenie; cel zawsze widoczny w co najmniej 35–55% (zależnie od poziomu).
+- Przybliżanie: szczypanie dwoma palcami (do 2,6×) albo przycisk lupy (2×), przesuwanie jednym palcem po przybliżeniu; gest nawigacji nigdy nie kupuje.
+- Promocje (`sim/promos.ts`): 3–6 produktów ze sklepu (nie tylko z listy), żółta naklejka „−25%” na opakowaniu i metka na krawędzi półki; po wybraniu „nazwa · stara → nowa cena”; rabat na paragonie, oszczędności do skarbonki. Oferty z gazetki: zielona naklejka i „z gazetki” (gdy powstanie gazetka).
+- Produkty przekonwertowane w 512 px (ostre przy przybliżeniu).
+
 ## Ceny
 
 - Wbudowane: `public/prices.json` (odświeżanie: `pnpm --filter @appslab-game/pantry prices`). Ceny z GUS (DBW, zmienna 303, średnie ceny detaliczne, miesięcznie) dla 13 produktów, pozostałe to ceny z katalogu przeliczane indeksem cen żywności Eurostatu (HICP CP011).

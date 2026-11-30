@@ -14,9 +14,16 @@ initSounds(game);
 // Art: the cartoon3d style (?style=emoji in playtests shows the placeholders).
 await setStyle(new URLSearchParams(location.search).get('style') ?? DEFAULT_STYLE);
 
-// Playtests can jump straight to a screen: ?scene=home | pack | tempo | hunt | touch. The game itself starts on the day.
+// Playtests can jump straight to a screen: ?scene=home | pack | tempo | hunt | touch | shop (&anchors shows the layout). The game itself starts on the day.
 const scene = new URLSearchParams(location.search).get('scene');
-if (scene === 'touch') await game.scenes.go(new (await import('./scenes/touch-table.ts')).TouchTableScene(), { fade: 0 });
+if (scene === 'shop') {
+  // A neighbour's trip straight into the shop (playtests).
+  const { neighborOfDay, neighborTrip } = await import('./sim/recipes.ts');
+  const { difficulty, trimTrip } = await import('./sim/difficulty.ts');
+  const { save } = await import('./state.ts');
+  const trip = trimTrip(neighborTrip(neighborOfDay(save.day)), difficulty(save.level).maxKinds);
+  await game.scenes.go(new (await import('./scenes/shop.ts')).ShopScene(trip), { fade: 0 });
+} else if (scene === 'touch') await game.scenes.go(new (await import('./scenes/touch-table.ts')).TouchTableScene(), { fade: 0 });
 else if (scene === 'home') await game.scenes.go(new (await import('./scenes/home.ts')).HomeScene(), { fade: 0 });
 else if (scene === 'pack') await game.scenes.go(new (await import('./scenes/pack.ts')).PackScene(), { fade: 0 });
 else if (scene === 'tempo') await game.scenes.go(new (await import('./scenes/tempo.ts')).TempoScene(), { fade: 0 });
