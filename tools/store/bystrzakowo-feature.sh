@@ -9,8 +9,8 @@ OUT=games/bystrzakowo/store
 T=$(mktemp -d)
 W=1024; H=500
 magick games/bystrzakowo/store/keyart/keyart-blocks-11.jpg -resize "${W}x${H}^" -gravity center -extent "${W}x${H}" "$T/bg.png"
-magick "$ART/lusia.webp" -trim +repage -resize x235 "$T/lusia.png"
-magick "$ART/bazyl.webp" -trim +repage -resize x280 "$T/bazyl.png"
+magick "$ART/lusia.webp" -trim +repage -resize x225 "$T/lusia.png"
+magick "$ART/bazyl.webp" -trim +repage -resize x250 "$T/bazyl.png"
 txt() { # tekst, wielkość, kolor wypełnienia, kontur, wyjście
   magick -background none -fill "$3" -font "$FONT" -weight 800 -pointsize "$2" label:"$1" -bordercolor none -border 24 "$T/t.png"
   magick "$T/t.png" -alpha extract -morphology Dilate "Disk:$(( $2 / 11 ))" -background "$4" -alpha shape "$T/s.png"
@@ -26,14 +26,15 @@ for lang in pl en de es; do
   esac
   txt "$name" 112 '#ffb347' '#ffffff' "$T/logo.png"
   txt "$sub" 44 '#ffffff' '#ff9f40' "$T/sub.png"
-  # Logo i podtytuł po lewej stronie (prawą zajmują klocki z tęczą i Bazyl), Lusia na dole po lewej.
-  magick "$T/logo.png" -resize '560x>' "$T/logo.png"
-  magick "$T/sub.png" -resize "560x>" "$T/sub.png"
+  # Google Play also shows this graphic cropped to 16:9 (developer page, lists): everything important stays inside
+  # the middle 16:9 part with a margin (x 100–924). Name and tagline centered at the top, Lusia and Basil below.
+  magick "$T/logo.png" -resize '600x>' "$T/logo.png"
+  magick "$T/sub.png" -resize "600x>" "$T/sub.png"
   magick "$T/bg.png" \
-    "$T/logo.png" -gravity northwest -geometry +30+40 -composite \
-    "$T/sub.png" -gravity northwest -geometry +40+190 -composite \
-    "$T/lusia.png" -gravity southwest -geometry +390-12 -composite \
-    "$T/bazyl.png" -gravity southeast -geometry +10-15 -composite \
+    "$T/logo.png" -gravity north -geometry +0+22 -composite \
+    "$T/sub.png" -gravity north -geometry +0+162 -composite \
+    "$T/lusia.png" -gravity southwest -geometry +150-12 -composite \
+    "$T/bazyl.png" -gravity southeast -geometry +130-15 -composite \
     -alpha off -strip "$OUT/feature-graphic-$lang.png"
 done
 rm -rf "$T"
