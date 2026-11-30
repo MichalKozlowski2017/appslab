@@ -63,6 +63,13 @@ export const PL: Record<string, string> = {
   statsWords_5: '{n} słów',
   statsRecent: 'Ostatnie dni',
 
+  // Share card
+  share: 'Udostępnij wynik',
+  shareTitle: 'Na Literę: litera dnia {letter}',
+  cardStreak_1: 'Seria: {n} dzień',
+  cardStreak_2: 'Seria: {n} dni z rzędu',
+  cardStreak_5: 'Seria: {n} dni z rzędu',
+
   // Ads (placeholders only)
   adBanner: 'Miejsce na baner reklamowy (wyłączone)',
   adFull: 'Miejsce na reklamę pełnoekranową między rundami treningu (wyłączone)',

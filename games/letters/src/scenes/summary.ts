@@ -7,6 +7,9 @@ import { tr } from '../sim/i18n.ts';
 import type { Round } from '../sim/round.ts';
 import type { RoundMode } from './round.ts';
 import { sfx } from '../sfx.ts';
+import { currentStreak } from '../sim/progress.ts';
+import { shareResult } from '../share-card.ts';
+import { progress } from '../state.ts';
 import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
 import { button, C, text } from '../ui.ts';
 
@@ -137,7 +140,14 @@ export class SummaryScene extends Scene {
       this.saved = text(tr('dailySaved'), 26, C.muted, res, { fontWeight: '600' });
       this.saved.anchor.set(0.5, 0);
       this.addChild(this.saved);
-      this.buttons = [button(tr('menu'), res, toMenu)];
+      const day = this.mode.day;
+      const shareBtn = button(tr('share'), res, () => {
+        const result = progress.days[day];
+        if (!result) return;
+        sfx(this.game.sound).share();
+        void shareResult(this.game, result, day, currentStreak(progress, day));
+      }, { color: '#e8742c' });
+      this.buttons = [shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {
       this.buttons = [
         button(tr('next'), res, nextLetter),

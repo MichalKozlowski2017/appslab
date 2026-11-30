@@ -15,14 +15,16 @@
     "dict": "node scripts/build-dict.ts"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/haptics": "^8.0.2",
-    "@capacitor/ios": "^8.6.2",
-    "@capacitor/preferences": "^8.0.1",
     "@appslab/art": "workspace:*",
     "@appslab/core": "workspace:*",
     "@appslab/kit2d": "workspace:*",
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.2",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/share": "^8.0.3",
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {

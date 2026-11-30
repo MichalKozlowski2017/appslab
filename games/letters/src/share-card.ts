@@ -1,0 +1,98 @@
+/**
+ * The result card of the letter of the day, to share like Wordle: letter, date, one coloured square per column
+ * (stamp level), points and streak. Never the answers, so it does not spoil the day for friends.
+ */
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { shareImage } from '@appslab/core/share';
+import { Scene, type Game, type View } from '@appslab/kit2d';
+import { locale, tr, trCount } from './sim/i18n.ts';
+import type { DayResult } from './sim/progress.ts';
+import { C, drawPaper, text } from './ui.ts';
+
+export const CARD_W = 720;
+export const CARD_H = 900;
+
+export function resultCard(result: DayResult, day: string, streak: number, resolution: number): Container {
+  const card = new Container();
+  const bg = new Graphics();
+  drawPaper(bg, CARD_W, CARD_H);
+  card.addChild(bg);
+
+  const title = text(tr('title'), 76, C.ink, resolution, { fontWeight: '800' });
+  title.anchor.set(0.5, 0);
+  title.position.set(CARD_W / 2, 40);
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const date = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
+  const sub = text(`${tr('daily')} · ${date}`, 30, C.muted, resolution, { fontWeight: '700' });
+  sub.anchor.set(0.5, 0);
+  sub.position.set(CARD_W / 2, 140);
+  card.addChild(title, sub);
+
+  const tile = new Container();
+  const letter = text(result.letter, 120, 0xffffff, resolution, { fontWeight: '800' });
+  letter.anchor.set(0.5, 0.52);
+  tile.addChild(new Graphics().roundRect(-85, -79, 170, 170, 30).fill({ color: 0x1b2638 }).roundRect(-85, -85, 170, 170, 30).fill({ color: C.ink }), letter);
+  tile.position.set(CARD_W / 2, 300);
+  card.addChild(tile);
+
+  // One row per column: a square in the stamp colour, the column name; no answers.
+  let rowY = 430;
+  result.categories.forEach((cat, i) => {
+    const level = result.levels[i] ?? -1;
+    const color = level >= 0 ? C.stamps[Math.min(2, level) as 0 | 1 | 2] : 0xd5dbe5;
+    const square = new Graphics().roundRect(0, 0, 64, 64, 14).fill({ color });
+    square.position.set(150, rowY);
+    const label = text(tr(`cat_${cat}`), 36, level >= 0 ? C.ink : C.muted, resolution, { fontWeight: '700' });
+    label.anchor.set(0, 0.5);
+    label.position.set(240, rowY + 32);
+    card.addChild(square, label);
+    rowY += 84;
+  });
+
+  const score = text(tr('scoreOf', { v: result.score, max: result.max }), 56, C.accent, resolution, { fontWeight: '800' });
+  score.anchor.set(0.5, 0);
+  score.position.set(CARD_W / 2, rowY + 24);
+  const streakText = text(streak > 0 ? trCount('cardStreak', streak) : ' ', 30, 0xe8742c, resolution, { fontWeight: '800' });
+  streakText.anchor.set(0.5, 0);
+  streakText.position.set(CARD_W / 2, rowY + 100);
+  card.addChild(score, streakText);
+  return card;
+}
+
+/** Renders the card to a PNG (1080 px wide) and opens the system share sheet (a download in the browser). */
+export async function shareResult(game: Game, result: DayResult, day: string, streak: number): Promise<boolean> {
+  const scale = 1080 / CARD_W;
+  const card = resultCard(result, day, streak, scale);
+  const url = await game.app.renderer.extract.base64({ target: card, format: 'png', resolution: scale, frame: new Rectangle(0, 0, CARD_W, CARD_H) });
+  card.destroy({ children: true });
+  return shareImage(url, `na-litere-${day}.png`, tr('shareTitle', { letter: result.letter }));
+}
+
+/** ?scene=card: shows the card of the last played day on screen (playtests and store screenshots). */
+export class CardScene extends Scene {
+  readonly id = 'card';
+  private card: Container | null = null;
+  private readonly result: DayResult;
+  private readonly day: string;
+  private readonly streak: number;
+
+  constructor(result: DayResult, day: string, streak: number) {
+    super();
+    this.result = result;
+    this.day = day;
+    this.streak = streak;
+  }
+
+  override enter(): void {
+    this.card = resultCard(this.result, this.day, this.streak, this.game.pixelRatio);
+    this.addChild(this.card);
+    this.game.markReady();
+  }
+
+  override resize(view: View): void {
+    if (!this.card) return;
+    const k = Math.min(view.width / CARD_W, view.height / CARD_H);
+    this.card.scale.set(k);
+    this.card.position.set((view.width - CARD_W * k) / 2, (view.height - CARD_H * k) / 2);
+  }
+}
