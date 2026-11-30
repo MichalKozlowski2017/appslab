@@ -1,0 +1,39 @@
+{
+  "note": "Answers every player will type. The coverage test fails if a dictionary rejects any of them.",
+  "city": [
+    "Bruksela", "Brugia", "Antwerpia", "Gandawa", "Amsterdam", "Rotterdam", "Haga", "Utrecht", "Paryż", "Lyon",
+    "Marsylia", "Nicea", "Bordeaux", "Tuluza", "Strasburg", "Lille", "Nantes", "Londyn", "Manchester", "Liverpool",
+    "Birmingham", "Glasgow", "Edynburg", "Dublin", "Berlin", "Hamburg", "Monachium", "Kolonia", "Frankfurt nad Menem", "Drezno",
+    "Lipsk", "Norymberga", "Stuttgart", "Bonn", "Wiedeń", "Salzburg", "Graz", "Innsbruck", "Zurych", "Genewa",
+    "Berno", "Bazylea", "Lozanna", "Rzym", "Mediolan", "Neapol", "Turyn", "Florencja", "Wenecja", "Bolonia",
+    "Werona", "Piza", "Palermo", "Genua", "Madryt", "Barcelona", "Walencja", "Sewilla", "Malaga", "Bilbao",
+    "Saragossa", "Lizbona", "Porto", "Ateny", "Saloniki", "Praga", "Brno", "Ostrawa", "Bratysława", "Koszyce",
+    "Budapeszt", "Debreczyn", "Bukareszt", "Sofia", "Belgrad", "Zagrzeb", "Lublana", "Sarajewo", "Split", "Podgorica",
+    "Tirana", "Skopje", "Kopenhaga", "Sztokholm", "Göteborg", "Malmö", "Oslo", "Bergen", "Helsinki", "Reykjavík",
+    "Tallinn", "Ryga", "Wilno", "Kowno", "Mińsk", "Grodno", "Kijów", "Lwów", "Odessa", "Charków",
+    "Moskwa", "Petersburg", "Kaliningrad", "Stambuł", "Ankara", "Nowy Jork", "Los Angeles", "Chicago", "Waszyngton", "Toronto",
+    "Montreal", "Meksyk", "Rio de Janeiro", "Buenos Aires", "Lima", "Kair", "Tokio", "Pekin", "Szanghaj", "Seul",
+    "Bangkok", "Delhi", "Bombaj", "Sydney", "Melbourne", "Dubaj", "Jerozolima", "Tel Awiw", "Kapsztad", "Nairobi",
+    "Warszawa", "Kraków", "Łódź", "Wrocław", "Poznań", "Gdańsk", "Gdynia", "Sopot", "Szczecin", "Bydgoszcz",
+    "Lublin", "Białystok", "Katowice", "Gliwice", "Zabrze", "Bytom", "Kielce", "Rzeszów", "Olsztyn", "Opole",
+    "Toruń", "Kalisz", "Koszalin", "Słupsk", "Zakopane", "Kołobrzeg", "Koło", "Kłodzko", "Malbork", "Zamość"
+  ],
+  "country": [
+    "Belgia", "Holandia", "Niderlandy", "Francja", "Niemcy", "Austria", "Szwajcaria", "Włochy", "Hiszpania", "Portugalia",
+    "Grecja", "Czechy", "Słowacja", "Węgry", "Rumunia", "Bułgaria", "Chorwacja", "Serbia", "Dania", "Szwecja",
+    "Norwegia", "Finlandia", "Islandia", "Irlandia", "Anglia", "Wielka Brytania", "Litwa", "Łotwa", "Estonia", "Białoruś",
+    "Ukraina", "Rosja", "Turcja", "Chiny", "Japonia", "Indie", "USA", "Kanada", "Meksyk", "Brazylia",
+    "Argentyna", "Egipt", "Maroko", "Australia", "Nowa Zelandia", "RPA", "Korea Południowa", "Tajwan", "Watykan", "Monako"
+  ],
+  "name": [
+    "Anna", "Maria", "Katarzyna", "Małgorzata", "Agnieszka", "Barbara", "Ewa", "Krystyna", "Elżbieta", "Zofia",
+    "Piotr", "Krzysztof", "Andrzej", "Tomasz", "Paweł", "Michał", "Marcin", "Jakub", "Jan", "Kamil",
+    "Bartosz", "Łukasz", "Mateusz", "Wojciech", "Zbigniew", "Julia", "Lena", "Hanna", "Oliwia", "Igor"
+  ],
+  "fruitveg": [
+    "Jabłko", "Gruszka", "Banan", "Pomarańcza", "Cytryna", "Truskawka", "Malina", "Wiśnia", "Czereśnia", "Śliwka",
+    "Ananas", "Kiwi", "Arbuz", "Melon", "Brzoskwinia", "Morela", "Mango", "Ziemniak", "Marchew", "Marchewka",
+    "Cebula", "Czosnek", "Kapusta", "Kalafior", "Brokuł", "Ogórek", "Pomidor", "Papryka", "Sałata", "Burak",
+    "Dynia", "Cukinia", "Fasola", "Groch", "Kukurydza", "Szpinak", "Rzodkiewka", "Seler", "Pietruszka", "Por"
+  ]
+}

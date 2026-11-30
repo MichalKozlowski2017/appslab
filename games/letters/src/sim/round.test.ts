@@ -240,3 +240,15 @@ describe('prototype dictionaries', () => {
     expect(letters.length).toBeGreaterThanOrEqual(12);
   });
 });
+
+describe('dictionary coverage', () => {
+  // The owner's first round on the phone: "Bruksela" and "Brugia" were missing (escape, 2026-11-30).
+  const must = JSON.parse(readFileSync(join(import.meta.dirname, '../../data/must-know.json'), 'utf8')) as Record<string, string[]>;
+  for (const category of ['city', 'country', 'name', 'fruitveg'] as const) {
+    it(`knows the answers every player types: ${category}`, () => {
+      const entries = dict(category);
+      const missing = (must[category] ?? []).filter((word) => !new LetterIndex(category, word.charAt(0), entries).lookup(word));
+      expect(missing).toEqual([]);
+    });
+  }
+});

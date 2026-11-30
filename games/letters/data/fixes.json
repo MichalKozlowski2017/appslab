@@ -10,20 +10,76 @@
       "Południowa Afryka": "Republika Południowej Afryki"
     },
     "alias": {
-      "Chiny": ["ChRL"],
-      "Holandia": ["Niderlandy"],
-      "Republika Południowej Afryki": ["RPA"],
-      "Stany Zjednoczone": ["USA", "Ameryka", "Stany"],
-      "Wielka Brytania": ["Anglia", "Zjednoczone Królestwo"],
-      "Demokratyczna Republika Konga": ["Kongo Demokratyczne", "Zair"],
-      "Korea Południowa": ["Korea"],
-      "Republika Zielonego Przylądka": ["Wyspy Zielonego Przylądka", "Kabo Werde"],
-      "Eswatini": ["Suazi"],
-      "Mjanma": ["Birma"],
-      "Macedonia Północna": ["Macedonia"],
-      "Dominikana": ["Republika Dominikańska"],
-      "Wybrzeże Kości Słoniowej": ["WKS"],
-      "Zjednoczone Emiraty Arabskie": ["Emiraty", "ZEA"]
+      "Chiny": [
+        "ChRL"
+      ],
+      "Holandia": [
+        "Niderlandy"
+      ],
+      "Republika Południowej Afryki": [
+        "RPA"
+      ],
+      "Stany Zjednoczone": [
+        "USA",
+        "Ameryka",
+        "Stany"
+      ],
+      "Wielka Brytania": [
+        "Anglia",
+        "Zjednoczone Królestwo"
+      ],
+      "Demokratyczna Republika Konga": [
+        "Kongo Demokratyczne",
+        "Zair"
+      ],
+      "Korea Południowa": [
+        "Korea"
+      ],
+      "Republika Zielonego Przylądka": [
+        "Wyspy Zielonego Przylądka",
+        "Kabo Werde"
+      ],
+      "Eswatini": [
+        "Suazi"
+      ],
+      "Mjanma": [
+        "Birma"
+      ],
+      "Macedonia Północna": [
+        "Macedonia"
+      ],
+      "Dominikana": [
+        "Republika Dominikańska"
+      ],
+      "Wybrzeże Kości Słoniowej": [
+        "WKS"
+      ],
+      "Zjednoczone Emiraty Arabskie": [
+        "Emiraty",
+        "ZEA"
+      ]
+    }
+  },
+  "city": {
+    "note": "Famous cities the sources miss, and everyday spellings of existing ones.",
+    "add": {
+      "Salzburg": 170,
+      "Kaliningrad": 150
+    },
+    "alias": {
+      "Mumbaj": [
+        "Bombaj"
+      ],
+      "Tel Awiw-Jafa": [
+        "Tel Awiw",
+        "Tel Aviv"
+      ],
+      "Nowy Jork": [
+        "Nowy York"
+      ],
+      "Frankfurt nad Menem": [
+        "Frankfurt"
+      ]
     }
   }
 }
