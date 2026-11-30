@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "mobile app icon, square, a glossy 3D cartoon squared notebook page with a big shiny golden round stamp seal pressed in the middle and a blue pencil, bright cheerful colors, blue grid paper background, soft highlights, no text, no letters, full bleed",
+  "NEGATIVE": "",
+  "SEED": 65,
+  "WIDTH": 1024,
+  "HEIGHT": 1024,
+  "PREFIX": "icon",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-30T22:49:21.585Z"
+}

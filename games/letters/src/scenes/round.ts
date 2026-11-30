@@ -10,6 +10,8 @@ import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
 import { Round, type RoundEvent, shownText } from '../sim/round.ts';
 import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress, saveRound } from '../state.ts';
+import { art, Paper } from '../art.ts';
+import { Sprite } from 'pixi.js';
 import { startDaily } from '../sim/progress.ts';
 import { C, text } from '../ui.ts';
 
@@ -49,7 +51,7 @@ export class RoundScene extends Scene {
   private round!: Round;
   private sfx!: Sfx;
   private letter = '';
-  private readonly paper = new Graphics();
+  private readonly paper = new Paper();
   private readonly notebook = new Container();
   private readonly header = new Container();
   private drum!: Container;
@@ -156,11 +158,7 @@ export class RoundScene extends Scene {
     this.keyboard.layout(w);
     this.keyboard.y = view.height - view.safe.bottom - this.keyboard.totalHeight;
 
-    this.paper.clear().rect(0, 0, w, view.height).fill({ color: C.paper });
-    for (let x = 36; x < w; x += 36) this.paper.moveTo(x, 0).lineTo(x, view.height);
-    for (let y = 36; y < view.height; y += 36) this.paper.moveTo(0, y).lineTo(w, y);
-    this.paper.stroke({ color: C.grid, width: 2 });
-    this.paper.moveTo(28, 0).lineTo(28, view.height).stroke({ color: C.margin, width: 3 });
+    this.paper.layout(w, view.height);
 
     // Header: drum on the left, clock and score on the right.
     this.header.position.set(0, top);
@@ -192,12 +190,17 @@ export class RoundScene extends Scene {
 
   private buildHeader(res: number): void {
     this.drum = new Container();
-    this.drumPlate = new Graphics()
-      .roundRect(-75, -75 + 6, 150, 150, 28)
-      .fill({ color: 0x1b2638 })
-      .roundRect(-75, -75, 150, 150, 28)
-      .fill({ color: C.ink });
-    this.drumText = text('?', 110, 0xffffff, res, { fontWeight: '800' });
+    this.drumPlate = new Graphics();
+    const tile = art('drum');
+    if (tile) {
+      const sprite = new Sprite(tile);
+      sprite.anchor.set(0.5);
+      sprite.scale.set(176 / tile.width);
+      this.drum.addChild(sprite);
+    } else {
+      this.drumPlate.roundRect(-75, -75 + 6, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink });
+    }
+    this.drumText = text('?', 104, 0xffffff, res, { fontWeight: '800' });
     this.drumText.anchor.set(0.5, 0.52);
     this.drum.addChild(this.drumPlate, this.drumText);
     this.timerBar = new Graphics();
@@ -246,9 +249,12 @@ export class RoundScene extends Scene {
     unknown.addChild(new Graphics().roundRect(-pw / 2, -24, pw, 48, 24).fill({ color: C.muted }), pillText);
     const stamp = new Container();
     const stampPlate = new Graphics();
-    const stampText = text('', 34, 0xffffff, res, { fontWeight: '800' });
+    const stampText = text('', 34, 0xffffff, res, { fontWeight: '800', stroke: { color: 0x24324a, width: 6 } });
     stampText.anchor.set(0.5);
-    stamp.addChild(stampPlate, stampText);
+    // The Flux stamp (three metals) sits under the points; without art the plate is drawn in code.
+    const stampArt = new Sprite();
+    stampArt.anchor.set(0.5);
+    stamp.addChild(stampPlate, stampArt, stampText);
     stamp.visible = false;
     view.addChild(bg, labelText, hint, field, caret, dots, unknown, stamp);
     view.eventMode = 'static';
@@ -420,14 +426,23 @@ export class RoundScene extends Scene {
     if (this.hint && this.round.stats.stamps === 1) this.showHint(tr('tutorialTap'), 4);
     const level = stampLevel(rarity);
     const color = C.stamps[level];
-    row.stampPlate
-      .clear()
-      .circle(0, 0, STAMP_R + 6)
-      .fill({ color, alpha: 0.25 })
-      .circle(0, 0, STAMP_R)
-      .fill({ color })
-      .circle(0, 0, STAMP_R - 7)
-      .stroke({ color: 0xffffff, width: 3, alpha: 0.7 });
+    const metal = art(level === 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze');
+    const stampArt = row.stamp.children[1] as Sprite;
+    row.stampPlate.clear();
+    if (metal) {
+      stampArt.texture = metal;
+      stampArt.scale.set(((STAMP_R + 10) * 2) / metal.width);
+      stampArt.visible = true;
+    } else {
+      stampArt.visible = false;
+      row.stampPlate
+        .circle(0, 0, STAMP_R + 6)
+        .fill({ color, alpha: 0.25 })
+        .circle(0, 0, STAMP_R)
+        .fill({ color })
+        .circle(0, 0, STAMP_R - 7)
+        .stroke({ color: 0xffffff, width: 3, alpha: 0.7 });
+    }
     row.stampText.text = tr('pts', { v: points });
     row.stamp.visible = true;
     row.stamp.alpha = 0;

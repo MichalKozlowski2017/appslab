@@ -3,7 +3,8 @@ import { type Button, Scene, type View } from '@appslab/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { freshProgress } from '../sim/progress.ts';
 import { applySettings, persist, progress, setProgress } from '../state.ts';
-import { button, C, drawPaper, text } from '../ui.ts';
+import { button, C, text } from '../ui.ts';
+import { Paper } from '../art.ts';
 import { backButton } from './stats.ts';
 
 type Switch = 'sound' | 'haptics' | 'keyHaptics';
@@ -16,7 +17,7 @@ const SWITCHES: [Switch, string][] = [
 /** Sound, vibration, key vibration and resetting the progress (two taps). */
 export class SettingsScene extends Scene {
   readonly id = 'settings';
-  private readonly paper = new Graphics();
+  private readonly paper = new Paper();
   private back!: Button;
   private title!: Text;
   private toggles: Button[] = [];
@@ -74,7 +75,7 @@ export class SettingsScene extends Scene {
   }
 
   override resize(view: View): void {
-    drawPaper(this.paper, view.width, view.height);
+    this.paper.layout(view.width, view.height);
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
     this.title.position.set(view.width / 2, top + 120);

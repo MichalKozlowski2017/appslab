@@ -7,41 +7,45 @@ import { shareImage } from '@appslab/core/share';
 import { Scene, type Game, type View } from '@appslab/kit2d';
 import { locale, tr, trCount } from './sim/i18n.ts';
 import type { DayResult } from './sim/progress.ts';
-import { C, drawPaper, text } from './ui.ts';
+import { C, text } from './ui.ts';
+import { artSprite, Paper } from './art.ts';
 
 export const CARD_W = 720;
-export const CARD_H = 900;
+export const CARD_H = 1000;
 
 export function resultCard(result: DayResult, day: string, streak: number, resolution: number): Container {
   const card = new Container();
-  const bg = new Graphics();
-  drawPaper(bg, CARD_W, CARD_H);
+  const bg = new Paper();
+  bg.layout(CARD_W, CARD_H);
   card.addChild(bg);
 
-  const title = text(tr('title'), 76, C.ink, resolution, { fontWeight: '800' });
+  const logo = artSprite('logo', 520);
+  const title = logo ?? text(tr('title'), 76, C.ink, resolution, { fontWeight: '800' });
   title.anchor.set(0.5, 0);
-  title.position.set(CARD_W / 2, 40);
+  title.position.set(CARD_W / 2, logo ? 10 : 40);
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   const date = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
   const sub = text(`${tr('daily')} · ${date}`, 30, C.muted, resolution, { fontWeight: '700' });
   sub.anchor.set(0.5, 0);
-  sub.position.set(CARD_W / 2, 140);
+  sub.position.set(CARD_W / 2, logo ? 222 : 140);
   card.addChild(title, sub);
 
   const tile = new Container();
   const letter = text(result.letter, 120, 0xffffff, resolution, { fontWeight: '800' });
   letter.anchor.set(0.5, 0.52);
-  tile.addChild(new Graphics().roundRect(-85, -79, 170, 170, 30).fill({ color: 0x1b2638 }).roundRect(-85, -85, 170, 170, 30).fill({ color: C.ink }), letter);
-  tile.position.set(CARD_W / 2, 300);
+  tile.addChild(artSprite('drum', 200) ?? new Graphics().roundRect(-85, -79, 170, 170, 30).fill({ color: 0x1b2638 }).roundRect(-85, -85, 170, 170, 30).fill({ color: C.ink }), letter);
+  tile.position.set(CARD_W / 2, 370);
   card.addChild(tile);
 
   // One row per column: a square in the stamp colour, the column name; no answers.
-  let rowY = 430;
+  let rowY = 500;
   result.categories.forEach((cat, i) => {
     const level = result.levels[i] ?? -1;
     const color = level >= 0 ? C.stamps[Math.min(2, level) as 0 | 1 | 2] : 0xd5dbe5;
-    const square = new Graphics().roundRect(0, 0, 64, 64, 14).fill({ color });
-    square.position.set(150, rowY);
+    // The stamp in the column's metal (grey square when empty).
+    const metal = level >= 0 ? artSprite(level >= 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze', 76) : null;
+    const square = metal ?? new Graphics().roundRect(-32, -32, 64, 64, 14).fill({ color });
+    square.position.set(182, rowY + 32);
     const label = text(tr(`cat_${cat}`), 36, level >= 0 ? C.ink : C.muted, resolution, { fontWeight: '700' });
     label.anchor.set(0, 0.5);
     label.position.set(240, rowY + 32);

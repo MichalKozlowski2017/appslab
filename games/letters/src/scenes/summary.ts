@@ -12,6 +12,7 @@ import { shareResult } from '../share-card.ts';
 import { progress } from '../state.ts';
 import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
 import { button, C, text } from '../ui.ts';
+import { Paper } from '../art.ts';
 
 interface Card {
   view: Container;
@@ -22,7 +23,7 @@ interface Card {
 export class SummaryScene extends Scene {
   readonly id = 'summary';
   private readonly round: Round;
-  private readonly bg = new Graphics();
+  private readonly bg = new Paper();
   private title!: Text;
   private total!: Text;
   private note!: Text;
@@ -191,7 +192,7 @@ export class SummaryScene extends Scene {
 
   override resize(view: View): void {
     const w = view.width;
-    this.bg.clear().rect(0, 0, w, view.height).fill({ color: C.paper });
+    this.bg.layout(w, view.height);
     let y = view.safe.top + 30;
     this.title.position.set(w / 2, y);
     y += 90;

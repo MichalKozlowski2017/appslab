@@ -4,12 +4,13 @@ import { CATEGORIES } from '../sim/dictionary.ts';
 import { locale, tr, trCount } from '../sim/i18n.ts';
 import { averageDaily, currentStreak } from '../sim/progress.ts';
 import { progress, today } from '../state.ts';
-import { button, C, drawPaper, text } from '../ui.ts';
+import { button, C, text } from '../ui.ts';
+import { Paper } from '../art.ts';
 
 /** Personal statistics: streaks, records, the word collection and the last days. */
 export class StatsScene extends Scene {
   readonly id = 'stats';
-  private readonly paper = new Graphics();
+  private readonly paper = new Paper();
   private back!: Button;
   private title!: Text;
   private readonly body = new Container();
@@ -85,7 +86,7 @@ export class StatsScene extends Scene {
   }
 
   override resize(view: View): void {
-    drawPaper(this.paper, view.width, view.height);
+    this.paper.layout(view.width, view.height);
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
     this.title.position.set(view.width / 2, top + 120);

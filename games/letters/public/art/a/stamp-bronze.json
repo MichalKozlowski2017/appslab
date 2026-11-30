@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "round award stamp seal medal with scalloped serrated edge and thick raised rim, warm shiny bronze copper metal, large empty smooth flat circular center disc left blank, front view, glossy shiny 3D cartoon style, bright saturated colors, soft highlights, clean dark navy outline, game asset, centered, no text, no letters, no numbers, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 22,
+  "WIDTH": 768,
+  "HEIGHT": 768,
+  "PREFIX": "stamp-bronze",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-30T22:26:54.652Z"
+}

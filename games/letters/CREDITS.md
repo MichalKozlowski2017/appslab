@@ -20,3 +20,4 @@
   - `unknown`: Interface Sounds `error_006` (filtr dolnoprzepustowy)
   - `ui-tap`: Interface Sounds `select_002`
   - `share`: Interface Sounds `maximize_006`
+- **Grafika (styl A, `public/art/a/`)**: wygenerowana modelem Flux 2 Dev na własnym sprzęcie (ComfyUI, workflow `flux2` i `flux2-sprite`); prompty i seedy w plikach `.json` obok każdego pliku. Wyjątek: `paper.webp` jest wygenerowany proceduralnie w ImageMagick (opis w `paper.json`). Zasoby wygenerowane przez AI (oznaczyć w Google Play).

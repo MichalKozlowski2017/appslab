@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "game logo with the Polish text 'Na Literę' in big chunky bubble letters, glossy 3D blue ink with white highlights and thick navy outline, small pencil, high quality, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 42,
+  "WIDTH": 1024,
+  "HEIGHT": 400,
+  "PREFIX": "logo",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-11-30T22:38:39.797Z"
+}

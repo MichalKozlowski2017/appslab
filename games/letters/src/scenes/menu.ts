@@ -5,15 +5,16 @@ import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { progress, today } from '../state.ts';
 import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
-import { button, C, drawPaper, text } from '../ui.ts';
+import { button, C, text } from '../ui.ts';
+import { art, artSprite, Paper } from '../art.ts';
 
 const CARD_W = 640;
 
 /** Start screen: the letter of the day, training, streak, stats and settings. */
 export class MenuScene extends Scene {
   readonly id = 'menu';
-  private readonly paper = new Graphics();
-  private title!: Text;
+  private readonly paper = new Paper();
+  private title!: Container;
   private date!: Text;
   private streak!: Container;
   private card = new Container();
@@ -35,8 +36,16 @@ export class MenuScene extends Scene {
     this.day = day;
     this.addChild(this.paper);
 
-    this.title = text(tr('title'), 104, C.ink, res, { fontWeight: '800' });
-    this.title.anchor.set(0.5, 0);
+    // The Flux logo (game title with a pencil) when present, otherwise the title in the game font.
+    const logo = artSprite('logo', 620);
+    if (logo) {
+      logo.anchor.set(0.5, 0);
+      this.title = logo;
+    } else {
+      const t = text(tr('title'), 104, C.ink, res, { fontWeight: '800' });
+      t.anchor.set(0.5, 0);
+      this.title = t;
+    }
     const [y, m, d] = day.split('-').map(Number) as [number, number, number];
     const dateLabel = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
     this.date = text(dateLabel, 30, C.muted, res, { fontWeight: '600' });
@@ -52,7 +61,10 @@ export class MenuScene extends Scene {
     });
     streakText.anchor.set(0.5);
     const pw = streakText.width + 56;
+    const flame = streakN > 0 ? artSprite('sticker-streak', 84) : null;
+    if (flame) flame.position.set(-pw / 2 - 18, -4);
     this.streak.addChild(new Graphics().roundRect(-pw / 2, -30, pw, 60, 30).fill({ color: streakN > 0 ? 0xe8742c : 0xffffff }).stroke({ color: streakN > 0 ? 0xe8742c : 0xe8742c, width: 3 }), streakText);
+    if (flame) this.streak.addChild(flame);
     this.addChild(this.streak);
 
     // Letter of the day card.
@@ -70,9 +82,9 @@ export class MenuScene extends Scene {
     cardTitle.anchor.set(0.5, 0);
     cardTitle.position.set(0, 28);
     const tile = new Container();
-    const tileText = text(played && result ? result.letter : '?', 110, 0xffffff, res, { fontWeight: '800' });
+    const tileText = text(played && result ? result.letter : '?', 104, 0xffffff, res, { fontWeight: '800' });
     tileText.anchor.set(0.5, 0.52);
-    tile.addChild(new Graphics().roundRect(-75, -69, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink }), tileText);
+    tile.addChild(artSprite('drum', 176) ?? new Graphics().roundRect(-75, -69, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink }), tileText);
     tile.position.set(0, 160);
     this.card.addChild(plate, cardTitle, tile);
     if (played && result) {
@@ -143,7 +155,7 @@ export class MenuScene extends Scene {
 
   override resize(view: View): void {
     const w = view.width;
-    drawPaper(this.paper, w, view.height);
+    this.paper.layout(w, view.height);
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom - bannerHeight();
     this.banner?.position.set(0, bottom);
@@ -152,7 +164,7 @@ export class MenuScene extends Scene {
     const gap = Math.max(0, (free - 1150) / 6);
     let y = top + 40 + gap;
     this.title.position.set(w / 2, y);
-    y += 120;
+    y += Math.max(120, this.title.height - 10);
     this.date.position.set(w / 2, y);
     y += 80 + gap;
     this.streak.position.set(w / 2, y);

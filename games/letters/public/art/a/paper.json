@@ -1,0 +1,1 @@
+{"asset":"paper","method":"procedural: ImageMagick, periodic 32 px grid (#bcd0ea, 2 px) on #fffdf7 with light gaussian noise, 512x512, tiles seamlessly","note":"Flux 2 grid tiles (assets-raw/letters/el/paper-10..13, seeds 10-13) had too fine, faint grid and visible seams"}
