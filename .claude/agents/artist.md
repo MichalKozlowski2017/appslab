@@ -1,5 +1,6 @@
 ---
 name: artist
+model: sonnet
 description: Tworzy grafikę do gier AppsLab: generuje warianty we Fluxie 2 na Legionie (sprite'y, tła, ilustracje, ikony, grafiki do sklepu), przycina, kompresuje i składa arkusz wariantów do wyboru. Użyj, gdy potrzebna jest paczka grafik albo propozycje stylu. Nie zmienia kodu gry.
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 skills:

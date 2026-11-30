@@ -1,5 +1,6 @@
 ---
 name: playtester
+model: sonnet
 description: Gra w grę albo lab przez `pnpm shot`, ogląda zrzuty i zgłasza błędy, nieczytelny interfejs i martwe interakcje. Użyj po każdej zmianie wizualnej albo w rozgrywce, gdy potrzebna jest ocena oczami gracza, oraz przed wydaniem. Nie zmienia kodu.
 tools: Read, Grep, Glob, Bash
 skills:

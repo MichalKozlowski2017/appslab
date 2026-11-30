@@ -1,5 +1,6 @@
 ---
 name: balancer
+model: sonnet
 description: Stroi trudność i ekonomię gry botem grającym w symulację (`games/<slug>/src/sim/`): pisze albo rozwija bota i raport balansu, puszcza serie przebiegów, proponuje zmiany liczb z wynikiem przed i po. Użyj, gdy gra ma działającą logikę w sim/ i trzeba ocenić albo poprawić trudność, tempo, długość sesji lub ceny.
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---

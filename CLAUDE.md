@@ -77,6 +77,8 @@ Definicje w `.claude/agents/`. Projektowanie z właścicielem i główne kodowan
 | `balancer` | Gra ma logikę w `sim/`: strojenie trudności i ekonomii botem |
 | `publisher` | Buildy testowe, kontrola zgodności przed recenzją, stan w sklepach |
 
+**Sklepy i przeglądarka.** Sprawy w App Store Connect i Google Play załatwiaj najpierw przez API (skill `app-stores`). Tam, gdzie API nie sięga, klikanie w konsolach sklepów przez Claude in Chrome zlecaj agentowi `publisher` (działa na Sonnecie), nie rób go w rozmowie głównej.
+
 W zleceniu podaj: grę (`games/<slug>`), co się zmieniło, co ma wrócić w raporcie. Agent nie zna rozmowy. Raport agenta sprawdź, zanim przekażesz go właścicielowi: obejrzyj wskazane zrzuty i pliki.
 
 **Skille fabryki: `.claude/skills/`.** `playtest` (zrzuty, sesja `drive.ts`, granie w roli gracza) i `store-graphics` (karty, grafiki sklepowe, podgląd kadrów). Agenci mają swoje skille przypięte polem `skills:` i dostają je na starcie. Powtarzalną procedurę z własnymi skryptami zapisuj jako skill, wnioski z gier jako lekcję.

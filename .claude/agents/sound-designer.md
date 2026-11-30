@@ -1,5 +1,6 @@
 ---
 name: sound-designer
+model: sonnet
 description: Robi dźwięk do gier AppsLab: nagrania lektora (skill tts na Legionie) z automatyczną kontrolą jakości, dobór efektów CC0, przygotowanie plików audio. Użyj, gdy potrzebna jest paczka kwestii lektora, casting głosu, poprawki podejrzanych nagrań albo zestaw efektów. Nie zmienia kodu gry.
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 skills:

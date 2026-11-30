@@ -1,5 +1,6 @@
 ---
 name: publisher
+model: sonnet
 description: Przygotowuje i wysyła buildy gier AppsLab: TestFlight, test wewnętrzny Google Play, kontrola zgodności ze sklepami przed recenzją, stan wersji i recenzji, opinie graczy. Pracuje przez API sklepów (skill app-stores) i w przeglądarce właściciela (App Store Connect, Play Console) tam, gdzie API nie sięga. Użyj, gdy trzeba wgrać build testowy, sprawdzić gotowość do wydania albo stan w sklepach. Wydania produkcyjnego nie robi nigdy bez wyraźnej zgody właściciela w zleceniu.
 tools: Read, Grep, Glob, Bash, Edit, Write, Skill, WebFetch, ToolSearch, mcp__claude-in-chrome__*
 skills:
