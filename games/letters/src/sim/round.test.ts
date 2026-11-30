@@ -188,6 +188,13 @@ describe('round', () => {
     expect(r.tick(1).map((e) => e.type)).toContain('unknown');
   });
 
+  it('typing the round letter again at the start is ignored', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'kalisz');
+    expect(r.slots[0]!.answer?.name).toBe('Kalisz');
+  });
+
   it('the round letter cannot be deleted', () => {
     const r = make();
     r.start();

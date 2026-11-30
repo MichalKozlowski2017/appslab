@@ -44,6 +44,7 @@ export const PL: Record<string, string> = {
   // Summary
   dailyTitle: 'Litera dnia {letter}',
   dailySaved: 'Wynik zapisany. Kolejna litera jutro.',
+  dailySavedStreak: 'Seria: {n} dni z rzędu. Kolejna litera jutro.',
   newBest: 'Nowy rekord',
 
   // Tutorial
@@ -66,6 +67,7 @@ export const PL: Record<string, string> = {
   // Share card
   share: 'Udostępnij wynik',
   shareTitle: 'Na Literę: litera dnia {letter}',
+  shareFile: 'na-litere-{day}.png',
   cardStreak_1: 'Seria: {n} dzień',
   cardStreak_2: 'Seria: {n} dni z rzędu',
   cardStreak_5: 'Seria: {n} dni z rzędu',

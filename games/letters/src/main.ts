@@ -9,7 +9,7 @@ import { loadFont, setButtonSound } from './ui.ts';
 const game = await new Game({ background: '#fffdf7' }).start();
 await Promise.all([loadFont(), loadDicts(), loadProgress(), loadArt()]);
 applySettings(game.sound);
-initSounds(game.sound, game.rng);
+initSounds(game.sound);
 setButtonSound(() => sfx(game.sound).ui());
 
 // Playtests can jump to a screen: ?scene=menu | round | daily | stats | settings | tutorial (with ?fresh for a clean save).

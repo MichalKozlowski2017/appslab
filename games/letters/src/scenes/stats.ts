@@ -85,6 +85,19 @@ export class StatsScene extends Scene {
     await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
   }
 
+  private allButtons(): Button[] {
+    return [this.back].filter((b) => !!b);
+  }
+
+  /** kit2d buttons animate their press only when the scene ticks them. */
+  private tickButtons(dt: number): void {
+    for (const b of this.allButtons()) if (!b.destroyed) b.tick(dt);
+  }
+
+  override update(dt: number): void {
+    this.tickButtons(dt);
+  }
+
   override resize(view: View): void {
     this.paper.layout(view.width, view.height);
     const top = view.safe.top + 20;

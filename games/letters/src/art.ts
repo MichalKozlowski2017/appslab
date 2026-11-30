@@ -7,8 +7,8 @@ import { Assets, Container, Graphics, Sprite, type Texture, TilingSprite } from 
 import { params } from './data.ts';
 import { drawPaper } from './ui.ts';
 
-export type ArtName = 'paper' | 'stamp-bronze' | 'stamp-silver' | 'stamp-gold' | 'drum' | 'logo' | 'sticker-streak' | 'sticker-best';
-const NAMES: ArtName[] = ['paper', 'stamp-bronze', 'stamp-silver', 'stamp-gold', 'drum', 'logo', 'sticker-streak', 'sticker-best'];
+export type ArtName = 'paper' | 'stamp-bronze' | 'stamp-silver' | 'stamp-gold' | 'drum' | 'logo' | 'sticker-streak';
+const NAMES: ArtName[] = ['paper', 'stamp-bronze', 'stamp-silver', 'stamp-gold', 'drum', 'logo', 'sticker-streak'];
 
 const textures = new Map<ArtName, Texture>();
 

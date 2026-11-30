@@ -183,7 +183,8 @@ export class RoundScene extends Scene {
       row.unknown.position.set(w - 150, rowH * 0.58);
       this.refreshRow(i);
     });
-    this.banner.position.set(w / 2, (rowsTop + rowsBottom) / 2);
+    // Over the keyboard, so "Complete!" / "Time's up!" never cover the words in the columns.
+    this.banner.position.set(w / 2, this.keyboard.y + this.keyboard.totalHeight / 2);
     this.diag?.position.set(48, view.height - view.safe.bottom - this.keyboard.totalHeight - 34);
     this.hintCard?.position.set(206, top + 4);
   }

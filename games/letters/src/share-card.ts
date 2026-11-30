@@ -67,9 +67,15 @@ export function resultCard(result: DayResult, day: string, streak: number, resol
 export async function shareResult(game: Game, result: DayResult, day: string, streak: number): Promise<boolean> {
   const scale = 1080 / CARD_W;
   const card = resultCard(result, day, streak, scale);
-  const url = await game.app.renderer.extract.base64({ target: card, format: 'png', resolution: scale, frame: new Rectangle(0, 0, CARD_W, CARD_H) });
-  card.destroy({ children: true });
-  return shareImage(url, `na-litere-${day}.png`, tr('shareTitle', { letter: result.letter }));
+  try {
+    const url = await game.app.renderer.extract.base64({ target: card, format: 'png', resolution: scale, frame: new Rectangle(0, 0, CARD_W, CARD_H) });
+    return await shareImage(url, tr('shareFile', { day }), tr('shareTitle', { letter: result.letter }));
+  } catch {
+    // Lost WebGL context after the app came back from the background, or a cancelled share: nothing to do.
+    return false;
+  } finally {
+    card.destroy({ children: true });
+  }
 }
 
 /** ?scene=card: shows the card of the last played day on screen (playtests and store screenshots). */

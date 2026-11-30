@@ -30,6 +30,21 @@ export class SummaryScene extends Scene {
   private diag: Text | null = null;
   private cards: Card[] = [];
   private buttons: Button[] = [];
+  private extraButtons: Button[] = [];
+
+  private allButtons(): Button[] {
+    return [...this.buttons, ...this.extraButtons];
+  }
+
+  /** kit2d buttons animate their press only when the scene ticks them. */
+  private tickButtons(dt: number): void {
+    for (const b of this.allButtons()) if (!b.destroyed) b.tick(dt);
+  }
+
+  override update(dt: number): void {
+    this.tickButtons(dt);
+  }
+
   private saved: Text | null = null;
   private readonly mode: RoundMode;
 
@@ -48,6 +63,7 @@ export class SummaryScene extends Scene {
       done();
     }, { width: 280, height: 96, color: '#24324a', fontSize: 34 });
     close.position.set(v.width / 2, v.height - v.safe.bottom - 140);
+    this.extraButtons.push(close);
     layer.addChild(ad, close);
     layer.eventMode = 'static';
     this.addChild(layer);
@@ -71,7 +87,7 @@ export class SummaryScene extends Scene {
     this.title.anchor.set(0.5, 0);
     this.total = text(tr('scoreOf', { v: this.round.score, max: this.round.maxScore }), 52, C.accent, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
-    this.note = text(newBest ? `${tr('newBest')} · ${tr('estimated')}` : tr('estimated'), 24, newBest ? C.stamps[2] : C.muted, res, { fontWeight: newBest ? '800' : '500' });
+    this.note = text(newBest ? `${tr('newBest')} · ${tr('estimated')}` : tr('estimated'), 26, newBest ? C.stamps[2] : C.ink, res, { fontWeight: newBest ? '800' : '500' });
     this.note.anchor.set(0.5, 0);
     this.addChild(this.title, this.total, this.note);
 
@@ -138,7 +154,14 @@ export class SummaryScene extends Scene {
       void this.game.scenes.go(new RoundScene({ kind: 'training' }), { fade: 0.2, color: 0xfffdf7 });
     };
     if (daily) {
-      this.saved = text(tr('dailySaved'), 26, C.muted, res, { fontWeight: '600' });
+      const streakN = currentStreak(progress, this.mode.day);
+      this.saved = text(
+        streakN > 1 ? tr('dailySavedStreak', { n: streakN }) : tr('dailySaved'),
+        28,
+        streakN > 1 ? 0xe8742c : C.muted,
+        res,
+        { fontWeight: '800' },
+      );
       this.saved.anchor.set(0.5, 0);
       this.addChild(this.saved);
       const day = this.mode.day;
@@ -146,7 +169,7 @@ export class SummaryScene extends Scene {
         const result = progress.days[day];
         if (!result) return;
         sfx(this.game.sound).share();
-        void shareResult(this.game, result, day, currentStreak(progress, day));
+        void shareResult(this.game, result, day, currentStreak(progress, day)).catch(() => undefined);
       }, { color: '#e8742c' });
       this.buttons = [shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {

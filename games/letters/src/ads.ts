@@ -19,15 +19,22 @@ export const adsPreview = (): boolean => params.get('ads') === 'preview';
 /** Height reserved for the bottom banner (game units), 0 when no banner is shown. */
 export const bannerHeight = (): number => (ADS_ENABLED || adsPreview() ? 120 : 0);
 
-/** Full-screen ad after every third training round (never after the letter of the day). */
+/** Full-screen ad after every third training round (never after the letter of the day or the tutorial). */
 export const INTERSTITIAL_EVERY = 3;
 let trainingRounds = 0;
+let shownFor = 0;
 
-/** Counts a finished training round; true when a full-screen ad would show now. */
+/** Counts a finished training round (called once per round when it is saved). */
+export function noteTrainingRound(): void {
+  trainingRounds++;
+}
+
+/** True once per third training round, when a full-screen ad would show before the next one. */
 export function interstitialDue(): boolean {
   if (!ADS_ENABLED && !adsPreview()) return false;
-  trainingRounds++;
-  return trainingRounds % INTERSTITIAL_EVERY === 0;
+  if (trainingRounds === 0 || trainingRounds % INTERSTITIAL_EVERY !== 0 || shownFor === trainingRounds) return false;
+  shownFor = trainingRounds;
+  return true;
 }
 
 /** Grey placeholder of an ad slot with its description. */

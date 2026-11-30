@@ -1,4 +1,4 @@
-import { type Rng, type Sound, SoundBank } from '@appslab/core';
+import { Rng, type Sound, SoundBank } from '@appslab/core';
 
 /** Recorded effects (CC0, Kenney: see CREDITS.md) in public/audio; the synthesised ones below are the fallback. */
 const GROUPS = {
@@ -23,9 +23,10 @@ let bank: SoundBank<Name> | null = null;
 let ready = false;
 
 /** Registers the recordings once; they decode after the first touch. */
-export function initSounds(sound: Sound, rng: Rng): void {
+export function initSounds(sound: Sound): void {
   if (bank) return;
-  bank = new SoundBank<Name>(sound, rng, `${import.meta.env.BASE_URL}audio`, GROUPS);
+  // Sounds draw from their own RNG, so playing them never shifts the game's seeded letters (?seed=).
+  bank = new SoundBank<Name>(sound, new Rng(0x5eed), `${import.meta.env.BASE_URL}audio`, GROUPS);
   void bank.load().then(() => (ready = true));
 }
 

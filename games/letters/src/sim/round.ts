@@ -136,6 +136,8 @@ export class Round {
     if (carried) return carried;
     const slot = this.at(this.active);
     if (slot.status === 'stamped') return [];
+    // The round letter is already there: typing it again first ("B" + "brazylia") is ignored.
+    if (slot.typed === this.letter && ch.toLocaleLowerCase('pl') === this.letter.toLocaleLowerCase('pl')) return [];
     if ((ch === ' ' || ch === '-') && /[\s-]$/.test(slot.typed)) return [];
     if (slot.typed.length >= MAX_TEXT) return [];
     slot.typed += ch;

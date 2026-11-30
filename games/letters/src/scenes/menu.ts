@@ -23,6 +23,17 @@ export class MenuScene extends Scene {
   private trainingHint!: Text;
   private stats!: Button;
   private settings!: Button;
+  private play: Button | null = null;
+
+  private allButtons(): Button[] {
+    return [this.play, this.training, this.stats, this.settings].filter((b): b is Button => !!b);
+  }
+
+  /** kit2d buttons animate their press only when the scene ticks them. */
+  private tickButtons(dt: number): void {
+    for (const b of this.allButtons()) if (!b.destroyed) b.tick(dt);
+  }
+
 
   private day = '';
   private nextText: Text | null = null;
@@ -98,6 +109,7 @@ export class MenuScene extends Scene {
       this.card.addChild(score, next);
     } else {
       const play = button(tr('dailyPlay'), res, () => void this.go('daily'), { width: 420, height: 104 });
+      this.play = play;
       play.position.set(0, 312);
       this.card.addChild(play);
       idleBreath(this.tweens, play, 0.03, 1.4);
@@ -143,6 +155,7 @@ export class MenuScene extends Scene {
 
   /** iOS keeps the app in memory overnight: a new day rebuilds the menu, the countdown ticks every few seconds. */
   override update(dt: number): void {
+    this.tickButtons(dt);
     this.clock += dt;
     if (this.clock < 5) return;
     this.clock = 0;
