@@ -7,6 +7,7 @@ import { tr } from '../sim/i18n.ts';
 import type { Round } from '../sim/round.ts';
 import type { RoundMode } from './round.ts';
 import { sfx } from '../sfx.ts';
+import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
 import { button, C, text } from '../ui.ts';
 
 interface Card {
@@ -29,6 +30,24 @@ export class SummaryScene extends Scene {
   private readonly mode: RoundMode;
 
   private readonly newBest: boolean;
+  private banner: Container | null = null;
+  private cardScale = 1;
+
+  /** Placeholder of a full-screen ad with a close button (only reachable with ?ads=preview). */
+  private showInterstitial(done: () => void): void {
+    const res = this.game.pixelRatio;
+    const v = this.game.view;
+    const layer = new Container();
+    const ad = placeholder(v.width, v.height, tr('adFull'), res);
+    const close = button(tr('adClose'), res, () => {
+      layer.destroy({ children: true });
+      done();
+    }, { width: 280, height: 96, color: '#24324a', fontSize: 34 });
+    close.position.set(v.width / 2, v.height - v.safe.bottom - 140);
+    layer.addChild(ad, close);
+    layer.eventMode = 'static';
+    this.addChild(layer);
+  }
 
   /** The round is already saved (RoundScene.onEnd); the summary only shows it. */
   constructor(round: Round, mode: RoundMode = { kind: 'training' }, newBest = false) {
@@ -103,6 +122,14 @@ export class SummaryScene extends Scene {
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
     const nextLetter = async () => {
+      // A full-screen ad may sit between training rounds (switched off; ?ads=preview shows the place).
+      if (interstitialDue()) {
+        this.showInterstitial(() => void nextLetter2());
+        return;
+      }
+      await nextLetter2();
+    };
+    const nextLetter2 = async () => {
       const { RoundScene } = await import('./round.ts');
       void this.game.scenes.go(new RoundScene({ kind: 'training' }), { fade: 0.2, color: 0xfffdf7 });
     };
@@ -118,6 +145,11 @@ export class SummaryScene extends Scene {
       ];
     }
     this.addChild(...this.buttons);
+
+    if (adsPreview()) {
+      this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
+      this.addChild(this.banner);
+    }
 
     if (params.has('diag')) {
       const st = this.round.stats;
@@ -138,8 +170,8 @@ export class SummaryScene extends Scene {
       card.view.alpha = 0;
       this.timers.after(0.15 + i * 0.18, () => {
         card.view.alpha = 1;
-        card.view.scale.set(0.85);
-        this.tweens.to(card.view.scale, { x: 1, y: 1 }, { duration: 0.3, ease: 'backOut' });
+        card.view.scale.set(0.85 * this.cardScale);
+        this.tweens.to(card.view.scale, { x: this.cardScale, y: this.cardScale }, { duration: 0.3, ease: 'backOut' });
         s.key(0.8 + i * 0.1);
         haptics.tap();
       });
@@ -157,12 +189,17 @@ export class SummaryScene extends Scene {
     y += 70;
     this.note.position.set(w / 2, y);
     y += 50;
+    const bottom = view.height - view.safe.bottom - 40 - bannerHeight();
+    this.banner?.position.set(0, view.height - view.safe.bottom - bannerHeight());
+    // Cards shrink to leave room for the buttons on short screens.
+    const buttonsBlock = this.buttons.length * 124 + (this.saved ? 50 : 0) + 30;
+    const cardsHeight = this.cards.reduce((sum, c) => sum + c.height + 16, 0);
+    this.cardScale = Math.max(0.6, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
     for (const card of this.cards) {
-      card.view.position.set((w - 684) / 2, y);
-      card.view.pivot.set(0, 0);
-      y += card.height + 16;
+      card.view.position.set((w - 684 * this.cardScale) / 2, y);
+      if (card.view.alpha === 1) card.view.scale.set(this.cardScale);
+      y += (card.height + 16) * this.cardScale;
     }
-    const bottom = view.height - view.safe.bottom - 40;
     if (this.saved) {
       this.saved.position.set(w / 2, y + 4);
       y += 50;

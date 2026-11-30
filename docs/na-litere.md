@@ -74,6 +74,20 @@ Państwa-miasta w minutę: losujesz literę, wpisujesz pięć odpowiedzi na czas
 - **Bez licznika rund i bez reklam.** Darmowa część na start jest mała, bo może potem rosnąć, ale nie może się kurczyć (`concept-07`).
 - **Gry swobodnej na losowej literze na start nie ma** (zob. Uczciwość). Można ją dodać później na kategoriach spoza puli litery dnia.
 
+### Miejsca na reklamy (przygotowane, wyłączone)
+
+Noc 2026-11-30: tylko miejsca w układzie, flaga `ADS_ENABLED = false` w `games/letters/src/ads.ts`, podgląd przez `?ads=preview`.
+
+- **Baner** na dole menu i podsumowania (120 jednostek). Gdy reklamy są wyłączone, układ go nie rezerwuje.
+- **Reklama pełnoekranowa** między rundami treningu, najwyżej co 3. runda.
+- **Nigdy:** w trakcie rundy, w literze dnia ani z nagrodą (`owner-15`).
+- **Do włączenia potrzeba:**
+  - wtyczki AdMob w `games/letters` (zestaw ma `ads` w `@appslab/core`);
+  - zgody na reklamy;
+  - deklaracji w sklepach;
+  - wymiany podglądów na prawdziwe wywołania.
+- **Decyzja właściciela:** koncepcja zakładała zarabianie bez reklam (archiwum za jednorazowy zakup).
+
 ### Uczciwość rankingu
 
 - Kombinacji kategorii i litery jest ok. 200, więc wracają co kilka miesięcy. Gra, która pokazuje najrzadsze możliwe odpowiedzi, uczy ich do przyszłych liter dnia. Przy płatnym trybie bez limitu byłoby to **płacenie za przewagę przez wiedzę** (`owner-14`).

@@ -63,6 +63,11 @@ export const PL: Record<string, string> = {
   statsWords_5: '{n} słów',
   statsRecent: 'Ostatnie dni',
 
+  // Ads (placeholders only)
+  adBanner: 'Miejsce na baner reklamowy (wyłączone)',
+  adFull: 'Miejsce na reklamę pełnoekranową między rundami treningu (wyłączone)',
+  adClose: 'Zamknij',
+
   // Settings
   setSound: 'Dźwięk',
   setHaptics: 'Wibracje',

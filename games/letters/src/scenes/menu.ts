@@ -4,6 +4,7 @@ import { currentStreak, playedToday } from '../sim/progress.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { progress, today } from '../state.ts';
+import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
 import { button, C, drawPaper, text } from '../ui.ts';
 
 const CARD_W = 640;
@@ -25,6 +26,7 @@ export class MenuScene extends Scene {
   private day = '';
   private nextText: Text | null = null;
   private clock = 0;
+  private banner: Container | null = null;
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -98,6 +100,11 @@ export class MenuScene extends Scene {
     this.settings = button(tr('settings'), res, () => void this.go('settings'), small);
     this.addChild(this.training, this.trainingHint, this.stats, this.settings);
 
+    if (adsPreview()) {
+      this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
+      this.addChild(this.banner);
+    }
+
     popIn(this.tweens, this.card, 0.45, 0.05);
     popIn(this.tweens, this.streak, 0.35, 0.2);
     s.key(0.8);
@@ -138,7 +145,8 @@ export class MenuScene extends Scene {
     const w = view.width;
     drawPaper(this.paper, w, view.height);
     const top = view.safe.top;
-    const bottom = view.height - view.safe.bottom;
+    const bottom = view.height - view.safe.bottom - bannerHeight();
+    this.banner?.position.set(0, bottom);
     // Spread the blocks over the available height (phones are 1200..1560 units tall).
     const free = bottom - top;
     const gap = Math.max(0, (free - 1150) / 6);
