@@ -1,4 +1,4 @@
-import { Game, motion } from '@funfactory/kit2d';
+import { Game, motion } from '@appslab/kit2d';
 import { loadPrices } from './price-feed.ts';
 import { DEFAULT_STYLE, loadManifest, setStyle } from './art.ts';
 import { loadSave } from './state.ts';

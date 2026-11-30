@@ -1,5 +1,5 @@
 import type { Container } from 'pixi.js';
-import { clamp, Spring } from '@funfactory/core';
+import { clamp, Spring } from '@appslab/core';
 import type { Material } from './material.ts';
 import { restScale } from './juice.ts';
 import { motion } from './motion.ts';

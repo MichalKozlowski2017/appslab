@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { hexToNumber, palettes } from '@funfactory/art';
-import { Button, type View } from '@funfactory/kit2d';
+import { hexToNumber, palettes } from '@appslab/art';
+import { Button, type View } from '@appslab/kit2d';
 import { ACHIEVEMENTS, formatTime, LOWER_IS_BETTER, type Progress } from '../sim/achievements.ts';
 import { ITEMS } from '../sim/shop.ts';
 import { trophy } from './achievement-toast.ts';

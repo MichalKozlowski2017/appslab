@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { neighborTrip, NEIGHBORS, selfTrip } from './recipes.ts';
 import { price } from './prices.ts';
 import { addToBasket, basketCost, basketCount, basketItems, basketReceipt, checkBasket, checkoutNote, SHELF_SIZE, shelfFor, takeFromBasket } from './shop.ts';

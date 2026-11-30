@@ -1,5 +1,5 @@
 import type { Container } from 'pixi.js';
-import { type Rng, type Tweens } from '@funfactory/core';
+import { type Rng, type Tweens } from '@appslab/core';
 import { motion } from './motion.ts';
 
 /**

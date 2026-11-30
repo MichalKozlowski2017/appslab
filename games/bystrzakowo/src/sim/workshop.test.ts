@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { ITEMS } from './catalog.ts';
 import { JIGSAW_ROUND, jigsawGrid, makeJigsawRound, snaps } from './jigsaw.ts';
 import { ACTIVITIES, REALMS } from './realms.ts';

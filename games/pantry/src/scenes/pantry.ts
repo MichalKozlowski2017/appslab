@@ -1,5 +1,5 @@
 import { Container, Text } from 'pixi.js';
-import { popIn, Scene, type View } from '@funfactory/kit2d';
+import { popIn, Scene, type View } from '@appslab/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { recipe, type Trip } from '../sim/recipes.ts';

@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import type { Tweens } from '@funfactory/core';
-import { popIn, setRestScale } from '@funfactory/kit2d';
+import type { Tweens } from '@appslab/core';
+import { popIn, setRestScale } from '@appslab/kit2d';
 import { hudText } from '../fx/hud-font.ts';
 
 /** Gest do pokazania palcem: przeciągnięcie od `from` do `to` (jednostki ekranu). */

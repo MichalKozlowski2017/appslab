@@ -9,7 +9,7 @@
  * The parent can switch it off in the parent zone (Settings); switching off clears the queue.
  * In the browser (playtests, dev) nothing is sent unless the URL has `?stats`.
  */
-import { isNative, platformName, systemInfo } from '@funfactory/core';
+import { isNative, platformName, systemInfo } from '@appslab/core';
 import { today } from './log.ts';
 import { daysSince, statsContext } from './sim/stats.ts';
 import { saveState, state } from './state.ts';

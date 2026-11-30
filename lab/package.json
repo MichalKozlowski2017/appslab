@@ -1,5 +1,5 @@
 {
-  "name": "@funfactory/lab",
+  "name": "@appslab/lab",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,9 +9,9 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@funfactory/art": "workspace:*",
-    "@funfactory/core": "workspace:*",
-    "@funfactory/kit2d": "workspace:*",
+    "@appslab/art": "workspace:*",
+    "@appslab/core": "workspace:*",
+    "@appslab/kit2d": "workspace:*",
     "pixi.js": "^8.23.0"
   }
 }

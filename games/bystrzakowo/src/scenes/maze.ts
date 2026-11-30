@@ -1,6 +1,6 @@
 import { Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { idleBreath, popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { idleBreath, popIn, pulse } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { canStep, makeMaze, makeMazeRound, mazeSize, path, type Maze } from '../sim/maze.ts';
 import { state } from '../state.ts';

@@ -2,7 +2,7 @@
  * Shape sorter (Bazyl's Workshop): shaped blocks go into the matching holes.
  * Higher levels have more shapes, including similar ones (square and rectangle, circle and oval).
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { MAX_LEVEL } from './puzzles.ts';
 
 export type Shape = 'circle' | 'square' | 'triangle' | 'rectangle' | 'star' | 'heart' | 'oval' | 'rhombus' | 'moon' | 'drop';

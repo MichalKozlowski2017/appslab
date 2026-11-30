@@ -17,9 +17,9 @@ android {
         }
     }
     // Podpis wydania: klucz uploadu poza repo. Ścieżka do pliku z hasłami w GLUT_UPLOAD_KEY
-    // albo domyślnie ~/.funfactory-keys/glut-upload.properties (docs/release.md).
+    // albo domyślnie ~/.appslab-keys/glut-upload.properties (docs/release.md).
     def keyProps = new Properties()
-    def keyFile = file(System.getenv('GLUT_UPLOAD_KEY') ?: "${System.getProperty('user.home')}/.funfactory-keys/glut-upload.properties")
+    def keyFile = file(System.getenv('GLUT_UPLOAD_KEY') ?: "${System.getProperty('user.home')}/.appslab-keys/glut-upload.properties")
     if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
     signingConfigs {
         release {

@@ -1,4 +1,4 @@
-import type { Scene } from '@funfactory/kit2d';
+import type { Scene } from '@appslab/kit2d';
 import { runToResume } from './sim/run.ts';
 import { basketReceipt } from './sim/shop.ts';
 import { save } from './state.ts';

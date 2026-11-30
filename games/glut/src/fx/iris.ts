@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import type { Tweens } from '@funfactory/core';
+import type { Tweens } from '@appslab/core';
 
 export interface IrisRun {
   tweens: Tweens;

@@ -1,5 +1,5 @@
 import type { Container, FederatedPointerEvent } from 'pixi.js';
-import { Emitter } from '@funfactory/core';
+import { Emitter } from '@appslab/core';
 
 export type SwipeDir = 'left' | 'right' | 'up' | 'down';
 

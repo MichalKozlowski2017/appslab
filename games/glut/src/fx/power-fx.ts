@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { circle, defs, radialGradient, svg, text } from '@funfactory/art';
-import { svgTexture } from '@funfactory/kit2d';
+import { circle, defs, radialGradient, svg, text } from '@appslab/art';
+import { svgTexture } from '@appslab/kit2d';
 import { POWER, type Run, type TimedPower } from '../sim/run.ts';
 import type { PowerKind } from '../sim/shaft.ts';
 

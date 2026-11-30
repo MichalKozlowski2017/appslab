@@ -1,6 +1,6 @@
 import { Assets, type BitmapText, Container, FillGradient, Graphics, Rectangle, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
-import { circle, defs, ellipse, hexToNumber, palettes, path, radialGradient, svg } from '@funfactory/art';
-import { ads, gameServices, haptics, isNative, platformName, Rng, SaveStore, Spring, type SynthLayer } from '@funfactory/core';
+import { circle, defs, ellipse, hexToNumber, palettes, path, radialGradient, svg } from '@appslab/art';
+import { ads, gameServices, haptics, isNative, platformName, Rng, SaveStore, Spring, type SynthLayer } from '@appslab/core';
 import { ADS, ADS_ENABLED } from '../ads-config.ts';
 import { newInstallId, Stats as Telemetry } from '../stats.ts';
 import { ConsentPanel } from '../ui/consent-panel.ts';
@@ -21,7 +21,7 @@ import {
   Shaker,
   svgTexture,
   type View,
-} from '@funfactory/kit2d';
+} from '@appslab/kit2d';
 import { fallbackIcon, POWER_INFO, POWER_KINDS, PowerBubble, PowerHud } from '../fx/power-fx.ts';
 import { FEATURE_SFX, POWER_SFX, SFX, STREAK_SFX } from '../fx/sfx.ts';
 import { FEATURE_COLORS, FeatureView, ledgeSprite } from '../fx/features.ts';
@@ -362,7 +362,7 @@ export class PlayScene extends Scene {
     // Reklamy wyłączone (ADS_ENABLED): od razu Game Center / Play Games.
     ads.disabled = !ADS_ENABLED;
     // `__ADS__` to stała z Vite: przy wyłączonych reklamach cała gałąź (i biblioteka AdMob) wypada z paczki.
-    void (__ADS__ ? ads.init(ADS, () => import('@funfactory/core/admob')) : Promise.resolve()).then(() => {
+    void (__ADS__ ? ads.init(ADS, () => import('@appslab/core/admob')) : Promise.resolve()).then(() => {
       this.syncBanner(true);
       if (!PILOT_MODE) void gameServices.init(GAME_SERVICES);
     });

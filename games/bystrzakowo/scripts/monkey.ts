@@ -7,7 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { ACTIVITIES } from '../src/sim/realms.ts';
 
 const args = process.argv.slice(2);

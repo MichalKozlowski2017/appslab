@@ -1,13 +1,13 @@
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { dotTexture, Particles, popIn, pulse, Scene, Shaker, squash, type View, type Button } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { dotTexture, Particles, popIn, pulse, Scene, Shaker, squash, type View, type Button } from '@appslab/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { Hunt, OFFER_SECONDS, RIVAL_WARNING, TEMPOS, type HuntEvent, promoPrice } from '../sim/hunt.ts';
 import { formatAmount, price } from '../sim/prices.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, card, emoji, HEX, label, money, tickButtons } from '../ui.ts';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { artIcon, Backdrop } from '../art.ts';
 
 interface SlotView {

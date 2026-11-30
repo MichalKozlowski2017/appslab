@@ -1,6 +1,6 @@
 import { Sprite, type Texture } from 'pixi.js';
-import { circle, group, path, rect, svg } from '@funfactory/art';
-import { svgTextures } from '@funfactory/kit2d';
+import { circle, group, path, rect, svg } from '@appslab/art';
+import { svgTextures } from '@appslab/kit2d';
 import { TRAILS, type TrailShape } from '../sim/shop.ts';
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { firstLetter, ITEMS, lookalike, startOf, type Item } from './catalog.ts';
 import { MAX_LEVEL, PUZZLE_KINDS, ROUND_LENGTH, colorQuestion, countQuestion, isCorrect, makeQuestion, makeRound, maxCount, motherQuestion, nextLevel, oddQuestion, optionCount, questionKey, shadowQuestion, soundQuestion, SOUNDS_PL } from './puzzles.ts';
 

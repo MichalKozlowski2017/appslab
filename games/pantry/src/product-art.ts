@@ -4,7 +4,7 @@
  */
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { artTexture } from './art.ts';
-import type { Game } from '@funfactory/kit2d';
+import type { Game } from '@appslab/kit2d';
 import { product, type Category } from './sim/catalog.ts';
 import { bounds, type Shape } from './sim/shape.ts';
 import { C, emoji, label } from './ui.ts';

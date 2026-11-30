@@ -3,8 +3,8 @@
  * and returns to the world. Only in a build with `VITE_AUTOPLAY=1` or with `?autoplay` in the browser.
  * Each activity has its own "difficulty" for the bot, so the report has strengths and weaker spots.
  */
-import { SaveStore } from '@funfactory/core';
-import type { Game, Scene } from '@funfactory/kit2d';
+import { SaveStore } from '@appslab/core';
+import type { Game, Scene } from '@appslab/kit2d';
 import { ACTIVITIES, type Activity } from './sim/realms.ts';
 import { setDayShift } from './log.ts';
 import { newProgress } from './sim/progress.ts';

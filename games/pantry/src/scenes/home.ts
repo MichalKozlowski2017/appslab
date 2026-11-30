@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { dotTexture, Particles, popIn, pulse, Scene, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { dotTexture, Particles, popIn, pulse, Scene, type View } from '@appslab/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { applyUpgrade, buyState, upgrade, UPGRADES } from '../sim/upgrades.ts';
 import { sfx } from '../sfx.ts';

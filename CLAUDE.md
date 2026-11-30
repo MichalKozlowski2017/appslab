@@ -1,4 +1,4 @@
-# Funfactory: zasady pracy
+# AppsLab: zasady pracy
 
 Monorepo do tworzenia mobilnych gier 2D (iOS + Android). Claude projektuje, koduje i weryfikuje gry sam. Właściciel decyduje, co budujemy.
 
@@ -8,7 +8,7 @@ Monorepo do tworzenia mobilnych gier 2D (iOS + Android). Claude projektuje, kodu
 - Renderowanie 2D: PixiJS v8 (WebGL)
 - Natywnie: Capacitor 8 (iOS w Xcode, Android w Android Studio / Gradle)
 - Testy: Vitest (logika), Playwright (zrzuty i gesty w emulowanym telefonie)
-- Grafika: SVG z kodu (`@funfactory/art`), paczki CC0, ComfyUI z Flux 2 na Legionie (skill `comfyui`, w repo: `pnpm comfy`)
+- Grafika: SVG z kodu (`@appslab/art`), paczki CC0, ComfyUI z Flux 2 na Legionie (skill `comfyui`, w repo: `pnpm comfy`)
 
 ## Układ
 
@@ -53,13 +53,13 @@ Opcje: `--gpu` (płynnie, do nagrań), `--size 440x956@3` (dokładny rozmiar ekr
 Natywnie:
 
 ```sh
-pnpm --filter @funfactory-game/<slug> ios       # build + sync + otwiera Xcode
-IOS_DEVICE="<nazwa|UDID>" pnpm --filter @funfactory-game/<slug> ios:device   # build + instalacja na podłączonym iPhonie (bez Xcode)
-pnpm --filter @funfactory-game/<slug> apk       # debug APK (Gradle z JDK 21 z Android Studio)
+pnpm --filter @appslab-game/<slug> ios       # build + sync + otwiera Xcode
+IOS_DEVICE="<nazwa|UDID>" pnpm --filter @appslab-game/<slug> ios:device   # build + instalacja na podłączonym iPhonie (bez Xcode)
+pnpm --filter @appslab-game/<slug> apk       # debug APK (Gradle z JDK 21 z Android Studio)
 xcodebuild -project games/<slug>/ios/App/App.xcodeproj -scheme App -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
 ```
 
-Wydanie do sklepów (podpisany AAB, archiwum iOS, grafiki, teksty, kroki dla właściciela): `docs/release.md`. `pnpm --filter @funfactory-game/<slug> aab` buduje podpisany pakiet dla Google Play (klucz uploadu poza repo, w `~/.funfactory-keys/`).
+Wydanie do sklepów (podpisany AAB, archiwum iOS, grafiki, teksty, kroki dla właściciela): `docs/release.md`. `pnpm --filter @appslab-game/<slug> aab` buduje podpisany pakiet dla Google Play (klucz uploadu poza repo, w `~/.appslab-keys/`).
 
 Capacitor 8 wymaga JDK 21. Systemowa Java to 17, więc buildy Gradle z CLI muszą mieć `JAVA_HOME` ustawione na JBR z Android Studio (skrypt `apk` robi to sam).
 

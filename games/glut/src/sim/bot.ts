@@ -1,4 +1,4 @@
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { launchVelocity } from './physics.ts';
 import { Run } from './run.ts';
 import { POWER_RADIUS, SHAFT } from './shaft.ts';

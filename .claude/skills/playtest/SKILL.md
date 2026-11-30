@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Testowanie gier Funfactory w emulowanym telefonie. Zrzuty i gesty przez `pnpm shot`, granie krok po kroku przez sesję `drive.ts`, test losowych dotknięć, granie w roli docelowego gracza (np. przedszkolaka). Użyj po zmianie wizualnej albo w rozgrywce, przed wydaniem i zawsze, gdy trzeba ocenić grę oczami gracza.
+description: Testowanie gier AppsLab w emulowanym telefonie. Zrzuty i gesty przez `pnpm shot`, granie krok po kroku przez sesję `drive.ts`, test losowych dotknięć, granie w roli docelowego gracza (np. przedszkolaka). Użyj po zmianie wizualnej albo w rozgrywce, przed wydaniem i zawsze, gdy trzeba ocenić grę oczami gracza.
 ---
 
 # Playtest

@@ -5,7 +5,7 @@
  * struggles with (recent mistakes) come back about twice as often.
  * The memory lives in the save (Progress.rotation), so it survives closing the app.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 
 export interface Rotation {
   /** Rounds played so far. */

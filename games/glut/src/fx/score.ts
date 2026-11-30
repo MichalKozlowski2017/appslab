@@ -1,4 +1,4 @@
-import type { SampleOptions, Sound, SynthLayer } from '@funfactory/core';
+import type { SampleOptions, Sound, SynthLayer } from '@appslab/core';
 import { BIOMES, type BiomeId } from '../sim/biomes.ts';
 
 /**

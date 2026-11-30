@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Point } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { makeSyllableRound, scramble, tileColors, type Word } from '../sim/syllables.ts';
 import { state } from '../state.ts';

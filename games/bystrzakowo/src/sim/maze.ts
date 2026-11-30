@@ -2,7 +2,7 @@
  * Maze (Lusia's Path): guide the hero (e.g. a chick) with a finger to the goal (its mother).
  * A perfect maze (exactly one path between any two cells) from the "recursive backtracker" algorithm on a grid.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS } from './catalog.ts';
 import { MAX_LEVEL } from './puzzles.ts';
 

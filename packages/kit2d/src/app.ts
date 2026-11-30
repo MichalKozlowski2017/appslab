@@ -1,5 +1,5 @@
 import { Application, Container, UPDATE_PRIORITY } from 'pixi.js';
-import { Loop, Rng, Sound } from '@funfactory/core';
+import { Loop, Rng, Sound } from '@appslab/core';
 import { SceneManager } from './scene.ts';
 
 export interface GameOptions {

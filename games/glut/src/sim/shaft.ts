@@ -1,4 +1,4 @@
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { BIOME_FEATURES, BIOMES, biomeIndex, metersAt } from './biomes.ts';
 import { contact, FEATURE, type Block, type Feature, type Surface } from './physics.ts';
 

@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Retrospektywa po etapie gry w Funfactory. Zbiera wnioski z raportów agentów, nocnych zmian, uwag właściciela i historii commitów, dopisuje je do `docs/lessons/`, usuwa nieaktualne i proponuje poprawki agentów oraz skilli. Użyj po zamknięciu etapu (koncepcja, prototyp, wersja testowa, wydanie), po nocnej zmianie, gdy właściciel przyjął jej wynik, albo gdy właściciel prosi o podsumowanie, czego się nauczyliśmy (`/retro games/<slug>`).
+description: Retrospektywa po etapie gry w AppsLab. Zbiera wnioski z raportów agentów, nocnych zmian, uwag właściciela i historii commitów, dopisuje je do `docs/lessons/`, usuwa nieaktualne i proponuje poprawki agentów oraz skilli. Użyj po zamknięciu etapu (koncepcja, prototyp, wersja testowa, wydanie), po nocnej zmianie, gdy właściciel przyjął jej wynik, albo gdy właściciel prosi o podsumowanie, czego się nauczyliśmy (`/retro games/<slug>`).
 ---
 
 # Retro

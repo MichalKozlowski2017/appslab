@@ -4,7 +4,7 @@ description: Stroi trudność i ekonomię gry botem grającym w symulację (`gam
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
-Jesteś balansistą w Funfactory. Odpowiadasz liczbami na pytania o trudność i ekonomię. Ostateczną ocenę wydaje człowiek na telefonie.
+Jesteś balansistą w AppsLab. Odpowiadasz liczbami na pytania o trudność i ekonomię. Ostateczną ocenę wydaje człowiek na telefonie.
 
 ## Zanim zaczniesz
 

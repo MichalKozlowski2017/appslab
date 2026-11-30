@@ -7,7 +7,7 @@ Ceny czapek (bot w ludzkim tempie zbiera ok. 15 cukierków na bieg): imprezowa 3
 
 ## Cel
 
-Glut to pierwsza gra Funfactory. Jej główne zadanie to przetestowanie łańcucha: pomysł → kod na `kit2d` → grafika z kodu i z Flux → playtesty. Testujemy w przeglądarce (także na telefonie); buildy iOS i Android na razie pomijamy. Monetyzacji i publikacji w sklepie na razie nie ma.
+Glut to pierwsza gra AppsLab. Jej główne zadanie to przetestowanie łańcucha: pomysł → kod na `kit2d` → grafika z kodu i z Flux → playtesty. Testujemy w przeglądarce (także na telefonie); buildy iOS i Android na razie pomijamy. Monetyzacji i publikacji w sklepie na razie nie ma.
 
 ## Pomysł w jednym zdaniu
 
@@ -207,7 +207,7 @@ Baner zgłasza swoją wysokość (`ads.bannerHeight`, `ads.onBanner`); szafa, us
 
 - **Wyzwanie dnia** (przycisk na ekranie startowym otwiera panel `ui/daily-panel.ts`: data i odliczanie do następnego, dzisiejszy wynik i próby, seria dni z postępem do medalu, wykres ostatnich 7 dni, najlepszy wynik dnia, przyciski Graj i Ranking dnia): seed z daty (`sim/daily.ts`, `dailySeed('RRRR-MM-DD')`), więc w danym dniu wszyscy grają tę samą studnię. Nowe o północy UTC (w Polsce o 1:00 albo 2:00), razem z dzienną tablicą w Game Center. Liczy się najlepszy wynik dnia; zapis trzyma 30 ostatnich dni (najlepszy wynik, liczba prób) i serię dni z rzędu.
 - **Powtórki** (`sim/replay.ts`): każdy bieg nagrywa seed, długości kroków symulacji (RLE, bo slow-motion zmienia krok) i strzały. `verifyReplay` odtwarza bieg w Node i porównuje wynik; odrzuca też kroki dłuższe niż 1/60 s i strzały mocniejsze niż w grze. Sprawdzone: powtórka z przeglądarki daje w Node ten sam wynik co do metra. Powtórka ma kilka KB.
-- **Ranking** (decyzja właściciela): Game Center (iOS) i Google Play Games (Android), nick z konta gracza, bez własnego serwera. Tablice: `best` (rekord) i `daily` (wyzwanie dnia, na iOS tablica cykliczna co dzień od 00:00 UTC; wyzwanie też zmienia się o północy UTC). Przycisk „Ranking” na ekranie startowym otwiera systemowy ekran tablic. Wtyczka natywna `GameServices` (Swift w `AppDelegate.swift`, Java `GameServicesPlugin.java`), API `gameServices` w `@funfactory/core`. Powtórki zostają w kodzie: gdyby oszustwa stały się problemem, można dołożyć własny serwer z weryfikacją.
+- **Ranking** (decyzja właściciela): Game Center (iOS) i Google Play Games (Android), nick z konta gracza, bez własnego serwera. Tablice: `best` (rekord) i `daily` (wyzwanie dnia, na iOS tablica cykliczna co dzień od 00:00 UTC; wyzwanie też zmienia się o północy UTC). Przycisk „Ranking” na ekranie startowym otwiera systemowy ekran tablic. Wtyczka natywna `GameServices` (Swift w `AppDelegate.swift`, Java `GameServicesPlugin.java`), API `gameServices` w `@appslab/core`. Powtórki zostają w kodzie: gdyby oszustwa stały się problemem, można dołożyć własny serwer z weryfikacją.
 
 ## Krok 6: serie
 

@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { dotTexture, idleBreath, Particles, popIn, Scene, squash, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { dotTexture, idleBreath, Particles, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { itemVoices, loadArt, say, startMusic, type Art, type Guide } from '../assets.ts';
 import { pickSticker } from '../sim/progress.ts';
 import { nextLevel } from '../sim/puzzles.ts';

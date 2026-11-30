@@ -1,6 +1,6 @@
 import { Assets, Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent, type Texture } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { pixelsToTexture, popIn, pulse, squash } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { pixelsToTexture, popIn, pulse, squash } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { buildRegions, composeSmooth, cutout, detailShade, fingerVotes, inkSmallParts, shadesOf, smoothLines, stamp, type PageRegions } from '../sim/fill.ts';
 import { today } from '../log.ts';

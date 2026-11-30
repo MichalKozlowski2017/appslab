@@ -7,7 +7,7 @@
  *   90%    – after how many rounds the child has seen 90% of the pool.
  *   node games/bystrzakowo/scripts/variety.ts
  */
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { setLang, LANGS, type Lang } from '../src/sim/lang.ts';
 import { makeRound, PUZZLE_KINDS, type Question } from '../src/sim/puzzles.ts';
 import { makeEmotionRound } from '../src/sim/emotions.ts';

@@ -1,6 +1,6 @@
 ---
 name: store-graphics
-description: Grafiki do App Store i Google Play dla gier Funfactory. Zrzuty z gry w rozmiarach sklepowych, karty z podpisami w każdym języku, grafika główna Google Play, nagłówek App Store, ikony, oraz podgląd tego, co sklep faktycznie pokaże po przycięciu. Użyj, gdy trzeba przygotować albo poprawić zestaw grafik sklepowych nowej gry lub sprawdzić kadry przed wgraniem.
+description: Grafiki do App Store i Google Play dla gier AppsLab. Zrzuty z gry w rozmiarach sklepowych, karty z podpisami w każdym języku, grafika główna Google Play, nagłówek App Store, ikony, oraz podgląd tego, co sklep faktycznie pokaże po przycięciu. Użyj, gdy trzeba przygotować albo poprawić zestaw grafik sklepowych nowej gry lub sprawdzić kadry przed wgraniem.
 ---
 
 # Grafiki do sklepów

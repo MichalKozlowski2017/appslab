@@ -3,7 +3,7 @@
  * onboarding, world with the hand, activities with the gesture demo, parent stats and settings. Every few seconds the next
  * screen; the current one's name goes to the console ("TOUR <n> <name>"). Only in builds with `VITE_TOUR=1` or `?tour`.
  */
-import type { Game } from '@funfactory/kit2d';
+import type { Game } from '@appslab/kit2d';
 
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 

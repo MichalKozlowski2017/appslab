@@ -2,7 +2,7 @@
  * Activity scene by its id (the world opens an activity, the reward screen starts it again).
  * Imported dynamically from round.ts to avoid a cycle when loading scene classes.
  */
-import type { Scene } from '@funfactory/kit2d';
+import type { Scene } from '@appslab/kit2d';
 import { isPuzzle, type Activity } from '../sim/realms.ts';
 import type { PuzzleKind } from '../sim/puzzles.ts';
 import { ColoringScene } from './coloring.ts';

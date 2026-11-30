@@ -3,7 +3,7 @@
  * plus storage of colored coloring pages (JPEG thumbnails, on the device only).
  */
 import { Assets, Container, Sprite, type Texture } from 'pixi.js';
-import { SaveStore } from '@funfactory/core';
+import { SaveStore } from '@appslab/core';
 import type { Art } from './assets.ts';
 import { LANDSCAPES, stickerScale, type Landscape, type Picture } from './sim/stickers.ts';
 import { cover } from './ui.ts';

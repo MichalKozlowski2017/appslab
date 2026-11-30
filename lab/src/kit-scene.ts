@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { hexToNumber, mix, palettes } from '@funfactory/art';
-import { haptics } from '@funfactory/core';
+import { hexToNumber, mix, palettes } from '@appslab/art';
+import { haptics } from '@appslab/core';
 import {
   Button,
   dotTexture,
@@ -14,7 +14,7 @@ import {
   squash,
   stretch,
   type View,
-} from '@funfactory/kit2d';
+} from '@appslab/kit2d';
 import { BlobCharacter } from './blob-character.ts';
 
 const pal = palettes.candy;

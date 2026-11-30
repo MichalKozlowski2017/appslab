@@ -1,5 +1,5 @@
 {
-  "name": "@funfactory-game/glut",
+  "name": "@appslab-game/glut",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -20,9 +20,9 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.2",
     "@capacitor/preferences": "^8.0.1",
-    "@funfactory/art": "workspace:*",
-    "@funfactory/core": "workspace:*",
-    "@funfactory/kit2d": "workspace:*",
+    "@appslab/art": "workspace:*",
+    "@appslab/core": "workspace:*",
+    "@appslab/kit2d": "workspace:*",
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {

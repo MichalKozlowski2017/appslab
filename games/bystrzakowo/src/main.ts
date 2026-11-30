@@ -1,4 +1,4 @@
-import { Game } from '@funfactory/kit2d';
+import { Game } from '@appslab/kit2d';
 import { registerVoice } from './assets.ts';
 import { WorldScene } from './scenes/world.ts';
 import { WelcomeScene } from './scenes/welcome.ts';

@@ -2,7 +2,7 @@
  * Memory (Puzzle Meadow): cards placed picture-down, the child looks for pairs.
  * A pair is always two identical pictures; a higher level means more pairs (shadows confuse toddlers).
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS, lookalike, type Item } from './catalog.ts';
 import { MAX_LEVEL } from './puzzles.ts';
 

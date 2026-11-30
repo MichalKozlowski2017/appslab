@@ -1,4 +1,4 @@
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import {
   BOND,
   CLASSES,

@@ -2,7 +2,7 @@
  * Melody (Little Studio): Lusia plays the xylophone, the child repeats (auditory memory and sequence).
  * The xylophone uses a pentatonic scale (always sounds nice), melodies get longer.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { MAX_LEVEL } from './puzzles.ts';
 
 export const MELODY_ROUND = 4;

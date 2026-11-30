@@ -10,7 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * System version for the anonymous statistics, and whether the app runs in Firebase Test Lab
- * (the Google Play pre-launch report robot), so its events can be left out. JS part: `systemInfo` in @funfactory/core.
+ * (the Google Play pre-launch report robot), so its events can be left out. JS part: `systemInfo` in @appslab/core.
  */
 @CapacitorPlugin(name = "SystemInfo")
 public class SystemInfoPlugin extends Plugin {

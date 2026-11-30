@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { hexToNumber, palettes } from '@funfactory/art';
-import { Button, type View } from '@funfactory/kit2d';
+import { hexToNumber, palettes } from '@appslab/art';
+import { Button, type View } from '@appslab/kit2d';
 import { t } from '../i18n.ts';
 
 const pal = palettes.candy;

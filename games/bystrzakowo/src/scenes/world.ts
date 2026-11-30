@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { Button, dotTexture, idleBreath, Particles, popIn, Scene, squash, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { Button, dotTexture, idleBreath, Particles, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { loadArt, say, shadowOf, soundAtLaunch, startMusic, stopMusic, type Art } from '../assets.ts';
 import { playable, type PuzzleKind } from '../sim/puzzles.ts';
 import { ACTIVITY_NAMES, isPuzzle, realmOf, REALMS, type Activity } from '../sim/realms.ts';

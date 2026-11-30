@@ -31,7 +31,7 @@ class GameViewController: CAPBridgeViewController {
 }
 
 /// System version for the anonymous statistics ("iPadOS 18.1": an iPad's web view reports itself as a Mac).
-/// JS part: `systemInfo` in @funfactory/core.
+/// JS part: `systemInfo` in @appslab/core.
 @objc(SystemInfoPlugin)
 public class SystemInfoPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "SystemInfoPlugin"

@@ -1,5 +1,5 @@
 import type { Container, FederatedPointerEvent } from 'pixi.js';
-import { Emitter, TouchTracker, type TouchEvent, type TouchOptions, type TouchOutcome } from '@funfactory/core';
+import { Emitter, TouchTracker, type TouchEvent, type TouchOptions, type TouchOutcome } from '@appslab/core';
 
 export interface TouchableEvents {
   [key: string]: unknown;

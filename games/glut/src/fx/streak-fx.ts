@@ -1,6 +1,6 @@
 import { type BitmapText, Container, Graphics, Text, type TextStyleOptions } from 'pixi.js';
-import type { Timers, Tweens } from '@funfactory/core';
-import { popIn, pulse, setRestScale, type View } from '@funfactory/kit2d';
+import type { Timers, Tweens } from '@appslab/core';
+import { popIn, pulse, setRestScale, type View } from '@appslab/kit2d';
 import { STREAK } from '../sim/run.ts';
 import { hudText } from './hud-font.ts';
 import { candies, tierName } from '../i18n.ts';

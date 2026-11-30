@@ -3,7 +3,7 @@
  * along each stroke from the green dot; progress moves forward when the finger is close to the trace ahead.
  * Coordinates in the letter box 0..1 (width × height).
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { lang, type Lang } from './lang.ts';
 import { ITEMS } from './catalog.ts';
 import { LETTER_PIC_IDS } from './letter-pics.ts';

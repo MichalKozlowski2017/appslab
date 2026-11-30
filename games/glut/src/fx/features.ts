@@ -1,5 +1,5 @@
 import { Container, Graphics, NineSliceSprite, type Texture } from 'pixi.js';
-import { Rng, Spring } from '@funfactory/core';
+import { Rng, Spring } from '@appslab/core';
 import { FEATURE, type Block } from '../sim/physics.ts';
 import { SURFACE } from './surfaces.ts';
 

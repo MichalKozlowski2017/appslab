@@ -1,4 +1,4 @@
-import type { SynthLayer } from '@funfactory/core';
+import type { SynthLayer } from '@appslab/core';
 
 /** Efekty dźwiękowe Gluta, syntezowane w kodzie. */
 export const SFX = {

@@ -1,5 +1,5 @@
 {
-  "name": "funfactory",
+  "name": "appslab",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.0",
@@ -7,7 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "pnpm --filter @funfactory/lab dev",
+    "dev": "pnpm --filter @appslab/lab dev",
     "typecheck": "pnpm -r --parallel typecheck && tsc -p tools",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test",
@@ -15,7 +15,7 @@
     "new-game": "node tools/new-game/new-game.ts",
     "comfy": "node $HOME/.claude/skills/comfyui/comfy.ts",
     "legion": "node $HOME/.claude/skills/comfyui/legion-watch.ts",
-    "promo": "pnpm --filter @funfactory/promo studio"
+    "promo": "pnpm --filter @appslab/promo studio"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

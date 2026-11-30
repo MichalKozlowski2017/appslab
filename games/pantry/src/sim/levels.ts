@@ -3,7 +3,7 @@
  * the planner's order into the physical bag (with its spare row) and everything has to end up inside.
  * Grid plans can leave an L-shaped item hanging over a gap, which a rigid grid allows but gravity does not.
  */
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { PhysicsBag } from './bag-physics.ts';
 import { autoPack, BAG_SIZES, levelFor, makeLevel, type PackLevel } from './packing.ts';
 import { bounds } from './shape.ts';

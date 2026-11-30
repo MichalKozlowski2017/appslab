@@ -1,7 +1,7 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { blobPoints, circle, darken, defs, ellipse, lighten, path, radialGradient, smoothClosedPath, svg } from '@funfactory/art';
-import { Rng, Spring } from '@funfactory/core';
-import { svgTextures } from '@funfactory/kit2d';
+import { blobPoints, circle, darken, defs, ellipse, lighten, path, radialGradient, smoothClosedPath, svg } from '@appslab/art';
+import { Rng, Spring } from '@appslab/core';
+import { svgTextures } from '@appslab/kit2d';
 
 /**
  * Wzorzec postaci wektorowej z części: ciało, oczy (osobne sprite'y do mrugania i patrzenia),

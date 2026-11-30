@@ -198,7 +198,7 @@ Kolorowanki dla przedszkolaków (Bimi Boo, „Tap & Fill”, Disney Coloring Wor
 Niemieckie kwestie czytały wcześniej polskie głosy (klon „alt” i „prezenter” w VoxCPM/Chatterbox), co dawało polski akcent („Bazyl jak menel z dworca”, uwaga od rodzimej użytkowniczki). Teraz czytają je rodzimi lektorzy z biblioteki ElevenLabs, wybrani przez właściciela w castingu: **Lusia: Julia – Cheerful and Fun**, **Basil: Ben Smile – Friendly Storyteller** (model Eleven v4).
 - Skrypt: `scripts/voice-eleven.ts <język>`: po 2 warianty każdej kwestii, kontrola wymowy na Legionie (`check.py`), wybór lepszego, przycięcie ciszy, normalizacja głośności, AAC. Wybór (głos, model, seed) zapisany w `voice/eleven-<język>.json`, surowe nagrania w `assets-raw/bystrzakowo/eleven/`.
 - Słabe pojedyncze słowa: `--seeds 1,2,3,4,5 --only ...` (warianty już nagrane się nie powtarzają).
-- Klucz API: `~/.funfactory-keys/elevenlabs.key` (plan Creator, 131 tys. kredytów/mies.; niemiecki ×2 to ok. 23 tys.).
+- Klucz API: `~/.appslab-keys/elevenlabs.key` (plan Creator, 131 tys. kredytów/mies.; niemiecki ×2 to ok. 23 tys.).
 - Wynik dla niemieckiego: mediana błędu głosek i liter 0,14 (wcześniej 0,29).
 - Hiszpański (2026-11-26): **Lusia: Gaby – Warm, Tender and Inviting**, **Basil: Alejandro Ballesteros – Warm and Joyful** (akcent latynoamerykański/meksykański, jak wariant gry), 626 kwestii.
 - Angielski (2026-11-26): **Lusia: Hope – Vibrant, Warm and Innocent**, **Basil: Josh – Teacher for Kids** (amerykański), 627 kwestii; mediana błędu 0,14 (wcześniej 0,20).

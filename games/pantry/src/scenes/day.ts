@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse, Scene, squash, type Button, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse, Scene, squash, type Button, type View } from '@appslab/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { neighborOfDay, neighborTrip, recipe } from '../sim/recipes.ts';
 import { product } from '../sim/catalog.ts';

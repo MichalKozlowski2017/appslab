@@ -1,5 +1,5 @@
 import { Particle, ParticleContainer, type Texture } from 'pixi.js';
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 
 export interface BurstConfig {
   count: number;

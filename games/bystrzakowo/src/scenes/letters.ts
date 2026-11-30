@@ -1,6 +1,6 @@
 import { Assets, Graphics, Rectangle, Sprite, type FederatedPointerEvent, type Texture } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { advance, LETTER_EXAMPLES, letterLine, lettersOf, makeDigitRound, makeLetterRound, resample, traceTolerance, type Letter } from '../sim/letters.ts';
 import { LETTER_PIC_IDS } from '../sim/letter-pics.ts';

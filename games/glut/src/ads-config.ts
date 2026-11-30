@@ -1,4 +1,4 @@
-import { TEST_AD_UNITS, type AdsConfig } from '@funfactory/core';
+import { TEST_AD_UNITS, type AdsConfig } from '@appslab/core';
 
 /**
  * Reklamy na start wyłączone (decyzja właściciela 20.11.2026: najpierw sprawdzamy ruch).

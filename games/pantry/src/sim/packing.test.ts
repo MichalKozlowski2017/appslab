@@ -1,4 +1,4 @@
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { describe, expect, it } from 'vitest';
 import { PRODUCTS } from './catalog.ts';
 import { autoPack, Bag, makeLevel, stars } from './packing.ts';

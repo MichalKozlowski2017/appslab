@@ -1,7 +1,7 @@
 import { Container, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
-import { hexToNumber, palettes } from '@funfactory/art';
-import type { Tweens } from '@funfactory/core';
-import { Button, popIn, type View } from '@funfactory/kit2d';
+import { hexToNumber, palettes } from '@appslab/art';
+import type { Tweens } from '@appslab/core';
+import { Button, popIn, type View } from '@appslab/kit2d';
 import { itemsOf, KINDS, type ItemKind, type Save } from '../sim/shop.ts';
 import { rainbow } from '../fx/streak-fx.ts';
 import { itemName, kindName, t } from '../i18n.ts';

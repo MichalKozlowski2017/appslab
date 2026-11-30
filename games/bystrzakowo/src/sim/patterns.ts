@@ -2,7 +2,7 @@
  * What comes next? (Bazyl's Workshop): a row of pictures in a repeating pattern, one spot empty.
  * The child drags the missing picture from a few options.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS, lookalike, type Item } from './catalog.ts';
 import { MAX_LEVEL } from './puzzles.ts';
 

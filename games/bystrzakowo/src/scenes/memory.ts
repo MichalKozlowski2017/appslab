@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { makeMemoryBoard, MEMORY_ROUND, memoryGrid, memoryMistakes, type MemoryCard } from '../sim/memory.ts';
 import { state } from '../state.ts';

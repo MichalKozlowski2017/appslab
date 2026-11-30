@@ -2,7 +2,7 @@
  * Live prices: the game starts on the last pack it saved (or the one bundled in public/prices.json),
  * then quietly asks our server for a newer one. No network is ever required to play.
  */
-import { SaveStore } from '@funfactory/core';
+import { SaveStore } from '@appslab/core';
 import { applyPack, isPricePack, type PricePack } from './sim/prices.ts';
 
 const cache = new SaveStore<{ pack: PricePack | null }>('pantry.prices.v1', { pack: null });

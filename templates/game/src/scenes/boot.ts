@@ -1,5 +1,5 @@
 import { Text } from 'pixi.js';
-import { Scene, type View } from '@funfactory/kit2d';
+import { Scene, type View } from '@appslab/kit2d';
 
 /** Pusta scena startowa. Zastąp ją pierwszą sceną gry. */
 export class BootScene extends Scene {

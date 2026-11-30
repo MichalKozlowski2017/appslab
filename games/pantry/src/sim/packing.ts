@@ -3,7 +3,7 @@
  * on the bottom or on another item (like a real bag, nothing floats). Fragile items get crushed when
  * too much weight lies above them, so heavy things go in first and eggs on top.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { PRODUCTS, product } from './catalog.ts';
 import { bounds, orientations, rotated, type Shape } from './shape.ts';
 

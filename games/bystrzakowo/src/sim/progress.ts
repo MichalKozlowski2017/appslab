@@ -1,4 +1,4 @@
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS } from './catalog.ts';
 import { ACTIVITIES, type Activity } from './realms.ts';
 import type { Journal } from './journal.ts';

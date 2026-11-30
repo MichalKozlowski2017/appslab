@@ -4,7 +4,7 @@
 set -euo pipefail
 ART=$1; SUB=$2; OUT=$3
 F=$(cd "$(dirname "$0")" && pwd)/lilita-one.ttf
-[ -f "$F" ] || F=/Users/michal/Sites/funfactory/games/glut/public/fonts/lilita-one.ttf
+[ -f "$F" ] || F=$(cd "$(dirname "$0")/../.." && pwd)/games/glut/public/fonts/lilita-one.ttf
 T=$(mktemp -d)
 txt() { magick -size 2000x600 xc:none -font "$F" -pointsize "$2" -fill "$3" -gravity center -annotate +0+0 "$1" -trim +repage -bordercolor none -border 60 "$4"; }
 outline() { magick "$1" -alpha extract -morphology Dilate "Disk:$2" -background "$3" -alpha shape "$4"; }

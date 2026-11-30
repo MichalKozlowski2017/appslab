@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { hexToNumber, palettes } from '@funfactory/art';
-import { Button, type View } from '@funfactory/kit2d';
+import { hexToNumber, palettes } from '@appslab/art';
+import { Button, type View } from '@appslab/kit2d';
 import { formatTime } from '../sim/achievements.ts';
 import { dailyStreak, dayKey, lastDays, secondsToNextDay, weekday, type DailyRecord } from '../sim/daily.ts';
 import { formatDay, t } from '../i18n.ts';

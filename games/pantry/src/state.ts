@@ -1,4 +1,4 @@
-import { SaveStore } from '@funfactory/core';
+import { SaveStore } from '@appslab/core';
 import type { Stock } from './sim/pantry.ts';
 import type { DayRun } from './sim/run.ts';
 import { features, isNew, markSeen, type Features, type Intro } from './sim/progress.ts';

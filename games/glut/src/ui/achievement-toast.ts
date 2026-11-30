@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import type { Timers, Tweens } from '@funfactory/core';
-import { popIn } from '@funfactory/kit2d';
+import type { Timers, Tweens } from '@appslab/core';
+import { popIn } from '@appslab/kit2d';
 import type { AchievementDef } from '../sim/achievements.ts';
 import { hudText } from '../fx/hud-font.ts';
 import { achName, t } from '../i18n.ts';

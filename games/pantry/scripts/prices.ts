@@ -2,7 +2,7 @@
  * Refreshes the bundled price pack (public/prices.json) from GUS and Eurostat, with the same code the price
  * service uses. The game ships with this pack and then asks the service for newer ones.
  *
- *   pnpm --filter @funfactory-game/pantry prices
+ *   pnpm --filter @appslab-game/pantry prices
  */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

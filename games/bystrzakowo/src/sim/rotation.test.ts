@@ -1,4 +1,4 @@
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { describe, expect, it } from 'vitest';
 import { rotate, struggles, useRotation, type Rotation } from './rotation.ts';
 

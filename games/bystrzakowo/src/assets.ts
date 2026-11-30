@@ -1,6 +1,6 @@
 import { Assets, type Texture } from 'pixi.js';
-import { isNative } from '@funfactory/core';
-import { pixelsToTexture, type Game } from '@funfactory/kit2d';
+import { isNative } from '@appslab/core';
+import { pixelsToTexture, type Game } from '@appslab/kit2d';
 import { ITEMS, keepOnly } from './sim/catalog.ts';
 import { SIGN_ART } from './sim/sorting.ts';
 import { lang } from './sim/lang.ts';

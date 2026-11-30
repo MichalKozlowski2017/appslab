@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Point } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import type { Item } from '../sim/catalog.ts';
 import { makePatternRound, type PatternTask } from '../sim/patterns.ts';

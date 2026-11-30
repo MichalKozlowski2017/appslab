@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, type TextStyleOptions } from 'pixi.js';
-import { Button, type ButtonOptions, type Game, setRestScale } from '@funfactory/kit2d';
-import type { Tweens } from '@funfactory/core';
+import { Button, type ButtonOptions, type Game, setRestScale } from '@appslab/kit2d';
+import type { Tweens } from '@appslab/core';
 import { formatAmount } from './sim/prices.ts';
 import { tr } from './sim/i18n.ts';
 

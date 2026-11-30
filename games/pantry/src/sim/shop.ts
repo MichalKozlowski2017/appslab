@@ -3,7 +3,7 @@
  * products off the shelves into a basket (one tap = one pack), can take things out again, and goes to the
  * checkout when ready. Before paying, a gentle check says what is missing; it never blocks the way.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { type Category, product, PRODUCT_IDS } from './catalog.ts';
 import type { Receipt } from './hunt.ts';
 import { price } from './prices.ts';

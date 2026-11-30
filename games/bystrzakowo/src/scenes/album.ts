@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, Scene, squash, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { itemVoices, loadArt, say, shadowOf, type Art } from '../assets.ts';
 import { ITEMS } from '../sim/catalog.ts';
 import { state } from '../state.ts';

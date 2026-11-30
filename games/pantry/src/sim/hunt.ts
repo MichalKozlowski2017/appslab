@@ -15,7 +15,7 @@
  * "speed up?" and nothing changes without a yes (unless the player turned on auto ramp in settings).
  * The brake always lowers the pace by one level, at no cost.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { PRODUCT_IDS } from './catalog.ts';
 import { price } from './prices.ts';
 

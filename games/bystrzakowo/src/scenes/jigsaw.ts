@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, Texture, type Point } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { pixelsToTexture, popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { pixelsToTexture, popIn, pulse } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import type { Item } from '../sim/catalog.ts';
 import { jigsawGrid, makeJigsawRound, snaps } from '../sim/jigsaw.ts';

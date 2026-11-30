@@ -1,4 +1,4 @@
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { lang, type Lang } from './lang.ts';
 import { ITEMS, lookalike, startOf, type Category, type Color, type Item } from './catalog.ts';
 

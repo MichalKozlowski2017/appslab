@@ -2,7 +2,7 @@
  * Picture stories (Basil's Workshop): three frames to put in order (what happened first).
  * At the lowest level the first frame is already in place.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { MAX_LEVEL } from './puzzles.ts';
 
 // Without 'candle' and 'airplane': a test with a child-agent showed their frames are ambiguous for a 4-year-old

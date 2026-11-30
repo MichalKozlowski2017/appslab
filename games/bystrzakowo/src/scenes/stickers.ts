@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent, type Texture } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { dotTexture, Particles, popIn, popOut, pulse, Scene, setRestScale, squash, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { dotTexture, Particles, popIn, popOut, pulse, Scene, setRestScale, squash, type View } from '@appslab/kit2d';
 import { loadArt, say, startMusic, type Art } from '../assets.ts';
 import { addPicture, gallery, stickerScale, LANDSCAPES, MAX_PICTURES, removePicture, type Landscape, type Picture } from '../sim/stickers.ts';
 import { logTask } from '../log.ts';

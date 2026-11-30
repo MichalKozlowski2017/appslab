@@ -1,5 +1,5 @@
-import type { SynthLayer } from '@funfactory/core';
-import type { Game } from '@funfactory/kit2d';
+import type { SynthLayer } from '@appslab/core';
+import type { Game } from '@appslab/kit2d';
 
 /** Sound effects synthesised in code: soft, paper-and-glass sounds that fit a cozy shop. */
 export const SFX = {

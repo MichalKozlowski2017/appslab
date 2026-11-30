@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Point } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, squash } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, squash } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import type { Color, Item } from '../sim/catalog.ts';
 import { binLine, makeSortRound, sortPromptLine, type SortTask } from '../sim/sorting.ts';

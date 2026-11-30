@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, type TextStyleOptions } from 'pixi.js';
-import { haptics, Spring } from '@funfactory/core';
-import { hexToNumber, lighten, darken } from '@funfactory/art';
+import { haptics, Spring } from '@appslab/core';
+import { hexToNumber, lighten, darken } from '@appslab/art';
 
 export interface ButtonOptions {
   label: string;

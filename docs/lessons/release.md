@@ -90,7 +90,7 @@ Doświadczenia z wydania Gluta (Google Play 2026-11-25, Apple w recenzji) i Byst
 ## Zasady stałe
 
 - **Każda wysyłka do recenzji i każde wydanie** wymaga osobnego, wyraźnego „tak” właściciela dla tej wersji. Przed pytaniem pokaż dokładnie, co pójdzie.
-- **Klucze:** upload Androida w `~/.funfactory-keys/` (właściciel ma mieć kopię zapasową), API sklepów w `~/.store-keys/`. Nigdy w repo ani w raporcie.
+- **Klucze:** upload Androida w `~/.appslab-keys/` (właściciel ma mieć kopię zapasową), API sklepów w `~/.store-keys/`. Nigdy w repo ani w raporcie.
 - **Dzień premiery** ma własne kroki (np. data startu statystyk, usunięcie przekierowań dla starych buildów). Zapisz je, zanim wersja trafi do recenzji.
 - **Usuwanie danych testowych** (zdarzenia statystyk, stare tabele): pytaj przed każdym usunięciem.
 

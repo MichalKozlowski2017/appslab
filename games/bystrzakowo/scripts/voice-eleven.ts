@@ -5,7 +5,7 @@
  * For every line: one recording per seed (Eleven v4), a pronunciation check on Legion (tts skill: legion/check.py),
  * the best variant (lowest phoneme + letter error) trimmed, loudness-normalised and written to public/audio/<lang>/<guide>/.
  * Raw takes and reports: assets-raw/bystrzakowo/eleven/<lang>/ (not in git). The choice per line: voice/eleven-<lang>.json.
- * API key: ~/.funfactory-keys/elevenlabs.key (never in the repo).
+ * API key: ~/.appslab-keys/elevenlabs.key (never in the repo).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ const game = join(import.meta.dirname, '..');
 const raw = join(game, '../../assets-raw/bystrzakowo/eleven', lang);
 const skill = join(homedir(), '.claude/skills/tts');
 const ps = join(homedir(), '.claude/skills/comfyui/scripts/legion-ps.sh');
-const KEY = readFileSync(join(homedir(), '.funfactory-keys/elevenlabs.key'), 'utf8').trim();
+const KEY = readFileSync(join(homedir(), '.appslab-keys/elevenlabs.key'), 'utf8').trim();
 const H = { 'xi-api-key': KEY, 'content-type': 'application/json' };
 const seeds = values.seeds!.split(',').map(Number);
 mkdirSync(join(raw, 'take'), { recursive: true });

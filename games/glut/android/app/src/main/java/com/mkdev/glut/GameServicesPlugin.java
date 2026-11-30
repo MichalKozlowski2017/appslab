@@ -11,7 +11,7 @@ import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.PlayGamesSdk;
 
 /**
- * Tablice wyników przez Google Play Games (v2). Część JS: `gameServices` w @funfactory/core.
+ * Tablice wyników przez Google Play Games (v2). Część JS: `gameServices` w @appslab/core.
  * Dopóki w res/values/strings.xml nie ma ID projektu gier z Play Console, wtyczka jest uśpiona
  * (zwraca „niezalogowany”), więc gra działa normalnie.
  */

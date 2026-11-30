@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.funfactory.ostatniabrama',
+  appId: 'com.mkdev.ostatniabrama',
   appName: 'Ostatnia Brama',
   webDir: 'dist',
   ios: { contentInset: 'never' },

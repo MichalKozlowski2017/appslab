@@ -1,12 +1,12 @@
 # Pełna Spiżarnia
 
-Gra Funfactory. Kod gry jest w `src/`, a wspólne rzeczy w `packages/`.
+Gra AppsLab. Kod gry jest w `src/`, a wspólne rzeczy w `packages/`.
 
 ```sh
-pnpm --filter @funfactory-game/pantry dev   # przeglądarka
+pnpm --filter @appslab-game/pantry dev   # przeglądarka
 pnpm shot games/pantry                       # zrzuty z telefonu (Playwright)
-pnpm --filter @funfactory-game/pantry ios    # Xcode
-pnpm --filter @funfactory-game/pantry android
+pnpm --filter @appslab-game/pantry ios    # Xcode
+pnpm --filter @appslab-game/pantry android
 ```
 
 Koncepcja: `docs/cozy-shopping.md`. Nazwa i slug są robocze.
@@ -34,8 +34,8 @@ Roadmapa redesignu (spokojna gra, zabawka dotykowa) jest w dokumencie „Pełna 
 
 Faza 0 (prototyp dotyku):
 
-- `@funfactory/core`: `TouchTracker` (stany gestu: tap, przytrzymanie, przeciągnięcie, anulowanie; jeden gest = jeden wynik), `SoundBank` (warianty nagrań, losowa wysokość, odstęp między powtórzeniami, głośność grup).
-- `@funfactory/kit2d`: `MATERIALS` (miękki, worek, sprężysty, twardy, płynny, kruchy), `Squishy` (reakcja obrazka na dotyk według materiału), `Touchable` (zdarzenia Pixi → `TouchTracker`), `motion` (ograniczony ruch; animacje z `juice` go respektują, gra włącza `motion.followSystem()`).
+- `@appslab/core`: `TouchTracker` (stany gestu: tap, przytrzymanie, przeciągnięcie, anulowanie; jeden gest = jeden wynik), `SoundBank` (warianty nagrań, losowa wysokość, odstęp między powtórzeniami, głośność grup).
+- `@appslab/kit2d`: `MATERIALS` (miękki, worek, sprężysty, twardy, płynny, kruchy), `Squishy` (reakcja obrazka na dotyk według materiału), `Touchable` (zdarzenia Pixi → `TouchTracker`), `motion` (ograniczony ruch; animacje z `juice` go respektują, gra włącza `motion.followSystem()`).
 - Gra: `src/sim/materials.ts` (materiał każdego produktu), `src/sounds.ts` (nagrania z `public/audio`), scena **Stół** (`src/scenes/touch-table.ts`, ⚙ → „Stół: test dotyku”, skrót `?scene=touch`): sześć produktów, po jednym z każdego materiału, do stukania, ściskania i przestawiania, bez celu i punktów.
 - Bramka A przeszła na iPhonie po wzmocnieniu reakcji.
 
@@ -50,6 +50,6 @@ Faza 1 (spokojny sklep):
 
 ## Ceny
 
-- Wbudowane: `public/prices.json` (odświeżanie: `pnpm --filter @funfactory-game/pantry prices`). Ceny z GUS (DBW, zmienna 303, średnie ceny detaliczne, miesięcznie) dla 13 produktów, pozostałe to ceny z katalogu przeliczane indeksem cen żywności Eurostatu (HICP CP011).
+- Wbudowane: `public/prices.json` (odświeżanie: `pnpm --filter @appslab-game/pantry prices`). Ceny z GUS (DBW, zmienna 303, średnie ceny detaliczne, miesięcznie) dla 13 produktów, pozostałe to ceny z katalogu przeliczane indeksem cen żywności Eurostatu (HICP CP011).
 - Na żywo: serwis `services/pantry-prices` na Vercelu, https://pantry-prices.vercel.app/api/prices (inny adres: `VITE_PRICES_URL` przy buildzie). Paczka jest liczona przy zapytaniu i trzymana w CDN przez dobę; przy awarii GUS CDN podaje ostatnią dobrą przez tydzień. Gra zapisuje ostatnią paczkę i działa offline. W playtestach (Playwright) zostaje paczka wbudowana.
 - Licencja danych GUS: CC BY 4.0, podpis „GUS” (widać go w ustawieniach).

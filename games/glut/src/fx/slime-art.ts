@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
-import { darken, defs, ellipse, lighten, path, radialGradient, svg, el } from '@funfactory/art';
-import { isBlankTexture, svgTextures } from '@funfactory/kit2d';
-import { hexToNumber } from '@funfactory/art';
+import { darken, defs, ellipse, lighten, path, radialGradient, svg, el } from '@appslab/art';
+import { isBlankTexture, svgTextures } from '@appslab/kit2d';
+import { hexToNumber } from '@appslab/art';
 
 /**
  * Slime Gluta z części SVG: ciało (kopuła z płaską podstawą), oczy, rumieńce, usta.

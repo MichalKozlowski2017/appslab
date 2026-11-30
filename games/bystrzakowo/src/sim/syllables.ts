@@ -3,7 +3,7 @@
  * Lusia reads the word syllable by syllable and then as a whole. Preparation for reading (kindergarten year).
  * Words are split the way they are split in kindergarten (open syllables first).
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS } from './catalog.ts';
 import { lang, type Lang } from './lang.ts';
 import { rotate } from './rotation.ts';

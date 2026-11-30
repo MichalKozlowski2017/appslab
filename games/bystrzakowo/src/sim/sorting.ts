@@ -4,7 +4,7 @@
  * a task draws 2–3 groups that aren't similar to each other, and a few items from each.
  * Narrator instruction: the rule question (`sort-<rule>`), then the name of each bin (`binLine`).
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS, type Category, type Color, type Item } from './catalog.ts';
 import { MAX_LEVEL } from './puzzles.ts';
 

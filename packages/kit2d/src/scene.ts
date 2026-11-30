@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { Timers, Tweens } from '@funfactory/core';
+import { Timers, Tweens } from '@appslab/core';
 import type { Game, View } from './app.ts';
 
 /**

@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse, squash } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse, squash } from '@appslab/kit2d';
 import { say, shadowNow, shadowOf, type Guide } from '../assets.ts';
 import type { Color, Item } from '../sim/catalog.ts';
 import { answerOf, isCorrect, makeRound, promptLine, questionItem, ROUND_LENGTH, type PuzzleKind, type Question } from '../sim/puzzles.ts';

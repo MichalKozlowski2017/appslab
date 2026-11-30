@@ -1,4 +1,4 @@
-import type { GameServicesConfig } from '@funfactory/core';
+import type { GameServicesConfig } from '@appslab/core';
 
 /**
  * Tablice wyników Gluta. Te same ID trzeba utworzyć w App Store Connect (Game Center → Leaderboards)

@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse, squash } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse, squash } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { barCount, BARS, makeMelody, MELODY_ROUND } from '../sim/melody.ts';
 import { state } from '../state.ts';

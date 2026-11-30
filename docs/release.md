@@ -9,7 +9,7 @@ Przed każdą wysyłką do recenzji przejdź poradnik https://github.com/mjmirza
 | Rzecz | Gdzie |
 |---|---|
 | Android: podpisany pakiet AAB 1.0.0 (versionCode 1) | `release/glut/glut-1.0.0-1.aab` |
-| Android: klucz uploadu (hasła w pliku obok) | `~/.funfactory-keys/glut-upload.jks` + `.properties` **(zrób kopię zapasową!)** |
+| Android: klucz uploadu (hasła w pliku obok) | `~/.appslab-keys/glut-upload.jks` + `.properties` **(zrób kopię zapasową!)** |
 | iOS: archiwum wydania 1.0.0 (build 1) | `release/glut/Glut.xcarchive` |
 | Ikony, splash, ciemne tło startu | w projektach `ios/` i `android/` |
 | Grafiki do sklepów (ikony, feature graphic, zrzuty PL/EN) | `games/glut/store/` |
@@ -80,8 +80,8 @@ Ręcznie (właściciel) zostaje: nowa aplikacja w obu sklepach, **pierwszy plik 
 ## Budowanie (dla mnie i dla Ciebie)
 
 ```sh
-# Android: podpisany AAB (klucz z ~/.funfactory-keys albo GLUT_UPLOAD_KEY)
-pnpm --filter @funfactory-game/glut aab
+# Android: podpisany AAB (klucz z ~/.appslab-keys albo GLUT_UPLOAD_KEY)
+pnpm --filter @appslab-game/glut aab
 # -> games/glut/android/app/build/outputs/bundle/release/app-release.aab
 
 # iOS: archiwum wydania

@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import type { Block } from '../sim/physics.ts';
 import { SHAFT } from '../sim/shaft.ts';
 

@@ -3,7 +3,7 @@
  * to go off. Used before shopping, for the call home in the shop and in the kitchen.
  */
 import { Container, Graphics } from 'pixi.js';
-import type { Game } from '@funfactory/kit2d';
+import type { Game } from '@appslab/kit2d';
 import { product } from './sim/catalog.ts';
 import { tr } from './sim/i18n.ts';
 import { have, soonest, type Stock } from './sim/pantry.ts';

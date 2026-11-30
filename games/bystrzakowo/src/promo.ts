@@ -8,7 +8,7 @@
  * Record with `pnpm shot games/bystrzakowo --gpu ... --steps "rec:start,wait:...,rec:save:x"` (docs/promo.md).
  */
 import { Container, Sprite, type Texture } from 'pixi.js';
-import type { Game } from '@funfactory/kit2d';
+import type { Game } from '@appslab/kit2d';
 import { stopMusic } from './assets.ts';
 import { along, HAND_TIP, type Gesture, type P } from './hand.ts';
 import { state } from './state.ts';

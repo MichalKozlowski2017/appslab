@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { type Button, MATERIALS, motion, Scene, Squishy, Touchable, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { type Button, MATERIALS, motion, Scene, Squishy, Touchable, type View } from '@appslab/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { materialOf, type MaterialId } from '../sim/materials.ts';

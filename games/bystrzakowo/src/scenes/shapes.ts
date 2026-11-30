@@ -1,6 +1,6 @@
 import { Container, Graphics, type Point } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse, squash } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse, squash } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { logFact } from '../log.ts';
 import { derange, makeShapeBoard, SHAPE_ROUND, type Shape } from '../sim/shapes.ts';

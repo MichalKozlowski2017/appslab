@@ -64,7 +64,7 @@ class GameViewController: CAPBridgeViewController {
     }
 }
 
-/// Tablice wyników przez Game Center. Część JS: `gameServices` w @funfactory/core.
+/// Tablice wyników przez Game Center. Część JS: `gameServices` w @appslab/core.
 @objc(GameServicesPlugin)
 public class GameServicesPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControllerDelegate {
     public let identifier = "GameServicesPlugin"

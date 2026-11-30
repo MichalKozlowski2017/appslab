@@ -1,7 +1,7 @@
 import { Container, FillGradient, Graphics, Sprite, Text, type Texture } from 'pixi.js';
-import { palettes } from '@funfactory/art';
-import { Button, type View } from '@funfactory/kit2d';
-import type { Tweens } from '@funfactory/core';
+import { palettes } from '@appslab/art';
+import { Button, type View } from '@appslab/kit2d';
+import type { Tweens } from '@appslab/core';
 import { t } from '../i18n.ts';
 
 const pal = palettes.candy;

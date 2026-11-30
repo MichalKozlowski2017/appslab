@@ -1,6 +1,6 @@
 /**
  * Jednorazowy zakup w aplikacji (pełna wersja): App Store (StoreKit 2) i Google Play Billing przez
- * `@capgo/native-purchases`, bez zewnętrznych serwisów. Osobny moduł (`@funfactory/core/purchases`).
+ * `@capgo/native-purchases`, bez zewnętrznych serwisów. Osobny moduł (`@appslab/core/purchases`).
  * W przeglądarce nic nie kupuje (zwraca null / false).
  */
 import { NativePurchases, PURCHASE_TYPE } from '@capgo/native-purchases';

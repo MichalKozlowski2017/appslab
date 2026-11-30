@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { Button, idleBreath, popIn, Scene, squash, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { Button, idleBreath, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { loadArt, type Art } from '../assets.ts';
 import { HAND_TIP } from '../hand.ts';
 import { AdultCheck } from '../parent.ts';

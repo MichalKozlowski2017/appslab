@@ -1,4 +1,4 @@
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { CLASSES } from './data.ts';
 import { Run, type Defender } from './run.ts';
 

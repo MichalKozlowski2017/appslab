@@ -1,4 +1,4 @@
-import { SaveStore } from '@funfactory/core';
+import { SaveStore } from '@appslab/core';
 import { newProgress, type Progress } from './sim/progress.ts';
 import { migrateIds } from './sim/migrate.ts';
 import { struggles, useRotation } from './sim/rotation.ts';

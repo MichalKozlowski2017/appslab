@@ -5,7 +5,7 @@
  *
  *   node games/pantry/src/sim/bot.ts
  */
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 import { Hunt, TEMPOS, type HuntOptions, type Receipt } from './hunt.ts';
 
 export interface BotSkill {

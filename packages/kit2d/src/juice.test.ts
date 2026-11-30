@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Container } from 'pixi.js';
-import { Tweens } from '@funfactory/core';
+import { Tweens } from '@appslab/core';
 import { popIn, pulse, restScale, squash } from './juice.ts';
 
 /** Minimalny obiekt ze skalą: juice dotyka tylko `scale` i `alpha`. */

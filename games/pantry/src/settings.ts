@@ -3,8 +3,8 @@
  * table under test, where the prices come from and starting over from day one.
  */
 import { Container, Graphics } from 'pixi.js';
-import { haptics, type Tweens } from '@funfactory/core';
-import { popIn, type Game } from '@funfactory/kit2d';
+import { haptics, type Tweens } from '@appslab/core';
+import { popIn, type Game } from '@appslab/kit2d';
 import { tr } from './sim/i18n.ts';
 import { priceInfo } from './sim/prices.ts';
 import { resetSave } from './state.ts';

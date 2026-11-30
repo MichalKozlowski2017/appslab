@@ -77,6 +77,6 @@ if (values.native) {
 console.log(`
 Gotowe: games/${slug}  (${title}, ${appId})
 
-  pnpm --filter @funfactory-game/${slug} dev
+  pnpm --filter @appslab-game/${slug} dev
   pnpm shot games/${slug}
 ${values.native ? '' : `  cd games/${slug} && pnpm build && pnpm exec cap add ios && pnpm exec cap add android\n`}`);

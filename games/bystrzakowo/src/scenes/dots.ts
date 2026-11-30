@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent, type Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse } from '@appslab/kit2d';
 import { say, shadowNow, shadowOf } from '../assets.ts';
 import type { Item } from '../sim/catalog.ts';
 import { dotCount, dotsOnEdge, hitsDot, makeDotsRound, type Point } from '../sim/dots.ts';

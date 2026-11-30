@@ -6,8 +6,8 @@
  *
  * Playtests: `?free` (or a build with `VITE_PREVIEW=free`) fakes the end of the trial without a purchase, `?full` fakes a bought full version.
  */
-import { platformName } from '@funfactory/core';
-import { buy, getProduct, owns, ownedSince, restore, type BuyResult } from '@funfactory/core/purchases';
+import { platformName } from '@appslab/core';
+import { buy, getProduct, owns, ownedSince, restore, type BuyResult } from '@appslab/core/purchases';
 import { today } from './log.ts';
 import { dayKey } from './sim/journal.ts';
 import { activityOpen, markPlayDay, startTrial as startTrialSave, trialState, type TrialSave, type TrialState } from './sim/trial.ts';

@@ -1,5 +1,5 @@
 import type { Container } from 'pixi.js';
-import { damp } from '@funfactory/core';
+import { damp } from '@appslab/core';
 
 export interface FollowCameraOptions {
   /** Szybkość dochodzenia do celu (większa = sztywniej). */

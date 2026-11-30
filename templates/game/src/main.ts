@@ -1,4 +1,4 @@
-import { Game } from '@funfactory/kit2d';
+import { Game } from '@appslab/kit2d';
 import { BootScene } from './scenes/boot.ts';
 
 const game = await new Game({ background: '#000000' }).start();

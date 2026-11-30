@@ -1,9 +1,10 @@
 """Header composite: Flux meadow background + the game's own character poses inside Apple's visible crop.
 usage: python3 games/bystrzakowo/scripts/store-header.py bg.png out.png preview.jpg"""
+import os
 import sys
 from PIL import Image, ImageFilter, ImageDraw, ImageOps
 W, H = 5244, 2950
-POSES = '/Users/michal/Sites/funfactory/games/bystrzakowo/store/poses/'
+POSES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'store', 'poses', '')
 bg_path, out, prev = sys.argv[1:4]
 bg = Image.open(bg_path).convert('RGB')
 bg = bg.crop((0, (bg.height - 1080) // 2, 1920, (bg.height - 1080) // 2 + 1080)).resize((W, H), Image.LANCZOS)

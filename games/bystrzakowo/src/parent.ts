@@ -1,7 +1,7 @@
 import { BlurFilter, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
-import { haptics, platformName } from '@funfactory/core';
-import { shareImage } from '@funfactory/core/share';
-import { Button, type Game, type View } from '@funfactory/kit2d';
+import { haptics, platformName } from '@appslab/core';
+import { shareImage } from '@appslab/core/share';
+import { Button, type Game, type View } from '@appslab/kit2d';
 import { loadArt, startMusic, stopMusic, type Art } from './assets.ts';
 import { journal, today } from './log.ts';
 import { applyAge, nextAge, playedActivities } from './sim/onboarding.ts';

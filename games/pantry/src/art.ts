@@ -4,7 +4,7 @@
  * emoji, and playtests can force the emoji placeholders with ?style=emoji.
  */
 import { Assets, Container, Sprite, type Texture } from 'pixi.js';
-import type { Game, View } from '@funfactory/kit2d';
+import type { Game, View } from '@appslab/kit2d';
 import { C, emoji } from './ui.ts';
 import { Graphics } from 'pixi.js';
 

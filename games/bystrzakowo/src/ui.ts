@@ -1,5 +1,5 @@
 import { Container, Graphics, Point, Sprite, Text, type Texture } from 'pixi.js';
-import { haptics, Spring, type Sound, type Tweens } from '@funfactory/core';
+import { haptics, Spring, type Sound, type Tweens } from '@appslab/core';
 
 /** Typeface for headings and digits (Baloo 2 ExtraBold, OFL; full Polish character set). Loaded once in main.ts. */
 export let FONT = 'system-ui, -apple-system, sans-serif';

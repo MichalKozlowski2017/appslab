@@ -1,6 +1,6 @@
 ---
 name: night-shift
-description: Nocna zmiana w Funfactory. Sesja główna pracuje jako teamleader bez udziału właściciela, rozdaje zadania agentom (playtester, code-reviewer, artist, sound-designer, balancer), pilnuje bramek jakości i rano zostawia raport. Użyj, gdy właściciel chce zostawić pracę na noc albo na dłuższy czas bez nadzoru (`/night-shift plan games/<slug>` układa zlecenie, `/night-shift games/<slug>` je wykonuje).
+description: Nocna zmiana w AppsLab. Sesja główna pracuje jako teamleader bez udziału właściciela, rozdaje zadania agentom (playtester, code-reviewer, artist, sound-designer, balancer), pilnuje bramek jakości i rano zostawia raport. Użyj, gdy właściciel chce zostawić pracę na noc albo na dłuższy czas bez nadzoru (`/night-shift plan games/<slug>` układa zlecenie, `/night-shift games/<slug>` je wykonuje).
 ---
 
 # Nocna zmiana

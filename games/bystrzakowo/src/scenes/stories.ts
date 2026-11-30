@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Texture, type Point } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { popIn, pulse } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { popIn, pulse } from '@appslab/kit2d';
 import { say, storyFrame } from '../assets.ts';
 import { FRAMES, makeStoryRound, markStoriesSeen, presetFrames, type Story } from '../sim/stories.ts';
 import { saveState, state } from '../state.ts';

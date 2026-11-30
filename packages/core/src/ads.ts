@@ -67,7 +67,7 @@ export class Ads {
     return isNative() && this.ready && !this.disabled;
   }
 
-  /** `load`: np. `() => import('@funfactory/core/admob')`; wołaj tylko, gdy gra ma reklamy. */
+  /** `load`: np. `() => import('@appslab/core/admob')`; wołaj tylko, gdy gra ma reklamy. */
   async init(cfg: AdsConfig, load: () => Promise<AdMobModule>): Promise<void> {
     if (!isNative() || this.ready) return;
     this.units = platformName() === 'ios' ? cfg.ios : cfg.android;

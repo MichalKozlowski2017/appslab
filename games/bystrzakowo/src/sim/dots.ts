@@ -3,7 +3,7 @@
  * The outline is computed from the alpha mask with rays from the center of mass (enough for compact silhouettes),
  * dots evenly spaced along the outline. Pure TS: the mask is a 0/1 array, no canvas.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS, type Item } from './catalog.ts';
 import { MAX_LEVEL } from './puzzles.ts';
 

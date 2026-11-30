@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { Button, gestures, popIn, pulse, Scene, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { Button, gestures, popIn, pulse, Scene, type View } from '@appslab/kit2d';
 import { BOND, CLASSES, ENEMIES, TRAITS, WAVES, type ClassId, type EnemyId } from '../sim/data.ts';
 import type { Point } from '../sim/map.ts';
 import { bondKey, bondLevel, Run, type Defender, type Events } from '../sim/run.ts';

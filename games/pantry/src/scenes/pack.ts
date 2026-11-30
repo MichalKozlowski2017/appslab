@@ -1,6 +1,6 @@
 import { Container, type FederatedPointerEvent, Graphics, Rectangle, Text } from 'pixi.js';
-import { haptics } from '@funfactory/core';
-import { dotTexture, Particles, popIn, pulse, Scene, Shaker, squash, type View } from '@funfactory/kit2d';
+import { haptics } from '@appslab/core';
+import { dotTexture, Particles, popIn, pulse, Scene, Shaker, squash, type View } from '@appslab/kit2d';
 import { product } from '../sim/catalog.ts';
 import { tr } from '../sim/i18n.ts';
 import { PhysicsBag, physicsStars } from '../sim/bag-physics.ts';

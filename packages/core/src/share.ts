@@ -1,6 +1,6 @@
 /**
  * Udostępnianie obrazka (systemowy arkusz „Udostępnij”: zapis do zdjęć, wiadomość, mail).
- * Osobny moduł (`@funfactory/core/share`), żeby gry bez udostępniania nie potrzebowały wtyczek.
+ * Osobny moduł (`@appslab/core/share`), żeby gry bez udostępniania nie potrzebowały wtyczek.
  * W przeglądarce: pobranie pliku.
  */
 import { Directory, Filesystem } from '@capacitor/filesystem';

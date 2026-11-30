@@ -1,4 +1,4 @@
-import { isNative, platformName } from '@funfactory/core';
+import { isNative, platformName } from '@appslab/core';
 
 /**
  * Anonimowe statystyki gry (tylko za zgodą gracza, zob. polityka prywatności na mkdev.com.pl/apps/glut/privacy-policy).

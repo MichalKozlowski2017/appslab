@@ -1,5 +1,5 @@
-import { SoundBank } from '@funfactory/core';
-import type { Game } from '@funfactory/kit2d';
+import { SoundBank } from '@appslab/core';
+import type { Game } from '@appslab/kit2d';
 import type { MaterialId } from './sim/materials.ts';
 
 /**

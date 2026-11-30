@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js';
-import { popIn, pulse } from '@funfactory/kit2d';
+import { popIn, pulse } from '@appslab/kit2d';
 import { say } from '../assets.ts';
 import { EMOTION_CHARS, EMOTIONS, makeEmotionRound, type Emotion, type EmotionQuestion } from '../sim/emotions.ts';
 import { state } from '../state.ts';

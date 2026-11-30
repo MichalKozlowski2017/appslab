@@ -4,7 +4,7 @@ import { playBot } from './bot.ts';
 import { ReplayRecorder, verifyReplay } from './replay.ts';
 import { Run } from './run.ts';
 import { chooseShot, botCanShoot } from './bot.ts';
-import { Rng } from '@funfactory/core';
+import { Rng } from '@appslab/core';
 
 describe('daily challenge', () => {
   it('gives the same seed for the same day and different seeds for different days', () => {

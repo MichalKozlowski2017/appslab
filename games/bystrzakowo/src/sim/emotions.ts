@@ -2,7 +2,7 @@
  * Emotions (Puzzle Meadow): "Show me the happy face!" – pick one face out of several.
  * First very different faces (happy, sad, angry), then subtler ones.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { MAX_LEVEL } from './puzzles.ts';
 
 export type Emotion = 'happy' | 'sad' | 'angry' | 'surprised' | 'scared' | 'sleepy';

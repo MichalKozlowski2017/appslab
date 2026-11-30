@@ -1,7 +1,7 @@
 /**
  * Jigsaw (Basil's Workshop): a catalog picture cut into pieces that the child drags into place.
  */
-import type { Rng } from '@funfactory/core';
+import type { Rng } from '@appslab/core';
 import { ITEMS, type Item } from './catalog.ts';
 import { MAX_LEVEL } from './puzzles.ts';
 
