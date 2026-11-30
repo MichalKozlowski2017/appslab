@@ -1,0 +1,29 @@
+# Lekcje: testowanie
+
+## Narzędzia poza `pnpm shot`
+
+- **Sesja sterowana:** `node tools/playtest/drive.ts games/<slug> --port 7777 --query "..."`. Gra działa w tle i przyjmuje polecenia HTTP (`/shot`, `/tap`, `/drag`, `/wait`, `/eval`) we współrzędnych zrzutu. Nadaje się do grania krok po kroku z decyzją po każdym zrzucie, czego stała lista kroków w `shot` nie umożliwia.
+- **Test „małpki”:** `games/bystrzakowo/scripts/monkey.ts`: losowe stuknięcia i przeciągnięcia, wyłapuje błędy JS i zawieszenia. Wzór do skopiowania w nowej grze.
+- **Granie w roli odbiorcy.** W Bystrzakowie tester grał jak czterolatek: nie czyta, stuka w to, co kolorowe, przerywa gest w połowie. Znalazł rzeczy, których test scenariuszowy nie znajdzie. Graj jak docelowy gracz, nie jak autor.
+- **Tryb wycieczki** (`?tour` w Bystrzakowie) i **tryb bota** (`?bot` w Glucie): gra sama przechodzi ekrany. Warto dodać taki tryb w każdej grze, bo służy też do zrzutów sklepowych i nagrań.
+
+## Błędy, które już wystąpiły
+
+- **Przerwany dotyk blokował przeciąganie** (`pointercancel`; naprawione w kit2d). Sprawdzaj gesty przerwane w połowie i wyjeżdżające poza ekran.
+- **Zagadki rozwiązywalne bez myślenia:** sylaby dało się ułożyć bez czytania, historyjki obrazkowe były niejednoznaczne. Pytaj, czy da się wygrać, stukając na ślepo.
+- **Za słaba bramka rodzica:** dziecko przechodziło ją przypadkiem. Potem okazała się za trudna dla dorosłego i bez informacji o blokadzie. Sprawdzaj oba kierunki.
+- **Elementy pod wycięciem ekranu:** licznik metrów w Glucie. iOS podaje bezpieczny obszar z opóźnieniem, więc pierwszy zrzut może kłamać.
+- **Baner i paski systemowe zasłaniały przyciski** (Glut).
+- **Gesty systemowe iOS** przy krawędziach (Reachability, przesunięcie od dołu) przerywały grę. Gesty gry zaczynające się przy krawędzi ekranu są podejrzane.
+- **Pola za małe dla palca:** w kolorowance części mniejsze od opuszki nie dawały się pokolorować. Dla małych dzieci pola powinny mieć co najmniej 2 × 2 cm.
+- **Tablet:** iPadOS dawał czarne pasy przy zablokowanej orientacji; panel zaprojektowany na telefon był na tablecie za duży. Jeśli gra wspiera tablety, testuj osobny rozmiar.
+- **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”. W grach z nauką liter oglądaj każdy znak z osobna.
+- **Zapis przetrwał ponowną instalację:** stan z poprzedniej wersji (np. zakończona próba) zostaje na telefonie. Testuj także start ze starym zapisem, nie tylko czysty.
+
+## Czego emulacja nie pokazała
+
+Wyszło dopiero na prawdziwym iPhonie: przezroczyste tekstury z dużego canvasa, cisza po uśpieniu telefonu, brak dźwięku w trybie cichym, pliki audio odrzucane przy schemacie `capacitor://`, spadki płynności. Gdy raport dotyczy dźwięku, wydajności albo tekstur, zaznacz, że potrzebny jest test na urządzeniu.
+
+## Kalibracja
+
+Właściciel gra lepiej niż przeciętny gracz i ocenia trudność z tej pozycji. Oceniając pierwsze minuty, przyjmij gracza, który widzi grę pierwszy raz i reaguje wolno.

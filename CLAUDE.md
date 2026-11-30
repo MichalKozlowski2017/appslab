@@ -63,6 +63,24 @@ Wydanie do sklepów (podpisany AAB, archiwum iOS, grafiki, teksty, kroki dla wł
 
 Capacitor 8 wymaga JDK 21. Systemowa Java to 17, więc buildy Gradle z CLI muszą mieć `JAVA_HOME` ustawione na JBR z Android Studio (skrypt `apk` robi to sam).
 
+## Agenci
+
+Definicje w `.claude/agents/`. Projektowanie z właścicielem i główne kodowanie zostają w rozmowie głównej. Agentom zlecaj:
+
+| Agent | Kiedy |
+|---|---|
+| `concept-designer` | Nowa gra: pomysły (kilka instancji naraz, każda z innym nastawieniem: mechanika, klimat, luka na rynku), potem krytyka wybranej koncepcji świeżą instancją |
+| `playtester` | Po zmianie wizualnej albo w rozgrywce, gdy potrzebna jest ocena oczami gracza, i przed wydaniem |
+| `artist` | Paczka grafik albo propozycje stylu z Fluxa, grafiki do sklepu |
+| `code-reviewer` | Po większej zmianie, przed commitem i przed wydaniem |
+| `sound-designer` | Lektor (skill `tts`) z kontrolą nagrań, casting głosu, efekty CC0 |
+| `balancer` | Gra ma logikę w `sim/`: strojenie trudności i ekonomii botem |
+| `publisher` | Buildy testowe, kontrola zgodności przed recenzją, stan w sklepach |
+
+W zleceniu podaj: grę (`games/<slug>`), co się zmieniło, co ma wrócić w raporcie. Agent nie zna rozmowy. Raport agenta sprawdź, zanim przekażesz go właścicielowi: obejrzyj wskazane zrzuty i pliki.
+
+**Doświadczenia: `docs/lessons/`.** Wnioski z dotychczasowych gier, po jednym pliku na rolę, plus `owner.md` (gust i stałe decyzje właściciela). Każdy agent czyta swój plik na starcie i kończy raport sekcją „Propozycje lekcji”. Dopisuje je rozmowa główna po sprawdzeniu (zasady: `docs/lessons/README.md`). Po zamknięciu etapu gry (prototyp, wersja testowa, wydanie) dopisz, czego ten etap nauczył. W rozmowie głównej przed projektowaniem nowej gry przeczytaj `owner.md`, `concept.md` i `code.md`.
+
 ## Grafika
 
 Kolejność wyboru:
