@@ -13,11 +13,12 @@ export interface DictEntry {
   p: number;
 }
 
-export type CategoryId = 'country' | 'city' | 'name' | 'fruitveg';
-export const CATEGORIES: readonly CategoryId[] = ['country', 'city', 'name', 'fruitveg'];
+export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg';
+/** The pool of columns, in the order they appear in a round. */
+export const CATEGORIES: readonly CategoryId[] = ['country', 'city', 'name', 'animal', 'plant', 'fruitveg'];
 
 /** How steeply popularity turns into "share of players" (names come with real counts already). */
-const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, fruitveg: 3 };
+const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3 };
 
 /** Lower-case first letter used as the round letter (L with stroke stays L with stroke). */
 export const letterKey = (letter: string): string => letter.toLocaleLowerCase('pl');

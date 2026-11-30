@@ -8,7 +8,7 @@
  * - city: Wikidata Polish towns (CC0) + GeoNames world cities >= 30k (CC BY 4.0) named in Polish by Wikidata,
  *   popularity = sitelinks (Polish towns x3, capped by population).
  * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 50, popularity = count.
- * - fruitveg: hand-made list in data/fruit-veg.json, popularity = tier.
+ * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted.
  *
  * Output entry: { n: display name, a?: aliases, p: popularity (higher = more common) }.
  */
@@ -332,8 +332,9 @@ function plural(phrase: string): string {
   return [...words.slice(0, -1), p].join(' ');
 }
 
-async function fruitVeg(): Promise<Entry[]> {
-  const data = JSON.parse(await readFile(resolve(GAME, 'data/fruit-veg.json'), 'utf8')) as Record<string, string[]>;
+/** A hand-made list in data/ (tiers 3/2/1, aliases after '|'), with plurals accepted. */
+async function handList(file: string): Promise<Entry[]> {
+  const data = JSON.parse(await readFile(resolve(GAME, 'data', file), 'utf8')) as Record<string, string[]>;
   const map = new Map<string, Entry>();
   for (const tier of ['3', '2', '1']) {
     for (const line of data[tier] ?? []) {
@@ -356,7 +357,9 @@ const all: Record<string, Entry[]> = {
   country: await countries(),
   city: await cities(),
   name: await names(),
-  fruitveg: await fruitVeg(),
+  animal: await handList('animals.json'),
+  plant: await handList('plants.json'),
+  fruitveg: await handList('fruit-veg.json'),
 };
 for (const [id, entries] of Object.entries(all)) {
   await writeFile(resolve(OUT, `${id}.json`), JSON.stringify(entries));

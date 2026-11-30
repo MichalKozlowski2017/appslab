@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dailyRound, dayKey, daysBetween, nextDay } from './calendar.ts';
-import { CATEGORIES, type DictEntry } from './dictionary.ts';
+import { CATEGORIES, type DictEntry, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
 import { averageDaily, currentStreak, type DayResult, freshProgress, migrate, recordDaily, recordRound } from './progress.ts';
 
@@ -74,5 +74,18 @@ describe('progress', () => {
     expect(old.rounds).toBe(5);
     expect(old.streak.count).toBe(0);
     expect(old.settings.keyHaptics).toBe(true);
+  });
+});
+
+describe('column pool', () => {
+  it('every set of 4 columns from the pool has at least 14 playable letters', () => {
+    const n = CATEGORIES.length;
+    for (let a = 0; a < n; a++)
+      for (let b = a + 1; b < n; b++)
+        for (let c = b + 1; c < n; c++)
+          for (let e = c + 1; e < n; e++) {
+            const cats = [a, b, c, e].map((i) => CATEGORIES[i]!);
+            expect(playableLetters(DRUM_ALPHABET, dicts, cats).length, cats.join(',')).toBeGreaterThanOrEqual(14);
+          }
   });
 });
