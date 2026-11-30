@@ -11,6 +11,8 @@ Stan na koniec sesji 2026-11-30. Etap: wybór koncepcji, przed kodowaniem. Gry j
 
 ## Następny krok
 
+**Aktualizacja (2026-11-30, wieczór):** właściciel wybrał **Na Literę**. Koncepcja po krytyce: `docs/na-litere.md`. Łubudu zostaje w zapasie.
+
 Właściciel jeszcze nie wybrał koncepcji. Rekomendacja sesji: **zrobić szare prototypy dwóch koncepcji, Na Literę i Łubudu, na iPhonie (1–2 dni każda) i wybrać po zagraniu** (`owner-02`, `owner-03`). Przed prototypem: krótki dokument koncepcji i krytyka świeżą instancją `concept-designer`.
 
 Do zrobienia niezależnie od wyboru:
