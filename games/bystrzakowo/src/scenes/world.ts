@@ -1,13 +1,13 @@
-import { Container, Graphics, Sprite, type Text, type Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
 import { haptics } from '@funfactory/core';
-import { dotTexture, idleBreath, Particles, popIn, Scene, squash, type View } from '@funfactory/kit2d';
+import { Button, dotTexture, idleBreath, Particles, popIn, Scene, squash, type View } from '@funfactory/kit2d';
 import { loadArt, say, shadowOf, soundAtLaunch, startMusic, stopMusic, type Art } from '../assets.ts';
 import { playable, type PuzzleKind } from '../sim/puzzles.ts';
 import { ACTIVITY_NAMES, isPuzzle, realmOf, REALMS, type Activity } from '../sim/realms.ts';
 import { saveState, state } from '../state.ts';
-import { COLORS, cover, label, sfx } from '../ui.ts';
+import { COLORS, cover, FONT, label, sfx } from '../ui.ts';
 import { AdultCheck, ParentGate, ParentPanel } from '../parent.ts';
-import { activityIsOpen } from '../premium.ts';
+import { activityIsOpen, isBought, trial } from '../premium.ts';
 import { lang } from '../sim/lang.ts';
 import { journal, today } from '../log.ts';
 import { addTask, addTempo, addTime, noteFact, playDaysAfter, shiftDay } from '../sim/journal.ts';
@@ -19,6 +19,17 @@ import { tr } from '../sim/i18n.ts';
 import { Hand } from '../hand.ts';
 import { markHand, needsHand } from '../sim/onboarding.ts';
 import { track } from '../stats.ts';
+
+/** Width of the full-version shortcut on the world screen. */
+const UNLOCK_W = 230;
+
+/** Largest font size up to `max` at which `text` fits in `width` (long translations get a smaller font). */
+function fitFont(text: string, fontFamily: string, max: number, width: number): number {
+  const t = new Text({ text, style: { fontFamily, fontSize: max, fontWeight: '800' } });
+  const size = t.width > width ? Math.floor((max * width) / t.width) : max;
+  t.destroy();
+  return size;
+}
 
 /** Picture on a realm tab (a catalog item). */
 const TAB_ICON: Record<string, string> = { meadow: 'little-flower', workshop: 'block', path: 'mushroom', studio: 'rainbow' };
@@ -45,6 +56,8 @@ export class WorldScene extends Scene {
   private particles!: Particles;
   private leaving = false;
   private gate!: ParentGate;
+  /** Always-visible shortcut to the full version for the parent (until it is bought): adult question, then the offer. */
+  private unlock: Button | null = null;
   private parentPanel: ParentPanel | null = null;
   private swipeX: number | null = null;
   /** "Good night" screen after the time limit (only a parent can remove it with the gear). */
@@ -154,9 +167,13 @@ export class WorldScene extends Scene {
     // sending pictures (askAdult in ParentPanel) and extending play time after the limit (a child could otherwise lift it).
     this.gate.onOpen = () => (this.sleep ? this.askAdult(() => this.wake()) : this.openParent());
     this.gate.onLocked = (n) => this.gateToast(n);
-    // Dot by the gear: at least 3 play days since the parent's last visit.
-    this.gate.setBadge(playDaysAfter(journal(), state.progress.parentSeen ?? '') >= 3);
+    // Dot by the gear: at least 3 play days since the parent's last visit, or the trial's last day / after the trial
+    // (until the parent has looked today).
+    const t = trial();
+    const trialNudge = !t.full && t.started && (!t.active || t.left === 0) && state.progress.parentSeen !== today();
+    this.gate.setBadge(trialNudge || playDaysAfter(journal(), state.progress.parentSeen ?? '') >= 3);
     this.addChild(this.gate);
+    this.updateUnlock();
 
     // Music and welcome: at launch in the app (sound needs no touch there), otherwise on the first touch.
     const greet = () => {
@@ -501,7 +518,30 @@ export class WorldScene extends Scene {
     void squash(this.tweens, house, 0.1);
     void squash(this.tweens, this.lusia, 0.12);
     say(this.game, 'lusia', realmOf(kind).id === 'meadow' ? 'activity-asleep' : 'realm-asleep');
+    // The parent's shortcut to the full version bounces (only a hint; the offer itself is behind the adult question).
+    if (this.unlock) {
+      this.tweens.killOf(this.unlock.scale);
+      this.unlock.scale.set(1);
+      this.timers.after(0.5, () => this.unlock && void squash(this.tweens, this.unlock, 0.22));
+    }
   }
+
+  /** Label of the full-version shortcut: before the trial, during it (days left) and after it. Hidden once bought. */
+  private updateUnlock(): void {
+    this.unlock?.destroy({ children: true });
+    this.unlock = null;
+    if (isBought()) return;
+    const t = trial();
+    const text = !t.started ? tr('unlockTry') : t.active ? (t.left === 0 ? tr('unlockLastDay') : t.left === 1 ? tr('unlockDayLeft1') : tr('unlockDaysLeft', { n: t.left })) : tr('unlockAll');
+    const btn = new Button({ label: text, width: UNLOCK_W, height: 56, radius: 20, flat: true, color: t.active ? '#4fae5f' : '#ff7a59', fontFamily: FONT, fontSize: fitFont(text, FONT, 19, UNLOCK_W - 30), resolution: this.game.pixelRatio, onTap: () => this.askAdult(() => this.openParent('shop', true)) });
+    // Small on screen (it's for the parent, not a call to the child), but still an 88-unit touch target.
+    btn.hitArea = new Rectangle(-UNLOCK_W / 2, -44, UNLOCK_W, 88);
+    this.unlock = btn;
+    // Right above the gear: under the parent zone and the adult question when they are open.
+    this.addChildAt(btn, this.getChildIndex(this.gate) + 1);
+    if (this.game.view) this.resize(this.game.view);
+  }
+
 
   /** First launch: the hand taps the first puzzle's house (an easy one, matched to the age). */
   private pointFirst(): void {
@@ -647,7 +687,11 @@ export class WorldScene extends Scene {
     this.addChild(this.adultCheck);
   }
 
-  private openParent(): void {
+  /**
+   * Parent zone. `trusted`: opened from the full-version shortcut right after the adult question, so the trial and the purchase
+   * inside don't ask again.
+   */
+  private openParent(tab: 'progress' | 'shop' = 'progress', trusted = false): void {
     if (this.parentPanel) return;
     track('funnel', { step: 'parent_zone' });
     state.progress.parentSeen = today();
@@ -659,17 +703,19 @@ export class WorldScene extends Scene {
         this.parentPanel?.destroy({ children: true });
         this.parentPanel = null;
       },
-      () => this.applyLocks(),
-      (then) => this.askAdult(then),
+      () => (this.applyLocks(), this.updateUnlock()),
+      trusted ? (then) => then() : (then) => this.askAdult(then),
     );
     this.parentPanel.layout(this.game.view);
     this.addChild(this.parentPanel);
+    if (tab === 'shop') this.parentPanel.showShop();
   }
 
   override update(dt: number): void {
     this.particles.update(dt);
     this.hand?.update(dt);
     this.gate.tick(dt);
+    this.unlock?.tick(dt);
     this.adultCheck?.tick(dt);
     this.parentPanel?.tick(dt);
   }
@@ -680,8 +726,16 @@ export class WorldScene extends Scene {
     if (this.hand?.active) this.timers.after(0.05, () => this.pointFirst());
     for (const bg of this.bgs) cover(bg, w, h);
     const n = this.tabs.length;
-    this.tabs.forEach((tab, i) => tab.position.set(w / 2 + (i - (n - 1) / 2) * 110, safe.top + 62));
-    this.title.position.set(w / 2, safe.top + 145);
+    // Full-version shortcut: next to the gear, with the realm tabs and name moved right to make room; when they would
+    // then run into the album (narrow screens), centered under the realm name instead and the tiles start lower.
+    const half = Math.max(((n - 1) / 2) * 110 + 60, this.title.width / 2);
+    const besideEnd = safe.left + 130 + UNLOCK_W + 30;
+    const cx = this.unlock ? Math.max(w / 2, besideEnd + half) : w / 2;
+    const beside = !this.unlock || cx + half <= w - safe.right - 200;
+    const tabsX = beside ? cx : w / 2;
+    this.tabs.forEach((tab, i) => tab.position.set(tabsX + (i - (n - 1) / 2) * 110, safe.top + 62));
+    this.title.position.set(tabsX, safe.top + 145);
+    this.unlock?.position.set(beside ? safe.left + 130 + UNLOCK_W / 2 : w / 2, beside ? safe.top + 60 : safe.top + 235);
     const left = safe.left + 150;
     const right = w - safe.right - 150;
     // Realm pages side by side; houses between the guides.
@@ -689,7 +743,7 @@ export class WorldScene extends Scene {
     // Tile grid between the guides, below the realm name; even gaps, nothing overlaps.
     // On narrower screens (iPad 4:3) tiles between the guides would be too small: then they take the whole
     // width, and Lusia and Bazyl are smaller and stand in the bottom corners behind the tiles.
-    const top = safe.top + 190;
+    const top = safe.top + (this.unlock && !beside ? 300 : 190);
     const bottom = h - safe.bottom - 24;
     const gap = 26;
     const maxCols = Math.max(...REALMS.map((realm) => Math.max(...realm.rows.map((row) => row.length))));

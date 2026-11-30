@@ -278,6 +278,8 @@ export class ParentPanel extends Container {
   private privacy = false;
   /** The after-trial offer was shown in this visit (anonymous statistics, once per visit). */
   private offerSeen = false;
+  /** Settings show the full-version card first (opened from the shortcut). */
+  private shopFirst = false;
   private contentH = 0;
   private drag: { y: number; scroll: number; moved: number } | null = null;
   private overlay: Container | null = null;
@@ -376,8 +378,19 @@ export class ParentPanel extends Container {
     this.render();
   }
 
+  /** The full-version offer at the top of Settings (from the shortcut on the world screen). */
+  showShop(): void {
+    this.privacy = false;
+    this.tab = 'settings';
+    this.skill = null;
+    this.scroll = 0;
+    this.shopFirst = true;
+    this.render();
+  }
+
   private setTab(tab: Tab): void {
     this.privacy = false;
+    this.shopFirst = false;
     if (tab === this.tab && !this.skill) return;
     this.tab = tab;
     this.skill = null;
@@ -1155,7 +1168,10 @@ export class ParentPanel extends Container {
 
   private renderSettings(cw: number): number {
     let y = 0;
+    // Opened from the full-version shortcut: the offer first, the settings below it.
+    if (this.shopFirst && !isBought()) y += this.shopCard(0, cw) + 34;
     const info = this.text(tr('bystrzakowoWorksOfflineHas'), 25, { color: SOFT, wrap: cw });
+    info.y = y;
     this.content.addChild(info);
     y += info.height + 30;
     // Wide panel (tablet): settings in two columns, each element goes into the shorter one.
@@ -1253,6 +1269,7 @@ export class ParentPanel extends Container {
     ver.y = y + 10;
     this.content.addChild(ver);
     y += 60;
+    if (this.shopFirst) return y;
     // Full version: next to the buttons when there's room, otherwise below them.
     const side = cw - used - 40;
     if (side >= 520) {
