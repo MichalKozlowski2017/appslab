@@ -1091,7 +1091,7 @@ export class ParentPanel extends Container {
     const title = this.text(tr('privacyPolicy'), 34, { weight: '800' });
     title.position.set(0, 90);
     this.content.addChild(title);
-    const body = this.text(tr('privacyBody'), 23, { wrap: Math.min(cw, 1100) });
+    const body = this.text(tr('privacyBody', { store: platformName() === 'android' ? 'Google (Google Play)' : 'Apple (App Store)' }), 23, { wrap: Math.min(cw, 1100) });
     body.position.set(0, title.y + title.height + 18);
     this.content.addChild(body);
     return body.y + body.height + 40;
