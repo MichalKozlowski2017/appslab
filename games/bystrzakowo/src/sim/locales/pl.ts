@@ -68,6 +68,8 @@ export const PL: Record<string, string> = {
   sureTouchAgain: 'Na pewno? Dotknij jeszcze raz',
   progressReset: 'Wyzerowano',
   grownUps: 'Pytanie dla rodzica',
+  gateWrong: 'Zła odpowiedź',
+  gateTryIn: 'Spróbuj ponownie za {n} s',
   language: 'Język',
   versionFull: 'Wersja: pełna',
   versionTrialFullAccess: 'Wersja: próbna (pełny dostęp)',

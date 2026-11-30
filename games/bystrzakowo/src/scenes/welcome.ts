@@ -3,7 +3,7 @@ import { haptics } from '@funfactory/core';
 import { Button, idleBreath, popIn, Scene, squash, type View } from '@funfactory/kit2d';
 import { loadArt, type Art } from '../assets.ts';
 import { HAND_TIP } from '../hand.ts';
-import { AdultCheck, ParentGate } from '../parent.ts';
+import { AdultCheck } from '../parent.ts';
 import { price, startTrial, trial } from '../premium.ts';
 import { tr } from '../sim/i18n.ts';
 import { AGES, applyAge } from '../sim/onboarding.ts';
@@ -155,12 +155,12 @@ export class WelcomeScene extends Scene {
 
   /** Question for an adult (the same as before a purchase in the parent zone). */
   private askAdult(then: () => void): void {
-    if (this.check || performance.now() < ParentGate.lockedUntil) return void haptics.hit();
+    if (this.check) return;
     const close = () => {
       this.check?.destroy({ children: true });
       this.check = null;
     };
-    this.check = new AdultCheck(this.game, () => (ParentGate.passed(), close(), then()), close, () => (ParentGate.lock(), close()));
+    this.check = new AdultCheck(this.game, () => (close(), then()), close);
     this.addChild(this.check);
   }
 

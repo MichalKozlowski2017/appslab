@@ -30,44 +30,100 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
  */
 /**
  * Adult gate before a purchase and before sending a picture outside the app (a Kids category requirement): a question
- * a preschooler can't solve (multiplication, four answers). For the parent zone itself, holding the gear
- * is enough (owner's decision 2026-11-24). Tapping outside closes the question, a wrong answer
- * locks it for 15 s (random tapping: a 1/4 chance at most every 15 s).
+ * a preschooler can't solve (a small multiplication, e.g. 3 × 4, four answers). For the parent zone itself, holding the gear
+ * is enough (owner's decision 2026-11-24). Tapping outside closes the question. A wrong answer locks the gate
+ * (15 s, then 1 min, then 5 min: random tapping by a child doesn't get through) and the card says so with a countdown,
+ * then asks a new question. Opening it during a lockout shows the countdown too.
  */
 export class AdultCheck extends Container {
   private readonly buttons: Button[] = [];
+  private readonly card: Graphics;
+  private readonly body = new Container();
+  private readonly cw: number;
+  private readonly ch = 300;
+  private wait: Text | null = null;
+  private readonly game: Game;
+  private readonly onPass: () => void;
 
-  constructor(game: Game, onPass: () => void, onClose: () => void, onFail: () => void = onClose) {
+  constructor(game: Game, onPass: () => void, onClose: () => void) {
     super();
-    const { width: w, height: h } = game.view;
-    const pr = game.pixelRatio;
+    this.game = game;
+    this.onPass = onPass;
+    const { width: w, height: h } = this.game.view;
     const dim = new Graphics().rect(0, 0, w, h).fill({ color: num(PT.dim), alpha: 0.6 });
     dim.eventMode = 'static';
     dim.on('pointertap', onClose);
-    const cw = Math.min(560, w - 40), ch = 300;
-    const card = new Graphics().roundRect(-cw / 2, -ch / 2, cw, ch, 36).fill({ color: num(PT.sheet) }).stroke({ color: num(PT.sheetStroke), width: 5 });
-    card.position.set(w / 2, h / 2);
-    card.eventMode = 'static';
-    const a = game.rng.int(6, 9), b = game.rng.int(6, 9), ok = a * b;
-    const wrong = game.rng.shuffle([...new Set([ok + a, ok - b, ok + 10, ok - 10, ok + b, ok - a])].filter((x) => x !== ok && x > 0)).slice(0, 3);
-    const t1 = new Text({ text: tr('grownUps'), style: { fontFamily: GAME_FONT, fontSize: 30, fill: PT.soft, fontWeight: '800' }, resolution: pr, anchor: 0.5 });
-    t1.position.set(0, -ch / 2 + 44);
-    const t2 = new Text({ text: `${a} × ${b} = ?`, style: { fontFamily: GAME_FONT, fontSize: 64, fill: PT.ink, fontWeight: '900' }, resolution: pr, anchor: 0.5 });
-    t2.position.set(0, -20);
-    card.addChild(t1, t2);
-    const opts = game.rng.shuffle([ok, ...wrong]);
+    this.cw = Math.min(560, w - 40);
+    const { cw, ch } = this;
+    this.card = new Graphics().roundRect(-cw / 2, -ch / 2, cw, ch, 36).fill({ color: num(PT.sheet) }).stroke({ color: num(PT.sheetStroke), width: 5 });
+    this.card.position.set(w / 2, h / 2);
+    this.card.eventMode = 'static';
+    this.card.addChild(this.body);
+    this.addChild(dim, this.card);
+    if (performance.now() < ParentGate.lockedUntil) this.showWait();
+    else this.showQuestion();
+  }
+
+  private clear(): void {
+    for (const c of this.body.removeChildren()) c.destroy({ children: true });
+    this.buttons.length = 0;
+    this.wait = null;
+  }
+
+  private text(s: string, size: number, color: string, weight: '800' | '900' = '800'): Text {
+    const t = new Text({ text: s, style: { fontFamily: GAME_FONT, fontSize: size, fill: color, fontWeight: weight, align: 'center', wordWrap: true, wordWrapWidth: this.cw - 60 }, resolution: this.game.pixelRatio, anchor: 0.5 });
+    this.body.addChild(t);
+    return t;
+  }
+
+  private showQuestion(): void {
+    this.clear();
+    const { cw, ch } = this;
+    const rng = this.game.rng;
+    const a = rng.int(2, 5), b = rng.int(3, 5), ok = a * b;
+    const wrong = rng.shuffle([...new Set([ok + a, ok - b, ok + b, ok - a, ok + 10, ok + 1])].filter((x) => x !== ok && x > 0)).slice(0, 3);
+    this.text(tr('grownUps'), 30, PT.soft).position.set(0, -ch / 2 + 44);
+    this.text(`${a} × ${b} = ?`, 64, PT.ink, '900').position.set(0, -20);
     const bw = (cw - 80) / 4;
-    opts.forEach((v, i) => {
-      const btn = new Button({ label: String(v), width: bw - 12, height: 92, color: PT.accent2, fontFamily: GAME_FONT, fontSize: 40, flat: true, resolution: pr, onTap: () => (v === ok ? onPass() : onFail()) });
+    rng.shuffle([ok, ...wrong]).forEach((v, i) => {
+      const btn = new Button({ label: String(v), width: bw - 12, height: 92, color: PT.accent2, fontFamily: GAME_FONT, fontSize: 40, flat: true, resolution: this.game.pixelRatio, onTap: () => (v === ok ? this.pass() : this.fail()) });
       btn.position.set(-cw / 2 + 40 + bw * (i + 0.5), ch / 2 - 70);
-      card.addChild(btn);
+      this.body.addChild(btn);
       this.buttons.push(btn);
     });
-    this.addChild(dim, card);
+  }
+
+  private pass(): void {
+    ParentGate.passed();
+    this.onPass();
+  }
+
+  private fail(): void {
+    ParentGate.lock();
+    haptics.hit();
+    this.showWait();
+  }
+
+  /** Locked after a wrong answer: what happened and how long until the next try. */
+  private showWait(): void {
+    this.clear();
+    this.text(tr('gateWrong'), 40, PT.ink, '900').position.set(0, -50);
+    this.wait = this.text('', 30, PT.soft);
+    this.wait.position.set(0, 40);
+    this.updateWait();
+  }
+
+  private updateWait(): void {
+    if (!this.wait) return;
+    const left = Math.ceil((ParentGate.lockedUntil - performance.now()) / 1000);
+    if (left <= 0) return this.showQuestion();
+    const next = tr('gateTryIn', { n: left });
+    if (this.wait.text !== next) this.wait.text = next;
   }
 
   tick(dt: number): void {
     for (const b of this.buttons) b.tick(dt);
+    this.updateWait();
   }
 }
 

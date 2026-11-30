@@ -68,6 +68,8 @@ export const DE: Record<string, string> = {
   sureTouchAgain: 'Sicher? Noch einmal tippen',
   progressReset: 'Zurückgesetzt',
   grownUps: 'Eine Frage für Eltern',
+  gateWrong: 'Falsche Antwort',
+  gateTryIn: 'Versuche es in {n} s erneut',
   language: 'Sprache',
   versionFull: 'Version: Vollversion',
   versionTrialFullAccess: 'Version: Testphase (voller Zugang)',

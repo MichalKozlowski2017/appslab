@@ -68,6 +68,8 @@ export const ES: Record<string, string> = {
   sureTouchAgain: '¿Seguro? Toca otra vez',
   progressReset: 'Progreso borrado',
   grownUps: 'Pregunta para padres',
+  gateWrong: 'Respuesta incorrecta',
+  gateTryIn: 'Inténtalo de nuevo en {n} s',
   language: 'Idioma',
   versionFull: 'Versión: completa',
   versionTrialFullAccess: 'Versión: prueba (acceso completo)',

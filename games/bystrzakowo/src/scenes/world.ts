@@ -632,7 +632,6 @@ export class WorldScene extends Scene {
   /** Question for an adult before the parent zone (and before waking up after the time limit). */
   private askAdult(then: () => void): void {
     if (this.adultCheck) return;
-    if (performance.now() < ParentGate.lockedUntil) return void haptics.hit();
     const close = () => {
       this.adultCheck?.destroy({ children: true });
       this.adultCheck = null;
@@ -640,15 +639,10 @@ export class WorldScene extends Scene {
     this.adultCheck = new AdultCheck(
       this.game,
       () => {
-        ParentGate.passed();
         close();
         then();
       },
       close,
-      () => {
-        ParentGate.lock();
-        close();
-      },
     );
     this.addChild(this.adultCheck);
   }
