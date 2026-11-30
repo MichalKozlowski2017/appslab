@@ -10,12 +10,14 @@
     "dev": "pnpm --filter @appslab/lab dev",
     "typecheck": "pnpm -r --parallel typecheck && tsc -p tools",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm test",
+    "check": "pnpm typecheck && pnpm guard && pnpm test",
     "shot": "node tools/playtest/shot.ts",
     "new-game": "node tools/new-game/new-game.ts",
     "comfy": "node $HOME/.claude/skills/comfyui/comfy.ts",
     "legion": "node $HOME/.claude/skills/comfyui/legion-watch.ts",
-    "promo": "pnpm --filter @appslab/promo studio"
+    "promo": "pnpm --filter @appslab/promo studio",
+    "guard": "node tools/guard/guard.ts",
+    "lessons": "node tools/lessons/lessons.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

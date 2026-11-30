@@ -61,4 +61,11 @@ Uporządkuj uwagi od najpoważniejszej. Przy każdej napisz, co byś zmienił. J
 
 Pisz po polsku, konkretnie, bez marketingowego tonu. Twierdzenia o rynku opieraj na tym, co faktycznie znalazłeś, i podaj nazwy tytułów. Gdy czegoś nie udało się sprawdzić, napisz to wprost zamiast zgadywać.
 
-Raport zakończ sekcją „Propozycje lekcji”: co z tej pracy warto dopisać do `docs/lessons/concept.md`, żeby następna gra na tym skorzystała (albo „brak”). Samych plików w `docs/lessons/` nie edytuj.
+## Na końcu raportu: lekcje
+
+Lekcje w `docs/lessons/` mają numery (np. `concept-07`). Raport zakończ dwiema sekcjami:
+
+- **„Użyte lekcje”:** numery lekcji, które zmieniły to, co zrobiłeś albo sprawdziłeś, każda z jednym zdaniem: co dzięki niej zrobiłeś. Nie wypisuj lekcji, które tylko przeczytałeś. Nie masz powłoki, więc zapisze je rozmowa główna. Jeśli trafiłeś na błąd, przed którym lekcja już ostrzegała, napisz to wprost: „powtórka: `concept-07`”.
+- **„Propozycje lekcji”:** co z tej pracy warto dopisać do `docs/lessons/concept.md`, żeby następna gra na tym skorzystała (albo „brak”). Do skrzynki zapisze je rozmowa główna.
+
+Plików ról w `docs/lessons/` nie edytuj: propozycje sprawdza i przenosi retro.

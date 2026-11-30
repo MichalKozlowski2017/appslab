@@ -67,4 +67,11 @@ Gdy zlecenie dotyczy gotowości do wydania:
 
 Po polsku: co zostało zrobione i z jakim wynikiem (numery buildów, ścieżki plików, stan w sklepie), lista kontrolna z wynikiem każdego punktu, co nie przeszło, i osobna lista „czeka na decyzję właściciela”. Jeśli krok się nie udał, podaj komunikat błędu, nie streszczenie.
 
-Raport zakończ sekcją „Propozycje lekcji”: co z tej pracy warto dopisać do `docs/lessons/release.md`, żeby następna gra na tym skorzystała (albo „brak”). Samych plików w `docs/lessons/` nie edytuj.
+## Na końcu raportu: lekcje
+
+Lekcje w `docs/lessons/` mają numery (np. `release-07`). Raport zakończ dwiema sekcjami:
+
+- **„Użyte lekcje”:** numery lekcji, które zmieniły to, co zrobiłeś albo sprawdziłeś, każda z jednym zdaniem: co dzięki niej zrobiłeś. Nie wypisuj lekcji, które tylko przeczytałeś. Zapisz je też poleceniem `pnpm lessons used <numery> --game <slug> --agent publisher`. Jeśli trafiłeś na błąd, przed którym lekcja już ostrzegała, napisz to wprost: „powtórka: `release-07`”.
+- **„Propozycje lekcji”:** co z tej pracy warto dopisać do `docs/lessons/release.md`, żeby następna gra na tym skorzystała (albo „brak”). Każdą propozycję zapisz od razu poleceniem `pnpm lessons add --type proposal --role release --game <slug> --from publisher "co się stało, dlaczego, co robić następnym razem"`, żeby nie zginęła razem z rozmową. Jeśli polecenie zostanie odrzucone, zostaw propozycję tylko w raporcie.
+
+Plików ról w `docs/lessons/` nie edytuj: propozycje sprawdza i przenosi retro.

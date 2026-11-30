@@ -2,23 +2,23 @@
 
 ## Narzędzia poza `pnpm shot`
 
-- **Sesja sterowana:** `node tools/playtest/drive.ts games/<slug> --port 7777 --query "..."`. Gra działa w tle i przyjmuje polecenia HTTP (`/shot`, `/tap`, `/drag`, `/wait`, `/eval`) we współrzędnych zrzutu. Nadaje się do grania krok po kroku z decyzją po każdym zrzucie, czego stała lista kroków w `shot` nie umożliwia.
-- **Test „małpki”:** `games/bystrzakowo/scripts/monkey.ts`: losowe stuknięcia i przeciągnięcia, wyłapuje błędy JS i zawieszenia. Wzór do skopiowania w nowej grze.
-- **Granie w roli odbiorcy.** W Bystrzakowie tester grał jak czterolatek: nie czyta, stuka w to, co kolorowe, przerywa gest w połowie. Znalazł rzeczy, których test scenariuszowy nie znajdzie. Graj jak docelowy gracz, nie jak autor.
-- **Tryb wycieczki** (`?tour` w Bystrzakowie) i **tryb bota** (`?bot` w Glucie): gra sama przechodzi ekrany. Warto dodać taki tryb w każdej grze, bo służy też do zrzutów sklepowych i nagrań.
+- `playtest-01` **Sesja sterowana:** `node tools/playtest/drive.ts games/<slug> --port 7777 --query "..."`. Gra działa w tle i przyjmuje polecenia HTTP (`/shot`, `/tap`, `/drag`, `/wait`, `/eval`) we współrzędnych zrzutu. Nadaje się do grania krok po kroku z decyzją po każdym zrzucie, czego stała lista kroków w `shot` nie umożliwia.
+- `playtest-02` **Test „małpki”:** `games/bystrzakowo/scripts/monkey.ts`: losowe stuknięcia i przeciągnięcia, wyłapuje błędy JS i zawieszenia. Wzór do skopiowania w nowej grze.
+- `playtest-03` **Granie w roli odbiorcy.** W Bystrzakowie tester grał jak czterolatek: nie czyta, stuka w to, co kolorowe, przerywa gest w połowie. Znalazł rzeczy, których test scenariuszowy nie znajdzie. Graj jak docelowy gracz, nie jak autor.
+- `playtest-04` **Tryb wycieczki** (`?tour` w Bystrzakowie) i **tryb bota** (`?bot` w Glucie): gra sama przechodzi ekrany. Warto dodać taki tryb w każdej grze, bo służy też do zrzutów sklepowych i nagrań.
 
 ## Błędy, które już wystąpiły
 
-- **Przerwany dotyk blokował przeciąganie** (`pointercancel`; naprawione w kit2d). Sprawdzaj gesty przerwane w połowie i wyjeżdżające poza ekran.
-- **Zagadki rozwiązywalne bez myślenia:** sylaby dało się ułożyć bez czytania, historyjki obrazkowe były niejednoznaczne. Pytaj, czy da się wygrać, stukając na ślepo.
-- **Za słaba bramka rodzica:** dziecko przechodziło ją przypadkiem. Potem okazała się za trudna dla dorosłego i bez informacji o blokadzie. Sprawdzaj oba kierunki.
-- **Elementy pod wycięciem ekranu:** licznik metrów w Glucie. iOS podaje bezpieczny obszar z opóźnieniem, więc pierwszy zrzut może kłamać.
-- **Baner i paski systemowe zasłaniały przyciski** (Glut).
-- **Gesty systemowe iOS** przy krawędziach (Reachability, przesunięcie od dołu) przerywały grę. Gesty gry zaczynające się przy krawędzi ekranu są podejrzane.
-- **Pola za małe dla palca:** w kolorowance części mniejsze od opuszki nie dawały się pokolorować. Dla małych dzieci pola powinny mieć co najmniej 2 × 2 cm.
-- **Tablet:** iPadOS dawał czarne pasy przy zablokowanej orientacji; panel zaprojektowany na telefon był na tablecie za duży. Jeśli gra wspiera tablety, testuj osobny rozmiar.
-- **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”. W grach z nauką liter oglądaj każdy znak z osobna.
-- **Zapis przetrwał ponowną instalację:** stan z poprzedniej wersji (np. zakończona próba) zostaje na telefonie. Testuj także start ze starym zapisem, nie tylko czysty.
+- `playtest-05` **Przerwany dotyk blokował przeciąganie** (`pointercancel`; naprawione w kit2d). Sprawdzaj gesty przerwane w połowie i wyjeżdżające poza ekran.
+- `playtest-06` **Zagadki rozwiązywalne bez myślenia:** sylaby dało się ułożyć bez czytania, historyjki obrazkowe były niejednoznaczne. Pytaj, czy da się wygrać, stukając na ślepo.
+- `playtest-07` **Za słaba bramka rodzica:** dziecko przechodziło ją przypadkiem. Potem okazała się za trudna dla dorosłego i bez informacji o blokadzie. Sprawdzaj oba kierunki.
+- `playtest-08` **Elementy pod wycięciem ekranu:** licznik metrów w Glucie. iOS podaje bezpieczny obszar z opóźnieniem, więc pierwszy zrzut może kłamać.
+- `playtest-09` **Baner i paski systemowe zasłaniały przyciski** (Glut).
+- `playtest-10` **Gesty systemowe iOS** przy krawędziach (Reachability, przesunięcie od dołu) przerywały grę. Gesty gry zaczynające się przy krawędzi ekranu są podejrzane.
+- `playtest-11` **Pola za małe dla palca:** w kolorowance części mniejsze od opuszki nie dawały się pokolorować. Dla małych dzieci pola powinny mieć co najmniej 2 × 2 cm.
+- `playtest-12` **Tablet:** iPadOS dawał czarne pasy przy zablokowanej orientacji; panel zaprojektowany na telefon był na tablecie za duży. Jeśli gra wspiera tablety, testuj osobny rozmiar.
+- `playtest-13` **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”. W grach z nauką liter oglądaj każdy znak z osobna.
+- `playtest-14` **Zapis przetrwał ponowną instalację:** stan z poprzedniej wersji (np. zakończona próba) zostaje na telefonie. Testuj także start ze starym zapisem, nie tylko czysty.
 
 ## Czego emulacja nie pokazała
 

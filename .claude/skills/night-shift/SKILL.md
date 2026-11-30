@@ -54,6 +54,8 @@ Zadania wykonuj w kolejności ze zlecenia. Dla każdego:
 6. **Commit** na gałęzi nocnej: jeden commit na zadanie, tylko pliki tego zadania, wymienione z nazwy (`git add <ścieżki>`; nigdy `git add -A` ani `git add .`).
 7. **Wpis do raportu** od razu po zadaniu, nie na końcu nocy. Raport na dysku ma przetrwać przerwanie sesji.
 
+Lekcje w nocy: agenci sami zapisują propozycje i użyte lekcje (`pnpm lessons add`, `pnpm lessons used`). Gdy bramka zgłosi błąd, przed którym ostrzega istniejąca lekcja, zapisz powtórkę: `pnpm lessons repeat <numer> --game <slug> "..."`. Pliki `docs/lessons/inbox.md` i `docs/lessons/usage.tsv` zmieniają się przez całą noc: nie commituj ich z zadaniami i nie cofaj. Zostają jako zmiany robocze dla retro, także gdy właściciel odrzuci gałąź.
+
 Limity:
 
 - Najwyżej **3 podejścia** do bramek na zadanie. Po trzecim nieudanym: cofnij niezacommitowane zmiany tego zadania (tylko swoje pliki), opisz w raporcie, co próbowałeś i na czym stanęło, przejdź dalej.
@@ -95,7 +97,7 @@ Niezależne zlecenia wysyłaj równolegle. Nie zlecaj tego, co sprawdzisz jednym
 1. `pnpm check` na końcowym stanie gałęzi.
 2. Nagranie albo zestaw zrzutów pokazujący grę po nocy (`pnpm shot ... --gpu --steps "rec:start,...,rec:save:night"`), ścieżki w raporcie.
 3. Posprzątaj: zakończ sesje `drive.ts` (`/quit`), `pnpm comfy free`, jeśli używany był Legion, zakończ `caffeinate`.
-4. Uzupełnij raport: podsumowanie na górze, pytania do właściciela, propozycje lekcji zebrane od agentów, polecenia na rano.
+4. Uzupełnij raport: podsumowanie na górze, pytania do właściciela, lekcje z nocy (wynik `pnpm lessons status`: ile propozycji i powtórek doszło do skrzynki), polecenia na rano.
 5. Zacommituj raport na gałęzi nocnej.
 6. Jeśli dostępne jest narzędzie powiadomień na telefon, wyślij jedno: ile zadań gotowych, ile odłożonych, ile pytań.
 7. Zakończ krótką wiadomością ze ścieżką do raportu.
@@ -112,4 +114,4 @@ git switch main && git merge night/<data> # przyjąć wszystko
 git switch main && git branch -D night/<data>   # odrzucić wszystko
 ```
 
-Przyjęcie części zadań: `git cherry-pick <commit>` dla wybranych. Lekcje z nocy dopisuje do `docs/lessons/` sesja główna, po rozmowie z właścicielem.
+Przyjęcie części zadań: `git cherry-pick <commit>` dla wybranych. Lekcje z nocy czekają w skrzynce `docs/lessons/inbox.md`. Do plików ról przenosi je retro (skill `retro`), po rozmowie z właścicielem.

@@ -50,11 +50,12 @@ Czynności, których noc nie wykonuje (push, sklepy, publikacje, instalacje).
 
 <Polecenia zablokowane przez uprawnienia, awarie Legiona, rzeczy, które zabrały czas. Albo „brak”.>
 
-## Propozycje lekcji
+## Lekcje z nocy
 
-Do dopisania w `docs/lessons/` po Twojej akceptacji.
+Zapisane w skrzynce `docs/lessons/inbox.md`, czekają na retro (`/retro games/<slug>`).
 
-- `<plik>.md`: <lekcja>
+- Propozycje: <liczba>, najważniejsza: <jedno zdanie>
+- Powtórki (błąd mimo lekcji): <numery lekcji albo „brak”>
 
 ## Rano
 

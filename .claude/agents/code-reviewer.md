@@ -12,7 +12,7 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/code.md`. To doświa
 
 1. Przeczytaj `CLAUDE.md`. To jest lista zasad, które sprawdzasz.
 2. Obejrzyj zmiany: `git status`, `git diff`, nowe pliki w całości. Czytaj też kod wokół zmiany, nie sam diff: błąd często siedzi w miejscu, które woła zmienioną funkcję.
-3. Uruchom `pnpm check` i podaj wynik.
+3. Uruchom `pnpm check` i podaj wynik. Zawiera strażnika zasad (`pnpm guard`), który sam wyłapuje część listy poniżej. Jeśli diff podnosi liczby w `tools/guard/baseline.json`, zgłoś to jako złamaną zasadę. Swój czas poświęć temu, czego strażnik nie widzi.
 4. Każde podejrzenie sprawdź w kodzie, zanim je zgłosisz. Nie zgłaszaj domysłów jako faktów.
 
 ## Najpierw błędy
@@ -51,4 +51,11 @@ Po polsku. Najpierw wynik `pnpm check` i jedno zdanie werdyktu. Potem zgłoszeni
 
 Nie zgłaszaj gustu ani stylu, którego nie obejmuje żadna zasada. Jeśli nie znalazłeś nic poważnego, napisz to wprost i wymień, co sprawdziłeś.
 
-Raport zakończ sekcją „Propozycje lekcji”: co z tej pracy warto dopisać do `docs/lessons/code.md`, żeby następna gra na tym skorzystała (albo „brak”). Samych plików w `docs/lessons/` nie edytuj.
+## Na końcu raportu: lekcje
+
+Lekcje w `docs/lessons/` mają numery (np. `code-07`). Raport zakończ dwiema sekcjami:
+
+- **„Użyte lekcje”:** numery lekcji, które zmieniły to, co zrobiłeś albo sprawdziłeś, każda z jednym zdaniem: co dzięki niej zrobiłeś. Nie wypisuj lekcji, które tylko przeczytałeś. Zapisz je też poleceniem `pnpm lessons used <numery> --game <slug> --agent code-reviewer`. Jeśli trafiłeś na błąd, przed którym lekcja już ostrzegała, napisz to wprost: „powtórka: `code-07`”.
+- **„Propozycje lekcji”:** co z tej pracy warto dopisać do `docs/lessons/code.md`, żeby następna gra na tym skorzystała (albo „brak”). Każdą propozycję zapisz od razu poleceniem `pnpm lessons add --type proposal --role code --game <slug> --from code-reviewer "co się stało, dlaczego, co robić następnym razem"`, żeby nie zginęła razem z rozmową. Jeśli polecenie zostanie odrzucone, zostaw propozycję tylko w raporcie.
+
+Plików ról w `docs/lessons/` nie edytuj: propozycje sprawdza i przenosi retro.

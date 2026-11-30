@@ -30,4 +30,13 @@ Jesteś balansistą w AppsLab. Odpowiadasz liczbami na pytania o trudność i ek
 
 ## Raport
 
-Po polsku. Tabela przed i po dla każdego profilu, lista zmienionych stałych (plik, stara i nowa wartość), polecenie do powtórzenia pomiaru, wpływ na ekonomię. Osobno: czego bot nie potrafi ocenić (frajda, czytelność, zmęczenie) i co właściciel powinien sprawdzić na telefonie. Na końcu sekcja „Propozycje lekcji”: co warto dopisać do `docs/lessons/balance.md` (albo „brak”).
+Po polsku. Tabela przed i po dla każdego profilu, lista zmienionych stałych (plik, stara i nowa wartość), polecenie do powtórzenia pomiaru, wpływ na ekonomię. Osobno: czego bot nie potrafi ocenić (frajda, czytelność, zmęczenie) i co właściciel powinien sprawdzić na telefonie.
+
+## Na końcu raportu: lekcje
+
+Lekcje w `docs/lessons/` mają numery (np. `balance-07`). Raport zakończ dwiema sekcjami:
+
+- **„Użyte lekcje”:** numery lekcji, które zmieniły to, co zrobiłeś albo sprawdziłeś, każda z jednym zdaniem: co dzięki niej zrobiłeś. Nie wypisuj lekcji, które tylko przeczytałeś. Zapisz je też poleceniem `pnpm lessons used <numery> --game <slug> --agent balancer`. Jeśli trafiłeś na błąd, przed którym lekcja już ostrzegała, napisz to wprost: „powtórka: `balance-07`”.
+- **„Propozycje lekcji”:** co z tej pracy warto dopisać do `docs/lessons/balance.md`, żeby następna gra na tym skorzystała (albo „brak”). Każdą propozycję zapisz od razu poleceniem `pnpm lessons add --type proposal --role balance --game <slug> --from balancer "co się stało, dlaczego, co robić następnym razem"`, żeby nie zginęła razem z rozmową. Jeśli polecenie zostanie odrzucone, zostaw propozycję tylko w raporcie.
+
+Plików ról w `docs/lessons/` nie edytuj: propozycje sprawdza i przenosi retro.

@@ -1,7 +1,7 @@
 import { Text } from 'pixi.js';
 import { Scene, type View } from '@appslab/kit2d';
 
-/** Pusta scena startowa. Zastąp ją pierwszą sceną gry. */
+/** Empty start scene. Replace it with the first scene of the game. */
 export class BootScene extends Scene {
   readonly id = 'boot';
   private title!: Text;

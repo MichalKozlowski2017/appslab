@@ -19,7 +19,7 @@ packages/kit2d    Pixi: Game (skalowanie, safe area), Scene/SceneManager, juice,
 lab/              stanowisko testowe zestawu (nie gra). Tu sprawdzamy nowe elementy kit2d
 templates/game/   szablon dla `pnpm new-game`
 games/<slug>/     gry. Każda to aplikacja Vite + Capacitor
-tools/            playtest (shot.ts), new-game
+tools/            playtest (shot.ts), new-game, guard (zasady sprawdzane maszynowo), lessons (skrzynka i liczniki lekcji)
 ```
 
 ## Zasady
@@ -39,7 +39,7 @@ tools/            playtest (shot.ts), new-game
 Po każdej zmianie wizualnej albo w rozgrywce:
 
 ```sh
-pnpm check                                   # typecheck wszystkiego + testy jednostkowe
+pnpm check                                   # typecheck wszystkiego + strażnik zasad (pnpm guard) + testy jednostkowe
 pnpm shot <lab|games/slug> --steps "..."     # zrzuty do .shots/<nazwa>/, potem obejrzyj je (Read)
 pnpm shot games/slug --browser webkit        # silnik Safari: łapie błędy specyficzne dla iOS
 ```
@@ -83,7 +83,24 @@ W zleceniu podaj: grę (`games/<slug>`), co się zmieniło, co ma wrócić w rap
 
 **Nocna zmiana: skill `night-shift`.** Sesja główna pracuje jako teamleader bez właściciela: `/night-shift plan games/<slug>` układa zlecenie (`docs/night/<data>-<slug>/order.md`), `/night-shift games/<slug>` je wykonuje i zostawia `report.md`. Każde zadanie przechodzi `pnpm check`, playtestera i recenzję kodu. Commity tylko na gałęzi `night/<data>`, bez pusha, bez sklepów; decyzje należące do właściciela wracają jako pytania i warianty.
 
-**Doświadczenia: `docs/lessons/`.** Wnioski z dotychczasowych gier, po jednym pliku na rolę, plus `owner.md` (gust i stałe decyzje właściciela). Każdy agent czyta swój plik na starcie i kończy raport sekcją „Propozycje lekcji”. Dopisuje je rozmowa główna po sprawdzeniu (zasady: `docs/lessons/README.md`). Po zamknięciu etapu gry (koncepcja, prototyp, wersja testowa, wydanie) i po przyjętej nocnej zmianie zrób retro skillem `retro`: dopisuje lekcje, usuwa nieaktualne i proponuje poprawki agentów oraz skilli. W rozmowie głównej przed projektowaniem nowej gry przeczytaj `owner.md`, `concept.md` i `code.md`.
+**Doświadczenia: `docs/lessons/`.** Wnioski z dotychczasowych gier, po jednym pliku na rolę, plus `owner.md` (gust i stałe decyzje właściciela). Lekcje mają numery (`code-07`). Każdy agent czyta swój plik na starcie i kończy raport sekcjami „Użyte lekcje” i „Propozycje lekcji”. Zasady: `docs/lessons/README.md`. W rozmowie głównej przed projektowaniem nowej gry przeczytaj `owner.md`, `concept.md` i `code.md`.
+
+**Zapisuj od razu, nie na koniec.** To, co może stać się lekcją, trafia do skrzynki `docs/lessons/inbox.md` w chwili, gdy się pojawia, bo rozmowa się kończy, a plik zostaje:
+
+```sh
+pnpm lessons add --type owner  --role owner --game <slug> "..."      # właściciel coś ocenił, odrzucił albo zdecydował
+pnpm lessons add --type escape --role <rola> --game <slug> "..."     # przeciek
+pnpm lessons repeat <numer> --game <slug> "..."                      # powtórka
+pnpm lessons status                                                  # co czeka na retro
+```
+
+- **Przeciek:** właściciel, gracz albo sklep znalazł błąd, który przeszedł przez bramkę (playtester, recenzja kodu, `pnpm check`). Zanim go naprawisz, zapisz: co wyszło, która bramka dała zielone światło i dlaczego tego nie złapała. `--role` to rola, która powinna była to złapać.
+- **Powtórka:** błąd, przed którym ostrzega istniejąca lekcja. Zapisz ją z numerem lekcji, także gdy agent zgłosi ją w raporcie.
+- Agenci zapisują swoje propozycje sami. Po raporcie agenta bez powłoki (`concept-designer`) zapisz je za niego, razem z użytymi lekcjami (`pnpm lessons used`).
+
+Po zamknięciu etapu gry (koncepcja, prototyp, wersja testowa, wydanie), po przyjętej nocnej zmianie i wtedy, gdy w skrzynce leży przeciek albo powtórka, zaproponuj retro (skill `retro`). Retro sprawdza wpisy, przenosi je do lekcji, skilli, agentów albo strażnika i opróżnia skrzynkę.
+
+**Strażnik zasad: `pnpm guard`** (część `pnpm check`, reguły w `tools/guard/guard.ts`). Sprawdza to, co widać w tekście kodu: `Math.random`, `setTimeout` w scenach, `Texture.from`, importy Capacitora w grach, scenę bez `markReady`, polski w kodzie, importy z gier w pakietach. Stare naruszenia są w `tools/guard/baseline.json` i mogą tylko maleć: nie podnoś ich dla nowego kodu. Zasada albo lekcja, którą maszyna umie sprawdzić, ma trafić tutaj, a nie zostać tekstem.
 
 ## Grafika
 

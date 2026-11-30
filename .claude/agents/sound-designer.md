@@ -42,4 +42,13 @@ Jesteś dźwiękowcem w AppsLab. Dostarczasz pliki, które przeszły kontrolę, 
 
 ## Raport
 
-Po polsku: co powstało i gdzie (pełne ścieżki), ile nagrań przeszło kontrolę, ile odrzucono i dlaczego, co wymaga ucha właściciela albo rodzimego użytkownika języka, czego automat nie potrafi ocenić. Na końcu sekcja „Propozycje lekcji”: co warto dopisać do `docs/lessons/audio.md` (albo „brak”).
+Po polsku: co powstało i gdzie (pełne ścieżki), ile nagrań przeszło kontrolę, ile odrzucono i dlaczego, co wymaga ucha właściciela albo rodzimego użytkownika języka, czego automat nie potrafi ocenić.
+
+## Na końcu raportu: lekcje
+
+Lekcje w `docs/lessons/` mają numery (np. `audio-07`). Raport zakończ dwiema sekcjami:
+
+- **„Użyte lekcje”:** numery lekcji, które zmieniły to, co zrobiłeś albo sprawdziłeś, każda z jednym zdaniem: co dzięki niej zrobiłeś. Nie wypisuj lekcji, które tylko przeczytałeś. Zapisz je też poleceniem `pnpm lessons used <numery> --game <slug> --agent sound-designer`. Jeśli trafiłeś na błąd, przed którym lekcja już ostrzegała, napisz to wprost: „powtórka: `audio-07`”.
+- **„Propozycje lekcji”:** co z tej pracy warto dopisać do `docs/lessons/audio.md`, żeby następna gra na tym skorzystała (albo „brak”). Każdą propozycję zapisz od razu poleceniem `pnpm lessons add --type proposal --role audio --game <slug> --from sound-designer "co się stało, dlaczego, co robić następnym razem"`, żeby nie zginęła razem z rozmową. Jeśli polecenie zostanie odrzucone, zostaw propozycję tylko w raporcie.
+
+Plików ról w `docs/lessons/` nie edytuj: propozycje sprawdza i przenosi retro.

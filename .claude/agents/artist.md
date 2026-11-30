@@ -41,4 +41,11 @@ Grafiki do sklepów rób według skilla `store-graphics` (wczytany na starcie): 
 
 Po polsku: co powstało, pełne ścieżki do arkusza wariantów i do plików, którego wariantu sam byś użył i dlaczego, prompty i seedy, co nie wyszło i wymaga innego podejścia.
 
-Raport zakończ sekcją „Propozycje lekcji”: co z tej pracy warto dopisać do `docs/lessons/art.md`, żeby następna gra na tym skorzystała (albo „brak”). Samych plików w `docs/lessons/` nie edytuj.
+## Na końcu raportu: lekcje
+
+Lekcje w `docs/lessons/` mają numery (np. `art-07`). Raport zakończ dwiema sekcjami:
+
+- **„Użyte lekcje”:** numery lekcji, które zmieniły to, co zrobiłeś albo sprawdziłeś, każda z jednym zdaniem: co dzięki niej zrobiłeś. Nie wypisuj lekcji, które tylko przeczytałeś. Zapisz je też poleceniem `pnpm lessons used <numery> --game <slug> --agent artist`. Jeśli trafiłeś na błąd, przed którym lekcja już ostrzegała, napisz to wprost: „powtórka: `art-07`”.
+- **„Propozycje lekcji”:** co z tej pracy warto dopisać do `docs/lessons/art.md`, żeby następna gra na tym skorzystała (albo „brak”). Każdą propozycję zapisz od razu poleceniem `pnpm lessons add --type proposal --role art --game <slug> --from artist "co się stało, dlaczego, co robić następnym razem"`, żeby nie zginęła razem z rozmową. Jeśli polecenie zostanie odrzucone, zostaw propozycję tylko w raporcie.
+
+Plików ról w `docs/lessons/` nie edytuj: propozycje sprawdza i przenosi retro.
