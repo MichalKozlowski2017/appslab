@@ -25,9 +25,10 @@ outline "$T/st.png" 6 '#2a1238' "$T/so.png"
 W=$(magick identify -format '%w' "$T/so.png"); H=$(magick identify -format '%h' "$T/so.png")
 magick -size "${W}x$((H+6))" xc:none "$T/so.png" -geometry +0+6 -composite "$T/so.png" -geometry +0+0 -composite \
   "$T/st.png" -geometry +0+0 -composite -trim +repage "$T/sub.png"
-# Tło: kadr przesunięty, żeby glut był w prawej części; lewa strona lekko przyciemniona.
-magick "$ART" -filter Lanczos -resize 1180x -gravity center -crop 1024x500-60+0 +repage "$T/bg.png"
+# Background shifted so the slime sits right of center; the left side slightly darker.
+# Google Play also shows this graphic cropped to 16:9 (sides cut): logo and tagline start at x >= 115.
+magick "$ART" -filter Lanczos -resize 1250x -gravity center -crop 1024x500-110+0 +repage "$T/bg.png"
 magick -size 500x1024 gradient:'rgba(42,18,56,0.55)'-'rgba(42,18,56,0)' -rotate -90 -resize 620x500! "$T/shade.png"
 magick "$T/bg.png" "$T/shade.png" -gravity west -composite \
-  \( "$T/logo.png" -resize 410x \) -gravity northwest -geometry +36+78 -composite \
-  \( "$T/sub.png" -resize '440x>' \) -gravity northwest -geometry +46+296 -composite "$OUT"
+  \( "$T/logo.png" -resize 380x \) -gravity northwest -geometry +118+82 -composite \
+  \( "$T/sub.png" -resize '400x>' \) -gravity northwest -geometry +124+286 -composite "$OUT"
