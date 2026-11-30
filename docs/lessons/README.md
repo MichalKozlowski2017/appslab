@@ -19,4 +19,4 @@ Wspólna pamięć fabryki. Każdy agent z `.claude/agents/` czyta na początku p
 - Decyzję albo gust właściciela dopisuj tylko wtedy, gdy właściciel to faktycznie powiedział. Podaj datę i grę.
 - Jedna lekcja to: co się stało, dlaczego, co robić następnym razem. Bez historii projektu: stan gier jest w `docs/<gra>.md`.
 - Lekcję, która przestała być prawdą (inne narzędzie, zmieniona decyzja), usuń albo popraw, zamiast dopisywać obok sprzeczną.
-- Po zamknięciu etapu gry (prototyp, wersja testowa, wydanie) przejrzyj rozmowę i dopisz, czego ten etap nauczył.
+- Po zamknięciu etapu gry (koncepcja, prototyp, wersja testowa, wydanie) zrób retro skillem `retro` (`/retro games/<slug>`). Zakres i historia retrospektyw: `retro-log.md`.

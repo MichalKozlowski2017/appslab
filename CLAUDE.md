@@ -83,7 +83,7 @@ W zleceniu podaj: grę (`games/<slug>`), co się zmieniło, co ma wrócić w rap
 
 **Nocna zmiana: skill `night-shift`.** Sesja główna pracuje jako teamleader bez właściciela: `/night-shift plan games/<slug>` układa zlecenie (`docs/night/<data>-<slug>/order.md`), `/night-shift games/<slug>` je wykonuje i zostawia `report.md`. Każde zadanie przechodzi `pnpm check`, playtestera i recenzję kodu. Commity tylko na gałęzi `night/<data>`, bez pusha, bez sklepów; decyzje należące do właściciela wracają jako pytania i warianty.
 
-**Doświadczenia: `docs/lessons/`.** Wnioski z dotychczasowych gier, po jednym pliku na rolę, plus `owner.md` (gust i stałe decyzje właściciela). Każdy agent czyta swój plik na starcie i kończy raport sekcją „Propozycje lekcji”. Dopisuje je rozmowa główna po sprawdzeniu (zasady: `docs/lessons/README.md`). Po zamknięciu etapu gry (prototyp, wersja testowa, wydanie) dopisz, czego ten etap nauczył. W rozmowie głównej przed projektowaniem nowej gry przeczytaj `owner.md`, `concept.md` i `code.md`.
+**Doświadczenia: `docs/lessons/`.** Wnioski z dotychczasowych gier, po jednym pliku na rolę, plus `owner.md` (gust i stałe decyzje właściciela). Każdy agent czyta swój plik na starcie i kończy raport sekcją „Propozycje lekcji”. Dopisuje je rozmowa główna po sprawdzeniu (zasady: `docs/lessons/README.md`). Po zamknięciu etapu gry (koncepcja, prototyp, wersja testowa, wydanie) i po przyjętej nocnej zmianie zrób retro skillem `retro`: dopisuje lekcje, usuwa nieaktualne i proponuje poprawki agentów oraz skilli. W rozmowie głównej przed projektowaniem nowej gry przeczytaj `owner.md`, `concept.md` i `code.md`.
 
 ## Grafika
 
