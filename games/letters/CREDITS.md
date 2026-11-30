@@ -5,4 +5,18 @@
 - **Miasta świata**: GeoNames (https://www.geonames.org, CC BY 4.0), lista miast od 30 tys. mieszkańców; polskie nazwy z Wikidaty.
 - **Imiona**: lista imion w rejestrze PESEL, stan 2019, dane.gov.pl (CC0 1.0).
 - **Owoce i warzywa**: lista ułożona ręcznie (`data/fruit-veg.json`).
-- **Dźwięki**: syntezowane w kodzie.
+- **Dźwięki (prototyp)**: syntezowane w kodzie (`src/sfx.ts`).
+- **Efekty dźwiękowe** (`public/audio/*.m4a`): paczki Kenney (https://kenney.nl, CC0 1.0), pobrane z kopii w repozytoriach GitHub `Calinou/kenney-interface-sounds` i `Boyquotes/kenney-impact-sounds-for-godot`. Przycięte do mono, filtrowane, wyrównane głośnością, AAC m4a. Źródło każdego pliku:
+  - `key-1..4`: Interface Sounds `click_002..005`
+  - `back`: Interface Sounds `back_001`
+  - `stamp-0`: Impact Sounds `impact_wood_heavy_000`
+  - `stamp-1`: Impact Sounds `impact_plate_medium_000` + `impact_wood_heavy_000`
+  - `stamp-2`: Impact Sounds `impact_plate_heavy_000` + `impact_wood_heavy_000` + `impact_bell_heavy_000`
+  - `drum-tick`: Interface Sounds `tick_001`
+  - `drum-land`: Impact Sounds `impact_punch_heavy_000` + `impact_plate_heavy_000`
+  - `warn`: Interface Sounds `tick_004`
+  - `time-up`: Interface Sounds `bong_001` + Impact Sounds `impact_plate_medium_000`
+  - `complete`: Interface Sounds `confirmation_004`
+  - `unknown`: Interface Sounds `error_006` (filtr dolnoprzepustowy)
+  - `ui-tap`: Interface Sounds `select_002`
+  - `share`: Interface Sounds `maximize_006`

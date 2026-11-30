@@ -1,7 +1,41 @@
-import type { Sound } from '@appslab/core';
+import { type Rng, type Sound, SoundBank } from '@appslab/core';
 
-/** Synthesised sounds (no audio files in the prototype). */
-export function sfx(sound: Sound) {
+/** Recorded effects (CC0, Kenney: see CREDITS.md) in public/audio; the synthesised ones below are the fallback. */
+const GROUPS = {
+  key: { files: ['key-1.m4a', 'key-2.m4a', 'key-3.m4a', 'key-4.m4a'], volume: 0.8, pitch: [0.95, 1.06], gap: 0.02 },
+  back: { files: ['back.m4a'], volume: 0.7, gap: 0.03 },
+  stamp0: { files: ['stamp-0.m4a'], volume: 0.9 },
+  stamp1: { files: ['stamp-1.m4a'], volume: 0.9 },
+  stamp2: { files: ['stamp-2.m4a'], volume: 0.9 },
+  drumTick: { files: ['drum-tick.m4a'], volume: 0.8, pitch: [0.97, 1.05] },
+  drumLand: { files: ['drum-land.m4a'], volume: 0.9 },
+  warn: { files: ['warn.m4a'], volume: 0.55 },
+  timeUp: { files: ['time-up.m4a'], volume: 0.9 },
+  complete: { files: ['complete.m4a'], volume: 0.9 },
+  unknown: { files: ['unknown.m4a'], volume: 0.6 },
+  ui: { files: ['ui-tap.m4a'], volume: 0.7, gap: 0.05 },
+  share: { files: ['share.m4a'], volume: 0.8 },
+} as const;
+type Name = keyof typeof GROUPS;
+
+let bank: SoundBank<Name> | null = null;
+/** Recordings decoded: from now on a skipped play (gap, mute) stays silent instead of falling back. */
+let ready = false;
+
+/** Registers the recordings once; they decode after the first touch. */
+export function initSounds(sound: Sound, rng: Rng): void {
+  if (bank) return;
+  bank = new SoundBank<Name>(sound, rng, `${import.meta.env.BASE_URL}audio`, GROUPS);
+  void bank.load().then(() => (ready = true));
+}
+
+/** Plays a recording when it is loaded, otherwise the synthesised fallback. */
+function rec(name: Name, fallback: () => void, volume = 1, pitch = 1): void {
+  if (!bank?.play(name, { volume, pitch }) && !ready) fallback();
+}
+
+/** Synthesised sounds: the fallback when recordings are not registered (tests, first frames). */
+function synth(sound: Sound) {
   return {
     key(pitch = 1): void {
       sound.synth([{ wave: 'noise', freq: 1, duration: 0.03, volume: 0.12, filter: 'bandpass', filterFreq: 3200 * pitch }]);
@@ -45,6 +79,24 @@ export function sfx(sound: Sound) {
         { wave: 'triangle', freq: 784, duration: 0.3, volume: 0.22, delay: 0.2 },
       ]);
     },
+  };
+}
+
+/** Game sound effects: recordings with a synthesised fallback. */
+export function sfx(sound: Sound) {
+  const fb = synth(sound);
+  return {
+    key: (pitch = 1) => rec('key', () => fb.key(pitch), 1, pitch),
+    back: () => rec('back', fb.back),
+    stamp: (level: number) => rec(level >= 2 ? 'stamp2' : level === 1 ? 'stamp1' : 'stamp0', () => fb.stamp(level)),
+    unknown: () => rec('unknown', fb.unknown),
+    drumTick: (pitch = 1) => rec('drumTick', () => fb.drumTick(pitch), 1, pitch),
+    drumLand: () => rec('drumLand', fb.drumLand),
+    warn: () => rec('warn', fb.warn),
+    end: () => rec('timeUp', fb.end),
+    fanfare: () => rec('complete', fb.fanfare),
+    ui: () => rec('ui', () => fb.key(0.7)),
+    share: () => rec('share', fb.fanfare),
   };
 }
 

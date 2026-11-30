@@ -1,11 +1,13 @@
 import { Game } from '@appslab/kit2d';
 import { loadDicts, params } from './data.ts';
+import { initSounds } from './sfx.ts';
 import { applySettings, loadProgress, progress, today } from './state.ts';
 import { loadFont } from './ui.ts';
 
 const game = await new Game({ background: '#fffdf7' }).start();
 await Promise.all([loadFont(), loadDicts(), loadProgress()]);
 applySettings(game.sound);
+initSounds(game.sound, game.rng);
 
 // Playtests can jump to a screen: ?scene=menu | round | daily | stats | settings | tutorial (with ?fresh for a clean save).
 const scene = params.get('scene');

@@ -104,7 +104,7 @@ export class MenuScene extends Scene {
 
   private async go(where: 'daily' | 'training' | 'stats' | 'settings'): Promise<void> {
     haptics.tap();
-    sfx(this.game.sound).key(0.7);
+    sfx(this.game.sound).ui();
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
       if (playedToday(progress, today())) return;
