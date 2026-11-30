@@ -1,7 +1,10 @@
 import { haptics, SaveStore, type Sound } from '@appslab/core';
 import { params } from './data.ts';
 import { dayKey } from './sim/calendar.ts';
-import { freshProgress, migrate, type Progress } from './sim/progress.ts';
+import { stampLevel } from './sim/dictionary.ts';
+import { finishDaily, freshProgress, migrate, type Progress, recordRound } from './sim/progress.ts';
+import type { Round } from './sim/round.ts';
+import type { RoundMode } from './scenes/round.ts';
 
 const store = new SaveStore<Partial<Progress>>('letters.progress', {});
 
@@ -32,4 +35,30 @@ export function applySettings(sound: Sound): void {
 /** Replaces the whole progress (settings reset). */
 export function setProgress(next: Progress): void {
   progress = next;
+}
+
+/**
+ * Saves a finished round at once (not in the summary, so closing the app during the end banner loses nothing).
+ * Returns true for a new best score.
+ */
+export function saveRound(round: Round, mode: RoundMode): boolean {
+  const newBest = round.score > progress.bestScore && progress.rounds > 0;
+  recordRound(
+    progress,
+    round.score,
+    round.slots.filter((s) => s.answer).map((s) => ({ category: s.category, word: s.answer!.name })),
+  );
+  if (mode.kind === 'daily') {
+    finishDaily(progress, mode.day, {
+      letter: round.letter,
+      categories: round.slots.map((s) => s.category),
+      score: round.score,
+      max: round.maxScore,
+      answers: round.slots.map((s) => s.answer?.name ?? ''),
+      levels: round.slots.map((s) => (s.answer ? stampLevel(s.answer.rarity) : -1)),
+    });
+  }
+  if (mode.kind === 'tutorial') progress.tutorialDone = true;
+  persist();
+  return newBest;
 }

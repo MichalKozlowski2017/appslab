@@ -22,6 +22,7 @@ export class SettingsScene extends Scene {
   private toggles: Button[] = [];
   private reset!: Button;
   private armed = false;
+  private disarm: (() => void) | null = null;
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -52,12 +53,13 @@ export class SettingsScene extends Scene {
     if (!this.armed) {
       this.armed = true;
       this.reset.setLabel(tr('resetConfirm'));
-      this.timers.after(3, () => {
+      this.disarm = this.timers.after(3, () => {
         this.armed = false;
         this.reset.setLabel(tr('reset'));
       });
       return;
     }
+    this.disarm?.();
     // Settings survive a progress reset.
     const settings = { ...progress.settings };
     setProgress({ ...freshProgress(), settings, tutorialDone: true });

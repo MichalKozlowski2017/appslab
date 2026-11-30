@@ -1,8 +1,7 @@
 import { Container, Graphics, type Text } from 'pixi.js';
-import { haptics } from '@appslab/core';
 import { type Button, idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
 import { currentStreak, playedToday } from '../sim/progress.ts';
-import { tr } from '../sim/i18n.ts';
+import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { progress, today } from '../state.ts';
 import { button, C, drawPaper, text } from '../ui.ts';
@@ -23,16 +22,21 @@ export class MenuScene extends Scene {
   private stats!: Button;
   private settings!: Button;
 
+  private day = '';
+  private nextText: Text | null = null;
+  private clock = 0;
+
   override enter(): void {
     const res = this.game.pixelRatio;
     const s = sfx(this.game.sound);
     const day = today();
+    this.day = day;
     this.addChild(this.paper);
 
     this.title = text(tr('title'), 104, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
     const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-    const dateLabel = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+    const dateLabel = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
     this.date = text(dateLabel, 30, C.muted, res, { fontWeight: '600' });
     this.date.anchor.set(0.5, 0);
     this.addChild(this.title, this.date);
@@ -73,12 +77,10 @@ export class MenuScene extends Scene {
       const score = text(tr('dailyDone', { v: result.score, max: result.max }), 38, C.ink, res, { fontWeight: '800' });
       score.anchor.set(0.5, 0);
       score.position.set(0, 262);
-      const now = new Date();
-      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      const mins = Math.max(0, Math.round((midnight.getTime() - now.getTime()) / 60000));
-      const next = text(tr('dailyNext', { h: Math.floor(mins / 60), m: mins % 60 }), 26, C.muted, res, { fontWeight: '600' });
+      const next = text(untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
       next.position.set(0, 322);
+      this.nextText = next;
       this.card.addChild(score, next);
     } else {
       const play = button(tr('dailyPlay'), res, () => void this.go('daily'), { width: 420, height: 104 });
@@ -103,8 +105,6 @@ export class MenuScene extends Scene {
   }
 
   private async go(where: 'daily' | 'training' | 'stats' | 'settings'): Promise<void> {
-    haptics.tap();
-    sfx(this.game.sound).ui();
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
       if (playedToday(progress, today())) return;
@@ -120,6 +120,18 @@ export class MenuScene extends Scene {
       const { SettingsScene } = await import('./settings.ts');
       await this.game.scenes.go(new SettingsScene(), fade);
     }
+  }
+
+  /** iOS keeps the app in memory overnight: a new day rebuilds the menu, the countdown ticks every few seconds. */
+  override update(dt: number): void {
+    this.clock += dt;
+    if (this.clock < 5) return;
+    this.clock = 0;
+    if (today() !== this.day) {
+      void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
+      return;
+    }
+    if (this.nextText) this.nextText.text = untilMidnight();
   }
 
   override resize(view: View): void {
@@ -145,4 +157,12 @@ export class MenuScene extends Scene {
     this.stats.position.set(w / 2 - 160, y);
     this.settings.position.set(w / 2 + 160, y);
   }
+}
+
+/** "Next letter in X h Y min" until local midnight. */
+function untilMidnight(): string {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const mins = Math.max(0, Math.ceil((midnight.getTime() - now.getTime()) / 60000));
+  return tr('dailyNext', { h: Math.floor(mins / 60), m: mins % 60 });
 }

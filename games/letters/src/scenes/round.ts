@@ -9,7 +9,8 @@ import { tr } from '../sim/i18n.ts';
 import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
 import { Round, type RoundEvent, shownText } from '../sim/round.ts';
 import { type Sfx, sfx } from '../sfx.ts';
-import { progress } from '../state.ts';
+import { persist, progress, saveRound } from '../state.ts';
+import { startDaily } from '../sim/progress.ts';
 import { C, text } from '../ui.ts';
 
 /** Daily: the letter of the day (one attempt). Training: any letter, unlimited. Tutorial: the first launch. */
@@ -81,7 +82,7 @@ export class RoundScene extends Scene {
   }
 
   private setup(): RoundSetup {
-    if (this.mode.kind === 'daily') return dailyRound(this.mode.day, CATEGORIES, DRUM_ALPHABET, this.dicts);
+    if (this.mode.kind === 'daily') return dailyRound(this.mode.day);
     // The first round is the classic four columns on an easy letter.
     if (this.mode.kind === 'tutorial') return { letter: this.game.rng.pick(['K', 'M', 'P', 'B', 'S']), categories: ['country', 'city', 'name', 'fruitveg'] };
     const asked = askedCategories();
@@ -333,6 +334,11 @@ export class RoundScene extends Scene {
       this.showHint(tr('tutorialType'));
       return;
     }
+    if (this.mode.kind === 'daily') {
+      // The attempt counts from the first second: closing the app now does not give a second try (code-13).
+      startDaily(progress, this.mode.day, { letter: this.letter, categories: this.round.slots.map((s) => s.category), max: this.round.maxScore });
+      persist();
+    }
     this.showBanner(tr('go'), 0.7);
     this.round.start();
   }
@@ -473,13 +479,14 @@ export class RoundScene extends Scene {
   }
 
   private onEnd(reason: 'time' | 'filled'): void {
+    const newBest = saveRound(this.round, this.mode);
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
     haptics.heavy();
     this.showBanner(tr(reason === 'filled' ? 'allFilled' : 'timeUp'), 1.0);
     this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
-      void this.game.scenes.go(new SummaryScene(this.round, this.mode), { fade: 0.25, color: 0xfffdf7 });
+      void this.game.scenes.go(new SummaryScene(this.round, this.mode, newBest), { fade: 0.25, color: 0xfffdf7 });
     });
   }
 

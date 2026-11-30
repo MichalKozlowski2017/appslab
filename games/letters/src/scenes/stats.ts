@@ -1,7 +1,7 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { type Button, Scene, type View } from '@appslab/kit2d';
 import { CATEGORIES } from '../sim/dictionary.ts';
-import { tr } from '../sim/i18n.ts';
+import { locale, tr, trCount } from '../sim/i18n.ts';
 import { averageDaily, currentStreak } from '../sim/progress.ts';
 import { progress, today } from '../state.ts';
 import { button, C, drawPaper, text } from '../ui.ts';
@@ -13,6 +13,8 @@ export class StatsScene extends Scene {
   private back!: Button;
   private title!: Text;
   private readonly body = new Container();
+  /** Last days: hidden from the bottom when they do not fit the screen. */
+  private recentLines: Text[] = [];
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -48,7 +50,7 @@ export class StatsScene extends Scene {
     for (const c of CATEGORIES) {
       const words = progress.words[c] ?? [];
       const l = text(tr(`cat_${c}`), 30, C.muted, res, { fontWeight: '700' });
-      const v = text(tr('statsWords', { n: words.length }), 30, C.ink, res, { fontWeight: '800' });
+      const v = text(trCount('statsWords', words.length), 30, C.ink, res, { fontWeight: '800' });
       v.anchor.set(1, 0);
       l.position.set(0, y);
       v.position.set(620, y);
@@ -64,8 +66,11 @@ export class StatsScene extends Scene {
       head.position.set(0, y);
       this.body.addChild(head);
       y += 60;
+      const fmt = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' });
       for (const [day, r] of recent) {
-        const line = text(`${day}  ·  ${r.letter}  ·  ${r.score} / ${r.max}`, 30, C.ink, res, { fontWeight: '600' });
+        const [yy, mm, dd] = day.split('-').map(Number) as [number, number, number];
+        const line = text(`${fmt.format(new Date(yy, mm - 1, dd))}  ·  ${r.letter}  ·  ${r.score} / ${r.max}`, 30, C.ink, res, { fontWeight: '600' });
+        this.recentLines.push(line);
         line.position.set(0, y);
         this.body.addChild(line);
         y += 46;
@@ -85,6 +90,8 @@ export class StatsScene extends Scene {
     this.back.position.set(130, top + 48);
     this.title.position.set(view.width / 2, top + 120);
     this.body.position.set((view.width - 620) / 2, top + 230);
+    const limit = view.height - view.safe.bottom - 20 - this.body.y;
+    for (const line of this.recentLines) line.visible = line.y + line.height <= limit;
   }
 }
 

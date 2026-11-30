@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`calendar > golden days: the letter of a date never changes between versions 1`] = `
+[
+  {
+    "categories": [
+      "country",
+      "name",
+      "plant",
+      "fruitveg",
+    ],
+    "letter": "D",
+  },
+  {
+    "categories": [
+      "country",
+      "city",
+      "name",
+      "animal",
+    ],
+    "letter": "R",
+  },
+  {
+    "categories": [
+      "country",
+      "name",
+      "animal",
+      "plant",
+    ],
+    "letter": "S",
+  },
+]
+`;

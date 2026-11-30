@@ -69,12 +69,19 @@ export function pickRound(
   throw new Error('pickRound: no playable letter');
 }
 
-/** The letter of the day for a local day key. */
-export function dailyRound(
-  key: string,
-  pool: readonly CategoryId[],
-  alphabet: readonly string[],
-  dicts: Partial<Record<CategoryId, readonly DictEntry[]>>,
-): RoundSetup {
-  return pickRound(new Rng(seedOf(`letters-daily-${key}`)), pool, alphabet, dicts);
+/**
+ * Frozen inputs of the letter of the day. They never depend on the dictionaries, so a dictionary update can not
+ * change the letter of a given day between app versions. Changing these lists changes every future day: do it
+ * only together with the golden test in progress.test.ts.
+ */
+export const DAILY_POOL: readonly CategoryId[] = ['country', 'city', 'name', 'animal', 'plant', 'fruitveg'];
+/** Letters with at least 5 answers in every set of 4 columns from DAILY_POOL (checked by a test). */
+export const DAILY_LETTERS: readonly string[] = 'A B C D F G J K L M N P R S T W'.split(' ');
+
+/** The letter of the day for a local day key: the same on every phone and every version. */
+export function dailyRound(key: string): RoundSetup {
+  const rng = new Rng(seedOf(`letters-daily-${key}`));
+  const chosen = new Set<CategoryId>();
+  while (chosen.size < COLUMNS) chosen.add(rng.pick(DAILY_POOL));
+  return { categories: DAILY_POOL.filter((c) => chosen.has(c)), letter: rng.pick(DAILY_LETTERS) };
 }

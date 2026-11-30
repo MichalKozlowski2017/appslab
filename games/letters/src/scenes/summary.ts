@@ -5,8 +5,6 @@ import { params } from '../data.ts';
 import { stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import type { Round } from '../sim/round.ts';
-import { recordDaily, recordRound } from '../sim/progress.ts';
-import { persist, progress } from '../state.ts';
 import type { RoundMode } from './round.ts';
 import { sfx } from '../sfx.ts';
 import { button, C, text } from '../ui.ts';
@@ -30,41 +28,21 @@ export class SummaryScene extends Scene {
   private saved: Text | null = null;
   private readonly mode: RoundMode;
 
-  constructor(round: Round, mode: RoundMode = { kind: 'training' }) {
+  private readonly newBest: boolean;
+
+  /** The round is already saved (RoundScene.onEnd); the summary only shows it. */
+  constructor(round: Round, mode: RoundMode = { kind: 'training' }, newBest = false) {
     super();
     this.round = round;
     this.mode = mode;
-  }
-
-  /** Saves the result once: totals and collection for every round, the day for the letter of the day. */
-  private save(): boolean {
-    const r = this.round;
-    const newBest = r.score > progress.bestScore && progress.rounds > 0;
-    recordRound(
-      progress,
-      r.score,
-      r.slots.filter((s) => s.answer).map((s) => ({ category: s.category, word: s.answer!.name })),
-    );
-    if (this.mode.kind === 'daily') {
-      recordDaily(progress, this.mode.day, {
-        letter: r.letter,
-        categories: r.slots.map((s) => s.category),
-        score: r.score,
-        max: r.maxScore,
-        answers: r.slots.map((s) => s.answer?.name ?? ''),
-        levels: r.slots.map((s) => (s.answer ? stampLevel(s.answer.rarity) : -1)),
-      });
-    }
-    if (this.mode.kind === 'tutorial') progress.tutorialDone = true;
-    persist();
-    return newBest;
+    this.newBest = newBest;
   }
 
   override enter(): void {
     const res = this.game.pixelRatio;
     const s = sfx(this.game.sound);
     this.addChild(this.bg);
-    const newBest = this.save();
+    const newBest = this.newBest;
     const daily = this.mode.kind === 'daily';
     this.title = text(tr(daily ? 'dailyTitle' : 'summaryTitle', { letter: this.round.letter }), daily ? 60 : 72, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);

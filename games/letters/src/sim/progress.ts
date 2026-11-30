@@ -14,6 +14,8 @@ export interface DayResult {
   answers: string[];
   /** Stamp level per column (-1 = empty), for the share card. */
   levels: number[];
+  /** False while the round runs: an app closed mid-round keeps this attempt (one try per day). */
+  done: boolean;
 }
 
 export interface Progress {
@@ -49,33 +51,47 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
     version: 1,
     streak: { ...base.streak, ...raw.streak },
     settings: { ...base.settings, ...raw.settings },
-    days: raw.days ?? {},
+    // Days saved before the "done" flag existed were finished rounds.
+    days: Object.fromEntries(Object.entries(raw.days ?? {}).map(([k, d]) => [k, { ...d, done: d.done ?? true }])),
     words: raw.words ?? {},
   };
 }
 
 export const playedToday = (p: Progress, today: string): boolean => !!p.days[today];
 
-/** Streak shown today: alive if the last daily was today or yesterday. */
+/** Streak shown today: alive if the last daily was today or yesterday (or the clock went back: code-12). */
 export function currentStreak(p: Progress, today: string): number {
   if (!p.streak.last) return 0;
   const gap = daysBetween(p.streak.last, today);
-  return gap === 0 || gap === 1 ? p.streak.count : 0;
+  return gap <= 1 ? p.streak.count : 0;
 }
 
 /**
- * Records the letter of the day. One attempt per day; a clock set back (today before the last daily) never
- * grows or breaks the streak (code-12).
+ * Starts the letter of the day: the attempt counts from now (one per day), and the streak moves on.
+ * A clock set back keeps the streak and moves its day to today, so a wrong future date cannot lock it (code-12).
  */
-export function recordDaily(p: Progress, today: string, result: DayResult): boolean {
+export function startDaily(p: Progress, today: string, setup: { letter: string; categories: CategoryId[]; max: number }): boolean {
   if (p.days[today]) return false;
-  p.days[today] = result;
+  p.days[today] = { ...setup, score: 0, answers: [], levels: [], done: false };
   const gap = p.streak.last ? daysBetween(p.streak.last, today) : Infinity;
-  if (gap < 0) return true;
-  p.streak.count = gap === 1 ? p.streak.count + 1 : gap === 0 ? p.streak.count : 1;
+  p.streak.count = gap === 1 ? p.streak.count + 1 : gap <= 0 ? Math.max(1, p.streak.count) : 1;
   p.streak.last = today;
   p.streak.best = Math.max(p.streak.best, p.streak.count);
   return true;
+}
+
+/** Saves the result of a started letter of the day (once). */
+export function finishDaily(p: Progress, today: string, result: Omit<DayResult, 'done'>): boolean {
+  const day = p.days[today];
+  if (!day || day.done) return false;
+  p.days[today] = { ...result, done: true };
+  return true;
+}
+
+/** Start and finish in one step (tests, tools). */
+export function recordDaily(p: Progress, today: string, result: Omit<DayResult, 'done'>): boolean {
+  if (!startDaily(p, today, result)) return false;
+  return finishDaily(p, today, result);
 }
 
 /** Any finished round (daily or training): totals, record and the word collection. */
@@ -90,7 +106,7 @@ export function recordRound(p: Progress, score: number, stamped: { category: Cat
 
 /** Average daily score (rounded), 0 without dailies. */
 export function averageDaily(p: Progress): number {
-  const results = Object.values(p.days);
+  const results = Object.values(p.days).filter((d) => d.done);
   if (!results.length) return 0;
   return Math.round(results.reduce((s, r) => s + r.score, 0) / results.length);
 }

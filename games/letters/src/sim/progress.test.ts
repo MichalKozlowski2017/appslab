@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dailyRound, dayKey, daysBetween, nextDay } from './calendar.ts';
+import { DAILY_LETTERS, DAILY_POOL, dailyRound, dayKey, daysBetween, nextDay } from './calendar.ts';
 import { CATEGORIES, type DictEntry, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, type DayResult, freshProgress, migrate, recordDaily, recordRound } from './progress.ts';
+import { averageDaily, currentStreak, type DayResult, finishDaily, freshProgress, migrate, recordDaily, recordRound, startDaily } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
 const dicts = Object.fromEntries(CATEGORIES.map((c) => [c, dict(c)]));
 
-const result = (score: number): DayResult => ({ letter: 'K', categories: ['city'], score, max: 10, answers: ['Kalisz'], levels: [1] });
+const result = (score: number): Omit<DayResult, 'done'> => ({ letter: 'K', categories: ['city'], score, max: 10, answers: ['Kalisz'], levels: [1] });
 
 describe('calendar', () => {
   it('day keys and distances', () => {
@@ -20,11 +20,26 @@ describe('calendar', () => {
   });
 
   it('the same day gives the same letter and columns, other days vary', () => {
-    const a = dailyRound('2026-12-01', CATEGORIES, DRUM_ALPHABET, dicts);
-    expect(dailyRound('2026-12-01', CATEGORIES, DRUM_ALPHABET, dicts)).toEqual(a);
-    const week = Array.from({ length: 7 }, (_, i) => dailyRound(`2026-12-0${i + 1}`, CATEGORIES, DRUM_ALPHABET, dicts).letter);
+    const a = dailyRound('2026-12-01');
+    expect(dailyRound('2026-12-01')).toEqual(a);
+    const week = Array.from({ length: 7 }, (_, i) => dailyRound(`2026-12-0${i + 1}`).letter);
     expect(new Set(week).size).toBeGreaterThan(2);
-    expect(a.categories.length).toBe(Math.min(4, CATEGORIES.length));
+    expect(a.categories.length).toBe(4);
+  });
+
+  it('golden days: the letter of a date never changes between versions', () => {
+    expect(['2026-12-01', '2026-12-24', '2027-01-01'].map((d) => dailyRound(d))).toMatchSnapshot();
+  });
+
+  it('frozen daily letters stay playable in every set of columns', () => {
+    const n = DAILY_POOL.length;
+    for (let a = 0; a < n; a++)
+      for (let b = a + 1; b < n; b++)
+        for (let c = b + 1; c < n; c++)
+          for (let e = c + 1; e < n; e++) {
+            const cats = [a, b, c, e].map((i) => DAILY_POOL[i]!);
+            expect(playableLetters(DAILY_LETTERS, dicts, cats, 5)).toEqual([...DAILY_LETTERS]);
+          }
   });
 });
 
@@ -48,12 +63,25 @@ describe('progress', () => {
     expect(p.days['2026-12-01']!.score).toBe(20);
   });
 
-  it('a clock set back neither grows nor breaks the streak', () => {
+  it('a clock set back keeps the streak, and a wrong future date does not lock it', () => {
     const p = freshProgress();
     recordDaily(p, '2026-12-05', result(20));
     recordDaily(p, '2026-12-06', result(20));
+    expect(currentStreak(p, '2026-12-01')).toBe(2);
     recordDaily(p, '2026-12-01', result(20));
-    expect(p.streak).toEqual({ last: '2026-12-06', count: 2, best: 2 });
+    expect(p.streak.count).toBe(2);
+    recordDaily(p, '2026-12-02', result(20));
+    expect(p.streak.count).toBe(3);
+  });
+
+  it('a started daily counts even if the app is closed before the end', () => {
+    const p = freshProgress();
+    expect(startDaily(p, '2026-12-01', { letter: 'K', categories: ['city'], max: 10 })).toBe(true);
+    expect(startDaily(p, '2026-12-01', { letter: 'K', categories: ['city'], max: 10 })).toBe(false);
+    expect(p.days['2026-12-01']!.done).toBe(false);
+    expect(finishDaily(p, '2026-12-01', result(7))).toBe(true);
+    expect(finishDaily(p, '2026-12-01', result(9))).toBe(false);
+    expect(p.days['2026-12-01']!.score).toBe(7);
   });
 
   it('rounds, record, collection and average', () => {

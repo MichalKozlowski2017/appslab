@@ -40,7 +40,13 @@ export function text(value: string, size: number, color: number, resolution: num
   });
 }
 
-/** A game button in the game font (kit2d Button: spring press, shadow, haptic). */
+/** Sound of every game button (set once in main; kit2d Button already gives the haptic). */
+let buttonSound: () => void = () => {};
+export function setButtonSound(play: () => void): void {
+  buttonSound = play;
+}
+
+/** A game button in the game font (kit2d Button: spring press, shadow, haptic) with the button sound. */
 export function button(
   label: string,
   resolution: number,
@@ -56,7 +62,10 @@ export function button(
     fontFamily: FONT,
     fontSize: opts.fontSize ?? 44,
     resolution,
-    onTap,
+    onTap: () => {
+      buttonSound();
+      onTap();
+    },
   });
 }
 

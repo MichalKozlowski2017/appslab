@@ -29,14 +29,12 @@ export const PL: Record<string, string> = {
   title: 'Na Literę',
   daily: 'Litera dnia',
   dailyPlay: 'Zagraj',
-  dailyNew: 'Nowa litera czeka',
   dailyDone: 'Twój wynik: {v} / {max} pkt',
   dailyNext: 'Następna litera za {h} h {m} min',
   training: 'Trening',
   trainingHint: 'losowa litera, bez limitu',
   stats: 'Statystyki',
   settings: 'Ustawienia',
-  streak: 'Seria: {n}',
   streakDays: 'Seria: {n} dni z rzędu',
   streakOne: 'Seria: 1 dzień',
   streakNone: 'Zagraj literę dnia i zacznij serię',
@@ -51,7 +49,6 @@ export const PL: Record<string, string> = {
   // Tutorial
   tutorialType: 'Pisz na klawiaturze. Słowo, które znam, od razu dostaje stempel.',
   tutorialTap: 'Stuknij rubrykę, żeby ją wybrać albo poprawić.',
-  tutorialTitle: 'Rozgrzewka',
 
   // Stats
   statsStreak: 'Seria',
@@ -61,7 +58,9 @@ export const PL: Record<string, string> = {
   statsRounds: 'Rozegrane rundy',
   statsDays: 'Zagrane litery dnia',
   statsCollection: 'Twoja kolekcja słów',
-  statsWords: '{n} słów',
+  statsWords_1: '{n} słowo',
+  statsWords_2: '{n} słowa',
+  statsWords_5: '{n} słów',
   statsRecent: 'Ostatnie dni',
 
   // Settings

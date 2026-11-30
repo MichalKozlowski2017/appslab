@@ -1,19 +1,21 @@
 import { Game } from '@appslab/kit2d';
 import { loadDicts, params } from './data.ts';
-import { initSounds } from './sfx.ts';
+import { initSounds, sfx } from './sfx.ts';
+import { playedToday } from './sim/progress.ts';
 import { applySettings, loadProgress, progress, today } from './state.ts';
-import { loadFont } from './ui.ts';
+import { loadFont, setButtonSound } from './ui.ts';
 
 const game = await new Game({ background: '#fffdf7' }).start();
 await Promise.all([loadFont(), loadDicts(), loadProgress()]);
 applySettings(game.sound);
 initSounds(game.sound, game.rng);
+setButtonSound(() => sfx(game.sound).ui());
 
 // Playtests can jump to a screen: ?scene=menu | round | daily | stats | settings | tutorial (with ?fresh for a clean save).
 const scene = params.get('scene');
 if (scene === 'stats') await game.scenes.go(new (await import('./scenes/stats.ts')).StatsScene(), { fade: 0 });
 else if (scene === 'settings') await game.scenes.go(new (await import('./scenes/settings.ts')).SettingsScene(), { fade: 0 });
-else if (scene === 'round' || scene === 'daily' || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
+else if (scene === 'round' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
   const { RoundScene } = await import('./scenes/round.ts');
   const mode =
     scene === 'daily'
