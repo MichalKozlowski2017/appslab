@@ -9,7 +9,7 @@
  * The parent can switch it off in the parent zone (Settings); switching off clears the queue.
  * In the browser (playtests, dev) nothing is sent unless the URL has `?stats`.
  */
-import { isNative, platformName } from '@funfactory/core';
+import { isNative, platformName, systemInfo } from '@funfactory/core';
 import { today } from './log.ts';
 import { daysSince, statsContext } from './sim/stats.ts';
 import { saveState, state } from './state.ts';
@@ -41,11 +41,13 @@ let visitRounds = 0;
 
 export const statsOn = (): boolean => state.progress.stats !== false;
 
-/** iOS/Android version from the user agent, e.g. "iOS 18.1" (no phone model). */
+/** iOS/Android version from the user agent, e.g. "iOS 18.1" (no phone model). Fallback when the native plugin is missing. */
 function osVersion(): string {
   const ua = navigator.userAgent;
   const ios = /OS (\d+)[._](\d+)/.exec(ua);
   if (/iPhone|iPad/.test(ua) && ios) return `iOS ${ios[1]}.${ios[2]}`;
+  // iPadOS web views report themselves as a Mac; touch gives them away.
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'iPadOS';
   const android = /Android (\d+(?:\.\d+)?)/.exec(ua);
   if (android) return `Android ${android[1]}`;
   return 'other';
@@ -86,6 +88,7 @@ async function flush(keepalive = false): Promise<void> {
   sending = true;
   const batch = queue.slice(0, BATCH);
   try {
+    const sys = await systemInfo();
     const res = await fetch(URL_EVENTS, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -93,10 +96,10 @@ async function flush(keepalive = false): Promise<void> {
       body: JSON.stringify({
         build: __APP_VERSION__,
         platform: platformName(),
-        os: osVersion(),
+        os: sys?.os ?? osVersion(),
         lang: state.progress.lang ?? navigator.language.slice(0, 2),
         device: device(),
-        dev: DEV,
+        dev: DEV || !!sys?.testLab,
         events: batch,
       }),
     });

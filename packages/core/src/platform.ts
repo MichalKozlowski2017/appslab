@@ -1,9 +1,28 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 
 export const isNative = (): boolean => Capacitor.isNativePlatform();
 export const platformName = (): 'ios' | 'android' | 'web' => Capacitor.getPlatform() as 'ios' | 'android' | 'web';
+
+export interface SystemInfo {
+  /** System and version, e.g. "iOS 18.1", "iPadOS 18.1", "Android 16" (no device model). */
+  os: string;
+  /** Android in Firebase Test Lab (the Google Play pre-launch report robot), not a real user. */
+  testLab: boolean;
+}
+
+const systemPlugin = registerPlugin<{ get(): Promise<SystemInfo> }>('SystemInfo');
+let system: Promise<SystemInfo | null> | null = null;
+
+/**
+ * System info from the native "SystemInfo" plugin in the game's own project (Swift in SceneDelegate, Java SystemInfoPlugin).
+ * null in the browser and in games without that plugin.
+ */
+export function systemInfo(): Promise<SystemInfo | null> {
+  system ??= isNative() ? systemPlugin.get().catch(() => null) : Promise.resolve(null);
+  return system;
+}
 
 /** Wibracje. Na webie fallback do navigator.vibrate (iOS Safari go nie ma, wtedy cisza). */
 export const haptics = {
