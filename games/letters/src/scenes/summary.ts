@@ -192,7 +192,7 @@ export class SummaryScene extends Scene {
     const bottom = view.height - view.safe.bottom - 40 - bannerHeight();
     this.banner?.position.set(0, view.height - view.safe.bottom - bannerHeight());
     // Cards shrink to leave room for the buttons on short screens.
-    const buttonsBlock = this.buttons.length * 124 + (this.saved ? 50 : 0) + 30;
+    const buttonsBlock = this.buttons.length * 140 + (this.saved ? 50 : 0) + 30;
     const cardsHeight = this.cards.reduce((sum, c) => sum + c.height + 16, 0);
     this.cardScale = Math.max(0.6, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
     for (const card of this.cards) {
@@ -208,7 +208,7 @@ export class SummaryScene extends Scene {
     let by = Math.min(bottom - 60 - (this.buttons.length - 1) * 116, y + 80);
     for (const b of this.buttons) {
       b.position.set(w / 2, by);
-      by += 124;
+      by += 140;
     }
     this.diag?.position.set(30, by - 40);
   }

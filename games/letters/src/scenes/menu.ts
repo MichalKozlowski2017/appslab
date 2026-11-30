@@ -47,12 +47,12 @@ export class MenuScene extends Scene {
     const streakN = currentStreak(progress, day);
     this.streak = new Container();
     const streakLabel = streakN === 0 ? tr('streakNone') : streakN === 1 ? tr('streakOne') : tr('streakDays', { n: streakN });
-    const streakText = text(streakLabel, 30, streakN > 0 ? 0xffffff : C.muted, res, {
+    const streakText = text(streakLabel, 30, streakN > 0 ? 0xffffff : C.ink, res, {
       fontWeight: '800',
     });
     streakText.anchor.set(0.5);
     const pw = streakText.width + 56;
-    this.streak.addChild(new Graphics().roundRect(-pw / 2, -30, pw, 60, 30).fill({ color: streakN > 0 ? 0xe8742c : 0xe4e8ef }), streakText);
+    this.streak.addChild(new Graphics().roundRect(-pw / 2, -30, pw, 60, 30).fill({ color: streakN > 0 ? 0xe8742c : 0xffffff }).stroke({ color: streakN > 0 ? 0xe8742c : 0xe8742c, width: 3 }), streakText);
     this.addChild(this.streak);
 
     // Letter of the day card.

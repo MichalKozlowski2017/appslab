@@ -4,14 +4,29 @@ export type Dicts = Record<CategoryId, DictEntry[]>;
 
 let cache: Dicts | null = null;
 
+/**
+ * JSON with retries. On iOS files from capacitor:// answer with status 0 (code-03), so the body is checked, not
+ * `res.ok`; a dev server that briefly answers with an HTML page gets two more tries.
+ */
+async function fetchJson<T>(url: string): Promise<T> {
+  let last: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url);
+      return JSON.parse(await res.text()) as T;
+    } catch (e) {
+      last = e;
+      await new Promise((done) => requestAnimationFrame(() => done(null)));
+    }
+  }
+  throw last;
+}
+
 /** Prototype dictionaries from public/dict/ (built by scripts/build-dict.ts). */
 export async function loadDicts(): Promise<Dicts> {
   if (cache) return cache;
   const entries = await Promise.all(
-    CATEGORIES.map(async (id) => {
-      const res = await fetch(`${import.meta.env.BASE_URL}dict/${id}.json`);
-      return [id, (await res.json()) as DictEntry[]] as const;
-    }),
+    CATEGORIES.map(async (id) => [id, await fetchJson<DictEntry[]>(`${import.meta.env.BASE_URL}dict/${id}.json`)] as const),
   );
   cache = Object.fromEntries(entries) as Dicts;
   return cache;
