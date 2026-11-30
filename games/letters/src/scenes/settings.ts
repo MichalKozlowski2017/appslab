@@ -1,0 +1,86 @@
+import { Graphics, type Text } from 'pixi.js';
+import { type Button, Scene, type View } from '@appslab/kit2d';
+import { tr } from '../sim/i18n.ts';
+import { freshProgress } from '../sim/progress.ts';
+import { applySettings, persist, progress, setProgress } from '../state.ts';
+import { button, C, drawPaper, text } from '../ui.ts';
+import { backButton } from './stats.ts';
+
+type Switch = 'sound' | 'haptics' | 'keyHaptics';
+const SWITCHES: [Switch, string][] = [
+  ['sound', 'setSound'],
+  ['haptics', 'setHaptics'],
+  ['keyHaptics', 'setKeyHaptics'],
+];
+
+/** Sound, vibration, key vibration and resetting the progress (two taps). */
+export class SettingsScene extends Scene {
+  readonly id = 'settings';
+  private readonly paper = new Graphics();
+  private back!: Button;
+  private title!: Text;
+  private toggles: Button[] = [];
+  private reset!: Button;
+  private armed = false;
+
+  override enter(): void {
+    const res = this.game.pixelRatio;
+    this.addChild(this.paper);
+    this.back = backButton(res, () => this.toMenu());
+    this.title = text(tr('settings'), 64, C.ink, res, { fontWeight: '800' });
+    this.title.anchor.set(0.5, 0);
+    this.addChild(this.back, this.title);
+    this.toggles = SWITCHES.map(([key, label]) => {
+      const b = button(this.switchLabel(key, label), res, () => {
+        progress.settings[key] = !progress.settings[key];
+        applySettings(this.game.sound);
+        persist();
+        b.setLabel(this.switchLabel(key, label));
+      }, { width: 560, height: 104, color: '#ffffff', textColor: '#24324a', fontSize: 38 });
+      return b;
+    });
+    this.reset = button(tr('reset'), res, () => this.onReset(), { width: 560, height: 96, color: '#e2473b', fontSize: 34 });
+    this.addChild(...this.toggles, this.reset);
+    this.game.markReady();
+  }
+
+  private switchLabel(key: Switch, label: string): string {
+    return `${tr(label)}: ${progress.settings[key] ? tr('on') : tr('off')}`;
+  }
+
+  private onReset(): void {
+    if (!this.armed) {
+      this.armed = true;
+      this.reset.setLabel(tr('resetConfirm'));
+      this.timers.after(3, () => {
+        this.armed = false;
+        this.reset.setLabel(tr('reset'));
+      });
+      return;
+    }
+    // Settings survive a progress reset.
+    const settings = { ...progress.settings };
+    setProgress({ ...freshProgress(), settings, tutorialDone: true });
+    persist();
+    this.armed = false;
+    this.reset.setLabel(tr('resetDone'));
+  }
+
+  private async toMenu(): Promise<void> {
+    const { MenuScene } = await import('./menu.ts');
+    await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
+  }
+
+  override resize(view: View): void {
+    drawPaper(this.paper, view.width, view.height);
+    const top = view.safe.top + 20;
+    this.back.position.set(130, top + 48);
+    this.title.position.set(view.width / 2, top + 120);
+    let y = top + 300;
+    for (const t of this.toggles) {
+      t.position.set(view.width / 2, y);
+      y += 130;
+    }
+    this.reset.position.set(view.width / 2, Math.max(y + 80, view.height - view.safe.bottom - 120));
+  }
+}

@@ -1,9 +1,23 @@
 import { Game } from '@appslab/kit2d';
-import { loadDicts } from './data.ts';
-import { RoundScene } from './scenes/round.ts';
+import { loadDicts, params } from './data.ts';
+import { applySettings, loadProgress, progress, today } from './state.ts';
 import { loadFont } from './ui.ts';
 
 const game = await new Game({ background: '#fffdf7' }).start();
-await Promise.all([loadFont(), loadDicts()]);
-// Prototype stage 1: straight into a round; every next letter is free and unlimited.
-await game.scenes.go(new RoundScene(), { fade: 0 });
+await Promise.all([loadFont(), loadDicts(), loadProgress()]);
+applySettings(game.sound);
+
+// Playtests can jump to a screen: ?scene=menu | round | daily | stats | settings | tutorial (with ?fresh for a clean save).
+const scene = params.get('scene');
+if (scene === 'stats') await game.scenes.go(new (await import('./scenes/stats.ts')).StatsScene(), { fade: 0 });
+else if (scene === 'settings') await game.scenes.go(new (await import('./scenes/settings.ts')).SettingsScene(), { fade: 0 });
+else if (scene === 'round' || scene === 'daily' || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
+  const { RoundScene } = await import('./scenes/round.ts');
+  const mode =
+    scene === 'daily'
+      ? ({ kind: 'daily', day: today() } as const)
+      : scene === 'round'
+        ? ({ kind: 'training' } as const)
+        : ({ kind: 'tutorial' } as const);
+  await game.scenes.go(new RoundScene(mode), { fade: 0 });
+} else await game.scenes.go(new (await import('./scenes/menu.ts')).MenuScene(), { fade: 0 });

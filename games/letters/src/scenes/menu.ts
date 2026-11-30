@@ -1,0 +1,148 @@
+import { Container, Graphics, type Text } from 'pixi.js';
+import { haptics } from '@appslab/core';
+import { type Button, idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
+import { currentStreak, playedToday } from '../sim/progress.ts';
+import { tr } from '../sim/i18n.ts';
+import { sfx } from '../sfx.ts';
+import { progress, today } from '../state.ts';
+import { button, C, drawPaper, text } from '../ui.ts';
+
+const CARD_W = 640;
+
+/** Start screen: the letter of the day, training, streak, stats and settings. */
+export class MenuScene extends Scene {
+  readonly id = 'menu';
+  private readonly paper = new Graphics();
+  private title!: Text;
+  private date!: Text;
+  private streak!: Container;
+  private card = new Container();
+  private cardHeight = 0;
+  private training!: Button;
+  private trainingHint!: Text;
+  private stats!: Button;
+  private settings!: Button;
+
+  override enter(): void {
+    const res = this.game.pixelRatio;
+    const s = sfx(this.game.sound);
+    const day = today();
+    this.addChild(this.paper);
+
+    this.title = text(tr('title'), 104, C.ink, res, { fontWeight: '800' });
+    this.title.anchor.set(0.5, 0);
+    const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+    const dateLabel = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+    this.date = text(dateLabel, 30, C.muted, res, { fontWeight: '600' });
+    this.date.anchor.set(0.5, 0);
+    this.addChild(this.title, this.date);
+
+    // Streak pill.
+    const streakN = currentStreak(progress, day);
+    this.streak = new Container();
+    const streakLabel = streakN === 0 ? tr('streakNone') : streakN === 1 ? tr('streakOne') : tr('streakDays', { n: streakN });
+    const streakText = text(streakLabel, 30, streakN > 0 ? 0xffffff : C.muted, res, {
+      fontWeight: '800',
+    });
+    streakText.anchor.set(0.5);
+    const pw = streakText.width + 56;
+    this.streak.addChild(new Graphics().roundRect(-pw / 2, -30, pw, 60, 30).fill({ color: streakN > 0 ? 0xe8742c : 0xe4e8ef }), streakText);
+    this.addChild(this.streak);
+
+    // Letter of the day card.
+    const played = playedToday(progress, day);
+    const result = progress.days[day];
+    const cardH = 400;
+    this.cardHeight = cardH;
+    const plate = new Graphics()
+      .roundRect(-CARD_W / 2, 6, CARD_W, cardH, 36)
+      .fill({ color: 0xc9d1dd })
+      .roundRect(-CARD_W / 2, 0, CARD_W, cardH, 36)
+      .fill({ color: 0xffffff })
+      .stroke({ color: C.grid, width: 3 });
+    const cardTitle = text(tr('daily').toLocaleUpperCase('pl'), 30, C.muted, res, { fontWeight: '800', letterSpacing: 3 });
+    cardTitle.anchor.set(0.5, 0);
+    cardTitle.position.set(0, 28);
+    const tile = new Container();
+    const tileText = text(played && result ? result.letter : '?', 110, 0xffffff, res, { fontWeight: '800' });
+    tileText.anchor.set(0.5, 0.52);
+    tile.addChild(new Graphics().roundRect(-75, -69, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink }), tileText);
+    tile.position.set(0, 160);
+    this.card.addChild(plate, cardTitle, tile);
+    if (played && result) {
+      const score = text(tr('dailyDone', { v: result.score, max: result.max }), 38, C.ink, res, { fontWeight: '800' });
+      score.anchor.set(0.5, 0);
+      score.position.set(0, 262);
+      const now = new Date();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const mins = Math.max(0, Math.round((midnight.getTime() - now.getTime()) / 60000));
+      const next = text(tr('dailyNext', { h: Math.floor(mins / 60), m: mins % 60 }), 26, C.muted, res, { fontWeight: '600' });
+      next.anchor.set(0.5, 0);
+      next.position.set(0, 322);
+      this.card.addChild(score, next);
+    } else {
+      const play = button(tr('dailyPlay'), res, () => void this.go('daily'), { width: 420, height: 104 });
+      play.position.set(0, 312);
+      this.card.addChild(play);
+      idleBreath(this.tweens, play, 0.03, 1.4);
+    }
+    this.addChild(this.card);
+
+    this.training = button(tr('training'), res, () => void this.go('training'), { color: '#24324a', width: 520, height: 104 });
+    this.trainingHint = text(tr('trainingHint'), 24, C.muted, res, { fontWeight: '600' });
+    this.trainingHint.anchor.set(0.5, 0);
+    const small = { width: 300, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 32 };
+    this.stats = button(tr('stats'), res, () => void this.go('stats'), small);
+    this.settings = button(tr('settings'), res, () => void this.go('settings'), small);
+    this.addChild(this.training, this.trainingHint, this.stats, this.settings);
+
+    popIn(this.tweens, this.card, 0.45, 0.05);
+    popIn(this.tweens, this.streak, 0.35, 0.2);
+    s.key(0.8);
+    this.game.markReady();
+  }
+
+  private async go(where: 'daily' | 'training' | 'stats' | 'settings'): Promise<void> {
+    haptics.tap();
+    sfx(this.game.sound).key(0.7);
+    const fade = { fade: 0.2, color: 0xfffdf7 };
+    if (where === 'daily') {
+      if (playedToday(progress, today())) return;
+      const { RoundScene } = await import('./round.ts');
+      await this.game.scenes.go(new RoundScene({ kind: 'daily', day: today() }), fade);
+    } else if (where === 'training') {
+      const { RoundScene } = await import('./round.ts');
+      await this.game.scenes.go(new RoundScene({ kind: 'training' }), fade);
+    } else if (where === 'stats') {
+      const { StatsScene } = await import('./stats.ts');
+      await this.game.scenes.go(new StatsScene(), fade);
+    } else {
+      const { SettingsScene } = await import('./settings.ts');
+      await this.game.scenes.go(new SettingsScene(), fade);
+    }
+  }
+
+  override resize(view: View): void {
+    const w = view.width;
+    drawPaper(this.paper, w, view.height);
+    const top = view.safe.top;
+    const bottom = view.height - view.safe.bottom;
+    // Spread the blocks over the available height (phones are 1200..1560 units tall).
+    const free = bottom - top;
+    const gap = Math.max(0, (free - 1150) / 6);
+    let y = top + 40 + gap;
+    this.title.position.set(w / 2, y);
+    y += 120;
+    this.date.position.set(w / 2, y);
+    y += 80 + gap;
+    this.streak.position.set(w / 2, y);
+    y += 60 + gap;
+    this.card.position.set(w / 2, y);
+    y += this.cardHeight + 70 + gap;
+    this.training.position.set(w / 2, y);
+    this.trainingHint.position.set(w / 2, y + 60);
+    y += 160 + gap;
+    this.stats.position.set(w / 2 - 160, y);
+    this.settings.position.set(w / 2 + 160, y);
+  }
+}

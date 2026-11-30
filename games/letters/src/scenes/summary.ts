@@ -1,12 +1,15 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { haptics } from '@appslab/core';
-import { Button, Scene, type View } from '@appslab/kit2d';
+import { type Button, Scene, type View } from '@appslab/kit2d';
 import { params } from '../data.ts';
 import { stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import type { Round } from '../sim/round.ts';
+import { recordDaily, recordRound } from '../sim/progress.ts';
+import { persist, progress } from '../state.ts';
+import type { RoundMode } from './round.ts';
 import { sfx } from '../sfx.ts';
-import { C, FONT, text } from '../ui.ts';
+import { button, C, text } from '../ui.ts';
 
 interface Card {
   view: Container;
@@ -23,22 +26,51 @@ export class SummaryScene extends Scene {
   private note!: Text;
   private diag: Text | null = null;
   private cards: Card[] = [];
-  private next!: Button;
+  private buttons: Button[] = [];
+  private saved: Text | null = null;
+  private readonly mode: RoundMode;
 
-  constructor(round: Round) {
+  constructor(round: Round, mode: RoundMode = { kind: 'training' }) {
     super();
     this.round = round;
+    this.mode = mode;
+  }
+
+  /** Saves the result once: totals and collection for every round, the day for the letter of the day. */
+  private save(): boolean {
+    const r = this.round;
+    const newBest = r.score > progress.bestScore && progress.rounds > 0;
+    recordRound(
+      progress,
+      r.score,
+      r.slots.filter((s) => s.answer).map((s) => ({ category: s.category, word: s.answer!.name })),
+    );
+    if (this.mode.kind === 'daily') {
+      recordDaily(progress, this.mode.day, {
+        letter: r.letter,
+        categories: r.slots.map((s) => s.category),
+        score: r.score,
+        max: r.maxScore,
+        answers: r.slots.map((s) => s.answer?.name ?? ''),
+        levels: r.slots.map((s) => (s.answer ? stampLevel(s.answer.rarity) : -1)),
+      });
+    }
+    if (this.mode.kind === 'tutorial') progress.tutorialDone = true;
+    persist();
+    return newBest;
   }
 
   override enter(): void {
     const res = this.game.pixelRatio;
     const s = sfx(this.game.sound);
     this.addChild(this.bg);
-    this.title = text(tr('summaryTitle', { letter: this.round.letter }), 72, C.ink, res, { fontWeight: '800' });
+    const newBest = this.save();
+    const daily = this.mode.kind === 'daily';
+    this.title = text(tr(daily ? 'dailyTitle' : 'summaryTitle', { letter: this.round.letter }), daily ? 60 : 72, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
     this.total = text(tr('scoreOf', { v: this.round.score, max: this.round.maxScore }), 52, C.accent, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
-    this.note = text(tr('estimated'), 24, C.muted, res, { fontWeight: '500' });
+    this.note = text(newBest ? `${tr('newBest')} · ${tr('estimated')}` : tr('estimated'), 24, newBest ? C.stamps[2] : C.muted, res, { fontWeight: newBest ? '800' : '500' });
     this.note.anchor.set(0.5, 0);
     this.addChild(this.title, this.total, this.note);
 
@@ -88,20 +120,26 @@ export class SummaryScene extends Scene {
       return { view, height };
     });
 
-    this.next = new Button({
-      label: tr('next'),
-      width: 520,
-      height: 120,
-      color: '#2f6fde',
-      fontFamily: FONT,
-      fontSize: 46,
-      resolution: res,
-      onTap: async () => {
-        const { RoundScene } = await import('./round.ts');
-        void this.game.scenes.go(new RoundScene(), { fade: 0.2, color: 0xfffdf7 });
-      },
-    });
-    this.addChild(this.next);
+    const toMenu = async () => {
+      const { MenuScene } = await import('./menu.ts');
+      void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
+    };
+    const nextLetter = async () => {
+      const { RoundScene } = await import('./round.ts');
+      void this.game.scenes.go(new RoundScene({ kind: 'training' }), { fade: 0.2, color: 0xfffdf7 });
+    };
+    if (daily) {
+      this.saved = text(tr('dailySaved'), 26, C.muted, res, { fontWeight: '600' });
+      this.saved.anchor.set(0.5, 0);
+      this.addChild(this.saved);
+      this.buttons = [button(tr('menu'), res, toMenu)];
+    } else {
+      this.buttons = [
+        button(tr('next'), res, nextLetter),
+        button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }),
+      ];
+    }
+    this.addChild(...this.buttons);
 
     if (params.has('diag')) {
       const st = this.round.stats;
@@ -147,7 +185,16 @@ export class SummaryScene extends Scene {
       y += card.height + 16;
     }
     const bottom = view.height - view.safe.bottom - 40;
-    this.next.position.set(w / 2, Math.min(bottom - 60, y + 90));
-    this.diag?.position.set(30, this.next.y + 80);
+    if (this.saved) {
+      this.saved.position.set(w / 2, y + 4);
+      y += 50;
+    }
+    // Buttons follow the cards but never leave the screen.
+    let by = Math.min(bottom - 60 - (this.buttons.length - 1) * 116, y + 80);
+    for (const b of this.buttons) {
+      b.position.set(w / 2, by);
+      by += 124;
+    }
+    this.diag?.position.set(30, by - 40);
   }
 }

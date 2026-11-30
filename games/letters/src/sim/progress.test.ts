@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { dailyRound, dayKey, daysBetween, nextDay } from './calendar.ts';
+import { CATEGORIES, type DictEntry } from './dictionary.ts';
+import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
+import { averageDaily, currentStreak, type DayResult, freshProgress, migrate, recordDaily, recordRound } from './progress.ts';
+
+const dict = (id: string): DictEntry[] =>
+  JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
+const dicts = Object.fromEntries(CATEGORIES.map((c) => [c, dict(c)]));
+
+const result = (score: number): DayResult => ({ letter: 'K', categories: ['city'], score, max: 10, answers: ['Kalisz'], levels: [1] });
+
+describe('calendar', () => {
+  it('day keys and distances', () => {
+    expect(dayKey(new Date(2026, 10, 30, 23, 59))).toBe('2026-11-30');
+    expect(nextDay('2026-11-30')).toBe('2026-12-01');
+    expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+  });
+
+  it('the same day gives the same letter and columns, other days vary', () => {
+    const a = dailyRound('2026-12-01', CATEGORIES, DRUM_ALPHABET, dicts);
+    expect(dailyRound('2026-12-01', CATEGORIES, DRUM_ALPHABET, dicts)).toEqual(a);
+    const week = Array.from({ length: 7 }, (_, i) => dailyRound(`2026-12-0${i + 1}`, CATEGORIES, DRUM_ALPHABET, dicts).letter);
+    expect(new Set(week).size).toBeGreaterThan(2);
+    expect(a.categories.length).toBe(Math.min(4, CATEGORIES.length));
+  });
+});
+
+describe('progress', () => {
+  it('streak grows day by day and resets after a gap', () => {
+    const p = freshProgress();
+    recordDaily(p, '2026-12-01', result(20));
+    recordDaily(p, '2026-12-02', result(25));
+    expect(p.streak.count).toBe(2);
+    expect(currentStreak(p, '2026-12-03')).toBe(2);
+    expect(currentStreak(p, '2026-12-04')).toBe(0);
+    recordDaily(p, '2026-12-05', result(30));
+    expect(p.streak.count).toBe(1);
+    expect(p.streak.best).toBe(2);
+  });
+
+  it('one attempt per day', () => {
+    const p = freshProgress();
+    expect(recordDaily(p, '2026-12-01', result(20))).toBe(true);
+    expect(recordDaily(p, '2026-12-01', result(40))).toBe(false);
+    expect(p.days['2026-12-01']!.score).toBe(20);
+  });
+
+  it('a clock set back neither grows nor breaks the streak', () => {
+    const p = freshProgress();
+    recordDaily(p, '2026-12-05', result(20));
+    recordDaily(p, '2026-12-06', result(20));
+    recordDaily(p, '2026-12-01', result(20));
+    expect(p.streak).toEqual({ last: '2026-12-06', count: 2, best: 2 });
+  });
+
+  it('rounds, record, collection and average', () => {
+    const p = freshProgress();
+    recordRound(p, 30, [{ category: 'city', word: 'Kalisz' }]);
+    recordRound(p, 22, [{ category: 'city', word: 'Kalisz' }, { category: 'name', word: 'Kamil' }]);
+    expect(p.rounds).toBe(2);
+    expect(p.bestScore).toBe(30);
+    expect(p.words.city).toEqual(['Kalisz']);
+    recordDaily(p, '2026-12-01', result(20));
+    recordDaily(p, '2026-12-02', result(31));
+    expect(averageDaily(p)).toBe(26);
+  });
+
+  it('an old or broken save migrates to the current shape', () => {
+    expect(migrate(null).settings.sound).toBe(true);
+    const old = migrate({ rounds: 5 } as never);
+    expect(old.rounds).toBe(5);
+    expect(old.streak.count).toBe(0);
+    expect(old.settings.keyHaptics).toBe(true);
+  });
+});

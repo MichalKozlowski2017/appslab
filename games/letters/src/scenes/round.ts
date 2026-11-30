@@ -3,12 +3,17 @@ import { haptics } from '@appslab/core';
 import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
+import { dailyRound, pickRound, type RoundSetup } from '../sim/calendar.ts';
 import { type CategoryId, CATEGORIES, LetterIndex, playableLetters, stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
 import { Round, type RoundEvent, shownText } from '../sim/round.ts';
 import { type Sfx, sfx } from '../sfx.ts';
+import { progress } from '../state.ts';
 import { C, text } from '../ui.ts';
+
+/** Daily: the letter of the day (one attempt). Training: any letter, unlimited. Tutorial: the first launch. */
+export type RoundMode = { kind: 'daily'; day: string } | { kind: 'training' } | { kind: 'tutorial' };
 
 /** One particle texture for every round (rounds are unlimited, so no new texture per round). */
 let inkDot: Texture | null = null;
@@ -32,10 +37,9 @@ const FIELD_SIZE = 54;
 const FIELD_X = 48;
 const STAMP_R = 44;
 
-/** Prototype categories: ?cats=city,name overrides. */
-function chosenCategories(): CategoryId[] {
-  const asked = (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => CATEGORIES.includes(c as CategoryId));
-  return asked.length ? asked : [...CATEGORIES];
+/** Playtest overrides for training rounds: ?cats=city,name and ?letter=K. */
+function askedCategories(): CategoryId[] {
+  return (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => CATEGORIES.includes(c as CategoryId));
 }
 
 export class RoundScene extends Scene {
@@ -65,16 +69,38 @@ export class RoundScene extends Scene {
   private landed = false;
   private timerKey = '';
   private view: View | null = null;
-  private readonly keyHaptic = params.get('keyhaptic') !== '0';
+  private readonly keyHaptic = params.get('keyhaptic') !== '0' && progress.settings.keyHaptics;
+  readonly mode: RoundMode;
+  private hint: Text | null = null;
+  private hintCard: Container | null = null;
+  private hintPlate: Graphics | null = null;
+
+  constructor(mode: RoundMode = { kind: 'training' }) {
+    super();
+    this.mode = mode;
+  }
+
+  private setup(): RoundSetup {
+    if (this.mode.kind === 'daily') return dailyRound(this.mode.day, CATEGORIES, DRUM_ALPHABET, this.dicts);
+    // The first round is the classic four columns on an easy letter.
+    if (this.mode.kind === 'tutorial') return { letter: this.game.rng.pick(['K', 'M', 'P', 'B', 'S']), categories: ['country', 'city', 'name', 'fruitveg'] };
+    const asked = askedCategories();
+    const forced = params.get('letter')?.toLocaleUpperCase('pl');
+    if (asked.length || forced) {
+      const categories = asked.length ? asked : pickRound(this.game.rng, CATEGORIES, DRUM_ALPHABET, this.dicts).categories;
+      const letters = playableLetters(DRUM_ALPHABET, this.dicts, categories);
+      return { categories, letter: forced && DRUM_ALPHABET.includes(forced) ? forced : this.game.rng.pick(letters) };
+    }
+    return pickRound(this.game.rng, CATEGORIES, DRUM_ALPHABET, this.dicts);
+  }
 
   override async enter(): Promise<void> {
     this.dicts = await loadDicts();
     this.sfx = sfx(this.game.sound);
     const res = this.game.pixelRatio;
-    const categories = chosenCategories();
+    const { letter, categories } = this.setup();
+    this.letter = letter;
     const playable = playableLetters(DRUM_ALPHABET, this.dicts, categories);
-    const forced = params.get('letter')?.toLocaleUpperCase('pl');
-    this.letter = forced && DRUM_ALPHABET.includes(forced) ? forced : this.game.rng.pick(playable);
     const seconds = Number(params.get('time')) || undefined;
     this.round = new Round(
       this.letter,
@@ -104,6 +130,16 @@ export class RoundScene extends Scene {
     if (params.has('diag')) {
       this.diag = text('', 20, C.muted, res, { fontWeight: '500' });
       this.addChild(this.diag);
+    }
+    if (this.mode.kind === 'tutorial') {
+      // Tutorial hints sit in a card over the clock area, so they never cover a column.
+      this.hintCard = new Container();
+      this.hint = text('', 26, C.ink, res, { fontWeight: '700', wordWrap: true, wordWrapWidth: 440, lineHeight: 32 });
+      this.hint.anchor.set(0, 0.5);
+      this.hintPlate = new Graphics();
+      this.hintCard.addChild(this.hintPlate, this.hint);
+      this.hintCard.visible = false;
+      this.addChild(this.hintCard);
     }
 
     this.spinDrum(playable);
@@ -150,6 +186,7 @@ export class RoundScene extends Scene {
     });
     this.banner.position.set(w / 2, (rowsTop + rowsBottom) / 2);
     this.diag?.position.set(48, view.height - view.safe.bottom - this.keyboard.totalHeight - 34);
+    this.hintCard?.position.set(206, top + 4);
   }
 
   private buildHeader(res: number): void {
@@ -291,6 +328,11 @@ export class RoundScene extends Scene {
     });
     this.landed = true;
     this.rows.forEach((_, i) => this.refreshRow(i));
+    if (this.mode.kind === 'tutorial') {
+      // First launch: the clock waits for the first key, and a hint says what to do.
+      this.showHint(tr('tutorialType'));
+      return;
+    }
     this.showBanner(tr('go'), 0.7);
     this.round.start();
   }
@@ -309,7 +351,34 @@ export class RoundScene extends Scene {
 
   // Input and events
 
+  private showHint(value: string, seconds = 0): void {
+    if (!this.hint || !this.hintCard || !this.hintPlate) return;
+    this.hint.text = value;
+    const h = Math.max(140, this.hint.height + 36);
+    this.hintPlate.clear().roundRect(0, 0, 492, h, 24).fill({ color: 0xffffff }).stroke({ color: C.accent, width: 4 });
+    this.hint.position.set(24, h / 2);
+    const card = this.hintCard;
+    card.visible = true;
+    card.alpha = 0;
+    this.tweens.killOf(card);
+    this.tweens.to(card, { alpha: 1 }, { duration: 0.3 });
+    if (seconds > 0) this.timers.after(seconds, () => this.hideHint());
+  }
+
+  private hideHint(): void {
+    const card = this.hintCard;
+    if (!card?.visible) return;
+    this.tweens.killOf(card);
+    this.tweens.to(card, { alpha: 0 }, { duration: 0.3 }).done.then(() => {
+      if (card.alpha === 0) card.visible = false;
+    });
+  }
+
   private onKey(action: KeyAction): void {
+    if (this.mode.kind === 'tutorial' && this.landed && !this.round.running && !this.round.ended) {
+      this.round.start();
+      this.timers.after(2.5, () => this.hideHint());
+    }
     if (!this.round.running) return;
     if (this.keyHaptic) haptics.tap();
     if (action.kind === 'back') {
@@ -342,6 +411,7 @@ export class RoundScene extends Scene {
 
   private onStamp(i: number, rarity: number, points: number): void {
     const row = this.rows[i]!;
+    if (this.hint && this.round.stats.stamps === 1) this.showHint(tr('tutorialTap'), 4);
     const level = stampLevel(rarity);
     const color = C.stamps[level];
     row.stampPlate
@@ -409,7 +479,7 @@ export class RoundScene extends Scene {
     this.showBanner(tr(reason === 'filled' ? 'allFilled' : 'timeUp'), 1.0);
     this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
-      void this.game.scenes.go(new SummaryScene(this.round), { fade: 0.25, color: 0xfffdf7 });
+      void this.game.scenes.go(new SummaryScene(this.round, this.mode), { fade: 0.25, color: 0xfffdf7 });
     });
   }
 

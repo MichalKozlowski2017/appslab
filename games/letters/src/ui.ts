@@ -1,4 +1,5 @@
-import { Text, type TextStyleOptions } from 'pixi.js';
+import { type Graphics, Text, type TextStyleOptions } from 'pixi.js';
+import { Button } from '@appslab/kit2d';
 
 export let FONT = 'system-ui, -apple-system, sans-serif';
 
@@ -37,4 +38,33 @@ export function text(value: string, size: number, color: number, resolution: num
     style: { fontFamily: FONT, fontSize: size, fontWeight: '700', fill: color, ...extra },
     resolution,
   });
+}
+
+/** A game button in the game font (kit2d Button: spring press, shadow, haptic). */
+export function button(
+  label: string,
+  resolution: number,
+  onTap: () => void,
+  opts: { width?: number; height?: number; color?: string; textColor?: string; fontSize?: number } = {},
+): Button {
+  return new Button({
+    label,
+    width: opts.width ?? 520,
+    height: opts.height ?? 116,
+    color: opts.color ?? '#2f6fde',
+    textColor: opts.textColor ?? '#ffffff',
+    fontFamily: FONT,
+    fontSize: opts.fontSize ?? 44,
+    resolution,
+    onTap,
+  });
+}
+
+/** Squared notebook paper with a red margin, drawn in code (the art style can replace it). */
+export function drawPaper(g: Graphics, width: number, height: number): void {
+  g.clear().rect(0, 0, width, height).fill({ color: C.paper });
+  for (let x = 36; x < width; x += 36) g.moveTo(x, 0).lineTo(x, height);
+  for (let y = 36; y < height; y += 36) g.moveTo(0, y).lineTo(width, y);
+  g.stroke({ color: C.grid, width: 2 });
+  g.moveTo(28, 0).lineTo(28, height).stroke({ color: C.margin, width: 3 });
 }
