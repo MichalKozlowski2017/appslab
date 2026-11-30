@@ -79,6 +79,10 @@ Definicje w `.claude/agents/`. Projektowanie z właścicielem i główne kodowan
 
 W zleceniu podaj: grę (`games/<slug>`), co się zmieniło, co ma wrócić w raporcie. Agent nie zna rozmowy. Raport agenta sprawdź, zanim przekażesz go właścicielowi: obejrzyj wskazane zrzuty i pliki.
 
+**Skille fabryki: `.claude/skills/`.** `playtest` (zrzuty, sesja `drive.ts`, granie w roli gracza) i `store-graphics` (karty, grafiki sklepowe, podgląd kadrów). Agenci mają swoje skille przypięte polem `skills:` i dostają je na starcie. Powtarzalną procedurę z własnymi skryptami zapisuj jako skill, wnioski z gier jako lekcję.
+
+**Nocna zmiana: skill `night-shift`.** Sesja główna pracuje jako teamleader bez właściciela: `/night-shift plan games/<slug>` układa zlecenie (`docs/night/<data>-<slug>/order.md`), `/night-shift games/<slug>` je wykonuje i zostawia `report.md`. Każde zadanie przechodzi `pnpm check`, playtestera i recenzję kodu. Commity tylko na gałęzi `night/<data>`, bez pusha, bez sklepów; decyzje należące do właściciela wracają jako pytania i warianty.
+
 **Doświadczenia: `docs/lessons/`.** Wnioski z dotychczasowych gier, po jednym pliku na rolę, plus `owner.md` (gust i stałe decyzje właściciela). Każdy agent czyta swój plik na starcie i kończy raport sekcją „Propozycje lekcji”. Dopisuje je rozmowa główna po sprawdzeniu (zasady: `docs/lessons/README.md`). Po zamknięciu etapu gry (prototyp, wersja testowa, wydanie) dopisz, czego ten etap nauczył. W rozmowie głównej przed projektowaniem nowej gry przeczytaj `owner.md`, `concept.md` i `code.md`.
 
 ## Grafika
