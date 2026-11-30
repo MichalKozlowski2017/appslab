@@ -22,3 +22,14 @@ Format wiersza: data | typ | rola | gra | od kogo | treść.
 
 ## Wpisy
 
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Koncepcje od mechaniki: przed grafika porownaj bota z trywialna strategia (kolka, male petle, staly rytm) z botem madrym. Bliskie wyniki znacza, ze mechanika nie ma glebi.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Pusta nisza (najblizsze tytuly bez ocen i bez hitu) to ryzyko, nie dowod luki: zapisz je i sprawdz prototypem.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Motyw i zatloczenie sprawdz jednym wyszukiwaniem, zanim rozpiszesz koncepcje (mewa kradnaca frytki: 4 tytuly; ciecie na rowne czesci: tlok hyper-casual).
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Popyt w polskim App Store mierz liczba ocen z API iTunes (search, country=pl). 100-200 ocen to mala nisza, ponad 3000 duza; duzo ocen przy sredniej ponizej 2,5 to najczytelniejszy sygnal luki.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Agent bez powloki nie odczyta pobran ani opinii z Google Play i nie sprawdzi nazwy w sklepach. Nazwe i opinie konkurencji sprawdza rozmowa glowna (app-stores, API iTunes) przed wyborem koncepcji.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Popyt na narzedzie nie jest popytem na gre (atlasy grzybow ponad 1 mln pobran, gier o grzybach brak). Szukaj osobnego dowodu, ze ktos szuka gry.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Gra oparta na slowniku kosztuje w danych, nie w kodzie: podaj rozmiar slownikow, zrodla z licencjami i miernik jakosci (odsetek odrzuconych poprawnych odpowiedzi).
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Sprawdzaj sezonowosc tematu wzgledem daty wydania (grzyby: wrzesien-pazdziernik). Mala gra wydana poza sezonem czeka na ruch nawet rok.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Nazwa tradycyjnej zabawy bywa czyims produktem (Panstwa-Miasta, Grzybobranie). Uzywaj wlasnej nazwy, nazwe zabawy tylko opisowo; sprawdz UPRP.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | W koncepcji opartej na jednej postaci policz jej pozy (5-6 z Fluxa) jako osobny koszt i ryzyko spojnosci.
+- 2026-11-30 | proposal | concept | new-game | concept-designer | Temat z realnym ryzykiem (jadalne i trujace grzyby) wymaga od razu decyzji o zastrzezeniu 'to gra, nie atlas' i o stopniu realizmu tresci.
