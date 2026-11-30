@@ -2,6 +2,7 @@
 
 Języki: polski (główny), angielski (US), niemiecki, hiszpański (Meksyk / Ameryka Łacińska).
 App Store ma też kopie: en-GB = en-US i es-ES = es-MX (teksty, zrzuty, nazwy zakupów; od 2026-11-30). Przy zmianie tekstów lub zrzutów zaktualizuj obie wersje.
+Google Play: język domyślny karty to en-US (od 2026-11-30; dla krajów bez tłumaczenia), kopie en-GB = en-US i es-ES = es-419 (teksty i grafiki). Wersja produkcyjna: wszystkie kraje.
 Limity App Store: nazwa ≤ 30, podtytuł ≤ 30, tekst promocyjny ≤ 170, słowa kluczowe ≤ 100 znaków.
 Limity Google Play: nazwa ≤ 30, krótki opis ≤ 80, pełny opis ≤ 4000.
 
