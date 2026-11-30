@@ -4,8 +4,8 @@
  * Each event carries only coarse context: days since the first launch, full version / trial state.
  * Never sent: the child's name, age, creations, answers or anything typed.
  *
- * Events wait in a queue (localStorage, survives closing the app) and go in batches to `services/glut-stats`
- * (endpoint /api/bystrzakowo/events): when the app goes to the background and every two minutes. Offline they wait.
+ * Events wait in a queue (localStorage, survives closing the app) and go in batches to `services/bystrzakowo-stats`
+ * (endpoint /api/events, own Neon database): when the app goes to the background and every two minutes. Offline they wait.
  * The parent can switch it off in the parent zone (Settings); switching off clears the queue.
  * In the browser (playtests, dev) nothing is sent unless the URL has `?stats`.
  */
@@ -14,7 +14,7 @@ import { today } from './log.ts';
 import { daysSince, statsContext } from './sim/stats.ts';
 import { saveState, state } from './state.ts';
 
-const URL_EVENTS = 'https://glut-stats.vercel.app/api/bystrzakowo/events';
+const URL_EVENTS = 'https://bystrzakowo-stats.vercel.app/api/events';
 
 export type StatsEvent = 'launch' | 'open' | 'asleep' | 'round' | 'funnel' | 'visit' | 'error';
 

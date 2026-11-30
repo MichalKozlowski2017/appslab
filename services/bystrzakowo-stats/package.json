@@ -1,0 +1,19 @@
+{
+  "name": "bystrzakowo-stats",
+  "private": true,
+  "type": "module",
+  "description": "Anonymous usage statistics of Bystrzakowo (no identifiers): events from the app (POST /api/events) and a public summary (GET /api/summary) for the mkdev site.",
+  "scripts": {
+    "migrate": "node scripts/migrate.ts",
+    "labels": "node scripts/labels.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2"
+  },
+  "engines": { "node": ">=22.18" }
+}
