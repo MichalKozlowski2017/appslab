@@ -35,7 +35,9 @@ export function normalizeRest(text: string): string {
     .join('l')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/[\s\-.'’]/g, '');
+    .replace(/[\s\-.'’]/g, '')
+    // Doubled letters are a common doubt ("Marakesz" / "Marrakesz"): "rr" and "r" match.
+    .replace(/(.)\1+/g, '$1');
 }
 
 /** Match key: the round letter stays exact (L never matches a city starting with L-stroke), the rest is normalised. */
@@ -88,16 +90,20 @@ export class LetterIndex {
       .sort((a, b) => b.e.p - a.e.p);
     const exp = SHARE_EXPONENT[category];
     const total = own.reduce((sum, x) => sum + x.e.p ** exp, 0) || 1;
+    const aliases: [string, Answer][] = [];
     for (const { e, spellings } of own) {
       const share = e.p ** exp / total;
       const answer: Answer = { name: spellings[0]!, rarity: rarityOf(share), share };
       this.answers.push(answer);
-      for (const spelling of spellings) {
-        const key = answerKey(spelling);
-        // Two entries with the same key: the more popular one wins (it came first).
-        if (key.length > 1 && !this.byKey.has(key)) this.byKey.set(key, answer);
-      }
+      for (const spelling of spellings) aliases.push([spelling, answer]);
     }
+    // Main names first, then aliases, each from the most popular: another city's alias never takes a real name.
+    const register = (spelling: string, answer: Answer) => {
+      const key = answerKey(spelling);
+      if (key.length > 1 && !this.byKey.has(key)) this.byKey.set(key, answer);
+    };
+    for (const [spelling, answer] of aliases) if (spelling === answer.name) register(spelling, answer);
+    for (const [spelling, answer] of aliases) register(spelling, answer);
     this.keys = [...this.byKey.keys()].sort();
   }
 
@@ -117,7 +123,26 @@ export class LetterIndex {
   hasLonger(text: string): boolean {
     const key = answerKey(text);
     const own = this.byKey.get(key);
-    return this.someWithPrefix(key, (k, answer) => k !== key && answer !== own);
+    // A famous answer does not wait for an obscure longer one ("Berlin" vs a small "Berlin..." town).
+    const minShare = own ? own.share * 0.1 : 0;
+    return this.someWithPrefix(key, (k, answer) => k !== key && answer !== own && answer.share >= minShare);
+  }
+
+  /**
+   * Typo tolerance: the only answer one edit away (missing, extra, wrong or swapped letter) from a typed word of
+   * at least 5 letters after the round letter. Used after a pause or on "done", never while the player is typing.
+   */
+  closest(text: string): Answer | null {
+    const key = answerKey(text);
+    if (key.length < 6) return null;
+    let found: Answer | null = null;
+    for (const k of this.keys) {
+      if (Math.abs(k.length - key.length) > 1 || !withinOneEdit(key, k)) continue;
+      const answer = this.byKey.get(k)!;
+      if (found && found !== answer) return null;
+      found = answer;
+    }
+    return found;
   }
 
   /** True when some answer starts with the typed text (the player may still be on the way). */
@@ -149,6 +174,22 @@ export class LetterIndex {
     return false;
   }
 
+}
+
+/** True when b is a, or a with one letter missing, added, changed or two neighbours swapped. */
+export function withinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length === b.length) {
+    const diff: number[] = [];
+    for (let i = 0; i < a.length && diff.length <= 2; i++) if (a[i] !== b[i]) diff.push(i);
+    if (diff.length === 1) return true;
+    return diff.length === 2 && diff[1] === diff[0]! + 1 && a[diff[0]!] === b[diff[1]!] && a[diff[1]!] === b[diff[0]!];
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  if (long.length - short.length !== 1) return false;
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i++;
+  return short.slice(i) === long.slice(i + 1);
 }
 
 /** Letters on which every category has at least `min` answers. */

@@ -252,3 +252,36 @@ describe('dictionary coverage', () => {
     });
   }
 });
+
+describe('typo tolerance', () => {
+  const cities: DictEntry[] = [
+    { n: 'Marrakesz', p: 140 },
+    { n: 'Berlin', p: 300 },
+    { n: 'Berlingerode', p: 5 },
+    { n: 'Kalisz', p: 150 },
+    { n: 'Kalisz Pomorski', p: 20 },
+  ];
+
+  it('doubled letters do not matter', () => {
+    expect(new LetterIndex('city', 'M', cities).lookup('Marakesz')?.name).toBe('Marrakesz');
+  });
+
+  it('one wrong, missing, extra or swapped letter is accepted after a pause', () => {
+    const m = new LetterIndex('city', 'M', cities);
+    expect(m.closest('Marakesc')?.name).toBe('Marrakesz');
+    expect(m.closest('Mraakesz')?.name).toBe('Marrakesz');
+    expect(m.closest('Marakeszz')?.name).toBe('Marrakesz');
+    expect(m.closest('Mxyzkesz')).toBeNull();
+    const r = new Round('M', [m]);
+    r.start();
+    'arakesc'.split('').forEach((ch) => r.type(ch));
+    expect(r.slots[0]!.answer).toBeNull();
+    r.tick(1);
+    expect(r.slots[0]!.answer?.name).toBe('Marrakesz');
+  });
+
+  it('a famous answer does not wait for an obscure longer one', () => {
+    const b = new LetterIndex('city', 'B', cities);
+    expect(b.hasLonger('Berlin')).toBe(false);
+  });
+});

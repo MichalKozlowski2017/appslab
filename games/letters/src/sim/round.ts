@@ -179,7 +179,7 @@ export class Round {
     const slot = this.at(this.active);
     if (slot.status === 'stamped') return this.advance();
     this.pausedStamp = null;
-    const answer = slot.index.lookup(slot.typed);
+    const answer = slot.index.lookup(slot.typed) ?? slot.index.closest(slot.typed);
     if (answer) return this.stamp(this.active, answer, false);
     if (slot.typed.length > this.letter.length) return this.markUnknown(this.active);
     return this.advance();
@@ -217,7 +217,9 @@ export class Round {
         const answer = slot.index.lookup(slot.typed);
         if (answer) events.push(...this.stamp(i, answer, true));
       } else if (slot.status === 'typing' && slot.idle >= this.rules.unknownPause && !slot.index.hasPrefix(slot.typed)) {
-        events.push(...this.markUnknown(i));
+        // One typo away from a single answer ("Marakech" -> Marrakesz): accept it; otherwise "not in my list".
+        const near = slot.index.closest(slot.typed);
+        events.push(...(near ? this.stamp(i, near, false) : this.markUnknown(i)));
       }
     }
     if (this.slots.every((s) => s.status === 'stamped')) {
@@ -256,7 +258,7 @@ export class Round {
   private settle(i: number): RoundEvent[] {
     const slot = this.at(i);
     if (slot.status === 'stamped' || slot.status === 'empty') return [];
-    const answer = slot.index.lookup(slot.typed);
+    const answer = slot.index.lookup(slot.typed) ?? slot.index.closest(slot.typed);
     return answer ? this.stamp(i, answer, false) : [];
   }
 

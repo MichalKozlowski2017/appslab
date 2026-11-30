@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { answerKey, normalizeRest } from '../src/sim/dictionary.ts';
 
 const GAME = resolve(import.meta.dirname, '..');
 const CACHE = resolve(GAME, '../../assets-raw/letters');
@@ -38,10 +39,7 @@ async function cached(name: string, fetcher: () => Promise<string>): Promise<str
 }
 
 async function sparql(query: string): Promise<string> {
-  const url = `https://query.wikidata.org/sparql?query=${encodeURIComponent(query)}`;
-  const res = await fetch(url, { headers: { Accept: 'text/csv', 'User-Agent': UA } });
-  if (!res.ok) throw new Error(`Wikidata ${res.status}`);
-  return res.text();
+  return sparqlPost(query);
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -56,7 +54,7 @@ async function sparqlPost(query: string): Promise<string> {
       body: new URLSearchParams({ query }),
     });
     const text = await res.text();
-    if (res.ok && text.startsWith('gid,')) return text;
+    if (res.ok && !text.trimStart().startsWith('<')) return text;
     console.log(`Wikidata ${res.status}, retrying`);
   }
   throw new Error('Wikidata: too many failed attempts');
@@ -103,6 +101,7 @@ async function countries(): Promise<Entry[]> {
   const fixes = JSON.parse(await readFile(resolve(GAME, 'data/fixes.json'), 'utf8')).country as {
     rename: Record<string, string>;
     alias: Record<string, string[]>;
+    add: Record<string, number>;
   };
   const main = csv(
     await cached('countries.csv', () =>
@@ -132,14 +131,20 @@ async function countries(): Promise<Entry[]> {
     if (!e || !usable(alt) || alt === e.n || alt.charAt(0) !== e.n.charAt(0)) continue;
     e.a = [...new Set([...(e.a ?? []), alt])];
   }
-  return finish(new Map([...byItem.values()].map((e) => [e.n, e])));
+  // Territories, parts of the UK, unrecognised and former states: the classic game accepts them.
+  const out = new Map([...byItem.values()].map((e) => [e.n, e]));
+  for (const [n, p] of Object.entries(fixes.add)) {
+    if (out.has(n)) continue;
+    out.set(n, fixes.alias[n] ? { n, a: [...fixes.alias[n]], p } : { n, p });
+  }
+  return finish(out);
 }
 
 /**
  * World cities: GeoNames cities with at least 30k people (CC BY 4.0), Polish names from Wikidata by GeoNames id.
  * One big Wikidata query times out, so ids go in batches.
  */
-async function worldCities(): Promise<[string, number][]> {
+async function worldCities(): Promise<[string, number, string][]> {
   const dir = resolve(CACHE, 'geonames');
   await mkdir(dir, { recursive: true });
   const txt = resolve(dir, 'cities15000.txt');
@@ -155,7 +160,7 @@ async function worldCities(): Promise<[string, number][]> {
     .map((line) => line.split('\t'))
     .filter((f) => Number(f[14]) >= 30000 || f[7] === 'PPLC')
     .map((f) => f[0]!);
-  const rows: [string, number][] = [];
+  const rows: [string, number, string][] = [];
   for (let i = 0; i < ids.length; i += 500) {
     const batch = ids.slice(i, i + 500);
     const text = await cached(`world-${i / 500}.csv`, () =>
@@ -163,7 +168,7 @@ async function worldCities(): Promise<[string, number][]> {
         `SELECT ?gid ?label ?links WHERE { VALUES ?gid { ${batch.map((id) => `"${id}"`).join(' ')} } ?item wdt:P1566 ?gid ; rdfs:label ?label ; wikibase:sitelinks ?links . FILTER(lang(?label)="pl") }`,
       ),
     );
-    for (const [, label, links] of csv(text)) rows.push([label!, Number(links)]);
+    for (const [gid, label, links] of csv(text)) rows.push([label!, Number(links), gid!]);
   }
   return rows;
 }
@@ -180,31 +185,34 @@ async function cities(): Promise<Entry[]> {
   // GeoNames ids (Wikidata sometimes links the municipality instead), cities over 500k, and big cities / capitals.
   const world = await worldCities();
   const large = csv(
-    await cached('world-cities.csv', () =>
+    await cached('world-cities-v2.csv', () =>
       sparql(
-        'SELECT ?item ?label (MAX(?p) AS ?pop) ?links WHERE { ?item wdt:P31/wdt:P279* wd:Q515 ; wdt:P1082 ?p . FILTER(?p >= 500000) ?item rdfs:label ?label . FILTER(lang(?label)="pl") ?item wikibase:sitelinks ?links . } GROUP BY ?item ?label ?links',
+        'SELECT ?item ?label (MAX(?p) AS ?pop) ?links (SAMPLE(?g) AS ?gid) WHERE { ?item wdt:P31/wdt:P279* wd:Q515 ; wdt:P1082 ?p . FILTER(?p >= 500000) ?item rdfs:label ?label . FILTER(lang(?label)="pl") ?item wikibase:sitelinks ?links . OPTIONAL { ?item wdt:P1566 ?g } } GROUP BY ?item ?label ?links',
       ),
     ),
   );
   const big = csv(
-    await cached('big-cities.csv', () =>
+    await cached('big-cities-v2.csv', () =>
       sparql(
-        'SELECT ?item ?label (MAX(?p) AS ?pop) ?links WHERE { { ?item wdt:P31 wd:Q1549591 } UNION { ?item wdt:P31 wd:Q1637706 } UNION { ?item wdt:P31 wd:Q200250 } UNION { ?c wdt:P31 wd:Q3624078 ; wdt:P36 ?item } UNION { ?item wdt:P31 wd:Q515 ; wdt:P1082 ?pp . FILTER(?pp >= 50000) } ?item rdfs:label ?label . FILTER(lang(?label)="pl") ?item wikibase:sitelinks ?links . OPTIONAL { ?item wdt:P1082 ?p } } GROUP BY ?item ?label ?links',
+        'SELECT ?item ?label (MAX(?p) AS ?pop) ?links (SAMPLE(?g) AS ?gid) WHERE { { ?item wdt:P31 wd:Q1549591 } UNION { ?item wdt:P31 wd:Q1637706 } UNION { ?item wdt:P31 wd:Q200250 } UNION { ?c wdt:P31 wd:Q3624078 ; wdt:P36 ?item } UNION { ?item wdt:P31 wd:Q515 ; wdt:P1082 ?pp . FILTER(?pp >= 50000) } ?item rdfs:label ?label . FILTER(lang(?label)="pl") ?item wikibase:sitelinks ?links . OPTIONAL { ?item wdt:P1082 ?p } OPTIONAL { ?item wdt:P1566 ?g } } GROUP BY ?item ?label ?links',
       ),
     ),
   );
   const municipal = csv(
-    await cached('municipal-cities.csv', () =>
+    await cached('municipal-cities-v2.csv', () =>
       sparql(
         // Cities that Wikidata describes as municipalities (Italy, Spain, Switzerland, Norway...), over 50k people.
-        'SELECT ?item ?label (MAX(?p) AS ?pop) ?links WHERE { VALUES ?cls { wd:Q747074 wd:Q2074737 wd:Q70208 wd:Q262166 wd:Q42744322 wd:Q484170 wd:Q493522 wd:Q2039348 wd:Q667509 wd:Q262882 wd:Q755707 wd:Q127448 wd:Q13217644 wd:Q51929311 wd:Q2264924 wd:Q1093829 wd:Q7930989 wd:Q3184121 wd:Q1115575 } ?item wdt:P31 ?cls ; wdt:P1082 ?p . FILTER(?p >= 50000) ?item rdfs:label ?label . FILTER(lang(?label)="pl") ?item wikibase:sitelinks ?links . } GROUP BY ?item ?label ?links',
+        'SELECT ?item ?label (MAX(?p) AS ?pop) ?links (SAMPLE(?g) AS ?gid) WHERE { VALUES ?cls { wd:Q747074 wd:Q2074737 wd:Q70208 wd:Q262166 wd:Q42744322 wd:Q484170 wd:Q493522 wd:Q2039348 wd:Q667509 wd:Q262882 wd:Q755707 wd:Q127448 wd:Q13217644 wd:Q51929311 wd:Q2264924 wd:Q1093829 wd:Q7930989 wd:Q3184121 wd:Q1115575 } ?item wdt:P31 ?cls ; wdt:P1082 ?p . FILTER(?p >= 50000) ?item rdfs:label ?label . FILTER(lang(?label)="pl") ?item wikibase:sitelinks ?links . OPTIONAL { ?item wdt:P1566 ?g } } GROUP BY ?item ?label ?links',
       ),
     ),
   );
-  for (const [, label, , links] of [...large, ...big, ...municipal]) world.push([label!, Number(links)]);
+  for (const [, label, , links, gid] of [...large, ...big, ...municipal]) world.push([label!, Number(links), gid ?? '']);
   const map = new Map<string, Entry>();
-  const add = (label: string, p: number) => {
+  // GeoNames ids from Wikidata, to attach the right city's spellings later ("Berno" is Bern, not Brno).
+  const gidOf = new Map<string, Set<string>>();
+  const add = (label: string, p: number, gid = '') => {
     if (!usable(label)) return;
+    if (gid) gidOf.set(label, new Set([...(gidOf.get(label) ?? []), gid]));
     const prev = map.get(label);
     if (!prev || prev.p < p) map.set(label, { n: label, p });
   };
@@ -213,7 +221,7 @@ async function cities(): Promise<Entry[]> {
     const byPop = 40 * Math.log2(Math.max(Number(pop) || 2000, 2000) / 1000);
     add(label, Math.min(Number(links) * 3, byPop));
   }
-  for (const [label, links] of world) add(label, links);
+  for (const [label, links, gid] of world) add(label, links, gid);
   const fixes = JSON.parse(await readFile(resolve(GAME, 'data/fixes.json'), 'utf8')).city as {
     add: Record<string, number>;
     alias: Record<string, string[]>;
@@ -223,7 +231,73 @@ async function cities(): Promise<Entry[]> {
     const e = map.get(label);
     if (e) e.a = [...new Set([...(e.a ?? []), ...aliases])];
   }
+  await addGeoNamesSpellings(map, gidOf);
   return finish(map);
+}
+
+/** A GeoNames alternate name a player might type: Latin script, capitalised, not a code ("RAK") or transliteration. */
+const typeable = (s: string) =>
+  s.length >= 3 && s.length <= 30 && /^[\p{Lu}][\p{L}' .-]*$/u.test(s) && !/^[\p{Lu}]+$/u.test(s) && /^[\p{Script=Latin}' .-]+$/u.test(s);
+
+/**
+ * Every spelling GeoNames knows for a city ("Marakesz", "Marrakech", "Marrakesh") becomes an accepted alias, and
+ * cities over 15k people without a Polish name join under their GeoNames name.
+ */
+async function addGeoNamesSpellings(map: Map<string, Entry>, gidOf: Map<string, Set<string>>): Promise<void> {
+  const rows = (await readFile(resolve(CACHE, 'geonames/cities15000.txt'), 'utf8')).split('\n').map((l) => l.split('\t'));
+  interface Place {
+    id: string;
+    name: string;
+    ascii: string;
+    pop: number;
+    spellings: string[];
+    used: boolean;
+  }
+  const byName = new Map<string, Place[]>();
+  const byId = new Map<string, Place>();
+  const places: Place[] = [];
+  // Plain key for matching names (no doubled-letter folding: "Ba-an" must not meet "Bann").
+  const plain = (s: string) => normalizeRest(s.slice(0, 1)) + s.slice(1).toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu, '').replace(/[\s\-.']/g, '');
+  for (const f of rows) {
+    if (f.length < 15) continue;
+    const name = f[1]!;
+    const spellings = [name, f[2]!, ...(f[3] ?? '').split(',')].filter(typeable);
+    const place: Place = { id: f[0]!, name, ascii: f[2]!, pop: Number(f[14]) || 0, spellings: [...new Set(spellings)], used: false };
+    places.push(place);
+    byId.set(place.id, place);
+    for (const n of new Set([plain(name), plain(place.ascii)])) byName.set(n, [...(byName.get(n) ?? []), place]);
+  }
+  const aliasesFor = (place: Place, own: string): string[] => {
+    const seen = new Set([answerKey(own)]);
+    const first = answerKey(own).charAt(0);
+    const out: string[] = [];
+    for (const sp of place.spellings) {
+      const key = answerKey(sp);
+      // Foreign spellings on another letter ("Kikako" for Chicago) would become odd answers there.
+      if (key.charAt(0) !== first) continue;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(sp);
+    }
+    return out;
+  };
+  // Polish names first: attach the spellings of the same city, by GeoNames id or else by its main name.
+  for (const e of map.values()) {
+    const linked = [...(gidOf.get(e.n) ?? [])].map((id) => byId.get(id)).filter((x): x is Place => !!x);
+    const candidates = linked.length ? linked : (byName.get(plain(e.n)) ?? []);
+    const match = candidates.sort((a, b) => b.pop - a.pop)[0];
+    if (!match) continue;
+    match.used = true;
+    const extra = aliasesFor(match, e.n);
+    if (extra.length) e.a = [...new Set([...(e.a ?? []), ...extra])];
+  }
+  // Cities with no Polish name: their own entry, rare by nature (popularity from population).
+  for (const place of places) {
+    if (place.used || place.pop < 15000 || map.has(place.name)) continue;
+    const p = Math.round(8 * Math.log2(place.pop / 10000));
+    const extra = aliasesFor(place, place.name);
+    map.set(place.name, extra.length ? { n: place.name, a: extra, p } : { n: place.name, p });
+  }
 }
 
 async function names(): Promise<Entry[]> {
@@ -241,14 +315,35 @@ async function names(): Promise<Entry[]> {
   return finish(map);
 }
 
+/** A rough Polish plural of the last word (good enough as an extra accepted spelling). */
+function plural(phrase: string): string {
+  const words = phrase.split(' ');
+  const w = words[words.length - 1]!;
+  let p: string;
+  if (/(k|g)a$/.test(w)) p = w.slice(0, -1) + 'i';
+  else if (/(nia|cza|rza|sza|\u017ca|dza|ja)$/.test(w)) p = w.slice(0, -1) + 'e';
+  else if (/a$/.test(w)) p = w.slice(0, -1) + 'y';
+  else if (/o$/.test(w)) p = w.slice(0, -1) + 'a';
+  else if (/ek$/.test(w)) p = w.slice(0, -2) + 'ki';
+  else if (/(k|g)$/.test(w)) p = w + 'i';
+  else if (/(cz|sz|rz|\u017c|c)$/.test(w)) p = w + 'e';
+  else if (/[bcdfghjklmnprstwz\u0142\u0144]$/.test(w)) p = w + 'y';
+  else return '';
+  return [...words.slice(0, -1), p].join(' ');
+}
+
 async function fruitVeg(): Promise<Entry[]> {
   const data = JSON.parse(await readFile(resolve(GAME, 'data/fruit-veg.json'), 'utf8')) as Record<string, string[]>;
   const map = new Map<string, Entry>();
   for (const tier of ['3', '2', '1']) {
     for (const line of data[tier] ?? []) {
-      const [n, ...a] = line.split('|');
-      const e: Entry = { n: n.charAt(0).toLocaleUpperCase('pl') + n.slice(1), p: Number(tier) };
-      if (a.length) e.a = a.map((x) => x.charAt(0).toLocaleUpperCase('pl') + x.slice(1));
+      const [n, ...a] = line.split('|') as [string, ...string[]];
+      const cap = (x: string) => x.charAt(0).toLocaleUpperCase('pl') + x.slice(1);
+      if (map.has(cap(n))) continue;
+      // Players often type the plural ("truskawki", "pomidory"): accept it as a spelling of the same answer.
+      const spellings = [...a, ...[n, ...a].map(plural)].filter((x) => x && x !== n);
+      const e: Entry = { n: cap(n), p: Number(tier) };
+      if (spellings.length) e.a = [...new Set(spellings.map(cap))];
       map.set(e.n, e);
     }
   }

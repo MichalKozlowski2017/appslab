@@ -57,7 +57,87 @@
       "Zjednoczone Emiraty Arabskie": [
         "Emiraty",
         "ZEA"
+      ],
+      "Iran": [
+        "Persja"
+      ],
+      "Sri Lanka": [
+        "Cejlon"
+      ],
+      "Tajlandia": [
+        "Syjam"
+      ],
+      "Kambodża": [
+        "Kampucza"
+      ],
+      "Etiopia": [
+        "Abisynia"
+      ],
+      "Tajwan": [
+        "Formoza"
+      ],
+      "ZSRR": [
+        "CCCP"
+      ],
+      "Niemcy": [
+        "RFN"
+      ],
+      "Czechy": [
+        "Czechia",
+        "Republika Czeska"
       ]
+    },
+    "add": {
+      "Anglia": 300,
+      "Szkocja": 260,
+      "Walia": 220,
+      "Irlandia Północna": 200,
+      "Grenlandia": 230,
+      "Portoryko": 200,
+      "Hongkong": 260,
+      "Makau": 180,
+      "Wyspy Owcze": 170,
+      "Gibraltar": 170,
+      "Bermudy": 170,
+      "Nowa Kaledonia": 150,
+      "Polinezja Francuska": 150,
+      "Gujana Francuska": 150,
+      "Aruba": 150,
+      "Curaçao": 130,
+      "Kajmany": 140,
+      "Falklandy": 140,
+      "Sahara Zachodnia": 150,
+      "Tybet": 180,
+      "Gwadelupa": 130,
+      "Martynika": 130,
+      "Reunion": 120,
+      "Majotta": 100,
+      "Guam": 130,
+      "Samoa Amerykańskie": 110,
+      "Wyspy Dziewicze": 110,
+      "Jersey": 120,
+      "Guernsey": 110,
+      "Wyspa Man": 120,
+      "Alandy": 110,
+      "Svalbard": 110,
+      "Antarktyda": 150,
+      "Abchazja": 120,
+      "Osetia Południowa": 110,
+      "Naddniestrze": 120,
+      "Somaliland": 110,
+      "Cypr Północny": 110,
+      "Kurdystan": 120,
+      "ZSRR": 260,
+      "Związek Radziecki": 250,
+      "Jugosławia": 240,
+      "Czechosłowacja": 240,
+      "NRD": 220,
+      "Prusy": 200,
+      "Austro-Węgry": 180,
+      "Rodezja": 110,
+      "Imperium Osmańskie": 150,
+      "Bizancjum": 130,
+      "Mezopotamia": 120
     }
   },
   "city": {
