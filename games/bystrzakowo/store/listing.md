@@ -158,8 +158,9 @@ Idiomas: español, inglés, alemán, polaco.
 ## Prywatność: Google Play „Bezpieczeństwo danych”
 
 - Czy aplikacja zbiera lub udostępnia dane użytkownika? **Tak, zbiera (nie udostępnia).** Od 2026-11-29: anonimowe statystyki (`src/stats.ts`), bez żadnego identyfikatora.
-  - **Aktywność w aplikacji → Interakcje z aplikacją:** zbierane, nieudostępniane, przetwarzane nieefemerycznie, **opcjonalne** (rodzic wyłącza w Ustawieniach), cel: **Analityka**.
+  - **Aktywność w aplikacji → Interakcje z aplikacją:** zbierane, nieudostępniane, przetwarzane nieefemerycznie, **nieopcjonalne** (włączone domyślnie, pierwsze zdarzenie wychodzi przed jakimkolwiek wyborem; rodzic może je potem wyłączyć w Ustawieniach), cel: **Analityka**.
   - **Informacje o aplikacji i wydajności → Dzienniki awarii / Inne informacje o aplikacji:** jw., cel: **Analityka**.
+  - **Informacje finansowe → Historia zakupów:** jw. (stan próby / pełnej wersji i zdarzenia zakupu, przywrócenia), cel: **Analityka**. Od 2026-11-30.
   - Dane szyfrowane podczas przesyłania: **tak** (HTTPS). Możliwość prośby o usunięcie: **nie dotyczy w praktyce** (dane bez identyfikatora; w formularzu: nie).
 - Postępy, imię dziecka i prace zapisują się tylko na urządzeniu i nie opuszczają go. Udostępnianie obrazków odbywa się systemowym arkuszem „Udostępnij” na wyraźne polecenie rodzica.
 - Zakup pełnej wersji obsługuje Google Play (dane płatności zbiera Google, nie aplikacja).
@@ -170,6 +171,8 @@ Idiomas: español, inglés, alemán, polaco.
 - **Data Not Linked to You** (Dane niepowiązane z Tobą), od 2026-11-29 (anonimowe statystyki):
   - **Usage Data → Product Interaction:** cel **Analytics**; niepowiązane z tożsamością; **nie** do śledzenia.
   - **Diagnostics → Crash Data / Other Diagnostic Data:** cel **Analytics**; niepowiązane; nie do śledzenia.
+  - **Purchases → Purchase History:** cel **Analytics**; niepowiązane; nie do śledzenia (stan próby / pełnej wersji, zdarzenia zakupu). Od 2026-11-30.
+- Te same typy danych są w `ios/App/App/PrivacyInfo.xcprivacy` (NSPrivacyCollectedDataTypes).
 - Brak śledzenia (ATT nie jest używane), brak zewnętrznych SDK zbierających dane, brak kont.
 - Polityka prywatności: w aplikacji (strefa rodzica → Ustawienia → Polityka prywatności) i pod adresem https://mkdev.com.pl/apps/bystrzakowo/privacy-policy.
 
