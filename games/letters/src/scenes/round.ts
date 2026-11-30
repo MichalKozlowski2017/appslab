@@ -282,7 +282,8 @@ export class RoundScene extends Scene {
 
     row.field.text = this.landed ? shownText(slot) : '';
     row.field.style.fill = slot.status === 'unknown' ? C.muted : C.ink;
-    const maxW = w - 48 - 180;
+    // Leave room for the stamp, or for the wider "unknown" pill.
+    const maxW = w - 48 - (slot.status === 'unknown' ? 250 : 180);
     row.field.scale.set(Math.min(1, maxW / Math.max(1, row.field.width / row.field.scale.x)));
     // From the resting x: the field may be mid-shake after "unknown".
     const end = FIELD_X + row.field.width;
