@@ -1,6 +1,6 @@
 # Na Literę: koncepcja
 
-Status (2026-11-30): **koncepcja po krytyce, przed prototypem.** Wybrana z zestawienia w `docs/new-game-concepts.md`, potem poprawiona po krytyce świeżej instancji `concept-designer` (zmiany na końcu dokumentu). Nazwa „Na Literę” jest robocza. Slug roboczy: `games/letters`, bo nazwy w kodzie są po angielsku.
+Status (2026-11-30): **prototyp, etap 1 na iPhonie właściciela** (`games/letters`, szczegóły w jego `README.md`). Koncepcja wybrana z zestawienia w `docs/new-game-concepts.md`, potem poprawiona po krytyce świeżej instancji `concept-designer` (zmiany na końcu dokumentu). Nazwa „Na Literę” jest robocza. Slug roboczy: `games/letters`, bo nazwy w kodzie są po angielsku.
 
 ## Ustalenia z właścicielem (2026-11-30)
 

@@ -1,0 +1,242 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { answerKey, type DictEntry, LetterIndex, normalizeRest, playableLetters, rarityOf, stampLevel } from './dictionary.ts';
+import { Round, shownText } from './round.ts';
+
+const dict = (id: string): DictEntry[] =>
+  JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
+
+const CITIES: DictEntry[] = [
+  { n: 'Kraków', p: 370 },
+  { n: 'Koło', p: 80 },
+  { n: 'Kołobrzeg', p: 120 },
+  { n: 'Kalisz', p: 150 },
+  { n: 'Kędzierzyn-Koźle', p: 60 },
+  { n: 'Łódź', p: 300 },
+  { n: 'Lublin', p: 250 },
+];
+
+function typeAll(round: Round, text: string) {
+  return text.split('').flatMap((ch) => round.type(ch));
+}
+
+describe('normalisation', () => {
+  it('drops diacritics, case, spaces and hyphens after the round letter', () => {
+    expect(normalizeRest('ódź')).toBe('odz');
+    expect(normalizeRest('ielsko-Biała')).toBe('ielskobiala');
+    expect(normalizeRest('owy  Jork')).toBe('owyjork');
+  });
+
+  it('keeps the round letter exact', () => {
+    expect(answerKey('Łódź')).not.toBe(answerKey('Lodz'));
+    expect(answerKey('Łodz')).toBe(answerKey('Łódź'));
+  });
+});
+
+describe('letter index', () => {
+  const k = new LetterIndex('city', 'K', CITIES);
+  const l = new LetterIndex('city', 'L', CITIES);
+
+  it('matches without diacritics, spaces or hyphens', () => {
+    expect(k.lookup('Krakow')?.name).toBe('Kraków');
+    expect(k.lookup('Kedzierzyn kozle')?.name).toBe('Kędzierzyn-Koźle');
+  });
+
+  it('never crosses the round letter (L is not Ł)', () => {
+    expect(l.lookup('Lodz')).toBeNull();
+    expect(l.lookup('Lublin')?.name).toBe('Lublin');
+  });
+
+  it('knows prefix traps', () => {
+    expect(k.hasLonger('Kolo')).toBe(true);
+    expect(k.hasLonger('Kalisz')).toBe(false);
+    expect(k.hasPrefix('Kolob')).toBe(true);
+    expect(k.hasPrefix('Kxy')).toBe(false);
+  });
+
+  it('popular answers are less rare than obscure ones', () => {
+    expect(k.lookup('Krakow')!.rarity).toBeLessThan(k.lookup('Kedzierzyn-Kozle')!.rarity);
+    expect(k.suggestions(2, ['Kraków'])).toEqual(['Kalisz', 'Kołobrzeg']);
+  });
+
+  it('rarity and stamp levels have the agreed ranges', () => {
+    expect(rarityOf(0.5)).toBe(0);
+    expect(rarityOf(0.0001)).toBe(5);
+    expect([stampLevel(0), stampLevel(3), stampLevel(5)]).toEqual([0, 1, 2]);
+  });
+});
+
+describe('round', () => {
+  const make = () => new Round('K', [new LetterIndex('city', 'K', CITIES), new LetterIndex('city', 'K', CITIES)]);
+
+  it('stamps a known word at once and moves to the next column', () => {
+    const r = make();
+    r.start();
+    const events = typeAll(r, 'alisz');
+    expect(events.map((e) => e.type)).toEqual(['stamp', 'select']);
+    expect(shownText(r.slots[0]!)).toBe('Kalisz');
+    expect(r.active).toBe(1);
+    expect(r.score).toBe(5 + r.slots[0]!.answer!.rarity);
+  });
+
+  it('waits on a prefix trap, then stamps after the pause', () => {
+    const r = make();
+    r.start();
+    expect(typeAll(r, 'olo')).toEqual([]);
+    expect(r.slots[0]!.status).toBe('waiting');
+    expect(r.tick(0.3)).toEqual([]);
+    expect(r.tick(0.4).some((e) => e.type === 'stamp')).toBe(true);
+    expect(shownText(r.slots[0]!)).toBe('Koło');
+  });
+
+  it('lets the player finish the longer word before the pause', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'olobrzeg');
+    expect(shownText(r.slots[0]!)).toBe('Kołobrzeg');
+  });
+
+  it('a slow player keeps typing the longer word after the pause stamp', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'olo');
+    r.tick(0.7);
+    expect(r.active).toBe(1);
+    typeAll(r, 'brzeg');
+    expect(r.slots[0]!.answer?.name).toBe('Kołobrzeg');
+    expect(shownText(r.slots[1]!)).toBe('K');
+    expect(r.stats.earlyStamps).toBe(1);
+  });
+
+  it('a new word in the next column is not pulled back', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'olo');
+    r.tick(0.7);
+    typeAll(r, 'alisz');
+    expect(r.slots[0]!.answer?.name).toBe('Koło');
+    expect(r.slots[1]!.answer?.name).toBe('Kalisz');
+  });
+
+  it('carries on in the last column too (no column left to move to)', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'alisz');
+    typeAll(r, 'olo');
+    r.tick(0.7);
+    typeAll(r, 'brzeg');
+    expect(r.slots[1]!.answer?.name).toBe('Kołobrzeg');
+    expect(r.ended).toBe(false);
+  });
+
+  it('carries on from what was typed, not from the proper spelling', () => {
+    const fruit = new LetterIndex('fruitveg', 'W', [
+      { n: 'Winogrono', a: ['Winogron', 'Winogrona'], p: 3 },
+      { n: 'Wiśnia', p: 3 },
+    ]);
+    const r = new Round('W', [fruit, fruit]);
+    r.start();
+    typeAll(r, 'inogron');
+    expect(r.slots[0]!.answer?.name).toBe('Winogrono');
+    typeAll(r, 'isnia');
+    expect(r.slots[1]!.answer?.name).toBe('Wiśnia');
+  });
+
+  it('own longer aliases are not a prefix trap', () => {
+    const fruit = new LetterIndex('fruitveg', 'M', [{ n: 'Marchew', a: ['Marchewka'], p: 3 }]);
+    expect(fruit.hasLonger('Marchew')).toBe(false);
+  });
+
+  it('tapping a stamped column and leaving it keeps the points', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'alisz');
+    const score = r.score;
+    r.select(0);
+    expect(r.score).toBe(0);
+    r.select(1);
+    expect(r.score).toBe(score);
+    expect(r.slots[0]!.status).toBe('stamped');
+  });
+
+  it('a word waiting on the prefix pause counts at the buzzer', () => {
+    const r = new Round('K', [new LetterIndex('city', 'K', CITIES)], { seconds: 5 });
+    r.start();
+    r.tick(4.9);
+    typeAll(r, 'olo');
+    const events = r.tick(0.2);
+    expect(events.map((e) => e.type)).toEqual(['stamp', 'end']);
+    expect(r.score).toBeGreaterThan(0);
+  });
+
+  it('a stamped column can be reopened and changed', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'olo');
+    r.tick(0.7);
+    expect(r.select(0).map((e) => e.type)).toEqual(['select', 'unstamp']);
+    expect(r.stats.earlyStamps).toBe(1);
+    typeAll(r, 'brzeg');
+    expect(r.slots[0]!.answer?.name).toBe('Kołobrzeg');
+  });
+
+  it('shows "unknown" after a pause when no answer starts like that', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'xyz');
+    expect(r.tick(1).map((e) => e.type)).toContain('unknown');
+  });
+
+  it('the round letter cannot be deleted', () => {
+    const r = make();
+    r.start();
+    r.backspace();
+    expect(shownText(r.slots[0]!)).toBe('K');
+  });
+
+  it('ends after the time, and shortly after every column is stamped', () => {
+    const timed = make();
+    timed.start();
+    expect(timed.tick(60).some((e) => e.type === 'end')).toBe(true);
+
+    const filled = make();
+    filled.start();
+    typeAll(filled, 'alisz');
+    typeAll(filled, 'rakow');
+    expect(filled.tick(0.5).some((e) => e.type === 'end')).toBe(false);
+    expect(filled.tick(0.5).some((e) => e.type === 'end')).toBe(true);
+  });
+
+  it('ignores keys before the drum stops', () => {
+    const r = make();
+    expect(typeAll(r, 'alisz')).toEqual([]);
+    expect(shownText(r.slots[0]!)).toBe('K');
+  });
+});
+
+describe('prototype dictionaries', () => {
+  const all = { country: dict('country'), city: dict('city'), name: dict('name'), fruitveg: dict('fruitveg') };
+
+  it('accept everyday answers', () => {
+    expect(new LetterIndex('country', 'C', all.country).lookup('Chiny')?.name).toBe('Chiny');
+    expect(new LetterIndex('country', 'U', all.country).lookup('USA')?.name).toBe('USA');
+    expect(new LetterIndex('city', 'Ł', all.city).lookup('Lodz')).toBeNull();
+    expect(new LetterIndex('city', 'Ł', all.city).lookup('Łodz')?.name).toBe('Łódź');
+    expect(new LetterIndex('city', 'B', all.city).lookup('Bielsko Biala')?.name).toBe('Bielsko-Biała');
+    expect(new LetterIndex('name', 'M', all.name).lookup('Malgorzata')?.name).toBe('Małgorzata');
+    expect(new LetterIndex('fruitveg', 'M', all.fruitveg).lookup('Marchewka')?.name).toBe('Marchew');
+  });
+
+  it('famous answers score low, obscure ones high', () => {
+    const k = new LetterIndex('city', 'K', all.city);
+    expect(k.lookup('Krakow')!.rarity).toBeLessThanOrEqual(1);
+    expect(k.lookup('Kłodzko')!.rarity).toBeGreaterThanOrEqual(3);
+  });
+
+  it('most letters are playable with the four prototype columns', () => {
+    const alphabet = 'A B C D E F G H I J K L Ł M N O P R S Ś T U W Z Ż'.split(' ');
+    const letters = playableLetters(alphabet, all, ['country', 'city', 'name', 'fruitveg']);
+    expect(letters.length).toBeGreaterThanOrEqual(12);
+  });
+});

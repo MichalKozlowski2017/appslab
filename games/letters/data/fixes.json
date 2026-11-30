@@ -1,0 +1,29 @@
+{
+  "country": {
+    "rename": {
+      "Chińska Republika Ludowa": "Chiny",
+      "Królestwo Danii": "Dania",
+      "Królestwo Niderlandów": "Holandia",
+      "Republika Chińska": "Tajwan",
+      "Państwo Palestyna": "Palestyna",
+      "Naoero": "Nauru",
+      "Południowa Afryka": "Republika Południowej Afryki"
+    },
+    "alias": {
+      "Chiny": ["ChRL"],
+      "Holandia": ["Niderlandy"],
+      "Republika Południowej Afryki": ["RPA"],
+      "Stany Zjednoczone": ["USA", "Ameryka", "Stany"],
+      "Wielka Brytania": ["Anglia", "Zjednoczone Królestwo"],
+      "Demokratyczna Republika Konga": ["Kongo Demokratyczne", "Zair"],
+      "Korea Południowa": ["Korea"],
+      "Republika Zielonego Przylądka": ["Wyspy Zielonego Przylądka", "Kabo Werde"],
+      "Eswatini": ["Suazi"],
+      "Mjanma": ["Birma"],
+      "Macedonia Północna": ["Macedonia"],
+      "Dominikana": ["Republika Dominikańska"],
+      "Wybrzeże Kości Słoniowej": ["WKS"],
+      "Zjednoczone Emiraty Arabskie": ["Emiraty", "ZEA"]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# Na Literę
+
+Gra AppsLab. Kod gry jest w `src/`, a wspólne rzeczy w `packages/`.
+
+```sh
+pnpm --filter @appslab-game/letters dev   # przeglądarka
+pnpm shot games/letters                       # zrzuty z telefonu (Playwright)
+pnpm --filter @appslab-game/letters ios    # Xcode
+pnpm --filter @appslab-game/letters android
+```
+
+Koncepcja: `docs/na-litere.md`.
+
+## Stan: prototyp, etap 1 (2026-11-30)
+
+Pytanie etapu: czy pisanie na własnej klawiaturze z automatycznym stemplem jest przyjemne przez 10 rund z rzędu.
+
+- Logika rundy w `src/sim/` (bez Pixi, testy w `round.test.ts`):
+  - `dictionary.ts`: dopasowanie bez ogonków, ale z dokładną literą rundy; pułapka przedrostka (`hasLonger`); szacowana rzadkość 0–5;
+  - `round.ts`: maszyna stanów rundy; po stemplu po pauzie dalsze pisanie wraca do tej rubryki; rubryka zostawiona z poprawnym słowem odzyskuje stempel; na koniec czasu liczą się słowa czekające na pauzę.
+- Klawiatura (`src/keyboard.ts`): QWERTY, rząd polskich liter, myślnik, spacja, „gotowe”. Śledzi każdy palec osobno, przy szybkim pisaniu zalicza poprzedni klawisz w chwili dotknięcia następnego, a dotyk trafia w najbliższy klawisz. Podgląd litery nad kciukiem, przytrzymanie Backspace kasuje dalej.
+- Słowniki: `pnpm --filter @appslab-game/letters dict` buduje `public/dict/*.json`:
+  - państwa i miasta z Wikidaty;
+  - imiona z PESEL;
+  - owoce i warzywa z listy w `data/fruit-veg.json`.
+
+  Surowe pobrania leżą w `assets-raw/letters/`, poprawki nazw w `data/fixes.json`.
+- Przełączniki: `?letter=K`, `?cats=city,name`, `?time=20`, `?diag` (liczniki: naciśnięcia, Backspace, ponowne otwarcia, przedwczesne stemple, „nie znam”, naciśnięcia na sekundę), `?keyhaptic=0`, `?seed=`.
+- iPhone: `IOS_DEVICE="<UDID>" pnpm --filter @appslab-game/letters ios:device`.

@@ -1,0 +1,444 @@
+import { Container, Graphics, Rectangle, type Text, type Texture } from 'pixi.js';
+import { haptics } from '@appslab/core';
+import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
+import { type Dicts, loadDicts, params } from '../data.ts';
+import { Keyboard, type KeyAction } from '../keyboard.ts';
+import { type CategoryId, CATEGORIES, LetterIndex, playableLetters, stampLevel } from '../sim/dictionary.ts';
+import { tr } from '../sim/i18n.ts';
+import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
+import { Round, type RoundEvent, shownText } from '../sim/round.ts';
+import { type Sfx, sfx } from '../sfx.ts';
+import { C, text } from '../ui.ts';
+
+/** One particle texture for every round (rounds are unlimited, so no new texture per round). */
+let inkDot: Texture | null = null;
+
+interface Row {
+  view: Container;
+  bg: Graphics;
+  label: Text;
+  field: Text;
+  hint: Text;
+  caret: Graphics;
+  dots: Text;
+  unknown: Container;
+  stamp: Container;
+  stampPlate: Graphics;
+  stampText: Text;
+  height: number;
+}
+
+const FIELD_SIZE = 54;
+const FIELD_X = 48;
+const STAMP_R = 44;
+
+/** Prototype categories: ?cats=city,name overrides. */
+function chosenCategories(): CategoryId[] {
+  const asked = (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => CATEGORIES.includes(c as CategoryId));
+  return asked.length ? asked : [...CATEGORIES];
+}
+
+export class RoundScene extends Scene {
+  readonly id = 'round';
+  private dicts!: Dicts;
+  private round!: Round;
+  private sfx!: Sfx;
+  private letter = '';
+  private readonly paper = new Graphics();
+  private readonly notebook = new Container();
+  private readonly header = new Container();
+  private drum!: Container;
+  private drumPlate!: Graphics;
+  private drumText!: Text;
+  private timerBar!: Graphics;
+  private timerText!: Text;
+  private scoreText!: Text;
+  private banner!: Text;
+  private diag: Text | null = null;
+  private rows: Row[] = [];
+  private keyboard!: Keyboard;
+  private particles!: Particles;
+  private shaker!: Shaker;
+  private caretTime = 0;
+  private lastSecond = -1;
+  /** The drum has stopped: columns show the letter and the caret. */
+  private landed = false;
+  private timerKey = '';
+  private view: View | null = null;
+  private readonly keyHaptic = params.get('keyhaptic') !== '0';
+
+  override async enter(): Promise<void> {
+    this.dicts = await loadDicts();
+    this.sfx = sfx(this.game.sound);
+    const res = this.game.pixelRatio;
+    const categories = chosenCategories();
+    const playable = playableLetters(DRUM_ALPHABET, this.dicts, categories);
+    const forced = params.get('letter')?.toLocaleUpperCase('pl');
+    this.letter = forced && DRUM_ALPHABET.includes(forced) ? forced : this.game.rng.pick(playable);
+    const seconds = Number(params.get('time')) || undefined;
+    this.round = new Round(
+      this.letter,
+      categories.map((c) => new LetterIndex(c, this.letter, this.dicts[c])),
+      seconds ? { seconds } : {},
+    );
+
+    this.addChild(this.paper, this.notebook, this.header);
+    this.buildHeader(res);
+    this.rows = this.round.slots.map((slot, i) => this.buildRow(i, tr(`cat_${slot.category}`), res));
+
+    this.keyboard = new Keyboard(this.tweens, this.timers, res);
+    this.keyboard.onKey = (action) => this.onKey(action);
+    this.addChild(this.keyboard);
+
+    inkDot ??= dotTexture(this.game.app.renderer, 10);
+    this.particles = new Particles(inkDot, this.game.rng);
+    this.addChild(this.particles.view);
+    this.shaker = new Shaker(this.notebook, this.game.rng);
+    this.shaker.maxOffset = 14;
+
+    this.banner = text('', 96, C.ink, res, { fontWeight: '800', stroke: { color: 0xffffff, width: 10 } });
+    this.banner.anchor.set(0.5);
+    this.banner.visible = false;
+    this.addChild(this.banner);
+
+    if (params.has('diag')) {
+      this.diag = text('', 20, C.muted, res, { fontWeight: '500' });
+      this.addChild(this.diag);
+    }
+
+    this.spinDrum(playable);
+    this.game.markReady();
+  }
+
+  // Layout
+
+  override resize(view: View): void {
+    this.view = view;
+    const w = view.width;
+    const top = view.safe.top + 16;
+    this.keyboard.layout(w);
+    this.keyboard.y = view.height - view.safe.bottom - this.keyboard.totalHeight;
+
+    this.paper.clear().rect(0, 0, w, view.height).fill({ color: C.paper });
+    for (let x = 36; x < w; x += 36) this.paper.moveTo(x, 0).lineTo(x, view.height);
+    for (let y = 36; y < view.height; y += 36) this.paper.moveTo(0, y).lineTo(w, y);
+    this.paper.stroke({ color: C.grid, width: 2 });
+    this.paper.moveTo(28, 0).lineTo(28, view.height).stroke({ color: C.margin, width: 3 });
+
+    // Header: drum on the left, clock and score on the right.
+    this.header.position.set(0, top);
+    this.drum.position.set(40 + 75, 75);
+    this.timerText.position.set(w - 32, 8);
+    this.scoreText.position.set(220, 96);
+    this.drawTimer();
+
+    // Notebook rows between the header and the keyboard.
+    const rowsTop = top + 176;
+    const rowsBottom = this.keyboard.y - 12;
+    const rowH = Math.max(88, Math.min(170, (rowsBottom - rowsTop) / this.rows.length));
+    this.notebook.position.set(0, 0);
+    this.shaker.setBase(0, 0);
+    this.rows.forEach((row, i) => {
+      row.view.position.set(0, rowsTop + i * rowH);
+      row.height = rowH;
+      row.view.hitArea = new Rectangle(0, 0, w, rowH);
+      row.label.position.set(48, 6);
+      row.field.position.set(FIELD_X, rowH * 0.58);
+      row.stamp.position.set(w - 78, rowH * 0.52);
+      row.unknown.position.set(w - 150, rowH * 0.58);
+      this.refreshRow(i);
+    });
+    this.banner.position.set(w / 2, (rowsTop + rowsBottom) / 2);
+    this.diag?.position.set(48, view.height - view.safe.bottom - this.keyboard.totalHeight - 34);
+  }
+
+  private buildHeader(res: number): void {
+    this.drum = new Container();
+    this.drumPlate = new Graphics()
+      .roundRect(-75, -75 + 6, 150, 150, 28)
+      .fill({ color: 0x1b2638 })
+      .roundRect(-75, -75, 150, 150, 28)
+      .fill({ color: C.ink });
+    this.drumText = text('?', 110, 0xffffff, res, { fontWeight: '800' });
+    this.drumText.anchor.set(0.5, 0.52);
+    this.drum.addChild(this.drumPlate, this.drumText);
+    this.timerBar = new Graphics();
+    this.timerText = text('', 64, C.ink, res, { fontWeight: '800' });
+    this.timerText.anchor.set(1, 0);
+    this.scoreText = text(tr('score', { v: 0 }), 40, C.muted, res, { fontWeight: '700' });
+    this.header.addChild(this.drum, this.timerBar, this.timerText, this.scoreText);
+  }
+
+  private drawTimer(): void {
+    if (!this.view) return;
+    const w = this.view.width;
+    const x = 220;
+    const barW = w - x - 140;
+    const t = this.round.timeLeft / this.round.rules.seconds;
+    const danger = this.round.timeLeft <= 10;
+    const fill = Math.round(Math.max(34, barW * t));
+    const key = `${fill}:${Math.ceil(this.round.timeLeft)}:${w}`;
+    if (key === this.timerKey) return;
+    this.timerKey = key;
+    this.timerBar
+      .clear()
+      .roundRect(x, 26, barW, 34, 17)
+      .fill({ color: 0xe4e8ef })
+      .roundRect(x, 26, fill, 34, 17)
+      .fill({ color: danger ? C.danger : C.accent });
+    this.timerText.text = String(Math.ceil(this.round.timeLeft));
+    this.timerText.style.fill = danger ? C.danger : C.ink;
+  }
+
+  private buildRow(i: number, label: string, res: number): Row {
+    const view = new Container();
+    const bg = new Graphics();
+    const labelText = text(label.toLocaleUpperCase('pl'), 26, C.muted, res, { fontWeight: '700', letterSpacing: 2 });
+    const field = text('', FIELD_SIZE, C.ink, res, { fontWeight: '700' });
+    field.anchor.set(0, 0.5);
+    const hint = text('…', FIELD_SIZE, C.faint, res);
+    hint.anchor.set(0, 0.5);
+    const caret = new Graphics().rect(0, -30, 5, 60).fill({ color: C.accent });
+    const dots = text('• • •', 34, C.accent, res);
+    dots.anchor.set(0, 0.5);
+    const unknown = new Container();
+    const pillText = text(tr('unknown'), 28, 0xffffff, res, { fontWeight: '700' });
+    pillText.anchor.set(0.5);
+    const pw = pillText.width + 32;
+    unknown.addChild(new Graphics().roundRect(-pw / 2, -24, pw, 48, 24).fill({ color: C.muted }), pillText);
+    const stamp = new Container();
+    const stampPlate = new Graphics();
+    const stampText = text('', 34, 0xffffff, res, { fontWeight: '800' });
+    stampText.anchor.set(0.5);
+    stamp.addChild(stampPlate, stampText);
+    stamp.visible = false;
+    view.addChild(bg, labelText, hint, field, caret, dots, unknown, stamp);
+    view.eventMode = 'static';
+    view.on('pointerdown', () => {
+      if (!this.round.running) return;
+      const events = this.round.select(i);
+      if (events.length === 0) return;
+      this.sfx.key(0.6);
+      haptics.tap();
+      this.handle(events);
+    });
+    this.notebook.addChild(view);
+    return { view, bg, label: labelText, field, hint, caret, dots, unknown, stamp, stampPlate, stampText, height: 140 };
+  }
+
+  /** Redraws a row from the round state. */
+  private refreshRow(i: number): void {
+    const row = this.rows[i]!;
+    const slot = this.round.slots[i]!;
+    const w = this.view?.width ?? 720;
+    const active = i === this.round.active && !this.round.ended;
+    row.bg.clear();
+    if (active) row.bg.rect(30, 2, w - 30, row.height - 4).fill({ color: C.active, alpha: 0.85 });
+    row.bg.moveTo(30, row.height - 1).lineTo(w, row.height - 1).stroke({ color: C.faint, width: 2 });
+
+    row.field.text = this.landed ? shownText(slot) : '';
+    row.field.style.fill = slot.status === 'unknown' ? C.muted : C.ink;
+    const maxW = w - 48 - 180;
+    row.field.scale.set(Math.min(1, maxW / Math.max(1, row.field.width / row.field.scale.x)));
+    // From the resting x: the field may be mid-shake after "unknown".
+    const end = FIELD_X + row.field.width;
+    row.hint.visible = false;
+    row.hint.position.set(end + 4, row.field.y);
+    row.caret.visible = this.landed && active && slot.status !== 'stamped';
+    row.caret.position.set(end + 6, row.field.y);
+    row.dots.visible = slot.status === 'waiting';
+    row.dots.position.set(end + 18, row.field.y);
+    row.unknown.visible = slot.status === 'unknown';
+    // The stamp hides itself when its shrink animation ends (onUnstamp).
+  }
+
+  // Drum
+
+  private spinDrum(playable: readonly string[]): void {
+    let delay = 0.045;
+    let elapsed = 0;
+    let n = 0;
+    const step = () => {
+      n++;
+      elapsed += delay;
+      const last = elapsed > 1.35;
+      this.drumText.text = last ? this.letter : this.game.rng.pick(playable);
+      this.tweens.killOf(this.drumText.scale);
+      this.drumText.scale.set(last ? 1.5 : 1.12);
+      this.tweens.to(this.drumText.scale, { x: 1, y: 1 }, { duration: last ? 0.35 : 0.08, ease: last ? 'backOut' : 'quadOut' });
+      if (last) {
+        this.land();
+        return;
+      }
+      this.sfx.drumTick(1 + (n % 2) * 0.12);
+      delay *= 1.13;
+      this.timers.after(delay, step);
+    };
+    this.timers.after(0.25, step);
+  }
+
+  private land(): void {
+    this.sfx.drumLand();
+    haptics.heavy();
+    this.shaker.add(0.55);
+    this.particles.burst(40 + 75, (this.view?.safe.top ?? 0) + 16 + 75, {
+      count: 26,
+      speed: [260, 620],
+      life: [0.35, 0.7],
+      scale: [0.6, 1.4],
+      drag: 3,
+      colors: [C.ink, C.accent, 0x9aa3b2],
+    });
+    this.landed = true;
+    this.rows.forEach((_, i) => this.refreshRow(i));
+    this.showBanner(tr('go'), 0.7);
+    this.round.start();
+  }
+
+  private showBanner(value: string, seconds: number): void {
+    this.banner.text = value;
+    this.banner.visible = true;
+    this.banner.alpha = 1;
+    this.banner.scale.set(0.4);
+    this.tweens.killOf(this.banner.scale);
+    this.tweens.to(this.banner.scale, { x: 1, y: 1 }, { duration: 0.3, ease: 'backOut' });
+    this.timers.after(seconds, () => {
+      this.tweens.to(this.banner, { alpha: 0 }, { duration: 0.2 });
+    });
+  }
+
+  // Input and events
+
+  private onKey(action: KeyAction): void {
+    if (!this.round.running) return;
+    if (this.keyHaptic) haptics.tap();
+    if (action.kind === 'back') {
+      this.sfx.back();
+      this.handle(this.round.backspace());
+    } else if (action.kind === 'done') {
+      this.sfx.key(0.7);
+      this.handle(this.round.done());
+    } else {
+      this.sfx.key(0.9 + this.game.rng.next() * 0.25);
+      this.handle(this.round.type(action.ch));
+    }
+    this.refreshAll();
+  }
+
+  private handle(events: RoundEvent[]): void {
+    for (const e of events) {
+      if (e.type === 'stamp') this.onStamp(e.slot, e.answer.rarity, e.points);
+      else if (e.type === 'unstamp') this.onUnstamp(e.slot);
+      else if (e.type === 'unknown') this.onUnknown(e.slot);
+      else if (e.type === 'end') this.onEnd(e.reason);
+    }
+    this.refreshAll();
+  }
+
+  private refreshAll(): void {
+    this.rows.forEach((_, i) => this.refreshRow(i));
+    this.scoreText.text = tr('score', { v: this.round.score });
+  }
+
+  private onStamp(i: number, rarity: number, points: number): void {
+    const row = this.rows[i]!;
+    const level = stampLevel(rarity);
+    const color = C.stamps[level];
+    row.stampPlate
+      .clear()
+      .circle(0, 0, STAMP_R + 6)
+      .fill({ color, alpha: 0.25 })
+      .circle(0, 0, STAMP_R)
+      .fill({ color })
+      .circle(0, 0, STAMP_R - 7)
+      .stroke({ color: 0xffffff, width: 3, alpha: 0.7 });
+    row.stampText.text = tr('pts', { v: points });
+    row.stamp.visible = true;
+    row.stamp.alpha = 0;
+    row.stamp.scale.set(2.4);
+    row.stamp.rotation = -0.5;
+    this.tweens.killOf(row.stamp.scale);
+    this.tweens.to(row.stamp, { alpha: 1, rotation: -0.14 }, { duration: 0.12, ease: 'quadIn' });
+    this.tweens.to(row.stamp.scale, { x: 1, y: 1 }, { duration: 0.12, ease: 'quadIn' }).done.then(() => {
+      // killOf settles `done`: if the stamp was taken back meanwhile, no burst for a stamp that is gone.
+      if (this.round.slots[i]?.status !== 'stamped') return;
+      const gx = row.stamp.x;
+      const gy = row.view.y + row.stamp.y;
+      this.particles.burst(gx, gy, {
+        count: 14 + level * 10,
+        speed: [180, 420 + level * 160],
+        life: [0.3, 0.6 + level * 0.2],
+        scale: [0.5, 1.2],
+        drag: 3.5,
+        colors: [color, C.ink],
+      });
+      this.shaker.add(0.25 + level * 0.15);
+      this.sfx.stamp(level);
+      if (level === 2) haptics.success();
+      else haptics.heavy();
+    });
+    this.tweens.killOf(this.scoreText.scale);
+    this.scoreText.scale.set(1.25);
+    this.tweens.to(this.scoreText.scale, { x: 1, y: 1 }, { duration: 0.25, ease: 'backOut' });
+  }
+
+  private onUnstamp(i: number): void {
+    const row = this.rows[i]!;
+    this.tweens.killOf(row.stamp.scale);
+    this.tweens.to(row.stamp.scale, { x: 0, y: 0 }, { duration: 0.12 }).done.then(() => {
+      // A new stamp may have landed on this row in the meantime: keep it.
+      if (this.round.slots[i]?.status !== 'stamped') row.stamp.visible = false;
+    });
+    haptics.tap();
+  }
+
+  private onUnknown(i: number): void {
+    const row = this.rows[i]!;
+    this.sfx.unknown();
+    haptics.error();
+    const x0 = FIELD_X;
+    this.tweens.killOf(row.field);
+    row.field.x = x0 + 12;
+    this.tweens.to(row.field, { x: x0 }, { duration: 0.3, ease: 'elasticOut' });
+  }
+
+  private onEnd(reason: 'time' | 'filled'): void {
+    if (reason === 'filled') this.sfx.fanfare();
+    else this.sfx.end();
+    haptics.heavy();
+    this.showBanner(tr(reason === 'filled' ? 'allFilled' : 'timeUp'), 1.0);
+    this.timers.after(1.3, async () => {
+      const { SummaryScene } = await import('./summary.ts');
+      void this.game.scenes.go(new SummaryScene(this.round), { fade: 0.25, color: 0xfffdf7 });
+    });
+  }
+
+  override update(dt: number): void {
+    const events = this.round.tick(dt);
+    if (events.length) this.handle(events);
+    this.particles.update(dt);
+    this.shaker.update(dt);
+    this.caretTime += dt;
+    const blink = Math.floor(this.caretTime * 2.2) % 2 === 0;
+    for (const row of this.rows) row.caret.alpha = blink ? 1 : 0.15;
+    for (const row of this.rows) if (row.dots.visible) row.dots.alpha = 0.4 + 0.6 * Math.abs(Math.sin(this.caretTime * 6));
+    if (this.round.running) {
+      this.drawTimer();
+      const second = Math.ceil(this.round.timeLeft);
+      if (second !== this.lastSecond) {
+        this.lastSecond = second;
+        if (second <= 10 && second > 0) {
+          this.sfx.warn();
+          this.tweens.killOf(this.timerText.scale);
+          this.timerText.scale.set(1.3);
+          this.tweens.to(this.timerText.scale, { x: 1, y: 1 }, { duration: 0.3, ease: 'backOut' });
+        }
+      }
+    }
+    if (this.diag) {
+      const s = this.round.stats;
+      const cps = s.elapsed > 0 ? (s.keys / s.elapsed).toFixed(1) : '0';
+      this.diag.text = `keys ${s.keys}  back ${s.backspaces}  stamps ${s.stamps}  reopen ${s.reopens}  early ${s.earlyStamps}  unknown ${s.unknowns}  done ${s.doneKeys}  ${cps}/s`;
+    }
+  }
+}

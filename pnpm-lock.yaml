@@ -26,6 +26,15 @@ importers:
 
   games/bystrzakowo:
     dependencies:
+      '@appslab/art':
+        specifier: workspace:*
+        version: link:../../packages/art
+      '@appslab/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@appslab/kit2d':
+        specifier: workspace:*
+        version: link:../../packages/kit2d
       '@capacitor/android':
         specifier: ^8.6.2
         version: 8.6.2(@capacitor/core@8.6.2)
@@ -50,15 +59,6 @@ importers:
       '@capgo/native-purchases':
         specifier: 8.9.17
         version: 8.9.17(@capacitor/core@8.6.2)
-      '@appslab/art':
-        specifier: workspace:*
-        version: link:../../packages/art
-      '@appslab/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@appslab/kit2d':
-        specifier: workspace:*
-        version: link:../../packages/kit2d
       pixi.js:
         specifier: ^8.23.0
         version: 8.23.0
@@ -69,6 +69,15 @@ importers:
 
   games/glut:
     dependencies:
+      '@appslab/art':
+        specifier: workspace:*
+        version: link:../../packages/art
+      '@appslab/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@appslab/kit2d':
+        specifier: workspace:*
+        version: link:../../packages/kit2d
       '@capacitor/android':
         specifier: ^8.6.2
         version: 8.6.2(@capacitor/core@8.6.2)
@@ -84,6 +93,16 @@ importers:
       '@capacitor/preferences':
         specifier: ^8.0.1
         version: 8.0.1(@capacitor/core@8.6.2)
+      pixi.js:
+        specifier: ^8.23.0
+        version: 8.23.0
+    devDependencies:
+      '@capacitor/cli':
+        specifier: ^8.6.2
+        version: 8.6.2
+
+  games/letters:
+    dependencies:
       '@appslab/art':
         specifier: workspace:*
         version: link:../../packages/art
@@ -93,6 +112,21 @@ importers:
       '@appslab/kit2d':
         specifier: workspace:*
         version: link:../../packages/kit2d
+      '@capacitor/android':
+        specifier: ^8.6.2
+        version: 8.6.2(@capacitor/core@8.6.2)
+      '@capacitor/core':
+        specifier: ^8.6.2
+        version: 8.6.2
+      '@capacitor/haptics':
+        specifier: ^8.0.2
+        version: 8.0.2(@capacitor/core@8.6.2)
+      '@capacitor/ios':
+        specifier: ^8.6.2
+        version: 8.6.2(@capacitor/core@8.6.2)
+      '@capacitor/preferences':
+        specifier: ^8.0.1
+        version: 8.0.1(@capacitor/core@8.6.2)
       pixi.js:
         specifier: ^8.23.0
         version: 8.23.0
@@ -103,6 +137,15 @@ importers:
 
   games/ostatnia-brama:
     dependencies:
+      '@appslab/art':
+        specifier: workspace:*
+        version: link:../../packages/art
+      '@appslab/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@appslab/kit2d':
+        specifier: workspace:*
+        version: link:../../packages/kit2d
       '@capacitor/android':
         specifier: ^8.6.2
         version: 8.6.2(@capacitor/core@8.6.2)
@@ -118,15 +161,6 @@ importers:
       '@capacitor/preferences':
         specifier: ^8.0.1
         version: 8.0.1(@capacitor/core@8.6.2)
-      '@appslab/art':
-        specifier: workspace:*
-        version: link:../../packages/art
-      '@appslab/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@appslab/kit2d':
-        specifier: workspace:*
-        version: link:../../packages/kit2d
       pixi.js:
         specifier: ^8.23.0
         version: 8.23.0
@@ -137,6 +171,15 @@ importers:
 
   games/pantry:
     dependencies:
+      '@appslab/art':
+        specifier: workspace:*
+        version: link:../../packages/art
+      '@appslab/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@appslab/kit2d':
+        specifier: workspace:*
+        version: link:../../packages/kit2d
       '@capacitor/android':
         specifier: ^8.6.2
         version: 8.6.2(@capacitor/core@8.6.2)
@@ -152,15 +195,6 @@ importers:
       '@capacitor/preferences':
         specifier: ^8.0.1
         version: 8.0.1(@capacitor/core@8.6.2)
-      '@appslab/art':
-        specifier: workspace:*
-        version: link:../../packages/art
-      '@appslab/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@appslab/kit2d':
-        specifier: workspace:*
-        version: link:../../packages/kit2d
       pixi.js:
         specifier: ^8.23.0
         version: 8.23.0

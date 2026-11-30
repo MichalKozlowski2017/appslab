@@ -1,0 +1,315 @@
+/**
+ * One round: a letter, a few columns, 60 seconds. Pure state machine driven by key presses and `tick(dt)`.
+ * The scene turns the returned events into juice.
+ */
+import { type Answer, type CategoryId, LetterIndex } from './dictionary.ts';
+
+export type SlotStatus = 'empty' | 'typing' | 'waiting' | 'unknown' | 'stamped';
+
+export interface Slot {
+  readonly category: CategoryId;
+  readonly index: LetterIndex;
+  /** What the player typed, including the round letter (raw: "Kolo" without diacritics, not the proper spelling). */
+  typed: string;
+  status: SlotStatus;
+  answer: Answer | null;
+  /** Seconds since the last edit of this slot. */
+  idle: number;
+  /** The stamp came after a prefix pause (used to count wrong early stamps). */
+  waitedStamp: boolean;
+}
+
+/** What a column shows: the stamped answer's proper spelling, otherwise what was typed. */
+export const shownText = (slot: Slot): string => (slot.status === 'stamped' && slot.answer ? slot.answer.name : slot.typed);
+
+export type RoundEvent =
+  | { type: 'stamp'; slot: number; answer: Answer; points: number }
+  | { type: 'unstamp'; slot: number }
+  | { type: 'unknown'; slot: number }
+  | { type: 'select'; slot: number }
+  | { type: 'warning' }
+  | { type: 'end'; reason: 'time' | 'filled' };
+
+/** Tuning knobs (playtests can override them from the URL). */
+export interface RoundRules {
+  seconds: number;
+  /** Pause before a prefix-ambiguous word gets its stamp ("Kolo" vs "Kolobrzeg"). */
+  prefixPause: number;
+  /** Pause before an unknown word shows "not in my list". */
+  unknownPause: number;
+  /**
+   * After a pause stamp, keys that keep spelling a longer answer still go to that column for this long
+   * (the player was only slow on "Kolo|brzeg").
+   */
+  continueWindow: number;
+  /** Delay between filling the last column and the end (time to reopen one). */
+  filledGrace: number;
+  /** Points for any correct answer; rarity adds 0..5 on top. */
+  basePoints: number;
+}
+
+export const DEFAULT_RULES: RoundRules = {
+  seconds: 60,
+  prefixPause: 0.6,
+  unknownPause: 0.9,
+  continueWindow: 1.5,
+  filledGrace: 0.8,
+  basePoints: 5,
+};
+
+/** Counters for `?diag` and playtest reports. */
+export interface RoundStats {
+  keys: number;
+  backspaces: number;
+  stamps: number;
+  reopens: number;
+  /** Reopened right after a prefix-pause stamp: the pause cut a longer word short. */
+  earlyStamps: number;
+  unknowns: number;
+  doneKeys: number;
+  /** Seconds the clock ran. */
+  elapsed: number;
+}
+
+const MAX_TEXT = 28;
+
+export class Round {
+  readonly letter: string;
+  readonly slots: Slot[];
+  readonly rules: RoundRules;
+  readonly stats: RoundStats = {
+    keys: 0,
+    backspaces: 0,
+    stamps: 0,
+    reopens: 0,
+    earlyStamps: 0,
+    unknowns: 0,
+    doneKeys: 0,
+    elapsed: 0,
+  };
+  active = 0;
+  timeLeft: number;
+  running = false;
+  ended = false;
+  private filledFor = -1;
+  /** Column stamped after a prefix pause, while the player may still be typing the longer word. */
+  private pausedStamp: number | null = null;
+  private warned = false;
+
+  constructor(letter: string, indexes: readonly LetterIndex[], rules: Partial<RoundRules> = {}) {
+    this.letter = letter;
+    this.rules = { ...DEFAULT_RULES, ...rules };
+    this.timeLeft = this.rules.seconds;
+    this.slots = indexes.map((index) => ({
+      category: index.category,
+      index,
+      typed: letter,
+      status: 'empty',
+      answer: null,
+      idle: 0,
+      waitedStamp: false,
+    }));
+  }
+
+  /** Starts the clock (after the drum stops). */
+  start(): void {
+    this.running = true;
+  }
+
+  get score(): number {
+    return this.slots.reduce((sum, s) => sum + (s.answer ? this.pointsFor(s.answer) : 0), 0);
+  }
+
+  get maxScore(): number {
+    return this.slots.length * (this.rules.basePoints + 5);
+  }
+
+  pointsFor(answer: Answer): number {
+    return this.rules.basePoints + answer.rarity;
+  }
+
+  /** A letter key (or space / hyphen). */
+  type(ch: string): RoundEvent[] {
+    if (!this.accepting()) return [];
+    this.stats.keys++;
+    const carried = this.carryOn(ch);
+    if (carried) return carried;
+    const slot = this.at(this.active);
+    if (slot.status === 'stamped') return [];
+    if ((ch === ' ' || ch === '-') && /[\s-]$/.test(slot.typed)) return [];
+    if (slot.typed.length >= MAX_TEXT) return [];
+    slot.typed += ch;
+    return this.edited(this.active);
+  }
+
+  /**
+   * The pause stamped "Kolo" but the next key continues "Kolobrzeg": reopen that column and keep typing there.
+   * Works when the cursor already moved to an empty column, and when there was no column left to move to.
+   */
+  private carryOn(ch: string): RoundEvent[] | null {
+    const i = this.pausedStamp;
+    this.pausedStamp = null;
+    if (i === null) return null;
+    const prev = this.at(i);
+    const cursorFresh = i === this.active || this.at(this.active).typed === this.letter;
+    if (!cursorFresh || prev.status !== 'stamped' || prev.idle > this.rules.continueWindow) return null;
+    if (!prev.index.hasLonger(prev.typed + ch)) return null;
+    const events = this.reopen(i);
+    if (i !== this.active) events.push({ type: 'select', slot: i });
+    this.active = i;
+    prev.typed += ch;
+    return [...events, ...this.edited(i)];
+  }
+
+  backspace(): RoundEvent[] {
+    if (!this.accepting()) return [];
+    const slot = this.at(this.active);
+    this.stats.backspaces++;
+    this.pausedStamp = null;
+    if (slot.status === 'stamped') return this.reopen(this.active);
+    if (slot.typed.length <= this.letter.length) return [];
+    slot.typed = slot.typed.slice(0, -1);
+    return this.edited(this.active);
+  }
+
+  /** The "done" key: stamp now if the word is known, otherwise say it is not. */
+  done(): RoundEvent[] {
+    if (!this.accepting()) return [];
+    this.stats.doneKeys++;
+    const slot = this.at(this.active);
+    if (slot.status === 'stamped') return this.advance();
+    this.pausedStamp = null;
+    const answer = slot.index.lookup(slot.typed);
+    if (answer) return this.stamp(this.active, answer, false);
+    if (slot.typed.length > this.letter.length) return this.markUnknown(this.active);
+    return this.advance();
+  }
+
+  /** Tap on a column: make it active; a stamped column opens again for editing. */
+  select(i: number): RoundEvent[] {
+    if (!this.accepting() || i < 0 || i >= this.slots.length) return [];
+    this.pausedStamp = null;
+    const events: RoundEvent[] = [];
+    const left = this.active;
+    if (i !== left) {
+      this.active = i;
+      events.push({ type: 'select', slot: i });
+      // Leaving a reopened column with a valid word keeps its points.
+      events.push(...this.settle(left));
+    }
+    if (this.at(i).status === 'stamped') events.push(...this.reopen(i));
+    return events;
+  }
+
+  tick(dt: number): RoundEvent[] {
+    if (!this.running || this.ended) return [];
+    const events: RoundEvent[] = [];
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    this.stats.elapsed += dt;
+    if (!this.warned && this.timeLeft <= 10) {
+      this.warned = true;
+      events.push({ type: 'warning' });
+    }
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.at(i);
+      slot.idle += dt;
+      if (slot.status === 'waiting' && slot.idle >= this.rules.prefixPause) {
+        const answer = slot.index.lookup(slot.typed);
+        if (answer) events.push(...this.stamp(i, answer, true));
+      } else if (slot.status === 'typing' && slot.idle >= this.rules.unknownPause && !slot.index.hasPrefix(slot.typed)) {
+        events.push(...this.markUnknown(i));
+      }
+    }
+    if (this.slots.every((s) => s.status === 'stamped')) {
+      if (this.filledFor < 0) this.filledFor = 0;
+      this.filledFor += dt;
+      if (this.filledFor >= this.rules.filledGrace) events.push(...this.finish('filled'));
+    } else this.filledFor = -1;
+    if (!this.ended && this.timeLeft <= 0) events.push(...this.finish('time'));
+    return events;
+  }
+
+  private at(i: number): Slot {
+    const slot = this.slots[i];
+    if (!slot) throw new Error(`Round: no column ${i}`);
+    return slot;
+  }
+
+  private accepting(): boolean {
+    return this.running && !this.ended;
+  }
+
+  private edited(i: number): RoundEvent[] {
+    const slot = this.at(i);
+    slot.idle = 0;
+    if (slot.typed.length <= this.letter.length) {
+      slot.status = 'empty';
+      return [];
+    }
+    const answer = slot.index.lookup(slot.typed);
+    if (answer && !slot.index.hasLonger(slot.typed)) return this.stamp(i, answer, false);
+    slot.status = answer ? 'waiting' : 'typing';
+    return [];
+  }
+
+  /** A column that is not stamped but holds a valid word (reopened, or waiting on a prefix) gets its stamp now. */
+  private settle(i: number): RoundEvent[] {
+    const slot = this.at(i);
+    if (slot.status === 'stamped' || slot.status === 'empty') return [];
+    const answer = slot.index.lookup(slot.typed);
+    return answer ? this.stamp(i, answer, false) : [];
+  }
+
+  private stamp(i: number, answer: Answer, waited: boolean): RoundEvent[] {
+    const slot = this.at(i);
+    slot.status = 'stamped';
+    slot.answer = answer;
+    slot.waitedStamp = waited;
+    slot.idle = 0;
+    this.pausedStamp = waited ? i : null;
+    this.stats.stamps++;
+    const events: RoundEvent[] = [{ type: 'stamp', slot: i, answer, points: this.pointsFor(answer) }];
+    if (i === this.active) events.push(...this.advance());
+    return events;
+  }
+
+  private reopen(i: number): RoundEvent[] {
+    const slot = this.at(i);
+    this.stats.reopens++;
+    if (slot.waitedStamp && slot.idle < 2) this.stats.earlyStamps++;
+    slot.status = 'typing';
+    slot.answer = null;
+    slot.waitedStamp = false;
+    slot.idle = 0;
+    return [{ type: 'unstamp', slot: i }];
+  }
+
+  private markUnknown(i: number): RoundEvent[] {
+    const slot = this.at(i);
+    if (slot.status === 'unknown') return [];
+    slot.status = 'unknown';
+    this.stats.unknowns++;
+    return [{ type: 'unknown', slot: i }];
+  }
+
+  /** Moves the cursor to the next column without a stamp (wraps around). */
+  private advance(): RoundEvent[] {
+    for (let step = 1; step <= this.slots.length; step++) {
+      const i = (this.active + step) % this.slots.length;
+      if (this.at(i).status !== 'stamped') {
+        this.active = i;
+        return [{ type: 'select', slot: i }];
+      }
+    }
+    return [];
+  }
+
+  private finish(reason: 'time' | 'filled'): RoundEvent[] {
+    // A valid word still waiting on the prefix pause at the buzzer counts.
+    const events: RoundEvent[] = [];
+    for (let i = 0; i < this.slots.length; i++) events.push(...this.settle(i).filter((e) => e.type === 'stamp'));
+    this.ended = true;
+    this.running = false;
+    return [...events, { type: 'end', reason }];
+  }
+}
