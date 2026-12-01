@@ -1,10 +1,10 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
-import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, noteGhostOpen, listTimeLeft, playedToday, weeklyBest } from '../sim/progress.ts';
+import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday } from '../sim/progress.ts';
 import { gradeOf, toNextGrade } from '../sim/grade.ts';
-import { ghostVariantOf } from '../sim/ghost.ts';
+import { settlePending, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
+import { levelName } from '../school-names.ts';
 import { dailyLadder } from '../sim/calendar.ts';
-import { weekKey } from '../sim/calendar.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { persist, progress, today } from '../state.ts';
@@ -47,6 +47,8 @@ export class MenuScene extends Scene {
     this.day = day;
     // A letter of the day interrupted by closing the app: over time it counts with its stamps.
     if (finalizeExpiredDaily(progress, day, Date.now())) persist();
+    // A School duel left open by a killed app counts as lost.
+    if (settlePending(progress.school)) persist();
     // So does a list card of the day ladder.
     if (finalizeExpiredLists(progress, Date.now(), gradeOf)) persist();
     const interrupted = progress.days[day] && !progress.days[day]!.done ? progress.days[day]! : null;
@@ -159,9 +161,15 @@ export class MenuScene extends Scene {
     this.addChild(this.card);
 
     // Ranked play: random letter, 60 s, the record of the week goes to the leaderboard.
-    this.ranked = button(tr('ranked'), res, () => void this.go('ranked'), { color: '#24324a', width: 560, height: 104 });
-    const best = weeklyBest(progress, weekKey(new Date()));
-    this.rankedHint = text(best > 0 ? tr('rankedHint', { v: best }) : tr('rankedHintNone'), 26, best > 0 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
+    // The School: duels with the ghost of your class (owner, 2026-12-01).
+    const school = progress.school;
+    this.ranked = button(tr('school', { level: levelName(school.level) }), res, () => void this.go('ranked'), { color: '#24324a', width: 560, height: 104 });
+    const hint = school.level >= TOP_LEVEL
+      ? tr('schoolTop', { streak: school.streak })
+      : school.streak > 1
+      ? tr('schoolHintStreak', { wins: school.wins, need: WINS_TO_PROMOTE, streak: school.streak })
+      : tr('schoolHint', { wins: school.wins, need: WINS_TO_PROMOTE });
+    this.rankedHint = text(hint, 26, school.streak > 1 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
     this.rankedHint.anchor.set(0.5, 0);
     fitText(this.rankedHint, 620);
     const small = { width: 158, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 22 };
@@ -202,9 +210,6 @@ export class MenuScene extends Scene {
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'daily', day: today() }), fade);
     } else if (where === 'ranked') {
-      // Ghost test: ranked play opened from the menu counts as a session of today's variant.
-      noteGhostOpen(progress, today(), ghostVariantOf(today()));
-      persist();
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'ranked' }), fade);
     } else if (where === 'training') {

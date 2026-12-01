@@ -12,11 +12,9 @@ import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress, saveRound } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
-import { dailyTimeLeft, snapshotDaily, startDaily, usedThisWeek } from '../sim/progress.ts';
-import { weekKey } from '../sim/calendar.ts';
-import { type Ghost, ghostScore, type GhostVariant, ghostVariantOf, makeGhost } from '../sim/ghost.ts';
-import { noteGhostRound } from '../sim/progress.ts';
-import { today } from '../state.ts';
+import { dailyTimeLeft, snapshotDaily, startDaily } from '../sim/progress.ts';
+import { type Ghost, ghostScore, makeGhost } from '../sim/ghost.ts';
+import { duelEndAt, duelOutcome, ghostProfileOf, recordDuel, startDuel } from '../sim/school.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
@@ -83,15 +81,13 @@ export class RoundScene extends Scene {
   private shaker!: Shaker;
   private caretTime = 0;
   private lastSecond = -1;
-  /** Ghost test (ranked): the rival round, today's variant, and which of its stamps are already shown. */
+  /** The School (ranked): the ghost of the player's class and which of its stamps are already shown. */
   private ghost: Ghost | null = null;
-  private ghostVariant: GhostVariant = 'a';
   private ghostShown: boolean[] = [];
   private ghostLabel: Text | null = null;
   private ghostStopped = false;
-  /** The test day and whether this round counts (a variant forced with ?ghost= does not). */
-  private ghostDay = '';
-  private ghostCounted = false;
+  /** Seconds from the start when the round ended (what the ghost managed by then counts). */
+  private endedAt = 0;
   private bannerFade: (() => void) | null = null;
   /** The drum has stopped: columns show the letter and the caret. */
   private landed = false;
@@ -151,27 +147,26 @@ export class RoundScene extends Scene {
       {
         ...(seconds ? { seconds } : {}),
         untimed,
-        // Ranked: speed bonus and one rarity bonus per word and column a week (analysis 2026-12-01).
-        ...(this.mode.kind === 'ranked' ? { speedBonus: true, used: usedThisWeek(progress, weekKey(new Date())) } : {}),
+        // The School: speed bonus; no weekly freshness, the ghost has none either (a fair duel, 2026-12-01).
+        ...(this.mode.kind === 'ranked' ? { speedBonus: true } : {}),
       },
     );
 
     if (this.mode.kind === 'ranked') {
-      const asked = params.get('ghost');
-      // Day and variant are fixed when the round starts: a round across midnight counts for the day it began.
-      this.ghostDay = today();
-      this.ghostCounted = !(asked === 'a' || asked === 'b' || asked === 'c');
-      this.ghostVariant = asked === 'a' || asked === 'b' || asked === 'c' ? asked : ghostVariantOf(this.ghostDay);
-      // The ghost draws from its own RNG (one draw from game.rng in every variant), so the next ranked letter does
-      // not depend on the day's variant.
+      // The ghost of the player's class, from its own RNG (one draw from game.rng).
       const ghostRng = new Rng(this.game.rng.int(1, 2 ** 31 - 1));
-      if (this.ghostVariant !== 'a') this.ghost = makeGhost(this.round.slots.map((s) => s.index), ghostRng, undefined, this.round.rules.seconds);
+      const profile = ghostProfileOf(progress.school.level);
+      this.ghost = makeGhost(this.round.slots.map((s) => s.index), ghostRng, profile, this.round.rules.seconds);
+      // Saved before the round: a killed app settles this duel as lost next time (no streak kept by quitting).
+      startDuel(progress.school);
+      persist();
     }
 
     this.addChild(this.paper, this.notebook, this.header);
     this.buildHeader(res);
-    if (this.ghost && this.ghostVariant === 'c') {
+    if (this.ghost) {
       this.ghostLabel = text(this.ghostLine(), 24, C.muted, res, { fontWeight: '700' });
+      fitText(this.ghostLabel, 250);
       this.header.addChild(this.ghostLabel);
     }
     this.rows = this.round.slots.map((slot, i) => this.buildRow(i, tr(`cat_${slot.category}`), res));
@@ -659,13 +654,19 @@ export class RoundScene extends Scene {
   private onEnd(reason: 'time' | 'filled' | 'quit'): void {
     // The clock is drawn only while the round runs: show its final state (0 at the buzzer, not the last "1").
     this.drawTimer();
+    // Until when the ghost's stamps count (sim/school.ts): giving up while ahead lets the ghost play on.
+    this.endedAt = duelEndAt({
+      ghostStop: this.ghostStopped && this.ghost ? this.ghost.filledAt : null,
+      playerFilled: this.round.filledElapsed,
+      seconds: this.round.rules.seconds,
+    });
     const saved = saveRound(this.round, this.mode);
     const rival = this.ghost ? this.ghostPoints() : null;
-    if (this.mode.kind === 'ranked') {
-      if (this.ghostCounted) {
-        noteGhostRound(progress, this.ghostDay, this.ghostVariant, rival !== null && this.round.score > rival);
-        persist();
-      }
+    let duel: { outcome: ReturnType<typeof duelOutcome>; promoted: boolean } | null = null;
+    if (this.ghost && rival !== null) {
+      const outcome = duelOutcome(this.round.score, rival);
+      duel = { outcome, ...recordDuel(progress.school, outcome) };
+      persist();
     }
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
@@ -673,7 +674,7 @@ export class RoundScene extends Scene {
     this.showBanner(tr(this.ghostStopped ? 'ghostStop' : reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
     this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
-      const ghost = this.ghost && rival !== null ? { columns: this.ghost.columns, score: rival } : undefined;
+      const ghost = this.ghost && rival !== null && duel ? { columns: this.ghost.columns, score: rival, endAt: this.endedAt, ...duel } : undefined;
       void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved, ghost), { fade: 0.25, color: 0xfffdf7 });
     });
   }
@@ -686,12 +687,12 @@ export class RoundScene extends Scene {
   /** The ghost's points with the player's stamp values (no freshness: the bot has no week), plus its speed bonus. */
   private ghostPoints(): number {
     const r = this.round.rules;
-    return ghostScore(this.ghost!, (a) => r.basePoints + a.rarity * r.rarityPoints, r.seconds, r.speedBonus);
+    return ghostScore(this.ghost!, (a) => r.basePoints + a.rarity * r.rarityPoints, r.seconds, r.speedBonus, this.endedAt + 0.01);
   }
 
   /** Variant C: the ghost's stamps appear when it stamps; a full ghost sheet stops the round (the STOP of paper). */
   private updateGhost(): void {
-    if (!this.ghost || this.ghostVariant !== 'c' || this.ghostStopped) return;
+    if (!this.ghost || this.ghostStopped) return;
     const elapsed = this.round.rules.seconds - this.round.timeLeft;
     let sounded = false;
     this.ghost.columns.forEach((col, i) => {
@@ -709,7 +710,9 @@ export class RoundScene extends Scene {
       sounded = true;
       if (this.ghostLabel) this.ghostLabel.text = this.ghostLine();
     });
-    if (Number.isFinite(this.ghost.filledAt) && elapsed >= this.ghost.filledAt + 0.3) {
+    // The ghost's STOP counts only if the player has not filled the sheet first.
+    const playerDone = this.round.slots.every((s) => s.status === 'stamped');
+    if (!playerDone && Number.isFinite(this.ghost.filledAt) && elapsed >= this.ghost.filledAt + 0.3) {
       // Pens down at once, as on paper; the end banner says why.
       this.ghostStopped = true;
       if (this.round.running) this.handle(this.round.quit());

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '@appslab/core';
 import { type DictEntry, LetterIndex } from './dictionary.ts';
-import { ghostScore, ghostVariantOf, makeGhost } from './ghost.ts';
+import { ghostScore, makeGhost } from './ghost.ts';
 
 const CITIES: DictEntry[] = [
   { n: 'Kraków', p: 370 },
@@ -39,11 +39,9 @@ describe('ghost', () => {
     const ghost = makeGhost(indexes, new Rng(2), { knows: 1, breadth: 1, think: [5, 5], speed: 5 });
     expect(ghostScore(ghost, () => 60, 60, true)).toBe(120 + Math.floor(60 - ghost.filledAt));
     expect(ghostScore(ghost, () => 60, 60, false)).toBe(120);
+    // The round ended before its second stamp: one stamp, no bonus.
+    const first = ghost.columns[0]!.at;
+    expect(ghostScore(ghost, () => 60, 60, true, first + 0.01)).toBe(60);
   });
 
-  it('the test variant rotates A, B, C day by day', () => {
-    const v = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map(ghostVariantOf);
-    expect(new Set(v.slice(0, 3)).size).toBe(3);
-    expect(v[3]).toBe(v[0]);
-  });
 });

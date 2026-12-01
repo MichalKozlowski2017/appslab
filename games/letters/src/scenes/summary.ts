@@ -18,6 +18,19 @@ import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
 import type { GhostColumn } from '../sim/ghost.ts';
+import { type DuelOutcome, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
+import { levelName } from '../school-names.ts';
+import { sketchStamp as stampShape } from '../sketch.ts';
+
+/** The School duel that ended this round. */
+export interface DuelResult {
+  columns: GhostColumn[];
+  score: number;
+  /** Seconds when the round ended: ghost stamps after it did not count. */
+  endAt: number;
+  outcome: DuelOutcome;
+  promoted: boolean;
+}
 
 interface Card {
   view: Container;
@@ -67,9 +80,9 @@ export class SummaryScene extends Scene {
 
   /** The round is already saved (RoundScene.onEnd); the summary only shows it. */
   /** Ghost test: the rival's round (variants B and C), shown next to yours. */
-  private readonly ghost: { columns: GhostColumn[]; score: number } | undefined;
+  private readonly ghost: DuelResult | undefined;
 
-  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false }, ghost?: { columns: GhostColumn[]; score: number }) {
+  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false }, ghost?: DuelResult) {
     super();
     this.round = round;
     this.mode = mode;
@@ -85,10 +98,20 @@ export class SummaryScene extends Scene {
     const newBest = this.newBest;
     const daily = this.mode.kind === 'daily';
     const ranked = this.mode.kind === 'ranked';
+    const duel = this.ghost;
+    const school = progress.school;
+    // The level the duel was played in (a promotion has already moved the save up).
+    const playedLevel = duel?.promoted ? school.level - 1 : school.level;
     const titleKey = daily ? 'dailyTitle' : ranked ? 'rankedTitle' : 'summaryTitle';
-    this.title = text(tr(titleKey, { letter: this.round.letter }), daily || ranked ? 60 : 72, C.ink, res, { fontWeight: '800' });
+    const titleText = duel ? tr('schoolTitle', { level: levelName(playedLevel), letter: this.round.letter }) : tr(titleKey, { letter: this.round.letter });
+    this.title = text(titleText, daily || ranked ? 60 : 72, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
-    this.total = text(tr('scoreOf', { v: this.round.score, max: this.round.maxScore }), 52, C.accent, res, { fontWeight: '800' });
+    // A duel leads with who won; other rounds with the score.
+    const headline = duel
+      ? tr(duel.outcome === 'win' ? 'duelWin' : duel.outcome === 'tie' ? 'duelTie' : 'duelLoss')
+      : tr('scoreOf', { v: this.round.score, max: this.round.maxScore });
+    const headColor = duel ? (duel.outcome === 'win' ? 0x2e9d57 : duel.outcome === 'tie' ? C.ink : C.danger) : C.accent;
+    this.total = text(headline, 52, headColor, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
     const speed = this.round.speedPoints > 0 ? ` · ${tr('speedBonus', { v: this.round.speedPoints })}` : '';
     const noteText = ranked
@@ -99,10 +122,18 @@ export class SummaryScene extends Scene {
     const highlight = (ranked && this.newWeekly) || (!ranked && newBest);
     // The freshness rule is told where it bites: a ranked round with a word used again this week.
     const repeated = ranked && this.round.slots.some((s) => s.answer && this.round.isUsed(s.answer, s.category));
-    // Ghost test: the rival's total and who won, under the note.
-    const ghostKey = !this.ghost ? '' : this.round.score > this.ghost.score ? 'ghostWin' : this.round.score === this.ghost.score ? 'ghostTie' : 'ghostLoss';
-    const ghostLine = this.ghost ? tr(ghostKey, { v: this.ghost.score }) : '';
-    const lines = [noteText, ...(ghostLine ? [ghostLine] : []), ...(repeated ? [tr('freshRule')] : [])];
+    // The School: the duel score and the way to the next class, above the weekly record.
+    const duelLines = duel
+      ? [
+          tr('duelScore', { me: this.round.score, ghost: duel.score }),
+          duel.promoted
+            ? tr('promotedTo', { level: levelName(school.level) })
+            : school.level >= TOP_LEVEL
+              ? tr('schoolTopSum')
+              : tr('toPromotion', { wins: school.wins, need: WINS_TO_PROMOTE }),
+        ]
+      : [];
+    const lines = [...duelLines, noteText, ...(repeated ? [tr('freshRule')] : [])];
     this.note = text(lines.join('\n'), 26, highlight ? 0xc25a14 : C.ink, res, {
       fontWeight: highlight ? '800' : '500',
       align: 'center',
@@ -166,7 +197,8 @@ export class SummaryScene extends Scene {
       const g = this.ghost?.columns[slotIndex];
       if (this.ghost && g) {
         const r = this.round.rules;
-        const line = g.answer ? tr('ghostAnswer', { word: g.answer.name, v: r.basePoints + g.answer.rarity * r.rarityPoints }) : tr('ghostNone');
+        const counted = g.answer && g.at <= this.ghost.endAt + 0.01;
+        const line = counted && g.answer ? tr('ghostAnswer', { word: g.answer.name, v: r.basePoints + g.answer.rarity * r.rarityPoints }) : tr('ghostNone');
         const ghostText = text(line, 24, C.muted, res, { fontWeight: '600' });
         ghostText.position.set(36, height - 6);
         fitText(ghostText, 684 - 72);
@@ -228,7 +260,7 @@ export class SummaryScene extends Scene {
       this.buttons = [listBtn, shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {
       this.buttons = [
-        button(tr(ranked ? 'nextRanked' : 'next'), res, nextLetter, ranked ? { color: '#24324a' } : {}),
+        button(tr(ranked ? 'nextDuel' : 'next'), res, nextLetter, ranked ? { color: '#24324a' } : {}),
         button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }),
       ];
       // The system leaderboard, when Game Center / Play Games is signed in and the board exists.
@@ -268,7 +300,45 @@ export class SummaryScene extends Scene {
         haptics.tap();
       });
     });
+    if (duel?.promoted) this.timers.after(0.15 + this.cards.length * 0.18 + 0.3, () => this.showPromotion(levelName(progress.school.level)));
     this.game.markReady();
+  }
+
+  /** A promotion: a big gold stamp over the summary, fanfare; a tap (or a moment) clears it. */
+  private showPromotion(level: string): void {
+    const res = this.game.pixelRatio;
+    const v = this.game.view;
+    const layer = new Container();
+    const shade = new Graphics().rect(0, 0, v.width, v.height).fill({ color: C.paper, alpha: 0.75 });
+    const stamp = new Container();
+    stamp.addChild(stampShape(new Graphics(), 170, C.stampInk[2], 777, 0.25));
+    const big = text(tr('promoted'), 56, C.stampInk[2], res, { fontWeight: '800' });
+    big.anchor.set(0.5, 1);
+    fitText(big, 290);
+    const sub = text(tr('promotedTo', { level }), 32, C.ink, res, { fontWeight: '800' });
+    sub.anchor.set(0.5, 0);
+    sub.position.set(0, 14);
+    fitText(sub, 300);
+    stamp.addChild(big, sub);
+    stamp.position.set(v.width / 2, v.height / 2 - 60);
+    stamp.rotation = -0.12;
+    layer.addChild(shade, stamp);
+    layer.eventMode = 'static';
+    const close = () => {
+      if (layer.destroyed) return;
+      this.tweens.to(layer, { alpha: 0 }, { duration: 0.25 }).done.then(() => {
+        if (!layer.destroyed) layer.destroy({ children: true });
+      });
+    };
+    layer.on('pointerdown', close);
+    this.addChild(layer);
+    stamp.scale.set(2.6);
+    stamp.alpha = 0;
+    this.tweens.to(stamp, { alpha: 1 }, { duration: 0.12 });
+    this.tweens.to(stamp.scale, { x: 1, y: 1 }, { duration: 0.18, ease: 'quadIn' });
+    sfx(this.game.sound).fanfare();
+    haptics.success();
+    this.timers.after(3, close);
   }
 
   override resize(view: View): void {

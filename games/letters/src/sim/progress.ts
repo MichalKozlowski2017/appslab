@@ -4,16 +4,8 @@
  */
 import { daysBetween, nextDay } from './calendar.ts';
 import type { CategoryId } from './dictionary.ts';
-import type { GhostVariant } from './ghost.ts';
+import { freshSchool, type School } from './school.ts';
 
-/** One day of the ghost test: how often ranked play was opened from the menu and how many rounds were played. */
-export interface GhostDay {
-  variant: GhostVariant;
-  opens: number;
-  rounds: number;
-  /** Rounds won against the ghost (variants B and C). */
-  wins: number;
-}
 
 export interface DayResult {
   letter: string;
@@ -68,8 +60,8 @@ export interface Progress {
   tutorialDone: boolean;
   /** List sheet prototype: most words on one sheet. */
   listBest: number;
-  /** Ghost test (2026-12-01): per day, the variant and how much ranked play it got. */
-  ghostTest: Record<string, GhostDay>;
+  /** The School: class, wins toward promotion, win streak (ranked duels with the ghost). */
+  school: School;
   /** reportWords: send words the game did not know (anonymously) for the dictionary review. */
   settings: { sound: boolean; haptics: boolean; keyHaptics: boolean; reportWords: boolean };
 }
@@ -84,7 +76,7 @@ export const freshProgress = (): Progress => ({
   words: {},
   tutorialDone: false,
   listBest: 0,
-  ghostTest: {},
+  school: freshSchool(),
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
 });
 
@@ -94,15 +86,18 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
   if (!raw || typeof raw !== 'object') return base;
   // Version 1 scored stamps 5..10; version 2 scores them 50..100, exactly ten times more.
   const scale = (raw.version ?? 1) < 2 ? 10 : 1;
+  // Leftovers of the ghost test (2026-12-01) are dropped.
+  const { ghostTest: _old, ...rest } = raw as Partial<Progress> & { ghostTest?: unknown };
   return {
     ...base,
-    ...raw,
+    ...rest,
     version: 2,
     bestScore: (raw.bestScore ?? 0) * scale,
     streak: { ...base.streak, ...raw.streak },
     // Old weekly records used ISO weeks; the new key never matches them, so they simply start over.
     weekly: { ...base.weekly, ...raw.weekly, best: (raw.weekly?.best ?? 0) * scale, used: raw.weekly?.used ?? [] },
     settings: { ...base.settings, ...raw.settings },
+    school: { ...base.school, ...raw.school },
     // Days saved before the "done" flag existed were finished rounds.
     days: Object.fromEntries(
       Object.entries(raw.days ?? {}).map(([k, d]) => [k, { ...d, done: d.done ?? true, score: d.score * scale, max: d.max * scale }]),
@@ -289,39 +284,4 @@ export function finalizeExpiredLists(p: Progress, now: number, grade?: (total: n
     });
   }
   return changed;
-}
-
-/** The day's entry of the test; null when it exists with another variant (never mix variants). */
-function ghostDay(p: Progress, day: string, variant: GhostVariant): GhostDay | null {
-  p.ghostTest ??= {};
-  const d = (p.ghostTest[day] ??= { variant, opens: 0, rounds: 0, wins: 0 });
-  return d.variant === variant ? d : null;
-}
-
-/** Ranked play opened from the menu (a "session" of the test). */
-export function noteGhostOpen(p: Progress, day: string, variant: GhostVariant): void {
-  const d = ghostDay(p, day, variant);
-  if (d) d.opens++;
-}
-
-/** A finished ranked round in the test. */
-export function noteGhostRound(p: Progress, day: string, variant: GhostVariant, won: boolean): void {
-  const d = ghostDay(p, day, variant);
-  if (!d) return;
-  d.rounds++;
-  if (won) d.wins++;
-}
-
-/** Test result per variant: days played, rounds and sessions per day. */
-export function ghostTestSummary(p: Progress): Record<GhostVariant, { days: number; rounds: number; opens: number; wins: number }> {
-  const out = { a: { days: 0, rounds: 0, opens: 0, wins: 0 }, b: { days: 0, rounds: 0, opens: 0, wins: 0 }, c: { days: 0, rounds: 0, opens: 0, wins: 0 } };
-  for (const d of Object.values(p.ghostTest ?? {})) {
-    if (d.rounds === 0 && d.opens === 0) continue;
-    const v = out[d.variant];
-    v.days++;
-    v.rounds += d.rounds;
-    v.opens += d.opens;
-    v.wins += d.wins;
-  }
-  return out;
 }

@@ -7,7 +7,7 @@ import { stampLevel } from './sim/dictionary.ts';
 import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound } from './sim/progress.ts';
 import { weekKey } from './sim/calendar.ts';
 import { gameServices } from '@appslab/core';
-import { type Round, usedKey } from './sim/round.ts';
+import type { Round } from './sim/round.ts';
 import type { RoundMode } from './scenes/round.ts';
 
 const store = new SaveStore<Partial<Progress>>('letters.progress', {});
@@ -55,8 +55,7 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
   const newBest = round.score > progress.bestScore && progress.rounds > 0;
   let newWeekly = false;
   if (mode.kind === 'ranked') {
-    const used = round.slots.filter((s) => s.answer).map((s) => usedKey(s.category, s.answer!.name));
-    newWeekly = recordRanked(progress, weekKey(new Date()), round.score, used);
+    newWeekly = recordRanked(progress, weekKey(new Date()), round.score);
     // The service keeps each player's best score of the week itself.
     void gameServices.submit('weekly', round.score);
   }

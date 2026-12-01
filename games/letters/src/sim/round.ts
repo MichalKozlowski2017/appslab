@@ -164,6 +164,11 @@ export class Round {
   }
 
   /** Ranked speed bonus: seconds left when the round was completed (0 for an incomplete or finished-early round). */
+  /** Seconds from the start when every column had its stamp (null when the round did not end complete). */
+  get filledElapsed(): number | null {
+    return this.endReason === 'filled' ? this.rules.seconds - this.filledAt : null;
+  }
+
   get speedPoints(): number {
     if (!this.rules.speedBonus || this.rules.untimed || this.endReason !== 'filled') return 0;
     return Math.max(0, Math.floor(this.filledAt));
