@@ -144,10 +144,17 @@ export class MenuScene extends Scene {
       const line = graded
         ? tr('gradeDay', { letter: result.letter, grade: result.grade!, name: tr(`gradeName_${result.grade}`) })
         : tr('dailyDone', { v: result.score, max: result.max });
-      const score = text(line, 38, C.ink, res, { fontWeight: '800' });
+      const score = text(graded ? `${line} ›` : line, 38, C.ink, res, { fontWeight: '800' });
       score.anchor.set(0.5, 0);
       score.position.set(0, 230);
       fitText(score, CARD_W - 60);
+      if (graded) {
+        // The grade of the day opens the grade book (dziennik ocen) with the whole month.
+        score.eventMode = 'static';
+        score.cursor = 'pointer';
+        score.hitArea = new Rectangle(-score.width / score.scale.x / 2, -20, score.width / score.scale.x, 88);
+        score.on('pointertap', () => void this.go('journal'));
+      }
       const next = text(graded ? `${tr('dayTotal', { v: dayTotal(result) })} · ${untilMidnight()}` : untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
       next.position.set(0, 294);
@@ -253,7 +260,7 @@ export class MenuScene extends Scene {
     await this.game.scenes.go(new ListScene({ daily: { day: this.day, index } }), { fade: 0.2, color: 0xfffdf7 });
   }
 
-  private async go(where: 'daily' | 'ranked' | 'training' | 'list' | 'stats' | 'settings'): Promise<void> {
+  private async go(where: 'daily' | 'ranked' | 'training' | 'list' | 'stats' | 'journal' | 'settings'): Promise<void> {
     // The rules of a mode on a card before its first round (owner-28: scoring the player cannot see is unfair).
     // Not before a letter of the day already started: its clock runs while the card is read.
     const intro = ({ daily: 'daily', ranked: 'school', list: 'list', training: 'training' } as const)[where as 'daily' | 'ranked' | 'list' | 'training'];
@@ -282,6 +289,9 @@ export class MenuScene extends Scene {
     } else if (where === 'list') {
       const { ListScene } = await import('./list.ts');
       await this.game.scenes.go(new ListScene(), fade);
+    } else if (where === 'journal') {
+      const { JournalScene } = await import('./journal.ts');
+      await this.game.scenes.go(new JournalScene(), fade);
     } else if (where === 'stats') {
       const { StatsScene } = await import('./stats.ts');
       await this.game.scenes.go(new StatsScene(), fade);

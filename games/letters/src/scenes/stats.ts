@@ -17,6 +17,8 @@ export class StatsScene extends Scene {
   readonly id = 'stats';
   private readonly paper = new Paper();
   private back!: Button;
+  /** The grade book (dziennik ocen) of the letters of the day. */
+  private journal!: Button;
   private title!: Text;
   private readonly body = new Container();
 
@@ -24,9 +26,10 @@ export class StatsScene extends Scene {
     const res = this.game.pixelRatio;
     this.addChild(this.paper);
     this.back = backButton(res, () => this.toMenu());
+    this.journal = button(tr('journalOpen'), res, () => void this.toJournal(), { width: 220, height: 88, color: '#e8742c', fontSize: 32 });
     this.title = text(tr('stats'), 64, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
-    this.addChild(this.back, this.title, this.body);
+    this.addChild(this.back, this.journal, this.title, this.body);
 
     const card = (title: string, rows: [string, string][], seed: number): Container => {
       const c = new Container();
@@ -109,10 +112,16 @@ export class StatsScene extends Scene {
 
 
 
+  private async toJournal(): Promise<void> {
+    const { JournalScene } = await import('./journal.ts');
+    await this.game.scenes.go(new JournalScene(), { fade: 0.2, color: 0xfffdf7 });
+  }
+
   override resize(view: View): void {
     this.paper.layout(view.width, view.height);
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
+    this.journal.position.set(view.width - 140, top + 48);
     this.title.position.set(view.width / 2, top + 120);
     // The cards shrink a little on short screens instead of running off the bottom.
     const avail = view.height - view.safe.bottom - 24 - (top + 210);

@@ -1,0 +1,212 @@
+import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
+import { haptics } from '@appslab/core';
+import { popIn, Scene, type View } from '@appslab/kit2d';
+import { tr } from '../sim/i18n.ts';
+import { journalMonths, type MonthSheet, monthSheet } from '../sim/journal.ts';
+import { progress, today } from '../state.ts';
+import { sfx } from '../sfx.ts';
+import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
+import { Paper } from '../art.ts';
+import { sketchEllipse, sketchFill, sketchRect } from '../sketch.ts';
+import { CERT_H, CERT_W, certificateCard, formatAverage, gradeColor, monthLabel, shareCertificate } from '../certificate.ts';
+import { backButton } from './stats.ts';
+
+const CELL = 90;
+const CELL_H = 100;
+
+/** The grade book: a month of letters of the day with their grades, paged by month, and the month certificate. */
+export class JournalScene extends Scene {
+  readonly id = 'journal';
+  private readonly paper = new Paper();
+  private back!: Button;
+  private title!: Text;
+  private readonly header = new Container();
+  private monthText!: Text;
+  private prev!: Container;
+  private next!: Container;
+  private readonly grid = new Container();
+  private readonly summary = new Container();
+  private certBtn!: Button;
+  private empty!: Text;
+  private months: { year: number; month: number }[] = [];
+  private index = 0;
+  private sheet!: MonthSheet;
+  private overlay: Container | null = null;
+  private view: View | null = null;
+
+  override enter(): void {
+    const res = this.game.pixelRatio;
+    this.addChild(this.paper);
+    this.back = backButton(res, () => void this.toMenu());
+    this.title = text(tr('journalTitle'), 64, C.ink, res, { fontWeight: '800' });
+    this.title.anchor.set(0.5, 0);
+    this.monthText = text('', 40, C.ink, res, { fontWeight: '800' });
+    this.monthText.anchor.set(0.5);
+    this.prev = this.arrow('‹', -1);
+    this.next = this.arrow('›', 1);
+    this.header.addChild(this.monthText, this.prev, this.next);
+    this.certBtn = button(tr('certOpen'), res, () => this.openCertificate(), { width: 520, height: 96, fontSize: 36, color: '#e8742c' });
+    this.empty = text(tr('journalEmpty'), 26, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: 600, align: 'center' });
+    this.empty.anchor.set(0.5, 0);
+    this.addChild(this.back, this.title, this.header, this.grid, this.summary, this.certBtn, this.empty);
+    this.months = journalMonths(progress, today());
+    this.index = this.months.length - 1;
+    this.show();
+    this.game.markReady();
+  }
+
+  /** A pen-drawn round arrow to page months (88 units to tap). */
+  private arrow(glyph: string, step: number): Container {
+    const res = this.game.pixelRatio;
+    const c = new Container();
+    c.addChild(sketchEllipse(new Graphics(), 0, 0, 34, 34, { seed: step > 0 ? 410 : 411, width: 3, amp: 1.5 }));
+    const t = text(glyph, 54, C.ink, res, { fontWeight: '800' });
+    t.anchor.set(0.5, 0.56);
+    c.addChild(t);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.hitArea = new Rectangle(-44, -44, 88, 88);
+    c.on('pointertap', () => {
+      const i = this.index + step;
+      if (i < 0 || i >= this.months.length) return;
+      this.index = i;
+      sfx(this.game.sound).key(step > 0 ? 1.1 : 0.9);
+      haptics.tap();
+      this.show();
+      void popIn(this.tweens, this.grid, 0.25);
+    });
+    return c;
+  }
+
+  private show(): void {
+    const res = this.game.pixelRatio;
+    const { year, month } = this.months[this.index]!;
+    this.sheet = monthSheet(progress, year, month, today());
+    this.monthText.text = monthLabel(year, month);
+    fitText(this.monthText, 440);
+    this.prev.alpha = this.index > 0 ? 1 : 0.25;
+    this.next.alpha = this.index < this.months.length - 1 ? 1 : 0.25;
+
+    this.grid.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const weekdays = tr('journalWeekdays').split(',');
+    weekdays.forEach((w, i) => {
+      const t = text(w, 22, i >= 5 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
+      t.anchor.set(0.5, 0);
+      t.position.set(i * CELL + CELL / 2, 0);
+      this.grid.addChild(t);
+    });
+    const firstRow = 40;
+    let row = 0;
+    for (const d of this.sheet.days) {
+      if (d.date > 1 && d.weekday === 0) row++;
+      const cell = new Container();
+      cell.position.set(d.weekday * CELL, firstRow + row * CELL_H);
+      const frame = new Graphics();
+      if (d.grade !== null) sketchFill(frame, 4, 4, CELL - 8, CELL_H - 8, { seed: 420 + d.date, color: d.grade >= 6 ? 0xffe9a8 : 0xfff8e6, r: 10, dx: 0, dy: 0, amp: 1.5 });
+      sketchRect(frame, 4, 4, CELL - 8, CELL_H - 8, { seed: 450 + d.date, r: 10, width: d.today ? 4 : 2, amp: 1.2, color: d.today ? C.accent : C.faint, double: false });
+      const date = text(String(d.date), 20, d.future ? C.faint : C.muted, res, { fontWeight: '700' });
+      date.position.set(12, 8);
+      cell.addChild(frame, date);
+      if (d.grade !== null) {
+        const g = text(String(d.grade), 50, gradeColor(d.grade), res, { fontWeight: '800' });
+        g.anchor.set(0.5);
+        g.position.set(CELL / 2 + 6, CELL_H / 2 + 6);
+        cell.addChild(g);
+      }
+      if (d.letter) {
+        // The letter of that day: small in the corner under a grade, in the middle of a day without one.
+        const graded = d.grade !== null;
+        const l = text(d.letter, graded ? 20 : 34, graded ? C.muted : C.faint, res, { fontWeight: '800' });
+        l.anchor.set(1, 1);
+        l.position.set(graded ? CELL - 12 : CELL / 2 + 12, graded ? CELL_H - 8 : CELL_H / 2 + 22);
+        cell.addChild(l);
+      }
+      this.grid.addChild(cell);
+    }
+
+    this.summary.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const s = this.sheet;
+    const lines = [
+      tr('journalAverage', { v: s.average === null ? '–' : formatAverage(s.average) }),
+      tr('journalLine', { graded: s.graded, sixes: s.sixes, run: s.bestRun }),
+    ];
+    lines.forEach((line, i) => {
+      const t = text(line, i === 0 ? 40 : 28, i === 0 && s.average !== null ? gradeColor(Math.round(s.average)) : C.ink, res, { fontWeight: i === 0 ? '800' : '700' });
+      t.anchor.set(0.5, 0);
+      t.position.set(0, i === 0 ? 0 : 58);
+      fitText(t, 620);
+      this.summary.addChild(t);
+    });
+    this.certBtn.visible = s.graded > 0;
+    this.empty.visible = s.graded === 0;
+    if (this.view) this.resize(this.view);
+  }
+
+  private openCertificate(): void {
+    if (this.overlay) return;
+    const res = this.game.pixelRatio;
+    const view = this.view!;
+    sfx(this.game.sound).key(1.2);
+    const layer = new Container();
+    const dim = new Graphics().rect(0, 0, view.width, view.height).fill({ color: C.ink, alpha: 0.55 });
+    dim.eventMode = 'static';
+    dim.hitArea = new Rectangle(0, 0, view.width, view.height);
+    dim.on('pointertap', () => close());
+    const asOf = today();
+    const card = certificateCard(this.sheet, res, asOf);
+    // Fit the certificate and its two buttons on any screen.
+    const room = view.height - view.safe.top - view.safe.bottom - 170;
+    const k = Math.min(0.9, room / CERT_H, (view.width - 40) / CERT_W);
+    card.scale.set(k);
+    card.position.set((view.width - CERT_W * k) / 2, view.safe.top + 20);
+    const share = button(tr('certShare'), res, () => {
+      sfx(this.game.sound).share();
+      void shareCertificate(this.game, this.sheet, asOf).catch(() => undefined);
+    }, { width: 330, height: 96, fontSize: 34, color: '#e8742c' });
+    const shut = button(tr('close'), res, () => close(), { width: 260, height: 96, fontSize: 34, color: '#e4e8ef', textColor: '#24324a' });
+    const by = card.y + CERT_H * k + 70;
+    share.position.set(view.width / 2 - 150, by);
+    shut.position.set(view.width / 2 + 170, by);
+    // Paper under the buttons: the light button is drawn in pen only, the screen must not show through it.
+    const plate = sketchFill(new Graphics(), view.width / 2 - 340, by - 62, 680, 124, { seed: 430, color: C.paper, r: 24, dx: 0, dy: 0, amp: 2 });
+    layer.addChild(dim, card, plate, share, shut);
+    this.addChild(layer);
+    this.overlay = layer;
+    void popIn(this.tweens, card, 0.35);
+    haptics.tap();
+    const close = () => {
+      if (!this.overlay) return;
+      this.overlay = null;
+      this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
+      this.timers.after(0.16, () => layer.destroy({ children: true }));
+    };
+  }
+
+  private async toMenu(): Promise<void> {
+    const { MenuScene } = await import('./menu.ts');
+    await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
+  }
+
+  override resize(view: View): void {
+    this.view = view;
+    this.paper.layout(view.width, view.height);
+    const top = view.safe.top + 20;
+    this.back.position.set(130, top + 48);
+    this.title.position.set(view.width / 2, top + 110);
+    this.header.position.set(view.width / 2, top + 230);
+    this.prev.position.set(-270, 0);
+    this.next.position.set(270, 0);
+    this.monthText.position.set(0, 0);
+    this.grid.position.set((view.width - 7 * CELL) / 2 + 12, top + 290);
+    const gridBottom = this.grid.y + 40 + this.gridRows() * CELL_H;
+    this.summary.position.set(view.width / 2, gridBottom + 28);
+    this.certBtn.position.set(view.width / 2, gridBottom + 210);
+    this.empty.position.set(view.width / 2, gridBottom + 140);
+  }
+
+  /** Week rows of the shown month. */
+  private gridRows(): number {
+    const first = this.sheet.days[0]!.weekday;
+    return Math.ceil((first + this.sheet.days.length) / 7);
+  }
+}
