@@ -1,5 +1,5 @@
 /**
- * The month certificate ("świadectwo"): a school report of the letters of the day of one month, with the red stripe
+ * The month certificate: a school report of the letters of the day of one month, with the red stripe
  * of a Polish certificate for an average of 4.75 and more. Shared as an image like the result card.
  */
 import { Container, Graphics, Rectangle } from 'pixi.js';

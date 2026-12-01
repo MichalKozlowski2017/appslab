@@ -1,6 +1,6 @@
 /**
  * The grade book: every letter of the day of a month with its grade 1..6, and the month certificate (average,
- * best day, sixes, longest run of days played), from the save alone (docs/na-litere-wciaganie.md, 4.3 "Miesiąc").
+ * best day, sixes, longest run of days played), from the save alone (docs/na-litere-wciaganie.md, section 4.3).
  */
 import { dayKey } from './calendar.ts';
 import { dayTotal, type Progress } from './progress.ts';
@@ -39,7 +39,7 @@ export interface MonthSheet {
   best: { day: string; letter: string; grade: number } | null;
   /** Longest run of days in a row played within the month. */
   bestRun: number;
-  /** "Z wyróżnieniem" (the red stripe of a Polish school certificate): average at least HONOURS_AVERAGE over at least HONOURS_DAYS days. */
+  /** With honours (the red stripe of a Polish school certificate): average at least HONOURS_AVERAGE over at least HONOURS_DAYS days. */
   honours: boolean;
   /** The month is over (its certificate is final). */
   closed: boolean;

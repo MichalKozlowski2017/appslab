@@ -17,7 +17,7 @@ export class StatsScene extends Scene {
   readonly id = 'stats';
   private readonly paper = new Paper();
   private back!: Button;
-  /** The grade book (dziennik ocen) of the letters of the day. */
+  /** The grade book of the letters of the day. */
   private journal!: Button;
   private title!: Text;
   private readonly body = new Container();

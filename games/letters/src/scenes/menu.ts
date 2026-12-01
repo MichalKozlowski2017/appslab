@@ -149,7 +149,7 @@ export class MenuScene extends Scene {
       score.position.set(0, 230);
       fitText(score, CARD_W - 60);
       if (graded) {
-        // The grade of the day opens the grade book (dziennik ocen) with the whole month.
+        // The grade of the day opens the grade book with the whole month.
         score.eventMode = 'static';
         score.cursor = 'pointer';
         score.hitArea = new Rectangle(-score.width / score.scale.x / 2, -20, score.width / score.scale.x, 88);
