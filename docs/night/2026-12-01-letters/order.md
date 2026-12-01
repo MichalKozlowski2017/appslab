@@ -130,6 +130,17 @@ Kolejność = priorytet. Zadanie, które nie przejdzie bramek w 3 podejściach, 
 - **Zależy od:** wszystkie.
 - **Nie ruszać:** —
 
+### 9. Nowe funkcje i atrakcje (dopisane przez właściciela w trakcie nocy)
+
+- **Co:** właściciel (22:30): „jak zrobisz robotę, to możesz się zastanowić nad nowymi funkcjonalnościami i atrakcjami”. Po zadaniach 1–8 w kolejności:
+  - `concept-designer` (kilka instancji z różnym nastawieniem) proponuje nowe atrakcje;
+  - wybieram tanie i bezpieczne, które nie wymagają decyzji o gustach ani serwera, i buduję je z tymi samymi bramkami;
+  - resztę opisuję w raporcie jako propozycje do wyboru.
+- **Gotowe, gdy:** każda zbudowana atrakcja przeszła bramki, a raport ma listę propozycji z kosztem.
+- **Kto:** sesja główna, concept-designer.
+- **Zależy od:** 1–8.
+- **Nie ruszać:** jak w pozostałych zadaniach.
+
 ## Decyzje z góry
 
 - **Zarabianie w 1.0** → reklamy poza rundą i zakup wyłączający reklamy (właściciel przy akceptacji: „Akceptuję, ale z reklamami”). Nowa zależność AdMob i zakupów jest dozwolona. Bez konta AdMob: identyfikatory testowe i miejsce na prawdziwe. Cena zakupu: propozycja w raporcie, nie wpisujemy jej w sklepach.
