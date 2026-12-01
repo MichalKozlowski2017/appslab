@@ -86,6 +86,10 @@ export class RoundScene extends Scene {
   private ghostShown: boolean[] = [];
   private ghostLabel: Text | null = null;
   private ghostStopped = false;
+  /** After Finish in a duel: the ghost's clock (seconds from the start) running to `to`, then `done`. */
+  private playout: { at: number; to: number; speed: number; done: () => void } | null = null;
+  /** The clock shown during and after the playout (stays at its end until the summary opens). */
+  private playoutLeft: number | null = null;
   /** Seconds from the start when the round ended (what the ghost managed by then counts). */
   private endedAt = 0;
   private bannerFade: (() => void) | null = null;
@@ -282,7 +286,9 @@ export class RoundScene extends Scene {
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.finishBtn);
   }
 
+  /** The clock shows the round's time, or the ghost's playout clock after Finish in a duel (also on resize). */
   private drawTimer(): void {
+    const timeLeft = this.playoutLeft ?? this.round.timeLeft;
     if (!this.view) return;
     if (this.round.rules.untimed) {
       // Training: no clock, just a calm label where the clock would be.
@@ -297,10 +303,10 @@ export class RoundScene extends Scene {
     const w = this.view.width;
     const x = 220;
     const barW = w - x - 140;
-    const t = this.round.timeLeft / this.round.rules.seconds;
-    const danger = this.round.timeLeft <= 10;
+    const t = timeLeft / this.round.rules.seconds;
+    const danger = timeLeft <= 10;
     const fill = Math.round(Math.max(34, barW * t));
-    const key = `${fill}:${Math.ceil(this.round.timeLeft)}:${w}`;
+    const key = `${fill}:${Math.ceil(timeLeft)}:${w}`;
     if (key === this.timerKey) return;
     this.timerKey = key;
     // A pen-drawn bar coloured in with a marker; fixed seeds, so it does not shimmer while it shrinks.
@@ -310,7 +316,7 @@ export class RoundScene extends Scene {
       this.timerFrameW = barW;
       sketchRect(this.timerFrame.clear(), x, 26, barW, 34, { seed: 43, r: 14, width: 3, amp: 1.8 });
     }
-    this.timerText.text = String(Math.ceil(this.round.timeLeft));
+    this.timerText.text = String(Math.ceil(timeLeft));
     this.timerText.style.fill = danger ? C.danger : C.ink;
   }
 
@@ -641,7 +647,8 @@ export class RoundScene extends Scene {
     if (!this.round.running) return;
     if (!this.finishArmed) {
       this.finishArmed = true;
-      this.finishBtn.setLabel(tr('finishConfirm'));
+      // In a duel giving up does not stop the ghost: say so before the second tap.
+      this.finishBtn.setLabel(tr(this.ghost ? 'finishConfirmDuel' : 'finishConfirm'));
       this.timers.after(2.5, () => {
         this.finishArmed = false;
         if (!this.finishBtn.destroyed) this.finishBtn.setLabel(tr('finish'));
@@ -671,12 +678,48 @@ export class RoundScene extends Scene {
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
     haptics.heavy();
-    this.showBanner(tr(this.ghostStopped ? 'ghostStop' : reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
-    this.timers.after(1.3, async () => {
+    const ghost = this.ghost && rival !== null && duel ? { columns: this.ghost.columns, score: rival, endAt: this.endedAt, ...duel } : undefined;
+    const toSummary = async () => {
       const { SummaryScene } = await import('./summary.ts');
-      const ghost = this.ghost && rival !== null && duel ? { columns: this.ghost.columns, score: rival, endAt: this.endedAt, ...duel } : undefined;
       void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved, ghost), { fade: 0.25, color: 0xfffdf7 });
-    });
+    };
+    const elapsed = this.round.rules.seconds - this.round.timeLeft;
+    if (this.ghost && this.endedAt > elapsed + 0.05) {
+      // Gave up in a duel: the ghost plays on to the end of its minute, shown on the clock and in its marks,
+      // so the result on the summary is not a surprise (owner, 2026-12-01: "Finish looks unfair").
+      this.showBanner(tr('finished'), 0.6);
+      this.timers.after(0.8, () => {
+        const span = this.endedAt - elapsed;
+        this.playout = { at: elapsed, to: this.endedAt, speed: Math.max(12, span / 3), done: toSummary };
+        this.finishBtn.visible = false;
+        if (this.ghostLabel) {
+          this.ghostLabel.text = tr('ghostPlaysOn', { n: this.ghostShown.filter(Boolean).length, of: this.round.slots.length });
+          this.ghostLabel.style.fill = C.accent;
+          fitText(this.ghostLabel, 250);
+        }
+      });
+      return;
+    }
+    this.showBanner(tr(this.ghostStopped ? 'ghostStop' : reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
+    this.timers.after(1.3, toSummary);
+  }
+
+  /** The ghost's playout after Finish: its clock runs fast to the end and its later stamps land one by one. */
+  private updatePlayout(dt: number): void {
+    const p = this.playout;
+    if (!p) return;
+    p.at = Math.min(p.to, p.at + dt * p.speed);
+    this.playoutLeft = this.round.rules.seconds - p.at;
+    this.drawTimer();
+    this.showGhostStamps(p.at, 'ghostPlaysOn');
+    if (p.at < p.to) return;
+    this.playout = null;
+    if (this.ghostLabel) {
+      this.ghostLabel.text = this.ghostLine();
+      this.ghostLabel.style.fill = C.muted;
+      fitText(this.ghostLabel, 250);
+    }
+    this.timers.after(1.1, p.done);
   }
 
   private ghostLine(): string {
@@ -694,6 +737,19 @@ export class RoundScene extends Scene {
   private updateGhost(): void {
     if (!this.ghost || this.ghostStopped) return;
     const elapsed = this.round.rules.seconds - this.round.timeLeft;
+    this.showGhostStamps(elapsed, 'ghostProgress');
+    // The ghost's STOP counts only if the player has not filled the sheet first.
+    const playerDone = this.round.slots.every((s) => s.status === 'stamped');
+    if (!playerDone && Number.isFinite(this.ghost.filledAt) && elapsed >= this.ghost.filledAt + 0.3) {
+      // Pens down at once, as on paper; the end banner says why.
+      this.ghostStopped = true;
+      if (this.round.running) this.handle(this.round.quit());
+    }
+  }
+
+  /** Shows the ghost's stamps made by `elapsed` (seconds from the start) next to the column names. */
+  private showGhostStamps(elapsed: number, line: 'ghostProgress' | 'ghostPlaysOn'): void {
+    if (!this.ghost) return;
     let sounded = false;
     this.ghost.columns.forEach((col, i) => {
       if (this.ghostShown[i] || !col.answer || col.at > elapsed) return;
@@ -702,21 +758,25 @@ export class RoundScene extends Scene {
       const level = stampLevel(col.answer.rarity);
       row.ghostMark.removeChildren().forEach((c) => c.destroy());
       row.ghostMark.addChild(sketchStamp(new Graphics(), 14, C.stampInk[level], 200 + i, 0.4));
+      if (line === 'ghostPlaysOn') {
+        // The round is over: the ghost's word may be shown (during the round only its stamps are).
+        const word = text(col.answer.name, 24, C.muted, this.game.pixelRatio, { fontWeight: '600' });
+        word.anchor.set(0, 0.5);
+        word.position.set(26, 0);
+        fitText(word, Math.max(80, (this.view?.width ?? 720) - row.ghostMark.x - 140));
+        row.ghostMark.addChild(word);
+      }
       row.ghostMark.visible = true;
       row.ghostMark.scale.set(1.8);
       this.tweens.to(row.ghostMark.scale, { x: 1, y: 1 }, { duration: 0.18, ease: 'backOut' });
       // After a return from the background several stamps land at once: one sound for all of them.
       if (!sounded) this.sfx.key(1.5);
       sounded = true;
-      if (this.ghostLabel) this.ghostLabel.text = this.ghostLine();
+      if (this.ghostLabel) {
+        this.ghostLabel.text = tr(line, { n: this.ghostShown.filter(Boolean).length, of: this.round.slots.length });
+        fitText(this.ghostLabel, 250);
+      }
     });
-    // The ghost's STOP counts only if the player has not filled the sheet first.
-    const playerDone = this.round.slots.every((s) => s.status === 'stamped');
-    if (!playerDone && Number.isFinite(this.ghost.filledAt) && elapsed >= this.ghost.filledAt + 0.3) {
-      // Pens down at once, as on paper; the end banner says why.
-      this.ghostStopped = true;
-      if (this.round.running) this.handle(this.round.quit());
-    }
   }
 
   override update(dt: number): void {
@@ -729,6 +789,7 @@ export class RoundScene extends Scene {
     const blink = Math.floor(this.caretTime * 2.2) % 2 === 0;
     for (const row of this.rows) row.caret.alpha = blink ? 1 : 0.15;
     for (const row of this.rows) if (row.dots.visible) row.dots.alpha = 0.4 + 0.6 * Math.abs(Math.sin(this.caretTime * 6));
+    this.updatePlayout(dt);
     if (this.round.running) {
       this.updateGhost();
       this.drawTimer();
