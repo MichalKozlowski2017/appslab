@@ -1,6 +1,7 @@
 import { gameServices } from '@appslab/core';
 import { Game } from '@appslab/kit2d';
 import { GAME_SERVICES } from './game-services-config.ts';
+import { startAds } from './ads.ts';
 import { loadArt } from './art.ts';
 import { flushWordReports, loadWordReports } from './word-reports.ts';
 import { loadDicts, params } from './data.ts';
@@ -16,8 +17,9 @@ applySettings(game.sound);
 initSounds(game.sound);
 setButtonSound(() => sfx(game.sound).ui());
 
-// Leaderboards (Game Center / Play Games): sign-in at start; boards without ids stay off.
-void gameServices.init(GAME_SERVICES);
+// Ads first (the consent forms: GDPR, then tracking on iOS), then the leaderboards (Game Center / Play Games)
+// sign-in, so the system dialogs never overlap; boards without ids stay off.
+void startAds(game).then(() => gameServices.init(GAME_SERVICES));
 
 // Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | tutorial (with ?fresh for a clean save).
 const scene = params.get('scene');

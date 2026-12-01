@@ -135,6 +135,15 @@ export const PL: Record<string, string> = {
 
   // Tutorial
   introGo: 'Zaczynamy',
+  noAdsBuy: 'Usuń reklamy',
+  noAdsBuyPrice: 'Usuń reklamy · {price}',
+  noAdsNote: 'Jednorazowy zakup. Reklamy znikają na zawsze, na tym i każdym Twoim urządzeniu z tym samym kontem.',
+  noAdsRestore: 'Przywróć zakup',
+  noAdsThanks: 'Grasz bez reklam. Dziękujemy za wsparcie!',
+  noAdsPending: 'Zakup czeka na potwierdzenie. Reklamy znikną, gdy sklep go zatwierdzi.',
+  noAdsFailed: 'Zakup się nie udał. Spróbuj jeszcze raz za chwilę.',
+  noAdsNothing: 'Nie znaleziono zakupu na tym koncie.',
+  adPrivacy: 'Prywatność reklam',
   journalTitle: 'Dziennik ocen',
   journalOpen: 'Dziennik',
   journalWeekdays: 'Pn,Wt,Śr,Cz,Pt,So,Nd',

@@ -9,6 +9,8 @@ import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
 import { sketchEllipse, sketchEllipseFill, sketchFill, sketchLine, sketchRect } from '../sketch.ts';
 import { backButton } from './stats.ts';
+import { ads, isNative } from '@appslab/core';
+import { adsFree, buyNoAds, noAdsPrice, restoreNoAds } from '../ads.ts';
 
 type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords';
 const SWITCHES: [Switch, string][] = [
@@ -40,6 +42,11 @@ export class SettingsScene extends Scene {
   private armed = false;
   private note!: Text;
   private disarm: (() => void) | null = null;
+  /** No ads: the purchase, restoring it, the ad privacy form (UMP requires a way to change the consent). */
+  private readonly shop = new Container();
+  private buyBtn: Button | null = null;
+  private shopNote!: Text;
+  private busy = false;
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -72,7 +79,8 @@ export class SettingsScene extends Scene {
     this.note = text(tr('reportWordsNote'), 24, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: CARD_W - 40, align: 'center' });
     this.note.anchor.set(0.5, 0);
     this.reset = button(tr('reset'), res, () => this.onReset(), { width: 560, height: 96, color: '#e2473b', fontSize: 34 });
-    this.addChild(this.note, this.reset);
+    this.addChild(this.note, this.reset, this.shop);
+    this.buildShop();
     this.game.markReady();
   }
 
@@ -106,6 +114,62 @@ export class SettingsScene extends Scene {
     haptics.tap();
   }
 
+  private buildShop(): void {
+    const res = this.game.pixelRatio;
+    this.shop.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.buyBtn = null;
+    let y = 0;
+    if (adsFree()) {
+      this.shopNote = text(tr('noAdsThanks'), 28, C.ink, res, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: CARD_W - 40 });
+      this.shopNote.anchor.set(0.5, 0);
+      this.shop.addChild(this.shopNote);
+      return;
+    }
+    this.buyBtn = button(tr('noAdsBuy'), res, () => void this.onBuy(), { width: 560, height: 96, color: '#e8742c', fontSize: 34 });
+    this.buyBtn.y = 48;
+    y = 110;
+    this.shopNote = text(tr('noAdsNote'), 24, C.muted, res, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: CARD_W - 40 });
+    this.shopNote.anchor.set(0.5, 0);
+    this.shopNote.y = y;
+    const restore = button(tr('noAdsRestore'), res, () => void this.onRestore(), { width: 270, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 28 });
+    const privacy = button(tr('adPrivacy'), res, () => void ads.privacyOptions(), { width: 270, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 28 });
+    restore.position.set(-140, y + this.shopNote.height + 64);
+    privacy.position.set(140, y + this.shopNote.height + 64);
+    this.shop.addChild(this.buyBtn, this.shopNote, restore);
+    if (isNative()) this.shop.addChild(privacy);
+    else restore.x = 0;
+    // The price comes from the store (a TestFlight build without the product set up shows no price).
+    void noAdsPrice().then((price) => {
+      if (price && this.buyBtn && !this.buyBtn.destroyed) this.buyBtn.setLabel(tr('noAdsBuyPrice', { price }));
+    });
+  }
+
+  private async onBuy(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const r = await buyNoAds();
+    this.busy = false;
+    if (this.destroyed) return;
+    if (r === 'bought') {
+      sfx(this.game.sound).key(1.4);
+      haptics.success();
+      this.buildShop();
+      if (this.view) this.resize(this.view);
+    } else this.shopNote.text = tr(r === 'pending' ? 'noAdsPending' : 'noAdsFailed');
+  }
+
+  private async onRestore(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const ok = await restoreNoAds();
+    this.busy = false;
+    if (this.destroyed) return;
+    if (ok) {
+      this.buildShop();
+      if (this.view) this.resize(this.view);
+    } else this.shopNote.text = tr('noAdsNothing');
+  }
+
   private onReset(): void {
     if (!this.armed) {
       this.armed = true;
@@ -119,7 +183,7 @@ export class SettingsScene extends Scene {
     this.disarm?.();
     // Settings survive a progress reset.
     const settings = { ...progress.settings };
-    setProgress({ ...freshProgress(), settings, tutorialDone: true });
+    setProgress({ ...freshProgress(), settings, tutorialDone: true, noAds: progress.noAds, intro: progress.intro });
     persist();
     this.armed = false;
     this.reset.setLabel(tr('resetDone'));
@@ -130,7 +194,10 @@ export class SettingsScene extends Scene {
     await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
   }
 
+  private view: View | null = null;
+
   override resize(view: View): void {
+    this.view = view;
     this.paper.layout(view.width, view.height);
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
@@ -138,7 +205,8 @@ export class SettingsScene extends Scene {
     this.card.position.set((view.width - CARD_W) / 2, top + 240);
     const below = this.card.y + ROW_H * this.rows.length;
     this.note.position.set(view.width / 2, below + 24);
-    // Under the card, away from the switches but not stranded at the bottom of a tall screen.
-    this.reset.position.set(view.width / 2, below + this.note.height + 150);
+    this.shop.position.set(view.width / 2, below + this.note.height + 60);
+    // The reset at the very end, away from the switches and the purchase.
+    this.reset.position.set(view.width / 2, this.shop.y + this.shop.height + 110);
   }
 }

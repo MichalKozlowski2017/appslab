@@ -13,7 +13,7 @@ import { progress, type SaveResult } from '../state.ts';
 import { dailyLadder, weekKey } from '../sim/calendar.ts';
 import { weeklyBest } from '../sim/progress.ts';
 import { gameServices } from '@appslab/core';
-import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
+import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitial as showAd } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
@@ -218,10 +218,13 @@ export class SummaryScene extends Scene {
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
     const nextLetter = async () => {
-      // A full-screen ad may sit between training rounds (switched off; ?ads=preview shows the place).
-      if (interstitialDue()) {
-        this.showInterstitial(() => void nextLetter2());
-        return;
+      // A full-screen ad may sit between rounds, at most every third, never right after a weekly record.
+      if (interstitialDue(this.newWeekly)) {
+        if (adsPreview()) {
+          this.showInterstitial(() => void nextLetter2());
+          return;
+        }
+        await showAd();
       }
       await nextLetter2();
     };

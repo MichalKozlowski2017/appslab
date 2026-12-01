@@ -1,43 +1,136 @@
 /**
- * Ad slots, switched off. The owner's rules (owner-15): never during a round, never in the letter of the day,
- * never rewarded. Places prepared: a bottom banner on the menu and the summary, and a full-screen ad between
- * training rounds at most every third round.
+ * Ads and the purchase that removes them (owner, 2026-12-01: ads outside the round and a one-time purchase that
+ * switches them off). The owner's rules (owner-15): never during a round, never in the letter of the day, never
+ * rewarded. A bottom banner on the menu and the summaries only; a full-screen ad between School duels at most every
+ * third duel and never right after a new weekly record.
  *
- * ?ads=preview shows grey placeholders, so the layout can be judged before an ad SDK exists.
- * Turning ads on needs: the AdMob plugin in games/letters (the kit has `ads` in @appslab/core), consent,
- * store declarations and replacing the placeholders below with real calls.
+ * Until the owner's AdMob account exists the builds use Google's test units (TEST_AD_UNITS, `testing: true`); the
+ * real ids go into ADS below, into Info.plist (GADApplicationIdentifier) and AndroidManifest (APPLICATION_ID).
+ *
+ * Playtests: ?ads=preview shows grey placeholders of both kinds; ?banner=60 fakes a 60 pt banner in the browser;
+ * ?noads fakes a bought "no ads"; ?iapmock makes the purchase succeed in the browser.
  */
 import { Container, Graphics } from 'pixi.js';
+import { ads, type AdsConfig, isNative, TEST_AD_UNITS } from '@appslab/core';
+import { buy, type BuyResult, getProduct, owns, restore } from '@appslab/core/purchases';
+import type { Game } from '@appslab/kit2d';
 import { params } from './data.ts';
+import { persist, progress } from './state.ts';
 import { C, text } from './ui.ts';
 
-export const ADS_ENABLED = false;
+export const ADS_ENABLED = true;
+
+export const ADS: AdsConfig = {
+  ios: TEST_AD_UNITS.ios,
+  android: TEST_AD_UNITS.android,
+  testing: true,
+};
+
+/** One-time product in App Store Connect and Google Play Console (non-consumable): no ads, forever. */
+export const NO_ADS_ID = 'letters.noads';
+
+/** Scenes that may show the bottom banner: menu and summaries, never a round, a list or a card on screen. */
+const BANNER_SCENES: ReadonlySet<string> = new Set(['menu', 'summary', 'school-summary', 'stats', 'journal', 'settings']);
 
 /** Placeholders visible (playtests and layout review). */
 export const adsPreview = (): boolean => params.get('ads') === 'preview';
 
-/** Height reserved for the bottom banner (game units), 0 when no banner is shown. */
-export const bannerHeight = (): number => (ADS_ENABLED || adsPreview() ? 120 : 0);
+/** The player bought "no ads" (or a playtest fakes it). */
+export const adsFree = (): boolean => progress.noAds || params.has('noads');
 
-/** Full-screen ad after every third training round (never after the letter of the day or the tutorial). */
+/** Game units per CSS point (set every frame from the view): the banner reports its height in points. */
+let unitsPerPoint = 1;
+
+/** Height the bottom banner takes now (game units), 0 when none is shown. Layouts keep their buttons above it. */
+export function bannerHeight(): number {
+  if (adsPreview()) return 120;
+  return ads.bannerHeight > 0 ? Math.ceil(ads.bannerHeight * unitsPerPoint) + 8 : 0;
+}
+
+/**
+ * Starts the ads after the consent forms (GDPR, then App Tracking Transparency on iOS) and shows the banner on the
+ * scenes that allow it. Resolves when the consent is settled, so sign-in dialogs (Game Center) come after it.
+ */
+export async function startAds(game: Game): Promise<void> {
+  ads.disabled = !ADS_ENABLED || adsFree();
+  const simulated = Number(params.get('banner'));
+  if (simulated > 0 && !ads.disabled) ads.simulateBanner(simulated);
+  // A purchase made on another device or before a reinstall: silently, no dialog.
+  void syncNoAds();
+  // Every banner change lays the scene out again, so no button ever sits under the banner.
+  ads.onBanner(() => {
+    const scene = game.scenes.current;
+    if (scene) scene.resize(game.view);
+  });
+  let shownOn: string | null = null;
+  game.app.ticker.add(() => {
+    unitsPerPoint = game.view.width / (game.app.screen.width || game.view.width);
+    const id = game.scenes.current?.id ?? null;
+    if (id === shownOn) return;
+    shownOn = id;
+    void (id && BANNER_SCENES.has(id) && !ads.disabled ? ads.showBanner() : ads.hideBanner());
+  });
+  if (!ads.disabled && isNative()) await ads.init(ADS, () => import('@appslab/core/admob'));
+}
+
+/** Full-screen ad after every third School duel (counted when a duel is saved). */
 export const INTERSTITIAL_EVERY = 3;
-let trainingRounds = 0;
+let duels = 0;
 let shownFor = 0;
 
-/** Counts a finished training round (called once per round when it is saved). */
+/** Counts a finished duel (called once per duel when it is saved). */
 export function noteTrainingRound(): void {
-  trainingRounds++;
+  duels++;
 }
 
-/** True once per third training round, when a full-screen ad would show before the next one. */
-export function interstitialDue(): boolean {
-  if (!ADS_ENABLED && !adsPreview()) return false;
-  if (trainingRounds === 0 || trainingRounds % INTERSTITIAL_EVERY !== 0 || shownFor === trainingRounds) return false;
-  shownFor = trainingRounds;
-  return true;
+/** True once per third duel, when a full-screen ad shows before the next one; never right after a weekly record. */
+export function interstitialDue(record = false): boolean {
+  if (adsFree() || (!ADS_ENABLED && !adsPreview())) return false;
+  if (duels === 0 || duels % INTERSTITIAL_EVERY !== 0 || shownFor === duels) return false;
+  shownFor = duels;
+  return !record;
 }
 
-/** Grey placeholder of an ad slot with its description. */
+/** Shows the full-screen ad if one is ready (resolves when it is closed; false when nothing showed). */
+export async function showInterstitial(): Promise<boolean> {
+  if (adsFree()) return false;
+  return ads.showInterstitial();
+}
+
+// The purchase
+
+let priceCache: Promise<string | null> | null = null;
+/** Localized price of "no ads" from the store, or null (no store: the browser, or the product not set up yet). */
+export const noAdsPrice = (): Promise<string | null> => (priceCache ??= getProduct(NO_ADS_ID).then((p) => p?.price ?? null));
+
+function unlock(): void {
+  progress.noAds = true;
+  persist();
+  ads.disabled = true;
+  void ads.hideBanner();
+}
+
+/** At startup: a purchase from another device or before a reinstall. */
+export async function syncNoAds(): Promise<void> {
+  if (progress.noAds) return;
+  if (await owns(NO_ADS_ID)) unlock();
+}
+
+/** Buys "no ads": 'pending' (Ask to Buy, cash payment) unlocks later, at the next start. */
+export async function buyNoAds(): Promise<BuyResult> {
+  const r = params.has('iapmock') ? 'bought' : await buy(NO_ADS_ID);
+  if (r === 'bought') unlock();
+  return r;
+}
+
+/** Restores the purchase (required by Apple); true when it is owned. */
+export async function restoreNoAds(): Promise<boolean> {
+  const ok = params.has('iapmock') || (await restore(NO_ADS_ID));
+  if (ok) unlock();
+  return ok;
+}
+
+/** Grey placeholder of an ad slot with its description (?ads=preview). */
 export function placeholder(width: number, height: number, label: string, resolution: number): Container {
   const view = new Container();
   const g = new Graphics()

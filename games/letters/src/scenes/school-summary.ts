@@ -11,7 +11,7 @@ import { type DuelOutcome, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
 import { levelName } from '../school-names.ts';
 import { sfx } from '../sfx.ts';
 import { progress, type SaveResult } from '../state.ts';
-import { bannerHeight, placeholder, adsPreview } from '../ads.ts';
+import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitial } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
@@ -160,6 +160,11 @@ export class SchoolSummaryScene extends Scene {
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
     const next = async () => {
+      // A full-screen ad may come before every third duel, never right after a weekly record (owner-15).
+      if (interstitialDue(this.saved.newWeekly)) {
+        if (adsPreview()) await this.previewInterstitial();
+        else await showInterstitial();
+      }
       const { SchoolRoundScene } = await import('./school-round.ts');
       void this.game.scenes.go(new SchoolRoundScene(), { fade: 0.2, color: 0xfffdf7 });
     };
@@ -227,6 +232,24 @@ export class SchoolSummaryScene extends Scene {
     sfx(this.game.sound).fanfare();
     haptics.success();
     this.timers.after(3, close);
+  }
+
+  /** Placeholder of a full-screen ad with a close button (?ads=preview); resolves when it is closed. */
+  private previewInterstitial(): Promise<void> {
+    return new Promise((done) => {
+      const res = this.game.pixelRatio;
+      const v = this.game.view;
+      const layer = new Container();
+      const ad = placeholder(v.width, v.height, tr('adFull'), res);
+      const close = button(tr('adClose'), res, () => {
+        layer.destroy({ children: true });
+        done();
+      }, { width: 280, height: 96, color: '#24324a', fontSize: 34 });
+      close.position.set(v.width / 2, v.height - v.safe.bottom - 140);
+      layer.addChild(ad, close);
+      layer.eventMode = 'static';
+      this.addChild(layer);
+    });
   }
 
   override resize(view: View): void {

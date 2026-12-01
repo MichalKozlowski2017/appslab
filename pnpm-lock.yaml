@@ -112,6 +112,9 @@ importers:
       '@appslab/kit2d':
         specifier: workspace:*
         version: link:../../packages/kit2d
+      '@capacitor-community/admob':
+        specifier: 8.3.0
+        version: 8.3.0
       '@capacitor/android':
         specifier: ^8.6.2
         version: 8.6.2(@capacitor/core@8.6.2)
@@ -133,6 +136,9 @@ importers:
       '@capacitor/share':
         specifier: ^8.0.3
         version: 8.0.3(@capacitor/core@8.6.2)
+      '@capgo/native-purchases':
+        specifier: 8.9.17
+        version: 8.9.17(@capacitor/core@8.6.2)
       pixi.js:
         specifier: ^8.23.0
         version: 8.23.0

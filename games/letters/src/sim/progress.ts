@@ -60,6 +60,8 @@ export interface Progress {
   tutorialDone: boolean;
   /** First-time cards already shown (intro.ts): 'school', 'daily', 'list', 'special'. */
   intro: string[];
+  /** The one-time purchase that removes the ads (kept through a progress reset). */
+  noAds: boolean;
   /** List sheet prototype: most words on one sheet. */
   listBest: number;
   /** The School: class, wins toward promotion, win streak (ranked duels with the ghost). */
@@ -78,6 +80,7 @@ export const freshProgress = (): Progress => ({
   words: {},
   tutorialDone: false,
   intro: [],
+  noAds: false,
   listBest: 0,
   school: freshSchool(),
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
@@ -107,6 +110,7 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
     ),
     words: raw.words ?? {},
     intro: Array.isArray(raw.intro) ? raw.intro : [],
+    noAds: raw.noAds === true,
   };
 }
 

@@ -82,6 +82,8 @@ describe('progress', () => {
   it('first-time cards: an old save has none seen, a new save keeps them', () => {
     expect(migrate({ bestScore: 10 } as never).intro).toEqual([]);
     expect(migrate({ ...freshProgress(), intro: ['school'] }).intro).toEqual(['school']);
+    expect(migrate({ bestScore: 10 } as never).noAds).toBe(false);
+    expect(migrate({ ...freshProgress(), noAds: true }).noAds).toBe(true);
   });
 
   it('streak grows day by day and resets after a gap', () => {
