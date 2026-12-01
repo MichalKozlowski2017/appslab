@@ -154,7 +154,9 @@ export class ListRound {
       s.since = 0;
       return [];
     }
-    const wholeAlias = s.since >= this.rules.prefixPause && this.aliasDone();
+    // A whole longer alias (Aktor|ka, Naleśnik|i) stays with the stamp, also typed without a pause, unless its letters
+    // with this key start a known word (then they were the next word: review 2026-12-01, special columns).
+    const wholeAlias = this.aliasDone();
     this.spelled = null;
     if (how === 'full') {
       // The whole shown name, and a longer alias may still go on from it ("Stany Zjednoczone" + " Ameryki"): the stamp
@@ -264,7 +266,7 @@ export class ListRound {
     const last = this.words.at(-1);
     if (this.sincePaused !== null && last && this.index.hasLonger(last.typed + ch, last.answer, true)) return null;
     // Whether the held keys with this one start a known word is asked of the column they go to (Round.holdForName).
-    const wholeAlias = !!s && s.since >= this.rules.prefixPause && this.aliasDone() && !target.hasKnownPrefix(this.typed + s.held + ch);
+    const wholeAlias = !!s && this.aliasDone() && !target.hasKnownPrefix(this.typed + s.held + ch);
     const held = s && !wholeAlias ? s.held : '';
     this.spelled = null;
     this.sincePaused = null;
