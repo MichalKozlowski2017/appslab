@@ -48,18 +48,12 @@ export function setProgress(next: Progress): void {
  */
 export interface SaveResult {
   newBest: boolean;
-  /** Ranked play: a new record of the week. */
+  /** The School: a new record of the week. */
   newWeekly: boolean;
 }
 
 export function saveRound(round: Round, mode: RoundMode): SaveResult {
   const newBest = round.score > progress.bestScore && progress.rounds > 0;
-  let newWeekly = false;
-  if (mode.kind === 'ranked') {
-    newWeekly = recordRanked(progress, weekKey(new Date()), round.score);
-    // The service keeps each player's best score of the week itself.
-    void gameServices.submit('weekly', round.score);
-  }
   recordRound(
     progress,
     round.score,
@@ -76,10 +70,10 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
     });
   }
   if (mode.kind === 'tutorial') progress.tutorialDone = true;
-  if (mode.kind === 'training' || mode.kind === 'ranked') noteTrainingRound();
+  if (mode.kind === 'training') noteTrainingRound();
   reportWords(round);
   persist();
-  return { newBest, newWeekly };
+  return { newBest, newWeekly: false };
 }
 
 /**

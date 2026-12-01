@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duelEndAt, duelOutcome, freshSchool, ghostProfileOf, recordDuel, settlePending, startDuel, TOP_LEVEL, WINS_TO_PROMOTE } from './school.ts';
+import { duelOutcome, freshSchool, ghostProfileOf, recordDuel, settlePending, startDuel, TOP_LEVEL, WINS_TO_PROMOTE } from './school.ts';
 
 describe('school', () => {
   it('three wins promote to the next class; a loss ends the streak but takes no wins away', () => {
@@ -30,12 +30,6 @@ describe('school', () => {
     expect(high.think[1]).toBeLessThan(low.think[1]);
     expect(duelOutcome(10, 9)).toBe('win');
     expect(duelOutcome(9, 9)).toBe('tie');
-  });
-
-  it('giving up while ahead does not stop the ghost; its STOP or the player full sheet do', () => {
-    expect(duelEndAt({ ghostStop: null, playerFilled: null, seconds: 60 })).toBe(60);
-    expect(duelEndAt({ ghostStop: 31.5, playerFilled: null, seconds: 60 })).toBe(31.5);
-    expect(duelEndAt({ ghostStop: null, playerFilled: 22, seconds: 60 })).toBe(22);
   });
 
   it('a duel left open by a killed app counts as lost', () => {

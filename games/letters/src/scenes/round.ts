@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type Text, type Texture } from 'pixi.js';
-import { haptics, Rng } from '@appslab/core';
+import { haptics } from '@appslab/core';
 import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
@@ -13,16 +13,14 @@ import { persist, progress, saveRound } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
 import { dailyTimeLeft, snapshotDaily, startDaily } from '../sim/progress.ts';
-import { type Ghost, ghostScore, makeGhost } from '../sim/ghost.ts';
-import { duelEndAt, duelOutcome, ghostProfileOf, recordDuel, startDuel } from '../sim/school.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
 /**
- * Daily: the letter of the day (one attempt). Ranked: random letter, 60 s, the weekly leaderboard.
- * Training: random letter without a clock. Tutorial: the first launch.
+ * Daily: the letter of the day (one attempt). Training: random letter without a clock. Tutorial: the first launch.
+ * (The School plays the open sheet: scenes/school-round.ts.)
  */
-export type RoundMode = { kind: 'daily'; day: string } | { kind: 'ranked' } | { kind: 'training' } | { kind: 'tutorial' };
+export type RoundMode = { kind: 'daily'; day: string } | { kind: 'training' } | { kind: 'tutorial' };
 
 /** One particle texture for every round (rounds are unlimited, so no new texture per round). */
 let inkDot: Texture | null = null;
@@ -37,8 +35,6 @@ interface Row {
   dots: Text;
   unknown: Container;
   stamp: Container;
-  /** The ghost's stamp of this column (variant C of the ghost test). */
-  ghostMark: Container;
   stampPlate: Graphics;
   stampText: Text;
   height: number;
@@ -81,17 +77,6 @@ export class RoundScene extends Scene {
   private shaker!: Shaker;
   private caretTime = 0;
   private lastSecond = -1;
-  /** The School (ranked): the ghost of the player's class and which of its stamps are already shown. */
-  private ghost: Ghost | null = null;
-  private ghostShown: boolean[] = [];
-  private ghostLabel: Text | null = null;
-  private ghostStopped = false;
-  /** After Finish in a duel: the ghost's clock (seconds from the start) running to `to`, then `done`. */
-  private playout: { at: number; to: number; speed: number; done: () => void } | null = null;
-  /** The clock shown during and after the playout (stays at its end until the summary opens). */
-  private playoutLeft: number | null = null;
-  /** Seconds from the start when the round ended (what the ghost managed by then counts). */
-  private endedAt = 0;
   private bannerFade: (() => void) | null = null;
   /** The drum has stopped: columns show the letter and the caret. */
   private landed = false;
@@ -148,31 +133,11 @@ export class RoundScene extends Scene {
     this.round = new Round(
       this.letter,
       categories.map((c) => new LetterIndex(c, this.letter, this.dicts[c])),
-      {
-        ...(seconds ? { seconds } : {}),
-        untimed,
-        // The School: speed bonus; no weekly freshness, the ghost has none either (a fair duel, 2026-12-01).
-        ...(this.mode.kind === 'ranked' ? { speedBonus: true } : {}),
-      },
+      { ...(seconds ? { seconds } : {}), untimed },
     );
-
-    if (this.mode.kind === 'ranked') {
-      // The ghost of the player's class, from its own RNG (one draw from game.rng).
-      const ghostRng = new Rng(this.game.rng.int(1, 2 ** 31 - 1));
-      const profile = ghostProfileOf(progress.school.level);
-      this.ghost = makeGhost(this.round.slots.map((s) => s.index), ghostRng, profile, this.round.rules.seconds);
-      // Saved before the round: a killed app settles this duel as lost next time (no streak kept by quitting).
-      startDuel(progress.school);
-      persist();
-    }
 
     this.addChild(this.paper, this.notebook, this.header);
     this.buildHeader(res);
-    if (this.ghost) {
-      this.ghostLabel = text(this.ghostLine(), 24, C.muted, res, { fontWeight: '700' });
-      fitText(this.ghostLabel, 250);
-      this.header.addChild(this.ghostLabel);
-    }
     this.rows = this.round.slots.map((slot, i) => this.buildRow(i, tr(`cat_${slot.category}`), res));
 
     this.keyboard = new Keyboard(this.tweens, this.timers, res);
@@ -233,7 +198,6 @@ export class RoundScene extends Scene {
     this.drum.position.set(40 + 75, 75);
     this.timerText.position.set(w - 32, 8);
     this.scoreText.position.set(220, 96);
-    this.ghostLabel?.position.set(222, 142);
     this.finishBtn.position.set(w - 132, 124);
     this.drawTimer();
 
@@ -250,8 +214,6 @@ export class RoundScene extends Scene {
       row.label.position.set(48, 6);
       row.field.position.set(FIELD_X, rowH * 0.58);
       row.stamp.position.set(w - 78, rowH * 0.52);
-      // Next to the column name, so it never covers the typed word, "unknown" or the stamp.
-      row.ghostMark.position.set(row.label.x + row.label.width + 26, row.label.y + 14);
       row.unknown.position.set(w - 150, rowH * 0.58);
       this.refreshRow(i);
     });
@@ -287,9 +249,9 @@ export class RoundScene extends Scene {
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.finishBtn);
   }
 
-  /** The clock shows the round's time, or the ghost's playout clock after Finish in a duel (also on resize). */
+  /** The clock shows the round's time (also on resize). */
   private drawTimer(): void {
-    const timeLeft = this.playoutLeft ?? this.round.timeLeft;
+    const timeLeft = this.round.timeLeft;
     if (!this.view) return;
     if (this.round.rules.untimed) {
       // Training: no clock, just a calm label where the clock would be.
@@ -338,9 +300,6 @@ export class RoundScene extends Scene {
     pillText.anchor.set(0.5);
     const rx = pillText.width / 2 + 22;
     unknown.addChild(sketchEllipse(new Graphics(), 0, 2, rx, 30, { seed: 60 + i, color: C.muted, width: 3, amp: 2 }), pillText);
-    // The ghost's stamp: a small pencil circle tinted with its rarity, no word (variant C).
-    const ghostMark = new Container();
-    ghostMark.visible = false;
     const stamp = new Container();
     const stampPlate = new Graphics();
     const stampText = text('', 36, C.ink, res, { fontWeight: '700' });
@@ -350,7 +309,7 @@ export class RoundScene extends Scene {
     stampArt.anchor.set(0.5);
     stamp.addChild(stampPlate, stampArt, stampText);
     stamp.visible = false;
-    view.addChild(bg, labelText, hint, field, caret, dots, unknown, ghostMark, stamp);
+    view.addChild(bg, labelText, hint, field, caret, dots, unknown, stamp);
     view.eventMode = 'static';
     view.on('pointerdown', () => {
       if (!this.round.running) return;
@@ -361,7 +320,7 @@ export class RoundScene extends Scene {
       this.handle(events);
     });
     this.notebook.addChild(view);
-    return { view, bg, label: labelText, field, hint, caret, dots, unknown, stamp, ghostMark, stampPlate, stampText, height: 140 };
+    return { view, bg, label: labelText, field, hint, caret, dots, unknown, stamp, stampPlate, stampText, height: 140 };
   }
 
   /** Redraws a row from the round state. */
@@ -563,7 +522,7 @@ export class RoundScene extends Scene {
     persist();
   }
 
-  /** `used`: the word was already stamped in this column this week (ranked): a grey stamp "already", base points. */
+  /** `used`: the word was already stamped in this column this week (Round's freshness rule): a grey stamp "already", base points. */
   private onStamp(i: number, rarity: number, points: number, used = false): void {
     const row = this.rows[i]!;
     if (this.round.running) this.snapshot();
@@ -648,8 +607,7 @@ export class RoundScene extends Scene {
     if (!this.round.running) return;
     if (!this.finishArmed) {
       this.finishArmed = true;
-      // In a duel giving up does not stop the ghost: say so before the second tap.
-      this.finishBtn.setLabel(tr(this.ghost ? 'finishConfirmDuel' : 'finishConfirm'));
+      this.finishBtn.setLabel(tr('finishConfirm'));
       this.timers.after(2.5, () => {
         this.finishArmed = false;
         if (!this.finishBtn.destroyed) this.finishBtn.setLabel(tr('finish'));
@@ -662,122 +620,14 @@ export class RoundScene extends Scene {
   private onEnd(reason: 'time' | 'filled' | 'quit'): void {
     // The clock is drawn only while the round runs: show its final state (0 at the buzzer, not the last "1").
     this.drawTimer();
-    // Until when the ghost's stamps count (sim/school.ts): giving up while ahead lets the ghost play on.
-    this.endedAt = duelEndAt({
-      ghostStop: this.ghostStopped && this.ghost ? this.ghost.filledAt : null,
-      playerFilled: this.round.filledElapsed,
-      seconds: this.round.rules.seconds,
-    });
     const saved = saveRound(this.round, this.mode);
-    const rival = this.ghost ? this.ghostPoints() : null;
-    let duel: { outcome: ReturnType<typeof duelOutcome>; promoted: boolean } | null = null;
-    if (this.ghost && rival !== null) {
-      const outcome = duelOutcome(this.round.score, rival);
-      duel = { outcome, ...recordDuel(progress.school, outcome) };
-      persist();
-    }
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
     haptics.heavy();
-    const ghost = this.ghost && rival !== null && duel ? { columns: this.ghost.columns, score: rival, endAt: this.endedAt, ...duel } : undefined;
-    const toSummary = async () => {
+    this.showBanner(tr(reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
+    this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
-      void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved, ghost), { fade: 0.25, color: 0xfffdf7 });
-    };
-    const elapsed = this.round.rules.seconds - this.round.timeLeft;
-    if (this.ghost && this.endedAt > elapsed + 0.05) {
-      // Gave up in a duel: the ghost plays on to the end of its minute, shown on the clock and in its marks,
-      // so the result on the summary is not a surprise (owner, 2026-12-01: "Finish looks unfair").
-      this.showBanner(tr('finished'), 0.6);
-      this.timers.after(0.8, () => {
-        const span = this.endedAt - elapsed;
-        this.playout = { at: elapsed, to: this.endedAt, speed: Math.max(12, span / 3), done: toSummary };
-        this.finishBtn.visible = false;
-        if (this.ghostLabel) {
-          this.ghostLabel.text = tr('ghostPlaysOn', { n: this.ghostShown.filter(Boolean).length, of: this.round.slots.length });
-          this.ghostLabel.style.fill = C.accent;
-          // Finish is hidden during the playout: the label may take its place.
-          fitText(this.ghostLabel, 440);
-        }
-      });
-      return;
-    }
-    this.showBanner(tr(this.ghostStopped ? 'ghostStop' : reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
-    this.timers.after(1.3, toSummary);
-  }
-
-  /** The ghost's playout after Finish: its clock runs fast to the end and its later stamps land one by one. */
-  private updatePlayout(dt: number): void {
-    const p = this.playout;
-    if (!p) return;
-    p.at = Math.min(p.to, p.at + dt * p.speed);
-    this.playoutLeft = this.round.rules.seconds - p.at;
-    this.drawTimer();
-    this.showGhostStamps(p.at, 'ghostPlaysOn');
-    if (p.at < p.to) return;
-    this.playout = null;
-    if (this.ghostLabel) {
-      this.ghostLabel.text = this.ghostLine();
-      this.ghostLabel.style.fill = C.muted;
-      fitText(this.ghostLabel, 250);
-    }
-    this.timers.after(1.1, p.done);
-  }
-
-  private ghostLine(): string {
-    const done = this.ghostShown.filter(Boolean).length;
-    return tr('ghostProgress', { n: done, of: this.round.slots.length });
-  }
-
-  /** The ghost's points with the player's stamp values (no freshness: the bot has no week), plus its speed bonus. */
-  private ghostPoints(): number {
-    const r = this.round.rules;
-    return ghostScore(this.ghost!, (a) => r.basePoints + a.rarity * r.rarityPoints, r.seconds, r.speedBonus, this.endedAt + 0.01);
-  }
-
-  /** Variant C: the ghost's stamps appear when it stamps; a full ghost sheet stops the round (the STOP of paper). */
-  private updateGhost(): void {
-    if (!this.ghost || this.ghostStopped) return;
-    const elapsed = this.round.rules.seconds - this.round.timeLeft;
-    this.showGhostStamps(elapsed, 'ghostProgress');
-    // The ghost's STOP counts only if the player has not filled the sheet first.
-    const playerDone = this.round.slots.every((s) => s.status === 'stamped');
-    if (!playerDone && Number.isFinite(this.ghost.filledAt) && elapsed >= this.ghost.filledAt + 0.3) {
-      // Pens down at once, as on paper; the end banner says why.
-      this.ghostStopped = true;
-      if (this.round.running) this.handle(this.round.quit());
-    }
-  }
-
-  /** Shows the ghost's stamps made by `elapsed` (seconds from the start) next to the column names. */
-  private showGhostStamps(elapsed: number, line: 'ghostProgress' | 'ghostPlaysOn'): void {
-    if (!this.ghost) return;
-    let sounded = false;
-    this.ghost.columns.forEach((col, i) => {
-      if (this.ghostShown[i] || !col.answer || col.at > elapsed) return;
-      this.ghostShown[i] = true;
-      const row = this.rows[i]!;
-      const level = stampLevel(col.answer.rarity);
-      row.ghostMark.removeChildren().forEach((c) => c.destroy());
-      row.ghostMark.addChild(sketchStamp(new Graphics(), 14, C.stampInk[level], 200 + i, 0.4));
-      if (line === 'ghostPlaysOn') {
-        // The round is over: the ghost's word may be shown (during the round only its stamps are).
-        const word = text(col.answer.name, 24, C.muted, this.game.pixelRatio, { fontWeight: '600' });
-        word.anchor.set(0, 0.5);
-        word.position.set(26, 0);
-        fitText(word, Math.max(80, (this.view?.width ?? 720) - row.ghostMark.x - 140));
-        row.ghostMark.addChild(word);
-      }
-      row.ghostMark.visible = true;
-      row.ghostMark.scale.set(1.8);
-      this.tweens.to(row.ghostMark.scale, { x: 1, y: 1 }, { duration: 0.18, ease: 'backOut' });
-      // After a return from the background several stamps land at once: one sound for all of them.
-      if (!sounded) this.sfx.key(1.5);
-      sounded = true;
-      if (this.ghostLabel) {
-        this.ghostLabel.text = tr(line, { n: this.ghostShown.filter(Boolean).length, of: this.round.slots.length });
-        fitText(this.ghostLabel, line === 'ghostPlaysOn' ? 440 : 250);
-      }
+      void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved), { fade: 0.25, color: 0xfffdf7 });
     });
   }
 
@@ -791,9 +641,7 @@ export class RoundScene extends Scene {
     const blink = Math.floor(this.caretTime * 2.2) % 2 === 0;
     for (const row of this.rows) row.caret.alpha = blink ? 1 : 0.15;
     for (const row of this.rows) if (row.dots.visible) row.dots.alpha = 0.4 + 0.6 * Math.abs(Math.sin(this.caretTime * 6));
-    this.updatePlayout(dt);
     if (this.round.running) {
-      this.updateGhost();
       this.drawTimer();
       const second = Math.ceil(this.round.timeLeft);
       if (second !== this.lastSecond) {

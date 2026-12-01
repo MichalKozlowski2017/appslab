@@ -50,17 +50,6 @@ export function recordDuel(s: School, outcome: DuelOutcome): { promoted: boolean
   return { promoted: true };
 }
 
-/**
- * Until when the ghost's stamps count. Its own STOP ends the duel at its full sheet; a full sheet of the player
- * ends it at the player's; any other end (the clock, or giving up with Finish) lets the ghost play its whole round:
- * giving up while ahead must not win the duel.
- */
-export function duelEndAt(end: { ghostStop: number | null; playerFilled: number | null; seconds: number }): number {
-  if (end.ghostStop !== null) return end.ghostStop;
-  if (end.playerFilled !== null) return end.playerFilled;
-  return end.seconds;
-}
-
 /** Starts a duel (saved at once): settled by recordDuel, or as a loss by settlePending after the app was killed. */
 export function startDuel(s: School): void {
   s.pending = true;
