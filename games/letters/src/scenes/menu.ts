@@ -1,13 +1,14 @@
 import { Container, Graphics, type Text } from 'pixi.js';
-import { type Button, idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
+import { idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
 import { currentStreak, dailyTimeLeft, finalizeExpiredDaily, playedToday, weeklyBest } from '../sim/progress.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { persist, progress, today } from '../state.ts';
 import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
-import { button, C, text } from '../ui.ts';
-import { art, artSprite, Paper } from '../art.ts';
+import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
+import { artSprite, Paper } from '../art.ts';
+import { sketchEllipse, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
 const CARD_W = 640;
 
@@ -58,14 +59,21 @@ export class MenuScene extends Scene {
       logo.anchor.set(0.5, 0);
       this.title = logo;
     } else {
-      const t = text(tr('title'), 104, C.ink, res, { fontWeight: '800' });
+      // Written by hand, underlined twice with a blue pen.
+      const t = text(tr('title'), 116, C.ink, res, { fontWeight: '700' });
       t.anchor.set(0.5, 0);
-      this.title = t;
+      const title = new Container();
+      const lines = new Graphics();
+      sketchLine(lines, -t.width / 2 + 10, t.height - 10, t.width / 2 - 4, t.height - 16, { seed: 5, color: C.accent, width: 7, amp: 3 });
+      sketchLine(lines, -t.width / 2 + 40, t.height + 2, t.width / 2 - 50, t.height - 2, { seed: 9, color: C.accent, width: 4, amp: 3 });
+      title.addChild(lines, t);
+      this.title = title;
     }
     const [y, m, d] = day.split('-').map(Number) as [number, number, number];
     const dateLabel = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
     this.date = text(dateLabel, 30, C.muted, res, { fontWeight: '600' });
     this.date.anchor.set(0.5, 0);
+    fitText(this.date, 620);
     this.addChild(this.title, this.date);
 
     // Streak pill.
@@ -74,14 +82,15 @@ export class MenuScene extends Scene {
     const doneToday = !!progress.days[day]?.done;
     const streakLabel =
       streakN === 0 ? tr(doneToday ? 'streakTomorrow' : 'streakNone') : streakN === 1 ? tr('streakOne') : tr('streakDays', { n: streakN });
-    const streakText = text(streakLabel, 30, streakN > 0 ? 0xffffff : C.ink, res, {
-      fontWeight: '800',
-    });
+    // The streak circled with an orange pen, no plate under the text.
+    const streakText = text(streakLabel, 34, streakN > 0 ? 0xe8742c : C.ink, res, { fontWeight: '700' });
     streakText.anchor.set(0.5);
-    const pw = streakText.width + 56;
+    // The longest label ("tomorrow a stamp starts the streak") must stay inside the oval and the screen.
+    fitText(streakText, 560);
+    const rx = streakText.width / 2 + 34;
     const flame = streakN > 0 ? artSprite('sticker-streak', 84) : null;
-    if (flame) flame.position.set(-pw / 2 - 18, -4);
-    this.streak.addChild(new Graphics().roundRect(-pw / 2, -30, pw, 60, 30).fill({ color: streakN > 0 ? 0xe8742c : 0xffffff }).stroke({ color: streakN > 0 ? 0xe8742c : 0xe8742c, width: 3 }), streakText);
+    if (flame) flame.position.set(-rx - 10, -4);
+    this.streak.addChild(sketchEllipse(new Graphics(), 0, 2, rx, 38, { seed: 21, color: 0xe8742c, width: 4, amp: 3 }), streakText);
     if (flame) this.streak.addChild(flame);
     this.addChild(this.streak);
 
@@ -90,20 +99,18 @@ export class MenuScene extends Scene {
     const result = progress.days[day];
     const cardH = 360;
     this.cardHeight = cardH;
-    const plate = new Graphics()
-      .roundRect(-CARD_W / 2, 6, CARD_W, cardH, 36)
-      .fill({ color: 0xc9d1dd })
-      .roundRect(-CARD_W / 2, 0, CARD_W, cardH, 36)
-      .fill({ color: 0xffffff })
-      .stroke({ color: C.grid, width: 3 });
-    const cardTitle = text(tr('daily').toLocaleUpperCase('pl'), 30, C.muted, res, { fontWeight: '800', letterSpacing: 3 });
+    // A frame drawn in pen straight on the paper.
+    const plate = sketchRect(new Graphics(), -CARD_W / 2, 0, CARD_W, cardH, { seed: 31, r: 30, width: 4, amp: 3.5 });
+    const cardTitle = text(tr('daily'), 38, C.muted, res, { fontWeight: '700' });
     cardTitle.anchor.set(0.5, 0);
-    cardTitle.position.set(0, 28);
+    cardTitle.position.set(0, 16);
     const tile = new Container();
-    const tileText = text(played && result ? result.letter : '?', 104, 0xffffff, res, { fontWeight: '800' });
-    tileText.anchor.set(0.5, 0.52);
-    tile.addChild(artSprite('drum', 160) ?? new Graphics().roundRect(-75, -69, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink }), tileText);
-    tile.position.set(0, 140);
+    const drum = artSprite('drum', 160);
+    const tileText = text(played && result ? result.letter : '?', 104, drum ? 0xffffff : C.ink, res, { fontWeight: '700' });
+    tileText.anchor.set(0.5, 0.5);
+    tile.addChild(drum ?? sketchTile(new Graphics(), 140), tileText);
+    if (!drum) tile.rotation = -0.04;
+    tile.position.set(0, 150);
     this.card.addChild(plate, cardTitle, tile);
     if (played && result) {
       const score = text(tr('dailyDone', { v: result.score, max: result.max }), 38, C.ink, res, { fontWeight: '800' });
@@ -129,6 +136,7 @@ export class MenuScene extends Scene {
     const best = weeklyBest(progress, weekKey(new Date()));
     this.rankedHint = text(best > 0 ? tr('rankedHint', { v: best }) : tr('rankedHintNone'), 26, best > 0 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
     this.rankedHint.anchor.set(0.5, 0);
+    fitText(this.rankedHint, 620);
     const small = { width: 210, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 };
     this.training = button(tr('training'), res, () => void this.go('training'), small);
     this.stats = button(tr('stats'), res, () => void this.go('stats'), small);
@@ -192,7 +200,7 @@ export class MenuScene extends Scene {
     const gap = Math.max(0, (free - 1080) / 6);
     let y = top + 24 + gap;
     this.title.position.set(w / 2, y);
-    y += Math.max(110, this.title.height - 6);
+    y += Math.max(110, this.title.height + 6);
     this.date.position.set(w / 2, y);
     y += 70 + gap;
     this.streak.position.set(w / 2, y);

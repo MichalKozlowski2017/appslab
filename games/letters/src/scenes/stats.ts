@@ -1,11 +1,11 @@
 import { Container, Graphics, type Text } from 'pixi.js';
-import { type Button, Scene, type View } from '@appslab/kit2d';
+import { Scene, type View } from '@appslab/kit2d';
 import { CATEGORIES } from '../sim/dictionary.ts';
 import { locale, tr, trCount } from '../sim/i18n.ts';
 import { averageDaily, currentStreak, weeklyBest } from '../sim/progress.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { progress, today } from '../state.ts';
-import { button, C, text } from '../ui.ts';
+import { button, C, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
 
 /** Personal statistics: streaks, records, the word collection and the last days. */

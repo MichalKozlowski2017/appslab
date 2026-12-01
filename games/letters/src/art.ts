@@ -1,7 +1,9 @@
 /**
  * Game art made in Flux (style A: squared notebook, ink, glossy 3D stamps) in public/art/<style>/.
- * Every piece is optional: a missing file falls back to the shapes drawn in code, and ?style=plain forces them
- * (grey prototype look) for comparisons.
+ * Every piece is optional: a missing file falls back to the hand-drawn shapes in code (src/sketch.ts).
+ * The default style "sketch" takes only the paper from style A and draws the rest. ?style=a puts the glossy
+ * Flux pieces (logo, drum, metal stamps, streak sticker) back into the drawn UI; it is not the old look of
+ * 2026-11-30 (buttons, keyboard and frames stay drawn). ?style=plain draws even the paper.
  */
 import { Assets, Container, Graphics, Sprite, type Texture, TilingSprite } from 'pixi.js';
 import { params } from './data.ts';
@@ -12,14 +14,16 @@ const NAMES: ArtName[] = ['paper', 'stamp-bronze', 'stamp-silver', 'stamp-gold',
 
 const textures = new Map<ArtName, Texture>();
 
-/** Art style from ?style= (default "a"); "plain" draws everything in code. */
-export const artStyle = (): string => params.get('style') ?? 'a';
+/** Art style from ?style= (default "sketch"); "plain" draws everything in code. */
+export const artStyle = (): string => params.get('style') ?? 'sketch';
 
 export async function loadArt(): Promise<void> {
-  const style = artStyle();
+  let style = artStyle();
   if (style === 'plain') return;
+  const names: ArtName[] = style === 'sketch' ? ['paper'] : NAMES;
+  if (style === 'sketch') style = 'a';
   await Promise.all(
-    NAMES.map(async (name) => {
+    names.map(async (name) => {
       for (const ext of ['webp', 'png']) {
         try {
           const tex = await Assets.load<Texture>(`${import.meta.env.BASE_URL}art/${style}/${name}.${ext}`);

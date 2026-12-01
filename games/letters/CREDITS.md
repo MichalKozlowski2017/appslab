@@ -1,6 +1,7 @@
 # Na Literę: źródła
 
-- **Krój Baloo 2**: Ek Type, SIL Open Font License 1.1 (`public/fonts/OFL-baloo2.txt`). Plik z Bystrzakowa.
+- **Krój Shantell Sans**: Arrow Type, SIL Open Font License 1.1 (`public/fonts/shantell-sans.ttf`, `public/fonts/OFL-shantellsans.txt`), z repozytorium github.com/google/fonts.
+- **Styl rysunkowy** (ramki, przyciski, stemple z tuszu, klawiatura): rysowane w kodzie (`src/sketch.ts`).
 - **Państwa i miasta**: Wikidata (CC0 1.0), polskie nazwy i aliasy; popularność z liczby wersji językowych artykułu. Poprawki nazw w `data/fixes.json`.
 - **Miasta świata**: GeoNames (https://www.geonames.org, CC BY 4.0), lista miast od 30 tys. mieszkańców; polskie nazwy z Wikidaty.
 - **Imiona**: lista imion w rejestrze PESEL, stan 2019, dane.gov.pl (CC0 1.0).

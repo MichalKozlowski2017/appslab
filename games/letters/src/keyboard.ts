@@ -3,6 +3,7 @@ import type { Timers, Tweens } from '@appslab/core';
 import { KEY_ROWS } from './sim/locales/keyboard-pl.ts';
 import { tr } from './sim/i18n.ts';
 import { C, text } from './ui.ts';
+import { seedOf, sketchFill, sketchLine, sketchRect } from './sketch.ts';
 
 export type KeyAction = { kind: 'char'; ch: string } | { kind: 'back' } | { kind: 'done' };
 
@@ -70,6 +71,7 @@ export class Keyboard extends Container {
   layout(width: number): void {
     const h = this.totalHeight;
     this.bg.clear().rect(0, 0, width, h + 400).fill({ color: C.keyboardBg });
+    sketchLine(this.bg, 0, 2, width, 2, { seed: 97, color: C.ink, width: 3, alpha: 0.5, amp: 1.5 });
     this.hitArea = new Rectangle(0, 0, width, h);
     const unit = (width - SIDE * 2 - GAP * 9) / 10;
     let y = 12;
@@ -108,13 +110,13 @@ export class Keyboard extends Container {
 
   private drawKey(key: Key, pressed: boolean): void {
     const { width: w, height: h } = key.rect;
-    const color = pressed ? C.keyDown : key.special ? C.keySpecial : C.key;
-    key.plate
-      .clear()
-      .roundRect(-w / 2, -h / 2 + 3, w, h, 14)
-      .fill({ color: 0x9aa3b2 })
-      .roundRect(-w / 2, -h / 2, w, h - (pressed ? 0 : 2), 14)
-      .fill({ color });
+    // Keys drawn in pencil on the paper; special keys and the pressed key get a marker fill.
+    const seed = seedOf(key.id);
+    key.plate.clear();
+    if (pressed || key.special) {
+      sketchFill(key.plate, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, { seed, color: pressed ? C.keyDown : C.keySpecial, r: 12, dx: 2, dy: 2, amp: 2 });
+    }
+    sketchRect(key.plate, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, { seed, r: 12, width: 2.5, amp: 1.6, alpha: 0.75, double: false });
   }
 
   /** Nearest key to a point: distance to the key rectangle, 0 inside. */
@@ -201,11 +203,9 @@ export class Keyboard extends Container {
   private showPreview(key: Key): void {
     const w = Math.max(key.rect.width * 1.35, 84);
     const h = 110;
-    this.previewPlate
-      .clear()
-      .roundRect(-w / 2, -h / 2, w, h, 18)
-      .fill({ color: 0xffffff })
-      .stroke({ color: 0x9aa3b2, width: 2 });
+    this.previewPlate.clear();
+    sketchFill(this.previewPlate, -w / 2, -h / 2, w, h, { seed: seedOf(key.id) + 5, color: C.paper, r: 18, dx: 0, dy: 0, amp: 2 });
+    sketchRect(this.previewPlate, -w / 2, -h / 2, w, h, { seed: seedOf(key.id) + 5, r: 18, width: 3, amp: 2 });
     this.previewText.text = key.id;
     this.preview.position.set(key.rect.x + key.rect.width / 2, key.rect.y - h / 2 - 6);
     this.preview.visible = true;

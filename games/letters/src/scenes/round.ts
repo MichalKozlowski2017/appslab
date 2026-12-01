@@ -13,8 +13,8 @@ import { persist, progress, saveRound } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
 import { dailyTimeLeft, snapshotDaily, startDaily } from '../sim/progress.ts';
-import { button, C, text } from '../ui.ts';
-import type { Button } from '@appslab/kit2d';
+import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
+import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
 /**
  * Daily: the letter of the day (one attempt). Ranked: random letter, 60 s, the weekly leaderboard.
@@ -62,9 +62,14 @@ export class RoundScene extends Scene {
   private drumPlate!: Graphics;
   private drumText!: Text;
   private timerBar!: Graphics;
+  /** The pen frame of the clock bar, redrawn only when the width changes. */
+  private readonly timerFrame = new Graphics();
+  private timerFrameW = 0;
   private timerText!: Text;
   private scoreText!: Text;
-  private banner!: Text;
+  private banner!: Container;
+  private bannerText!: Text;
+  private readonly bannerNote = new Graphics();
   private diag: Text | null = null;
   private rows: Row[] = [];
   private keyboard!: Keyboard;
@@ -144,8 +149,12 @@ export class RoundScene extends Scene {
     this.shaker = new Shaker(this.notebook, this.game.rng);
     this.shaker.maxOffset = 14;
 
-    this.banner = text('', 96, C.ink, res, { fontWeight: '800', stroke: { color: 0xffffff, width: 10 } });
-    this.banner.anchor.set(0.5);
+    // "Start!", "Time's up!" and the like: a paper note in the middle of the notebook, above the keyboard.
+    this.banner = new Container();
+    this.bannerText = text('', 88, C.ink, res, { fontWeight: '800' });
+    this.bannerText.anchor.set(0.5);
+    this.banner.addChild(this.bannerNote, this.bannerText);
+    this.banner.rotation = -0.03;
     this.banner.visible = false;
     this.addChild(this.banner);
 
@@ -207,8 +216,8 @@ export class RoundScene extends Scene {
       row.unknown.position.set(w - 150, rowH * 0.58);
       this.refreshRow(i);
     });
-    // Over the keyboard, so "Complete!" / "Time's up!" never cover the words in the columns.
-    this.banner.position.set(w / 2, this.keyboard.y + this.keyboard.totalHeight / 2);
+    // In the middle of the notebook (a short moment: at the start the columns are empty, at the end the round is over).
+    this.banner.position.set(w / 2, (rowsTop + rowsBottom) / 2);
     this.diag?.position.set(48, view.height - view.safe.bottom - this.keyboard.totalHeight - 34);
     this.hintCard?.position.set(206, top + 4);
   }
@@ -223,10 +232,11 @@ export class RoundScene extends Scene {
       sprite.scale.set(176 / tile.width);
       this.drum.addChild(sprite);
     } else {
-      this.drumPlate.roundRect(-75, -75 + 6, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink });
+      sketchTile(this.drumPlate, 146);
+      this.drum.rotation = -0.04;
     }
-    this.drumText = text('?', 104, 0xffffff, res, { fontWeight: '800' });
-    this.drumText.anchor.set(0.5, 0.52);
+    this.drumText = text('?', 104, tile ? 0xffffff : C.ink, res, { fontWeight: '700' });
+    this.drumText.anchor.set(0.5, tile ? 0.52 : 0.5);
     this.drum.addChild(this.drumPlate, this.drumText);
     this.timerBar = new Graphics();
     this.timerText = text('', 64, C.ink, res, { fontWeight: '800' });
@@ -234,7 +244,7 @@ export class RoundScene extends Scene {
     this.scoreText = text(tr('score', { v: 0 }), 40, C.muted, res, { fontWeight: '700' });
     // "Finish" ends the round early (every mode); two taps, so a stray touch does not end the letter of the day.
     this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
-    this.header.addChild(this.drum, this.timerBar, this.timerText, this.scoreText, this.finishBtn);
+    this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.finishBtn);
   }
 
   private drawTimer(): void {
@@ -242,6 +252,8 @@ export class RoundScene extends Scene {
     if (this.round.rules.untimed) {
       // Training: no clock, just a calm label where the clock would be.
       this.timerBar.clear();
+      this.timerFrame.clear();
+      this.timerFrameW = 0;
       this.timerText.text = tr('noClock');
       this.timerText.style.fill = C.muted;
       this.timerText.style.fontSize = 34;
@@ -256,12 +268,13 @@ export class RoundScene extends Scene {
     const key = `${fill}:${Math.ceil(this.round.timeLeft)}:${w}`;
     if (key === this.timerKey) return;
     this.timerKey = key;
-    this.timerBar
-      .clear()
-      .roundRect(x, 26, barW, 34, 17)
-      .fill({ color: 0xe4e8ef })
-      .roundRect(x, 26, fill, 34, 17)
-      .fill({ color: danger ? C.danger : C.accent });
+    // A pen-drawn bar coloured in with a marker; fixed seeds, so it does not shimmer while it shrinks.
+    this.timerBar.clear();
+    sketchFill(this.timerBar, x + 3, 29, fill - 6, 28, { seed: 41, color: danger ? C.danger : C.accent, r: 12, dx: 0, dy: 0, amp: 1.5 });
+    if (barW !== this.timerFrameW) {
+      this.timerFrameW = barW;
+      sketchRect(this.timerFrame.clear(), x, 26, barW, 34, { seed: 43, r: 14, width: 3, amp: 1.8 });
+    }
     this.timerText.text = String(Math.ceil(this.round.timeLeft));
     this.timerText.style.fill = danger ? C.danger : C.ink;
   }
@@ -278,13 +291,14 @@ export class RoundScene extends Scene {
     const dots = text('• • •', 34, C.accent, res);
     dots.anchor.set(0, 0.5);
     const unknown = new Container();
-    const pillText = text(tr('unknown'), 28, 0xffffff, res, { fontWeight: '700' });
+    // "Unknown" circled in grey pencil, no plate under the text.
+    const pillText = text(tr('unknown'), 30, C.muted, res, { fontWeight: '700' });
     pillText.anchor.set(0.5);
-    const pw = pillText.width + 32;
-    unknown.addChild(new Graphics().roundRect(-pw / 2, -24, pw, 48, 24).fill({ color: C.muted }), pillText);
+    const rx = pillText.width / 2 + 22;
+    unknown.addChild(sketchEllipse(new Graphics(), 0, 2, rx, 30, { seed: 60 + i, color: C.muted, width: 3, amp: 2 }), pillText);
     const stamp = new Container();
     const stampPlate = new Graphics();
-    const stampText = text('', 34, 0xffffff, res, { fontWeight: '800', stroke: { color: 0x24324a, width: 6 } });
+    const stampText = text('', 36, C.ink, res, { fontWeight: '700' });
     stampText.anchor.set(0.5);
     // The Flux stamp (three metals) sits under the points; without art the plate is drawn in code.
     const stampArt = new Sprite();
@@ -312,7 +326,8 @@ export class RoundScene extends Scene {
     const w = this.view?.width ?? 720;
     const active = i === this.round.active && !this.round.ended;
     row.bg.clear();
-    if (active) row.bg.rect(30, 2, w - 30, row.height - 4).fill({ color: C.active, alpha: 0.85 });
+    // The active row is swiped with a highlighter.
+    if (active) sketchFill(row.bg, 36, 8, w - 48, row.height - 16, { seed: 50 + i, color: C.active, alpha: 0.9, r: 10, dx: 0, dy: 0, amp: 4 });
     row.bg.moveTo(30, row.height - 1).lineTo(w, row.height - 1).stroke({ color: C.faint, width: 2 });
 
     row.field.text = this.landed ? shownText(slot) : '';
@@ -405,7 +420,14 @@ export class RoundScene extends Scene {
   }
 
   private showBanner(value: string, seconds: number): void {
-    this.banner.text = value;
+    this.bannerText.text = value;
+    fitText(this.bannerText, 560);
+    const bw = this.bannerText.width + 90;
+    const bh = this.bannerText.height + 50;
+    this.bannerNote.clear();
+    sketchFill(this.bannerNote, -bw / 2, -bh / 2, bw, bh, { seed: 133, color: 0xffd84a, r: 22, dx: 8, dy: 8, amp: 3 });
+    sketchFill(this.bannerNote, -bw / 2, -bh / 2, bw, bh, { seed: 131, color: C.paper, r: 22, dx: 0, dy: 0, amp: 2 });
+    sketchRect(this.bannerNote, -bw / 2, -bh / 2, bw, bh, { seed: 131, r: 22, width: 5 });
     this.banner.visible = true;
     this.banner.alpha = 1;
     this.banner.scale.set(0.4);
@@ -422,7 +444,10 @@ export class RoundScene extends Scene {
     if (!this.hint || !this.hintCard || !this.hintPlate) return;
     this.hint.text = value;
     const h = Math.max(140, this.hint.height + 36);
-    this.hintPlate.clear().roundRect(0, 0, 492, h, 24).fill({ color: 0xffffff }).stroke({ color: C.accent, width: 4 });
+    // A sticky note in pen: paper under the text so the hint stays readable over the clock.
+    this.hintPlate.clear();
+    sketchFill(this.hintPlate, 0, 0, 492, h, { seed: 71, color: C.paper, r: 20, dx: 0, dy: 0, amp: 2 });
+    sketchRect(this.hintPlate, 0, 0, 492, h, { seed: 71, color: C.accent, r: 20, width: 4 });
     this.hint.position.set(24, h / 2);
     const card = this.hintCard;
     card.visible = true;
@@ -502,15 +527,14 @@ export class RoundScene extends Scene {
       stampArt.texture = metal;
       stampArt.scale.set(((STAMP_R + 10) * 2) / metal.width);
       stampArt.visible = true;
+      row.stampText.style.fill = 0xffffff;
+      row.stampText.style.stroke = { color: C.ink, width: 6 };
     } else {
+      // A rubber stamp in coloured ink.
       stampArt.visible = false;
-      row.stampPlate
-        .circle(0, 0, STAMP_R + 6)
-        .fill({ color, alpha: 0.25 })
-        .circle(0, 0, STAMP_R)
-        .fill({ color })
-        .circle(0, 0, STAMP_R - 7)
-        .stroke({ color: 0xffffff, width: 3, alpha: 0.7 });
+      sketchStamp(row.stampPlate, STAMP_R, C.stampInk[level], 80 + i * 3 + level);
+      row.stampText.style.fill = C.stampInk[level];
+      row.stampText.style.stroke = { color: C.stampInk[level], width: 0 };
     }
     row.stampText.text = tr('pts', { v: points });
     row.stamp.visible = true;

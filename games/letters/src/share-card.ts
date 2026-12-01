@@ -8,6 +8,7 @@ import { Scene, type Game, type View } from '@appslab/kit2d';
 import { locale, tr, trCount } from './sim/i18n.ts';
 import type { DayResult } from './sim/progress.ts';
 import { C, text } from './ui.ts';
+import { sketchLine, sketchRect, sketchStamp, sketchTile } from './sketch.ts';
 import { artSprite, Paper } from './art.ts';
 
 export const CARD_W = 720;
@@ -20,20 +21,26 @@ export function resultCard(result: DayResult, day: string, streak: number, resol
   card.addChild(bg);
 
   const logo = artSprite('logo', 520);
-  const title = logo ?? text(tr('title'), 76, C.ink, resolution, { fontWeight: '800' });
+  const title = logo ?? text(tr('title'), 96, C.ink, resolution, { fontWeight: '700' });
   title.anchor.set(0.5, 0);
-  title.position.set(CARD_W / 2, logo ? 10 : 40);
+  title.position.set(CARD_W / 2, logo ? 10 : 30);
+  if (!logo) {
+    const t = title;
+    card.addChild(sketchLine(new Graphics(), CARD_W / 2 - t.width / 2 + 10, 30 + t.height - 10, CARD_W / 2 + t.width / 2 - 4, 30 + t.height - 16, { seed: 5, color: C.accent, width: 7, amp: 3 }));
+  }
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
   const date = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
   const sub = text(`${tr('daily')} · ${date}`, 30, C.muted, resolution, { fontWeight: '700' });
   sub.anchor.set(0.5, 0);
-  sub.position.set(CARD_W / 2, logo ? 222 : 140);
+  sub.position.set(CARD_W / 2, logo ? 222 : 170);
   card.addChild(title, sub);
 
   const tile = new Container();
-  const letter = text(result.letter, 120, 0xffffff, resolution, { fontWeight: '800' });
-  letter.anchor.set(0.5, 0.52);
-  tile.addChild(artSprite('drum', 200) ?? new Graphics().roundRect(-85, -79, 170, 170, 30).fill({ color: 0x1b2638 }).roundRect(-85, -85, 170, 170, 30).fill({ color: C.ink }), letter);
+  const drum = artSprite('drum', 200);
+  const letter = text(result.letter, 120, drum ? 0xffffff : C.ink, resolution, { fontWeight: '700' });
+  letter.anchor.set(0.5, drum ? 0.52 : 0.5);
+  tile.addChild(drum ?? sketchTile(new Graphics(), 170), letter);
+  if (!drum) tile.rotation = -0.04;
   tile.position.set(CARD_W / 2, 370);
   card.addChild(tile);
 
@@ -41,10 +48,14 @@ export function resultCard(result: DayResult, day: string, streak: number, resol
   let rowY = 500;
   result.categories.forEach((cat, i) => {
     const level = result.levels[i] ?? -1;
-    const color = level >= 0 ? C.stamps[Math.min(2, level) as 0 | 1 | 2] : 0xd5dbe5;
-    // The stamp in the column's metal (grey square when empty).
+    const lv = Math.min(2, level) as 0 | 1 | 2;
+    // The stamp in the column's metal or coloured ink; an empty pencil square when the column is empty.
     const metal = level >= 0 ? artSprite(level >= 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze', 76) : null;
-    const square = metal ?? new Graphics().roundRect(-32, -32, 64, 64, 14).fill({ color });
+    const square =
+      metal ??
+      (level >= 0
+        ? sketchStamp(new Graphics(), 32, C.stampInk[lv], 80 + i * 3 + lv, 0.55)
+        : sketchRect(new Graphics(), -28, -28, 56, 56, { seed: 120 + i, r: 10, width: 3, color: C.faint }));
     square.position.set(182, rowY + 32);
     const label = text(tr(`cat_${cat}`), 36, level >= 0 ? C.ink : C.muted, resolution, { fontWeight: '700' });
     label.anchor.set(0, 0.5);

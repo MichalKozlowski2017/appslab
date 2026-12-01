@@ -1,9 +1,9 @@
 import { Graphics, type Text } from 'pixi.js';
-import { type Button, Scene, type View } from '@appslab/kit2d';
+import { Scene, type View } from '@appslab/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { freshProgress } from '../sim/progress.ts';
 import { applySettings, persist, progress, setProgress } from '../state.ts';
-import { button, C, text } from '../ui.ts';
+import { button, C, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
 import { backButton } from './stats.ts';
 

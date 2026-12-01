@@ -1,6 +1,6 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { haptics } from '@appslab/core';
-import { type Button, Scene, type View } from '@appslab/kit2d';
+import { Scene, type View } from '@appslab/kit2d';
 import { params } from '../data.ts';
 import { stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
@@ -14,8 +14,9 @@ import { weekKey } from '../sim/calendar.ts';
 import { weeklyBest } from '../sim/progress.ts';
 import { gameServices } from '@appslab/core';
 import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
-import { button, C, text } from '../ui.ts';
-import { Paper } from '../art.ts';
+import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
+import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
+import { artSprite, Paper } from '../art.ts';
 
 interface Card {
   view: Container;
@@ -104,9 +105,11 @@ export class SummaryScene extends Scene {
     const highlight = (ranked && this.newWeekly) || (!ranked && newBest);
     this.note = text(noteText, 26, highlight ? C.stamps[2] : C.ink, res, { fontWeight: highlight ? '800' : '500' });
     this.note.anchor.set(0.5, 0);
+    fitText(this.note, 660);
+    fitText(this.title, 660);
     this.addChild(this.title, this.total, this.note);
 
-    this.cards = this.round.slots.map((slot) => {
+    this.cards = this.round.slots.map((slot, slotIndex) => {
       const view = new Container();
       const used = this.round.slots.map((x) => x.answer?.name ?? '');
       const label = text(tr(`cat_${slot.category}`).toLocaleUpperCase('pl'), 24, C.muted, res, { fontWeight: '700', letterSpacing: 2 });
@@ -117,10 +120,7 @@ export class SummaryScene extends Scene {
       answer.position.set(36, 48);
       view.addChild(label, answer);
       if (!slot.answer && typed) {
-        const strike = new Graphics()
-          .moveTo(32, 48 + answer.height * 0.55)
-          .lineTo(40 + answer.width, 48 + answer.height * 0.55)
-          .stroke({ color: C.muted, width: 4 });
+        const strike = sketchLine(new Graphics(), 30, 48 + answer.height * 0.55, 42 + answer.width, 44 + answer.height * 0.5, { seed: 90 + slotIndex, color: C.muted, width: 4 });
         const tag = text(tr('unknown'), 24, C.muted, res, { fontWeight: '700' });
         tag.anchor.set(1, 0);
         tag.position.set(684 - 36, 40);
@@ -129,13 +129,23 @@ export class SummaryScene extends Scene {
       let height = 120;
       if (slot.answer) {
         const level = stampLevel(slot.answer.rarity);
-        const pts = text(tr('pts', { v: this.round.pointsFor(slot.answer) }), 44, C.stamps[level], res, { fontWeight: '800' });
-        pts.anchor.set(1, 0);
-        pts.position.set(684 - 36, 30);
-        const rarity = text(tr(`rarity${level}`), 24, C.stamps[level], res, { fontWeight: '700' });
-        rarity.anchor.set(1, 0);
-        rarity.position.set(684 - 36, 80);
-        view.addChild(pts, rarity);
+        // The column's rubber stamp with the points, the rarity under it.
+        const stamp = new Container();
+        const pts = text(tr('pts', { v: this.round.pointsFor(slot.answer) }), 32, C.stampInk[level], res, { fontWeight: '700' });
+        pts.anchor.set(0.5);
+        // The Flux metal stamp in style A, otherwise a rubber stamp in coloured ink.
+        const metal = artSprite(level === 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze', 80);
+        if (metal) {
+          pts.style.fill = 0xffffff;
+          pts.style.stroke = { color: C.ink, width: 5 };
+        }
+        stamp.addChild(metal ?? sketchStamp(new Graphics(), 34, C.stampInk[level], 80 + slotIndex * 3 + level), pts);
+        stamp.position.set(684 - 80, 44);
+        stamp.rotation = -0.14;
+        const rarity = text(tr(`rarity${level}`), 22, C.stampInk[level], res, { fontWeight: '700' });
+        rarity.anchor.set(0.5, 0);
+        rarity.position.set(684 - 80, 76);
+        view.addChild(stamp, rarity);
       } else {
         const could = text(tr('couldWrite', { list: slot.index.suggestions(3, used).join(', ') }), 26, C.muted, res, {
           fontWeight: '500',
@@ -146,7 +156,8 @@ export class SummaryScene extends Scene {
         view.addChild(could);
         height = 120 + could.height + 6;
       }
-      const plate = new Graphics().roundRect(0, 0, 684, height, 24).fill({ color: 0xffffff }).stroke({ color: C.grid, width: 2 });
+      // A pencil frame straight on the paper.
+      const plate = sketchRect(new Graphics(), 0, 0, 684, height, { seed: 110 + slotIndex, r: 22, width: 3, alpha: 0.6, amp: 2.5 });
       view.addChildAt(plate, 0);
       this.addChild(view);
       return { view, height };
@@ -180,6 +191,7 @@ export class SummaryScene extends Scene {
         { fontWeight: '800' },
       );
       this.saved.anchor.set(0.5, 0);
+      fitText(this.saved, 660);
       this.addChild(this.saved);
       const day = this.mode.day;
       const shareBtn = button(tr('share'), res, () => {
