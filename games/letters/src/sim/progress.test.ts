@@ -5,7 +5,7 @@ import { DAILY_LETTERS, DAILY_POOL, dailyLadder, dailyRound, dayKey, daysBetween
 import { gradeOf, toNextGrade } from './grade.ts';
 import { CATEGORIES, type DictEntry, LetterIndex, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, finishDaily, finishList, ladderStage, listTimeLeft, snapshotList, startList, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
+import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, finishDaily, finishList, ladderStage, listTimeLeft, snapshotList, startList, noteGhostOpen, noteGhostRound, ghostTestSummary, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -297,5 +297,24 @@ describe('grade of the day', () => {
     const read = (id: string) => JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8'));
     for (const [letter, cats] of Object.entries(LADDER_HARD))
       for (const c of cats) expect(new LetterIndex(c, letter, read(c)).answers.length, `${letter} ${c}`).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('ghost test log', () => {
+  it('counts opens, rounds and wins per day and sums them per variant', () => {
+    const p = freshProgress();
+    noteGhostOpen(p, '2026-12-01', 'b');
+    noteGhostRound(p, '2026-12-01', 'b', true);
+    noteGhostRound(p, '2026-12-01', 'b', false);
+    noteGhostOpen(p, '2026-12-02', 'c');
+    noteGhostRound(p, '2026-12-02', 'c', true);
+    const s = ghostTestSummary(p);
+    expect(s.b).toEqual({ days: 1, rounds: 2, opens: 1, wins: 1 });
+    expect(s.c).toEqual({ days: 1, rounds: 1, opens: 1, wins: 1 });
+    expect(s.a.days).toBe(0);
+    expect(migrate({ version: 2 } as never).ghostTest).toEqual({});
+    // A round of another variant on the same day (forced, or across midnight) is not mixed in.
+    noteGhostRound(p, '2026-12-01', 'c', true);
+    expect(ghostTestSummary(p).b.rounds).toBe(2);
   });
 });

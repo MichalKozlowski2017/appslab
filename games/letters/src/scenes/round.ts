@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type Text, type Texture } from 'pixi.js';
-import { haptics } from '@appslab/core';
+import { haptics, Rng } from '@appslab/core';
 import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
@@ -14,6 +14,9 @@ import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
 import { dailyTimeLeft, snapshotDaily, startDaily, usedThisWeek } from '../sim/progress.ts';
 import { weekKey } from '../sim/calendar.ts';
+import { type Ghost, ghostScore, type GhostVariant, ghostVariantOf, makeGhost } from '../sim/ghost.ts';
+import { noteGhostRound } from '../sim/progress.ts';
+import { today } from '../state.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
@@ -36,6 +39,8 @@ interface Row {
   dots: Text;
   unknown: Container;
   stamp: Container;
+  /** The ghost's stamp of this column (variant C of the ghost test). */
+  ghostMark: Container;
   stampPlate: Graphics;
   stampText: Text;
   height: number;
@@ -78,6 +83,16 @@ export class RoundScene extends Scene {
   private shaker!: Shaker;
   private caretTime = 0;
   private lastSecond = -1;
+  /** Ghost test (ranked): the rival round, today's variant, and which of its stamps are already shown. */
+  private ghost: Ghost | null = null;
+  private ghostVariant: GhostVariant = 'a';
+  private ghostShown: boolean[] = [];
+  private ghostLabel: Text | null = null;
+  private ghostStopped = false;
+  /** The test day and whether this round counts (a variant forced with ?ghost= does not). */
+  private ghostDay = '';
+  private ghostCounted = false;
+  private bannerFade: (() => void) | null = null;
   /** The drum has stopped: columns show the letter and the caret. */
   private landed = false;
   private timerKey = '';
@@ -141,8 +156,24 @@ export class RoundScene extends Scene {
       },
     );
 
+    if (this.mode.kind === 'ranked') {
+      const asked = params.get('ghost');
+      // Day and variant are fixed when the round starts: a round across midnight counts for the day it began.
+      this.ghostDay = today();
+      this.ghostCounted = !(asked === 'a' || asked === 'b' || asked === 'c');
+      this.ghostVariant = asked === 'a' || asked === 'b' || asked === 'c' ? asked : ghostVariantOf(this.ghostDay);
+      // The ghost draws from its own RNG (one draw from game.rng in every variant), so the next ranked letter does
+      // not depend on the day's variant.
+      const ghostRng = new Rng(this.game.rng.int(1, 2 ** 31 - 1));
+      if (this.ghostVariant !== 'a') this.ghost = makeGhost(this.round.slots.map((s) => s.index), ghostRng, undefined, this.round.rules.seconds);
+    }
+
     this.addChild(this.paper, this.notebook, this.header);
     this.buildHeader(res);
+    if (this.ghost && this.ghostVariant === 'c') {
+      this.ghostLabel = text(this.ghostLine(), 24, C.muted, res, { fontWeight: '700' });
+      this.header.addChild(this.ghostLabel);
+    }
     this.rows = this.round.slots.map((slot, i) => this.buildRow(i, tr(`cat_${slot.category}`), res));
 
     this.keyboard = new Keyboard(this.tweens, this.timers, res);
@@ -203,6 +234,7 @@ export class RoundScene extends Scene {
     this.drum.position.set(40 + 75, 75);
     this.timerText.position.set(w - 32, 8);
     this.scoreText.position.set(220, 96);
+    this.ghostLabel?.position.set(222, 142);
     this.finishBtn.position.set(w - 132, 124);
     this.drawTimer();
 
@@ -219,6 +251,8 @@ export class RoundScene extends Scene {
       row.label.position.set(48, 6);
       row.field.position.set(FIELD_X, rowH * 0.58);
       row.stamp.position.set(w - 78, rowH * 0.52);
+      // Next to the column name, so it never covers the typed word, "unknown" or the stamp.
+      row.ghostMark.position.set(row.label.x + row.label.width + 26, row.label.y + 14);
       row.unknown.position.set(w - 150, rowH * 0.58);
       this.refreshRow(i);
     });
@@ -302,6 +336,9 @@ export class RoundScene extends Scene {
     pillText.anchor.set(0.5);
     const rx = pillText.width / 2 + 22;
     unknown.addChild(sketchEllipse(new Graphics(), 0, 2, rx, 30, { seed: 60 + i, color: C.muted, width: 3, amp: 2 }), pillText);
+    // The ghost's stamp: a small pencil circle tinted with its rarity, no word (variant C).
+    const ghostMark = new Container();
+    ghostMark.visible = false;
     const stamp = new Container();
     const stampPlate = new Graphics();
     const stampText = text('', 36, C.ink, res, { fontWeight: '700' });
@@ -311,7 +348,7 @@ export class RoundScene extends Scene {
     stampArt.anchor.set(0.5);
     stamp.addChild(stampPlate, stampArt, stampText);
     stamp.visible = false;
-    view.addChild(bg, labelText, hint, field, caret, dots, unknown, stamp);
+    view.addChild(bg, labelText, hint, field, caret, dots, unknown, ghostMark, stamp);
     view.eventMode = 'static';
     view.on('pointerdown', () => {
       if (!this.round.running) return;
@@ -322,7 +359,7 @@ export class RoundScene extends Scene {
       this.handle(events);
     });
     this.notebook.addChild(view);
-    return { view, bg, label: labelText, field, hint, caret, dots, unknown, stamp, stampPlate, stampText, height: 140 };
+    return { view, bg, label: labelText, field, hint, caret, dots, unknown, stamp, ghostMark, stampPlate, stampText, height: 140 };
   }
 
   /** Redraws a row from the round state. */
@@ -438,9 +475,12 @@ export class RoundScene extends Scene {
     this.banner.visible = true;
     this.banner.alpha = 1;
     this.banner.scale.set(0.4);
+    // A new banner replaces the previous one completely: its fade-out must not eat this one.
+    this.bannerFade?.();
+    this.tweens.killOf(this.banner);
     this.tweens.killOf(this.banner.scale);
     this.tweens.to(this.banner.scale, { x: 1, y: 1 }, { duration: 0.3, ease: 'backOut' });
-    this.timers.after(seconds, () => {
+    this.bannerFade = this.timers.after(seconds, () => {
       this.tweens.to(this.banner, { alpha: 0 }, { duration: 0.2 });
     });
   }
@@ -620,14 +660,60 @@ export class RoundScene extends Scene {
     // The clock is drawn only while the round runs: show its final state (0 at the buzzer, not the last "1").
     this.drawTimer();
     const saved = saveRound(this.round, this.mode);
+    const rival = this.ghost ? this.ghostPoints() : null;
+    if (this.mode.kind === 'ranked') {
+      if (this.ghostCounted) {
+        noteGhostRound(progress, this.ghostDay, this.ghostVariant, rival !== null && this.round.score > rival);
+        persist();
+      }
+    }
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
     haptics.heavy();
-    this.showBanner(tr(reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
+    this.showBanner(tr(this.ghostStopped ? 'ghostStop' : reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
     this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
-      void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved), { fade: 0.25, color: 0xfffdf7 });
+      const ghost = this.ghost && rival !== null ? { columns: this.ghost.columns, score: rival } : undefined;
+      void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved, ghost), { fade: 0.25, color: 0xfffdf7 });
     });
+  }
+
+  private ghostLine(): string {
+    const done = this.ghostShown.filter(Boolean).length;
+    return tr('ghostProgress', { n: done, of: this.round.slots.length });
+  }
+
+  /** The ghost's points with the player's stamp values (no freshness: the bot has no week), plus its speed bonus. */
+  private ghostPoints(): number {
+    const r = this.round.rules;
+    return ghostScore(this.ghost!, (a) => r.basePoints + a.rarity * r.rarityPoints, r.seconds, r.speedBonus);
+  }
+
+  /** Variant C: the ghost's stamps appear when it stamps; a full ghost sheet stops the round (the STOP of paper). */
+  private updateGhost(): void {
+    if (!this.ghost || this.ghostVariant !== 'c' || this.ghostStopped) return;
+    const elapsed = this.round.rules.seconds - this.round.timeLeft;
+    let sounded = false;
+    this.ghost.columns.forEach((col, i) => {
+      if (this.ghostShown[i] || !col.answer || col.at > elapsed) return;
+      this.ghostShown[i] = true;
+      const row = this.rows[i]!;
+      const level = stampLevel(col.answer.rarity);
+      row.ghostMark.removeChildren().forEach((c) => c.destroy());
+      row.ghostMark.addChild(sketchStamp(new Graphics(), 14, C.stampInk[level], 200 + i, 0.4));
+      row.ghostMark.visible = true;
+      row.ghostMark.scale.set(1.8);
+      this.tweens.to(row.ghostMark.scale, { x: 1, y: 1 }, { duration: 0.18, ease: 'backOut' });
+      // After a return from the background several stamps land at once: one sound for all of them.
+      if (!sounded) this.sfx.key(1.5);
+      sounded = true;
+      if (this.ghostLabel) this.ghostLabel.text = this.ghostLine();
+    });
+    if (Number.isFinite(this.ghost.filledAt) && elapsed >= this.ghost.filledAt + 0.3) {
+      // Pens down at once, as on paper; the end banner says why.
+      this.ghostStopped = true;
+      if (this.round.running) this.handle(this.round.quit());
+    }
   }
 
   override update(dt: number): void {
@@ -641,6 +727,7 @@ export class RoundScene extends Scene {
     for (const row of this.rows) row.caret.alpha = blink ? 1 : 0.15;
     for (const row of this.rows) if (row.dots.visible) row.dots.alpha = 0.4 + 0.6 * Math.abs(Math.sin(this.caretTime * 6));
     if (this.round.running) {
+      this.updateGhost();
       this.drawTimer();
       const second = Math.ceil(this.round.timeLeft);
       if (second !== this.lastSecond) {

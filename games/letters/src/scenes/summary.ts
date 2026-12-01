@@ -17,6 +17,7 @@ import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.t
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
+import type { GhostColumn } from '../sim/ghost.ts';
 
 interface Card {
   view: Container;
@@ -65,10 +66,14 @@ export class SummaryScene extends Scene {
   }
 
   /** The round is already saved (RoundScene.onEnd); the summary only shows it. */
-  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false }) {
+  /** Ghost test: the rival's round (variants B and C), shown next to yours. */
+  private readonly ghost: { columns: GhostColumn[]; score: number } | undefined;
+
+  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false }, ghost?: { columns: GhostColumn[]; score: number }) {
     super();
     this.round = round;
     this.mode = mode;
+    this.ghost = ghost;
     this.newBest = saved.newBest;
     this.newWeekly = saved.newWeekly;
   }
@@ -94,7 +99,11 @@ export class SummaryScene extends Scene {
     const highlight = (ranked && this.newWeekly) || (!ranked && newBest);
     // The freshness rule is told where it bites: a ranked round with a word used again this week.
     const repeated = ranked && this.round.slots.some((s) => s.answer && this.round.isUsed(s.answer, s.category));
-    this.note = text(repeated ? `${noteText}\n${tr('freshRule')}` : noteText, 26, highlight ? 0xc25a14 : C.ink, res, {
+    // Ghost test: the rival's total and who won, under the note.
+    const ghostKey = !this.ghost ? '' : this.round.score > this.ghost.score ? 'ghostWin' : this.round.score === this.ghost.score ? 'ghostTie' : 'ghostLoss';
+    const ghostLine = this.ghost ? tr(ghostKey, { v: this.ghost.score }) : '';
+    const lines = [noteText, ...(ghostLine ? [ghostLine] : []), ...(repeated ? [tr('freshRule')] : [])];
+    this.note = text(lines.join('\n'), 26, highlight ? 0xc25a14 : C.ink, res, {
       fontWeight: highlight ? '800' : '500',
       align: 'center',
     });
@@ -152,6 +161,17 @@ export class SummaryScene extends Scene {
         could.position.set(36, 108);
         view.addChild(could);
         height = 120 + could.height + 6;
+      }
+      // Ghost test: the rival's answer on its own line at the bottom of the card, at a fixed size.
+      const g = this.ghost?.columns[slotIndex];
+      if (this.ghost && g) {
+        const r = this.round.rules;
+        const line = g.answer ? tr('ghostAnswer', { word: g.answer.name, v: r.basePoints + g.answer.rarity * r.rarityPoints }) : tr('ghostNone');
+        const ghostText = text(line, 24, C.muted, res, { fontWeight: '600' });
+        ghostText.position.set(36, height - 6);
+        fitText(ghostText, 684 - 72);
+        view.addChild(ghostText);
+        height += 30;
       }
       // A pencil frame straight on the paper.
       const plate = sketchRect(new Graphics(), 0, 0, 684, height, { seed: 110 + slotIndex, r: 22, width: 3, alpha: 0.6, amp: 2.5 });

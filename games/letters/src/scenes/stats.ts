@@ -2,10 +2,10 @@ import { Container, Graphics, type Text } from 'pixi.js';
 import { Scene, type View } from '@appslab/kit2d';
 import { CATEGORIES } from '../sim/dictionary.ts';
 import { locale, tr, trCount } from '../sim/i18n.ts';
-import { averageDaily, currentStreak, weeklyBest } from '../sim/progress.ts';
+import { averageDaily, currentStreak, weeklyBest, ghostTestSummary } from '../sim/progress.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { progress, today } from '../state.ts';
-import { button, C, text, type UiButton as Button } from '../ui.ts';
+import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
 
 /** Personal statistics: streaks, records, the word collection and the last days. */
@@ -36,6 +36,25 @@ export class StatsScene extends Scene {
       [tr('statsRounds'), String(progress.rounds)],
     ];
     let y = 0;
+    // Ghost test (2026-12-01), on top while it runs: rounds and sessions per day in each variant.
+    const test = ghostTestSummary(progress);
+    const head = text(tr('ghostTest'), 36, C.ink, res, { fontWeight: '800' });
+    head.position.set(0, y);
+    this.body.addChild(head);
+    y += 56;
+    for (const v of ['a', 'b', 'c'] as const) {
+      const t = test[v];
+      const avg = (n: number) => (t.days ? (n / t.days).toFixed(1).replace('.', ',') : '0');
+      const wins = v === 'a' ? '' : tr('ghostTestWins', { n: t.wins });
+      const name = text(`${tr(`ghostVariant_${v}`)} (${trCount('ghostDays', t.days)})`, 28, t.days ? C.ink : C.muted, res, { fontWeight: '800' });
+      name.position.set(0, y);
+      const nums = text(tr('ghostTestRow', { per: avg(t.rounds), opens: avg(t.opens), wins }), 26, C.muted, res, { fontWeight: '700' });
+      nums.position.set(0, y + 36);
+      fitText(nums, 620);
+      this.body.addChild(name, nums);
+      y += 80;
+    }
+    y += 24;
     for (const [label, value] of rows) {
       const l = text(label, 32, C.muted, res, { fontWeight: '700' });
       const v = text(value, 44, C.ink, res, { fontWeight: '800' });
@@ -60,6 +79,7 @@ export class StatsScene extends Scene {
       this.body.addChild(l, v);
       y += 50;
     }
+    y += 30;
     y += 30;
     const recent = Object.entries(progress.days)
       .sort(([a], [b]) => (a < b ? 1 : -1))

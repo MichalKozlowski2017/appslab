@@ -1,7 +1,8 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
-import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday, weeklyBest } from '../sim/progress.ts';
+import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, noteGhostOpen, listTimeLeft, playedToday, weeklyBest } from '../sim/progress.ts';
 import { gradeOf, toNextGrade } from '../sim/grade.ts';
+import { ghostVariantOf } from '../sim/ghost.ts';
 import { dailyLadder } from '../sim/calendar.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { locale, tr } from '../sim/i18n.ts';
@@ -201,6 +202,9 @@ export class MenuScene extends Scene {
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'daily', day: today() }), fade);
     } else if (where === 'ranked') {
+      // Ghost test: ranked play opened from the menu counts as a session of today's variant.
+      noteGhostOpen(progress, today(), ghostVariantOf(today()));
+      persist();
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'ranked' }), fade);
     } else if (where === 'training') {
