@@ -99,6 +99,7 @@ function finish(map: Map<string, Entry>): Entry[] {
 
 async function countries(): Promise<Entry[]> {
   const fixes = JSON.parse(await readFile(resolve(GAME, 'data/fixes.json'), 'utf8')).country as {
+    pop?: Record<string, number>;
     rename: Record<string, string>;
     alias: Record<string, string[]>;
     add: Record<string, number>;
@@ -136,6 +137,11 @@ async function countries(): Promise<Entry[]> {
   for (const [n, p] of Object.entries(fixes.add)) {
     if (out.has(n)) continue;
     out.set(n, fixes.alias[n] ? { n, a: [...fixes.alias[n]], p } : { n, p });
+  }
+  // Popularity of an item that is not the famous one ("Kingdom of Denmark" has a fraction of Denmark's links).
+  for (const [n, p] of Object.entries(fixes.pop ?? {})) {
+    const e = out.get(n);
+    if (e) e.p = p;
   }
   return finish(out);
 }
@@ -223,6 +229,7 @@ async function cities(): Promise<Entry[]> {
   }
   for (const [label, links, gid] of world) add(label, links, gid);
   const fixes = JSON.parse(await readFile(resolve(GAME, 'data/fixes.json'), 'utf8')).city as {
+    pop?: Record<string, number>;
     add: Record<string, number>;
     alias: Record<string, string[]>;
   };
@@ -230,6 +237,11 @@ async function cities(): Promise<Entry[]> {
   for (const [label, aliases] of Object.entries(fixes.alias)) {
     const e = map.get(label);
     if (e) e.a = [...new Set([...(e.a ?? []), ...aliases])];
+  }
+  // Popularity of capitals matched to their municipality item (Oslo, Bern) instead of the city.
+  for (const [label, p] of Object.entries(fixes.pop ?? {})) {
+    const e = map.get(label);
+    if (e) e.p = p;
   }
   await addGeoNamesSpellings(map, gidOf);
   return finish(map);

@@ -138,6 +138,10 @@
       "Imperium Osmańskie": 150,
       "Bizancjum": 130,
       "Mezopotamia": 120
+    },
+    "pop": {
+      "Dania": 400,
+      "Holandia": 400
     }
   },
   "city": {
@@ -160,6 +164,10 @@
       "Frankfurt nad Menem": [
         "Frankfurt"
       ]
+    },
+    "pop": {
+      "Oslo": 300,
+      "Bern": 260
     }
   }
 }
