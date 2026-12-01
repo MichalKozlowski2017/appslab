@@ -4,6 +4,7 @@
  */
 import { Container, Graphics, Text, type TextStyleOptions } from 'pixi.js';
 import { haptics, Spring } from '@appslab/core';
+import { type AutoTick, sceneFrame } from '@appslab/kit2d';
 
 export const INK = 0x24324a;
 
@@ -192,8 +193,10 @@ function isLight(color: number): boolean {
  * A doodled button: wobbly ink outline over a marker fill that misses it a little.
  * Same surface as the kit2d Button (tick, setLabel, setColor, setEnabled), with the spring press and haptic.
  */
-export class SketchButton extends Container {
+export class SketchButton extends Container implements AutoTick {
+  readonly autoTick = true;
   enabled = true;
+  private lastFrame = -1;
   private readonly press = new Spring(1, 520, 22);
   private readonly face = new Container();
   private readonly plate = new Graphics();
@@ -243,8 +246,11 @@ export class SketchButton extends Container {
     this.alpha = on ? 1 : 0.5;
   }
 
-  /** Called by the scene every frame. */
+  /** Called by the scene every frame (kit2d AutoTick); a second call in the same frame does nothing. */
   tick(dt: number): void {
+    const f = sceneFrame();
+    if (f === this.lastFrame) return;
+    this.lastFrame = f;
     const s = this.press.update(dt);
     this.face.scale.set(s);
     this.face.rotation = (1 - s) * 0.25;

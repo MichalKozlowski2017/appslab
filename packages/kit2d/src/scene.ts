@@ -3,7 +3,29 @@ import { Timers, Tweens } from '@appslab/core';
 import type { Game, View } from './app.ts';
 
 /**
+ * Something the scene animates every frame by itself (buttons): it only has to be in the scene's display tree.
+ * `tick` may also be called by hand; `frameOnce` lets it ignore a second call in the same frame.
+ */
+export interface AutoTick {
+  readonly autoTick: true;
+  tick(dt: number): void;
+}
+
+let frame = 0;
+/** Number of the current scene frame, for objects that must tick at most once per frame. */
+export const sceneFrame = (): number => frame;
+
+function tickTree(node: Container, dt: number): void {
+  for (const child of node.children) {
+    if (child.destroyed) continue;
+    if ((child as unknown as Partial<AutoTick>).autoTick) (child as unknown as AutoTick).tick(dt);
+    if (child.children.length) tickTree(child as Container, dt);
+  }
+}
+
+/**
  * Scena: kontener z własnymi tweenami i timerami. Po wyjściu ze sceny wszystko jest sprzątane.
+ * Przyciski (`AutoTick`) w drzewie sceny są animowane automatycznie, bez wołania `tick` w `update`.
  */
 export abstract class Scene extends Container {
   readonly tweens = new Tweens();
@@ -28,9 +50,11 @@ export abstract class Scene extends Container {
 
   /** Wewnętrzne: aktualizacja tweenów i timerów sceny, potem update. */
   tick(dt: number): void {
+    frame++;
     this.timers.update(dt);
     this.tweens.update(dt);
     this.update(dt);
+    tickTree(this, dt);
   }
 }
 

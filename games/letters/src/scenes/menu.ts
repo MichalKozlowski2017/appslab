@@ -28,14 +28,7 @@ export class MenuScene extends Scene {
   private settings!: Button;
   private play: Button | null = null;
 
-  private allButtons(): Button[] {
-    return [this.play, this.ranked, this.training, this.stats, this.settings].filter((b): b is Button => !!b);
-  }
 
-  /** kit2d buttons animate their press only when the scene ticks them. */
-  private tickButtons(dt: number): void {
-    for (const b of this.allButtons()) if (!b.destroyed) b.tick(dt);
-  }
 
 
   private day = '';
@@ -178,7 +171,6 @@ export class MenuScene extends Scene {
 
   /** iOS keeps the app in memory overnight: a new day rebuilds the menu, the countdown ticks every few seconds. */
   override update(dt: number): void {
-    this.tickButtons(dt);
     this.clock += dt;
     if (this.clock < 5) return;
     this.clock = 0;

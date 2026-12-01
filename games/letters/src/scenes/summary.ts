@@ -36,18 +36,8 @@ export class SummaryScene extends Scene {
   private buttons: Button[] = [];
   private extraButtons: Button[] = [];
 
-  private allButtons(): Button[] {
-    return [...this.buttons, ...this.extraButtons];
-  }
 
-  /** kit2d buttons animate their press only when the scene ticks them. */
-  private tickButtons(dt: number): void {
-    for (const b of this.allButtons()) if (!b.destroyed) b.tick(dt);
-  }
 
-  override update(dt: number): void {
-    this.tickButtons(dt);
-  }
 
   private saved: Text | null = null;
   private readonly mode: RoundMode;

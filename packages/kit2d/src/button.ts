@@ -1,6 +1,7 @@
 import { Container, Graphics, Text, type TextStyleOptions } from 'pixi.js';
 import { haptics, Spring } from '@appslab/core';
 import { hexToNumber, lighten, darken } from '@appslab/art';
+import { type AutoTick, sceneFrame } from './scene.ts';
 
 export interface ButtonOptions {
   label: string;
@@ -22,8 +23,10 @@ export interface ButtonOptions {
  * Przycisk z „miękkim” wciśnięciem: sprężyna skali, cień, który chowa się pod spód, haptyka.
  * Rozmiar dotyku minimum 88 jednostek (~44pt na telefonie).
  */
-export class Button extends Container {
+export class Button extends Container implements AutoTick {
+  readonly autoTick = true;
   enabled = true;
+  private lastFrame = -1;
   private readonly press = new Spring(1, 520, 22);
   private readonly face = new Container();
   private readonly shadow = new Graphics();
@@ -94,8 +97,11 @@ export class Button extends Container {
     this.alpha = on ? 1 : 0.5;
   }
 
-  /** Woła scena co klatkę. */
+  /** Woła scena co klatkę (sama, przez `AutoTick`); drugie wywołanie w tej samej klatce nic nie robi. */
   tick(dt: number): void {
+    const f = sceneFrame();
+    if (f === this.lastFrame) return;
+    this.lastFrame = f;
     const s = this.press.update(dt);
     this.face.scale.set(s);
     this.face.y = (1 - s) * 60;
