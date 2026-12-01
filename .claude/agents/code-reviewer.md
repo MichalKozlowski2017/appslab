@@ -22,6 +22,8 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/code.md`. To doświa
 - Wycieki: nasłuchy, tekstury i timery niesprzątane przy zmianie sceny.
 - Wydajność na telefonie: tworzenie obiektów i tekstur w każdej klatce, duże tekstury, filtry na dużych kontenerach.
 - Testy: nowa logika w `sim/` bez testu Vitest.
+- Reguły z wieloma drogami do tego samego stanu (dopasowanie słów, stempel, koniec rundy; retro 2026-12-01, dwie rundy regresji w Na Literę): testy jednostkowe nie wystarczą. Porównaj starą (`git show HEAD:...`) i nową wersję skryptem na całych danych gry, przez każdą drogę do stanu (w Na Literę: klawisz, pauza, Gotowe, wybór rubryki, literówka z pauzy) i przy kilku odstępach czasu. Wyjątki w teście wyznaczone funkcją, którą test sprawdza, zgłoś jako słabość testu.
+- Rywal w czasie rzeczywistym (duch, pojedynek; retro 2026-12-01): poddanie się gracza nie zatrzymuje rywala, zabicie aplikacji w trakcie liczy się jako przegrana, a każda zasada liczenia działająca po końcu rundy jest pokazana na ekranie.
 - Tryby jednorazowe (wyzwanie dnia, próba, jedna runda dziennie; retro 2026-12-01, powtórka `code-13`): stan zapisany w trakcie, nie dopiero na końcu; wznowienie albo rozliczenie po zabiciu aplikacji; cofnięcie zegara; zmiana dnia, gdy aplikacja wisi w pamięci; czas w tle liczony z `Date.now()`, nie z `performance.now()`. Brak któregoś to błąd, nie pytanie do właściciela.
 
 ## Potem zasady projektu

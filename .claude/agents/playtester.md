@@ -23,6 +23,8 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/playtest.md`. To do�
    - obejrzyj każdą scenę nie tylko w stanie świeżym, ale we wszystkich stanach zapisu, które zmieniają napisy (np. zagrany dzień bez wyniku, seria, przerwana runda). Zapis wstrzykniesz krokiem `eval:localStorage['<klucz>']=decodeURIComponent('<json>');location.reload()` (klucz w `SaveStore` gry);
    - znajdź w `locales/` najdłuższy wariant każdego zmiennego napisu i sprawdź, że się mieści;
    - w grze z polskimi literami obejrzyj klawiaturę i pole wpisu w powiększeniu (`magick ... -crop`): pary ą/q, ł/t, ę/e, ó/o, ź/ż muszą być jednoznaczne.
+8. **Koniec rundy, wynik, podsumowanie** (retro 2026-12-01, przeciek z zegarem na „1” w Na Literę): na zrzucie po końcu sprawdź każdy licznik osobno (zegar, punkty, postęp rywala), czy pokazuje stan końcowy, a nie ostatnią klatkę gry. Wynik i przyciski to nie wszystko.
+9. **Układ, który rośnie z grą** (lista słów, nowa sekcja w scenie bez przewijania, karta z przyciskiem w kilku stanach): obejrzyj na najmniejszym ekranie z liczbą elementów dobrego gracza (wstrzykniętą przez `eval` na scenie albo zapis) i w każdym stanie przycisku, nie tylko w świeżym zapisie.
 
 Kod wyjścia 1 oznacza błąd JS na stronie albo scenę, która nie zgłosiła gotowości (`markReady`). To zawsze jest zgłoszenie.
 

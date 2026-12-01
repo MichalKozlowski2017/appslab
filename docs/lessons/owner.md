@@ -11,6 +11,7 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-05` Gdy odpowiada „zgadzam się” na dokument z decyzjami, mógł wcześniej zmienić w nim treść. Przeczytaj dokument jeszcze raz, zanim zaczniesz działać (Spiżarnia, 2026-11-29: zmieniony styl grafiki został przeoczony).
 - `owner-06` Nie chce sprawdzać rzeczy, które da się sprawdzić automatycznie. Do odsłuchu i oglądania ma trafiać tylko to, co przeszło kontrolę (Bystrzakowo, 2026-11-22).
 - `owner-07` Chce widzieć postęp długich zadań na Legionie (`pnpm legion`).
+- `owner-27` **Decyzja dziś, testy w godzinach.** Na propozycję 6–9-dniowego testu: „nie mam tyle czasu, chcę już dziś wypracować model”. Kierunek przedstawiaj jako model wzorowany na sprawdzonym konkurencie („jak X, czyli…” z liczbami X), nie jako warianty zasad do wyboru; po zbudowaniu ocenia grając (Na Literę, 2026-12-01).
 
 ## Co lubi
 
@@ -27,9 +28,10 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 ## Czego nie chce
 
 - `owner-14` Płacenia za przewagę. W Glucie za walutę jest tylko kosmetyka; ulepszenia power-upów i booster na start odrzucone, bo ranking wymaga równych zasad.
-- `owner-15` Reklam z nagrodą i reklam w trakcie rozgrywki. Glut wyszedł w ogóle bez reklam, do czasu sensownego ruchu. W Na Literę: reklamy poza rundą i jednorazowy zakup, który je wyłącza (2026-12-01).
+- `owner-15` Reklam z nagrodą i reklam w trakcie rozgrywki. Glut wyszedł w ogóle bez reklam, do czasu sensownego ruchu. W Na Literę: reklamy poza rundą i jednorazowy zakup, który je wyłącza (2026-12-01). Sam zaproponował potem kolejną próbę litery dnia za reklamę, ale odrzucił wszystkie modele z nią; decyzja o reklamie z nagrodą jest otwarta (2026-12-01).
 - `owner-24` **Braków oczywistej treści.** Brak znanego miasta (Bruksela) w słowniku to dla niego błąd blokujący dalszy test (Na Literę, 2026-11-30).
 - `owner-25` **Widocznych usterek układu na telefonie:** „Czy game tester i designer w ogóle patrzą na to, co robią?” po napisie wychodzącym poza ekran (Na Literę, 2026-12-01). Rozwija `owner-06`.
+- `owner-28` **Zasad, których nie widać.** Po „Zakończ” w pojedynku duch grał dalej zgodnie z zasadą, ale gracz widział tylko wynik, więc właściciel uznał to za nie fair. Każda reguła liczenia działająca poza widokiem gracza musi być pokazana na ekranie (Na Literę, 2026-12-01).
 - `owner-26` **Komunikatów na klawiaturze:** na klawiszach tracą czytelność; idą nad klawiaturę (Na Literę, 2026-12-01).
 - `owner-16` Subskrypcji w grze dla dzieci: jednorazowy zakup po krótkiej próbie.
 - `owner-17` Kar, obowiązkowych liczników czasu i presji w grach spokojnych (Spiżarnia v2.0, Bystrzakowo).

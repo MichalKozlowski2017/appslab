@@ -62,16 +62,22 @@ const L_STROKE = '\u0142';
  * "Odz" with diacritics -> "odz", "ielsko-Biala" -> "ielskobiala".
  */
 export function normalizeRest(text: string): string {
+  // Doubled letters are a common doubt ("Marakesz" / "Marrakesz"): "rr" and "r" match.
+  return plainRest(text).replace(/(.)\1+/g, '$1');
+}
+
+/** Normalised like normalizeRest, but doubled letters kept (typo matching: "Kaarzyna" is Katarzyna, not Karyna). */
+function plainRest(text: string): string {
   return text
     .toLocaleLowerCase('pl')
     .split(L_STROKE)
     .join('l')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/[\s\-.'’]/g, '')
-    // Doubled letters are a common doubt ("Marakesz" / "Marrakesz"): "rr" and "r" match.
-    .replace(/(.)\1+/g, '$1');
+    .replace(/[\s\-.'’]/g, '');
 }
+
+export const plainKey = (text: string) => (text ? letterKey(text.charAt(0)) + plainRest(text.slice(1)) : '');
 
 /** Match key: the round letter stays exact (L never matches a city starting with L-stroke), the rest is normalised. */
 export function answerKey(text: string): string {
@@ -115,6 +121,8 @@ export class LetterIndex {
   readonly answers: Answer[] = [];
   private readonly byKey = new Map<string, Answer>();
   private readonly keys: string[];
+  /** Keys with doubled letters kept, for typo matching only (a dropped letter can make a double: Ka(t)arzyna). */
+  private readonly plainKeys = new Map<string, Answer>();
 
   constructor(category: CategoryId, letter: string, entries: readonly DictEntry[]) {
     this.category = category;
@@ -144,6 +152,8 @@ export class LetterIndex {
     const register = (spelling: string, answer: Answer) => {
       const key = answerKey(spelling);
       if (key.length > 1 && !this.byKey.has(key)) this.byKey.set(key, answer);
+      const plain = plainKey(spelling);
+      if (plain.length > 1 && !this.plainKeys.has(plain)) this.plainKeys.set(plain, answer);
     };
     for (const [spelling, answer] of aliases) if (spelling === answer.name) register(spelling, answer);
     for (const [spelling, answer] of aliases) register(spelling, answer);
@@ -205,6 +215,14 @@ export class LetterIndex {
     for (const k of this.keys) {
       if (Math.abs(k.length - key.length) > 1 || !withinOneEdit(key, k)) continue;
       near.add(this.byKey.get(k)!);
+    }
+    // The same with doubled letters kept: dropping the "t" of Katarzyna makes "Kaarzyna", which collapses to
+    // "Karzyna", one edit from the rare Karyna and two from Katarzyna (retro 2026-12-01, must-know golden test).
+    const plain = plainKey(text);
+    if (plain !== key) {
+      for (const [k, answer] of this.plainKeys) {
+        if (Math.abs(k.length - plain.length) <= 1 && withinOneEdit(plain, k)) near.add(answer);
+      }
     }
     const ranked = [...near].sort((a, b) => b.share - a.share);
     const [best, second] = ranked;
