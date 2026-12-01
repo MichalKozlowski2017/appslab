@@ -186,13 +186,11 @@ export class JournalScene extends Scene {
       sfx(this.game.sound).share();
       void shareCertificate(this.game, this.sheet, asOf).catch(() => undefined);
     }, { width: 330, height: 96, fontSize: 34, color: '#e8742c' });
-    const shut = button(tr('close'), res, () => close(), { width: 260, height: 96, fontSize: 34, color: '#e4e8ef', textColor: '#24324a' });
+    const shut = button(tr('close'), res, () => close(), { width: 260, height: 96, fontSize: 34, color: '#24324a' });
     const by = card.y + CERT_H * k + 70;
     share.position.set(view.width / 2 - 150, by);
     shut.position.set(view.width / 2 + 170, by);
-    // Paper under the buttons: the light button is drawn in pen only, the screen must not show through it.
-    const plate = sketchFill(new Graphics(), view.width / 2 - 340, by - 62, 680, 124, { seed: 430, color: C.paper, r: 24, dx: 0, dy: 0, amp: 2 });
-    layer.addChild(dim, card, plate, share, shut);
+    layer.addChild(dim, card, share, shut);
     this.addChild(layer);
     this.overlay = layer;
     void popIn(this.tweens, card, 0.35);
@@ -308,9 +306,11 @@ export class JournalScene extends Scene {
     // The certificate needs a graded month; the alphabet card is there from the first grade of any month.
     const both = this.certBtn.visible;
     this.certBtn.position.set(-150, gridBottom + 210);
-    this.alphaBtn.position.set(both ? 170 : 0, gridBottom + 210);
+    // A month without grades shows the hint where the buttons stand: the alphabet button goes under it.
+    const alphaY = this.empty.visible ? gridBottom + 140 + this.empty.height + 70 : gridBottom + 210;
+    this.alphaBtn.position.set(both ? 170 : 0, alphaY);
     this.empty.position.set(0, gridBottom + 140);
-    const needed = gridBottom + 270;
+    const needed = Math.max(gridBottom + 270, this.alphaBtn.visible ? alphaY + 60 : 0);
     const startY = top + 230;
     const room = view.height - view.safe.bottom - bannerHeight() - 10 - startY;
     const k = Math.min(1, room / needed);

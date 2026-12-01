@@ -36,6 +36,8 @@ export class MenuScene extends Scene {
   private rankedHint!: Text;
   /** "Zadania dnia 1/3 ›": opens the card with today's three tasks. */
   private tasks!: Container;
+  /** Closes the tasks card when it is open (a rotation closes it: it was laid out for the old view). */
+  private closeTasks: (() => void) | null = null;
   /** Training, list, stats, settings: tiles with a pen-drawn icon over the label. */
   private tiles: Container[] = [];
   /** The desk doodle under the tiles, when the screen has room for it. */
@@ -247,7 +249,7 @@ export class MenuScene extends Scene {
       sfx(this.game.sound).ui();
       haptics.tap();
       void squash(this.tweens, c, 0.15);
-      showTasksCard(this);
+      this.closeTasks = showTasksCard(this);
     });
     return c;
   }
@@ -357,6 +359,8 @@ export class MenuScene extends Scene {
     const w = view.width;
     this.paper.layout(w, view.height);
     this.introCard?.layout(view);
+    this.closeTasks?.();
+    this.closeTasks = null;
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom - bannerHeight();
     this.banner?.position.set(0, bottom);

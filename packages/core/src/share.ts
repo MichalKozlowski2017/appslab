@@ -8,8 +8,8 @@ import { Share } from '@capacitor/share';
 import { isNative } from './platform.ts';
 
 /**
- * `dataUrl`: obraz „data:image/png;base64,…” albo jpeg; `name`: nazwa pliku z rozszerzeniem; `text`: tekst dołączony
- * do obrazka (wynik jak w Wordle: kratki i link), który da się wkleić także tam, gdzie obrazek nie wejdzie.
+ * `dataUrl`: a "data:image/png;base64,..." or jpeg image; `name`: file name with its extension; `text`: text sent
+ * with the image (a result like the Wordle squares and a link), which pastes where an image does not go.
  */
 export async function shareImage(dataUrl: string, name: string, title = '', text?: string): Promise<boolean> {
   try {

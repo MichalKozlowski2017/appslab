@@ -204,7 +204,8 @@ export class SummaryScene extends Scene {
         void this.game.scenes.go(new ListScene({ daily: { day, index: 0 } }), { fade: 0.2, color: 0xfffdf7 });
       }, { fontSize: 36 });
       shareBtn.setColor('#e8742c');
-      this.buttons = [listBtn, shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
+      // Nothing to show off with an empty card: no share button at 0 points.
+      this.buttons = [listBtn, ...(this.round.score > 0 ? [shareBtn] : []), button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {
       this.buttons = [
         button(tr('next'), res, nextLetter),
@@ -243,7 +244,8 @@ export class SummaryScene extends Scene {
         haptics.tap();
       });
     });
-    showTaskNote(this, this.taskNews, 1.2);
+    // After the result has been read (the note covers the title for a moment).
+    showTaskNote(this, this.taskNews, 2.5);
     this.game.markReady();
   }
 

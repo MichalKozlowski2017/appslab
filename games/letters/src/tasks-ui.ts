@@ -53,7 +53,7 @@ export function tasksLine(): string {
 }
 
 /** The card with today's three tasks, ticked in red pen when met. A tap anywhere closes it. */
-export function showTasksCard(scene: Scene): void {
+export function showTasksCard(scene: Scene): () => void {
   const res = scene.game.pixelRatio;
   const view = scene.game.view;
   const day = today();
@@ -113,5 +113,6 @@ export function showTasksCard(scene: Scene): void {
     sfx(scene.game.sound).ui();
     shut();
   });
+  return shut;
 }
 

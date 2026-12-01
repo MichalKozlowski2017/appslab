@@ -17,8 +17,14 @@ describe('tasks of the day', () => {
       expect(t[0]).toBe('daily');
       expect(new Set(t).size).toBe(3);
       expect(t.filter((id) => TASKS[id].school).length).toBeLessThanOrEqual(1);
-      expect(dailyTasks(day)).toEqual(t);
     }
+    // Golden days: the tasks of a date never change between versions (code-21). Changing POOL changes them.
+    expect(['2026-12-01', '2026-12-24', '2027-01-01', '2027-03-15'].map(dailyTasks)).toEqual([
+      ['daily', 'polish', 'list10'],
+      ['daily', 'polish', 'list10'],
+      ['daily', 'shiny3', 'polish'],
+      ['daily', 'polish', 'school12'],
+    ]);
     const kinds = new Set(Array.from({ length: 40 }, (_, i) => dailyTasks(`2027-02-${String((i % 28) + 1).padStart(2, '0')}`).join()));
     expect(kinds.size).toBeGreaterThan(10);
   });
@@ -38,6 +44,7 @@ describe('tasks of the day', () => {
   it('met tasks are kept for the day, reported once, and a new day starts empty; an old save has none', () => {
     const p = freshProgress();
     const day = '2027-01-05';
+    p.days[day] = { letter: 'K', categories: [], score: 0, max: 0, answers: [], levels: [], done: true };
     expect(recordTaskRound(p, day, round('daily', []))).toEqual(['daily']);
     expect(recordTaskRound(p, day, round('daily', []))).toEqual([]);
     expect(tasksDone(p, day)).toEqual(['daily']);
@@ -45,5 +52,19 @@ describe('tasks of the day', () => {
     recordTaskRound(p, '2027-01-06', round('training', []));
     expect(p.tasks.day).toBe('2027-01-06');
     expect(migrate({ bestScore: 1 } as never).tasks).toEqual({ day: '', done: [] });
+  });
+
+  it('the letter of the day counts from the day itself: settled after a killed app, or played before this version', () => {
+    const p = freshProgress();
+    p.days['2027-01-05'] = { letter: 'K', categories: [], score: 0, max: 0, answers: [], levels: [], done: true };
+    expect(tasksDone(p, '2027-01-05')).toEqual(['daily']);
+    expect(tasksDone(p, '2027-01-06')).toEqual([]);
+  });
+
+  it("a round of yesterday's letter ending after midnight ticks nothing today (code-22)", () => {
+    const p = freshProgress();
+    p.days['2027-01-05'] = { letter: 'K', categories: [], score: 0, max: 0, answers: [], levels: [], done: true };
+    expect(recordTaskRound(p, '2027-01-06', round('daily', [['Kalisz', 5, 0]]), '2027-01-05')).toEqual([]);
+    expect(tasksDone(p, '2027-01-06')).toEqual([]);
   });
 });

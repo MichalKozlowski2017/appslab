@@ -49,7 +49,11 @@ function countMax(r: TaskRound): number {
   return Math.max(0, ...per.values());
 }
 
-const POOL = (Object.keys(TASKS) as TaskId[]).filter((id) => id !== 'daily');
+/**
+ * The pool in a fixed order: the tasks of a date are drawn from it, so changing this list changes every future day
+ * (do it only with the golden test in tasks.test.ts). New tasks go at the end.
+ */
+const POOL: readonly TaskId[] = ['gold', 'shiny3', 'longword', 'polish', 'training', 'list10', 'schoolFull', 'school12', 'column4'];
 
 /** The three tasks of a day: the letter of the day, then two from the pool (at most one in the School). */
 export function dailyTasks(day: string): TaskId[] {
@@ -64,15 +68,28 @@ export function dailyTasks(day: string): TaskId[] {
   return out;
 }
 
-/** Tasks of `today` already met (an older day's ticks do not count). */
+/**
+ * Tasks of `today` already met (an older day's ticks do not count). The letter of the day is read from the day's
+ * state, not from a round event: a round settled after the app was killed, or played before this version, counts.
+ */
 export function tasksDone(p: Progress, today: string): TaskId[] {
-  return p.tasks.day === today ? (p.tasks.done as TaskId[]) : [];
+  const done = p.tasks.day === today ? (p.tasks.done as TaskId[]).filter((id) => id !== 'daily') : [];
+  return p.days[today] ? ['daily', ...done] : done;
 }
 
-/** Records a finished round; returns the tasks it met just now (for a tick on screen). */
-export function recordTaskRound(p: Progress, today: string, r: TaskRound): TaskId[] {
+/**
+ * Records a finished round of the day `day` (taken when the round started: a round of yesterday's letter ending
+ * after midnight belongs to yesterday, code-22); only a round of `today` ticks today's tasks. Returns the tasks it
+ * met just now (for a tick on screen).
+ */
+export function recordTaskRound(p: Progress, today: string, r: TaskRound, day = today): TaskId[] {
+  if (day !== today) return [];
   if (p.tasks.day !== today) p.tasks = { day: today, done: [] };
-  const fresh = dailyTasks(today).filter((id) => !p.tasks.done.includes(id) && TASKS[id].met(r));
-  p.tasks.done = [...p.tasks.done, ...fresh];
-  return fresh;
+  const before = tasksDone(p, today);
+  const fresh = dailyTasks(today).filter((id) => id !== 'daily' && !before.includes(id) && TASKS[id].met(r));
+  // The letter of the day is counted from the day itself (see tasksDone); 'daily' in the saved list only marks that
+  // its tick was shown, so it is shown once.
+  const announce = r.mode === 'daily' && !!p.days[today] && !p.tasks.done.includes('daily');
+  p.tasks.done = [...p.tasks.done, ...(announce ? (['daily'] as TaskId[]) : []), ...fresh];
+  return announce ? ['daily', ...fresh] : fresh;
 }

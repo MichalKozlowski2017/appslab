@@ -77,7 +77,7 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
   const stamped = round.slots.map((s, column) => (s.answer ? { name: s.answer.name, rarity: s.answer.rarity, column } : null)).filter((w) => w !== null);
   const tasks =
     mode.kind === 'daily' || mode.kind === 'training'
-      ? recordTaskRound(progress, today(), { mode: mode.kind, words: stamped, full: stamped.length === round.slots.length })
+      ? recordTaskRound(progress, today(), { mode: mode.kind, words: stamped, full: stamped.length === round.slots.length }, mode.kind === 'daily' ? mode.day : today())
       : [];
   reportWords(round);
   persist();
@@ -105,6 +105,6 @@ export function saveSheet(sheet: SheetRound): SaveResult {
 }
 
 /** A finished list (training or a card of the day): the tasks it met just now. Saved by the caller. */
-export function listTasks(words: { name: string; rarity: number }[]): TaskId[] {
-  return recordTaskRound(progress, today(), { mode: 'list', words: words.map((w) => ({ ...w, column: 0 })), full: words.length > 0 });
+export function listTasks(words: { name: string; rarity: number }[], day = today()): TaskId[] {
+  return recordTaskRound(progress, today(), { mode: 'list', words: words.map((w) => ({ ...w, column: 0 })), full: words.length > 0 }, day);
 }

@@ -79,7 +79,7 @@ export const PL: Record<string, string> = {
   duelThem: 'przeciwnik (bot)',
   finishGhostNote: 'Przeciwnik zagra do końca',
   sheetBonusLine: 'Komplet +{v} · słów: {n}',
-  sheetNoBonus: 'Bez kompletu: pusta rubryka',
+  sheetNoBonus: 'Bez premii za komplet: jedna rubryka pusta',
   schoolTop: 'pojedynek z profesorem · seria {streak}',
   schoolTopSum: 'Wyżej się nie da: jesteś profesorem',
   schoolClass: '{n}. klasa',

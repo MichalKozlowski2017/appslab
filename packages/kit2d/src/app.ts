@@ -23,6 +23,11 @@ export interface GameOptions {
    * okienko w iPadOS 26) nie ściska układu: szerokość zostaje `minWidth`, a rośnie wysokość (`view.height`).
    */
   minWidth?: number;
+  /**
+   * Gry pionowe: najmniejsza wysokość w jednostkach gry. Okno niższe niż ta proporcja (iPad 4:3 daje przy 720
+   * szerokości tylko ~960) nie ściska układu: wysokość zostaje `minHeight`, a rośnie szerokość (`view.width`).
+   */
+  minHeight?: number;
   /** Seed RNG. Domyślnie z `?seed=` w URL albo z czasu. */
   seed?: number;
   /**
@@ -214,7 +219,10 @@ export class Game {
   /** Ile pikseli CSS przypada na jednostkę gry. */
   private unitScale(): number {
     const { width, height } = this.app.screen;
-    if (!this.opts.designHeight) return width / this.designWidth;
+    if (!this.opts.designHeight) {
+      const byWidth = width / this.designWidth;
+      return this.opts.minHeight ? Math.min(byWidth, height / this.opts.minHeight) : byWidth;
+    }
     const byHeight = height / this.opts.designHeight;
     return this.opts.minWidth ? Math.min(byHeight, width / this.opts.minWidth) : byHeight;
   }

@@ -197,7 +197,7 @@ export class SchoolSummaryScene extends Scene {
     });
     if (duel.promoted) this.timers.after(0.15 + this.cards.length * 0.18 + 0.3, () => this.showPromotion(levelName(progress.school.level)));
     // The promotion overlay comes first when there is one; the task note waits for it.
-    showTaskNote(this, this.saved.tasks, this.duel.promoted ? 4 : 1.2);
+    showTaskNote(this, this.saved.tasks, this.duel.promoted ? 5.5 : 2.5);
     this.game.markReady();
   }
 

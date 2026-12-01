@@ -502,7 +502,7 @@ export class ListScene extends Scene {
     if (this.newBest) progress.listBest = this.round.words.length;
     const d = this.opts.daily;
     if (d) finishList(progress, d.day, d.index, this.names(), this.round.score, gradeOf);
-    const tasks = listTasks(this.round.words.map((w) => ({ name: w.answer.name, rarity: w.answer.rarity })));
+    const tasks = listTasks(this.round.words.map((w) => ({ name: w.answer.name, rarity: w.answer.rarity })), d?.day);
     persist();
     this.timers.after(1.2, () => this.showResult());
     showTaskNote(this, tasks, 2);
