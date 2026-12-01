@@ -22,6 +22,7 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/code.md`. To doświa
 - Wycieki: nasłuchy, tekstury i timery niesprzątane przy zmianie sceny.
 - Wydajność na telefonie: tworzenie obiektów i tekstur w każdej klatce, duże tekstury, filtry na dużych kontenerach.
 - Testy: nowa logika w `sim/` bez testu Vitest.
+- Tryby jednorazowe (wyzwanie dnia, próba, jedna runda dziennie; retro 2026-12-01, powtórka `code-13`): stan zapisany w trakcie, nie dopiero na końcu; wznowienie albo rozliczenie po zabiciu aplikacji; cofnięcie zegara; zmiana dnia, gdy aplikacja wisi w pamięci; czas w tle liczony z `Date.now()`, nie z `performance.now()`. Brak któregoś to błąd, nie pytanie do właściciela.
 
 ## Potem zasady projektu
 

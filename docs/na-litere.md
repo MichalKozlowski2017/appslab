@@ -157,7 +157,7 @@ Używamy tego samego serwera co statystyki Gluta (Vercel + Neon).
 
 ## Styl
 
-Zeszyt w kratkę, atrament, błyszczące stemple i naklejki w stylu kreskówki 3D z Fluxa (`owner-08`, `owner-09`). Bęben i stemple to główne momenty „łubudu”: mają mieć ciężar, trzęsienie ekranu i cząsteczki atramentu. Stemple mają trzy poziomy rzadkości (np. brąz, srebro, złoto), czytelne bez czytania liczb.
+**Od 2026-12-01: styl rysunkowy.** Zeszyt w kratkę, rysowane długopisem ramki i przyciski (`src/sketch.ts`), font odręczny Shantell Sans, stemple jako pieczątki z kolorowego tuszu, bez białych pastylek pod tekstem. Komunikaty rundy na karteczce nad klawiaturą, nigdy na niej. Pierwotny styl A (błyszczące elementy 3D z Fluxa) został pod `?style=a` tylko jako grafiki. Bęben i stemple to główne momenty „łubudu”: mają mieć ciężar, trzęsienie ekranu i cząsteczki atramentu. Stemple mają trzy poziomy rzadkości (np. brąz, srebro, złoto), czytelne bez czytania liczb.
 
 ## Konkurencja i czym wygrać
 
@@ -249,7 +249,9 @@ Razem ok. 3–4 tygodni do sklepu.
 - **Zegar rundy** biegnie dalej także w tle, w każdym trybie.
 - **Wynik 0** nie przedłuża serii.
 - **Przycisk „Zakończ”** jest w każdym trybie, także w literze dnia.
-- **Styl A** zostaje na razie.
+- **Styl A** zostaje na razie (zmienione tego samego dnia: styl rysunkowy, niżej).
+- **Trzy tryby:** litera dnia (jedna próba, 60 s, seria), gra rankingowa (losowa litera, 60 s, rekord tygodnia w Game Center i Play Games) i trening (bez zegara, bez rankingu).
+- **Styl rysunkowy** z fontem Shantell Sans (wybrany z Kalam, Patrick Hand i Shantell), bez białych pastylek; komunikaty rundy nad klawiaturą.
 - **Nieznane słowa od graczy** zbieramy anonimowo i przeglądamy razem przed dodaniem do słowników:
   - serwis `services/letters-stats`;
   - skrypt `games/letters/scripts/review-words.ts`;
@@ -258,8 +260,8 @@ Razem ok. 3–4 tygodni do sklepu.
 ## Otwarte pytania do właściciela
 
 1. **Dzika rubryka:** punkty za zgodność z tłumem („pomyśl jak wszyscy”, rekomendacja) czy za rzadkość? Może też poczekać na 2. etap prototypu.
-2. **Cena archiwum:** 14,99 zł czy inna?
-3. Ostateczna nazwa i slug.
+2. Ostateczna nazwa i slug.
+3. Cena zakupu wyłączającego reklamy.
 
 ## Zmiany po krytyce (2026-11-30)
 

@@ -19,6 +19,10 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/playtest.md`. To do�
 4. Powtórz kluczową ścieżkę z `--browser webkit` (silnik Safari).
 5. Sprawdź co najmniej dwa rozmiary ekranu: mały i wysoki z wycięciem (np. `--size 375x667@2` i `--size 440x956@3`).
 6. Używaj stałego `?seed=` (`--query seed=1`), żeby błąd dało się odtworzyć.
+7. **Zmiana fontu, tekstów albo stylu** (retro 2026-12-01, przeciek z napisem serii w Na Literę i powtórka `playtest-13`):
+   - obejrzyj każdą scenę nie tylko w stanie świeżym, ale we wszystkich stanach zapisu, które zmieniają napisy (np. zagrany dzień bez wyniku, seria, przerwana runda). Zapis wstrzykniesz krokiem `eval:localStorage['<klucz>']=decodeURIComponent('<json>');location.reload()` (klucz w `SaveStore` gry);
+   - znajdź w `locales/` najdłuższy wariant każdego zmiennego napisu i sprawdź, że się mieści;
+   - w grze z polskimi literami obejrzyj klawiaturę i pole wpisu w powiększeniu (`magick ... -crop`): pary ą/q, ł/t, ę/e, ó/o, ź/ż muszą być jednoznaczne.
 
 Kod wyjścia 1 oznacza błąd JS na stronie albo scenę, która nie zgłosiła gotowości (`markReady`). To zawsze jest zgłoszenie.
 

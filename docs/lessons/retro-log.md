@@ -5,3 +5,4 @@ Każde retro (skill `retro`) dopisuje wiersz. Następne retro zaczyna zakres od 
 | Data | Gra | Etap | Commit | Lekcje: dodane / zmienione / usunięte | Przecieki / powtórki | Nowe automaty |
 |---|---|---|---|---|---|---|
 | 2026-11-30 | wszystkie | spis początkowy z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni | `0150922` | 8 plików / 0 / 0 | nie liczono | 0 |
+| 2026-12-01 | letters (+ koncepcje nowej gry) | koncepcja, prototyp, noc, wersja na telefon, styl rysunkowy | `480c4a0` | 26 / 6 / 0 | 4 przecieki / 2 powtórki | reguła `share-photos-key`, kit2d `AutoTick` z testem, listy kontrolne `playtester` i `code-reviewer` |

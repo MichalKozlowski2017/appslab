@@ -17,8 +17,11 @@
 - `playtest-10` **Gesty systemowe iOS** przy krawędziach (Reachability, przesunięcie od dołu) przerywały grę. Gesty gry zaczynające się przy krawędzi ekranu są podejrzane.
 - `playtest-11` **Pola za małe dla palca:** w kolorowance części mniejsze od opuszki nie dawały się pokolorować. Dla małych dzieci pola powinny mieć co najmniej 2 × 2 cm.
 - `playtest-12` **Tablet:** iPadOS dawał czarne pasy przy zablokowanej orientacji; panel zaprojektowany na telefon był na tablecie za duży. Jeśli gra wspiera tablety, testuj osobny rozmiar.
-- `playtest-13` **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”. W grach z nauką liter oglądaj każdy znak z osobna.
+- `playtest-13` **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”. W grach z nauką liter oglądaj każdy znak z osobna. Powtórka w Na Literę (Kalam: ą jak q): od retro 2026-12-01 punkt 7 w definicji `playtester`.
 - `playtest-14` **Zapis przetrwał ponowną instalację:** stan z poprzedniej wersji (np. zakończona próba) zostaje na telefonie. Testuj także start ze starym zapisem, nie tylko czysty.
+
+- `playtest-15` **Zmienne napisy w najdłuższym wariancie.** Napis serii w menu Na Literę wyszedł poza ekran na telefonie właściciela, bo playtester i sesja główna oglądali menu tylko w stanie świeżym („Zagraj literę dnia…”), a nie „Jutro stempel w literze dnia zacznie serię”. Po zmianie fontu albo tekstów: każda scena w stanach zapisu (świeży, zagrany dziś bez stempla, seria, przerwana runda). Zapis wstrzykuj krokiem `eval:localStorage['<klucz>']=decodeURIComponent('<json>');location.reload()` (2026-12-01).
+- `playtest-16` **`pnpm shot` w grze z klawiaturą ekranową:** współrzędne są w jednostkach gry, ale wysokość widoku zależy od `--size`, więc klawisze z innego rozmiaru trafiają obok. Kroki dzielą się po przecinkach (JSON w `eval` koduj przez `encodeURIComponent`). `tap` kończy się przed zrzutem, stan wciśnięcia pokazuje `hold` + `release`. Każde uruchomienie czyści `.shots/<slug>`, równoległe przebiegi dostają `--out`. `drive.ts` przyjmuje piksele zrzutu, nie jednostki (Na Literę, 2026-12-01).
 
 ## Czego emulacja nie pokazała
 

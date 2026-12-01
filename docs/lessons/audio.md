@@ -31,5 +31,5 @@ Skala prac: Bystrzakowo ma około 2530 nagrań w 4 językach. Strona odsłuchu z
 - `audio-13` **iOS:** kontekst audio trzeba odbudować po uśpieniu telefonu (przy pierwszym dotknięciu); pliki ze schematu `capacitor://` mają status 0 i nie wolno ich odrzucać; lektor ma grać w trybie cichym (`navigator.audioSession.type = "playback"`). Tego nie widać w emulacji.
 - `audio-14` **Android:** głośniki telefonów brzmią ostrzej. W Glucie wyjście ma ogranicznik i korekcję wysokich tonów, a perkusja na Androidzie jest ciemniejsza i cichsza.
 - `audio-15` **Muzyka proceduralna** (Glut): warstwy dokładane z postępem, akcenty w rytm zdarzeń gry, sample CC0 (VSCO2 CE). Narzędzia: `tools/audio/`.
-- `audio-16` **Efekty:** paczki CC0 (Kenney) sprawdziły się jako baza; każde źródło do `CREDITS.md`.
+- `audio-16` **Efekty:** paczki CC0 (Kenney) sprawdziły się jako baza; każde źródło do `CREDITS.md`. Kenney.nl blokuje `curl` (403): paczki są w repozytoriach GitHub (`Calinou/kenney-interface-sounds`, `Boyquotes/kenney-impact-sounds-for-godot`), `git clone --depth 1`. Warstwy 2–3 uderzeń (ffmpeg `amix` + `adelay`) dają stopniowanie efektu bez syntezy (Na Literę, 2026-11-30).
 - `audio-17` W grach dla dzieci i w grach spokojnych: bez głośnych, nagłych dźwięków.

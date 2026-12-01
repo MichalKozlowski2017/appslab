@@ -24,7 +24,7 @@ interface Rule {
   line?: (line: string) => boolean;
   comments?: boolean;
   /** File rule: return true when the whole file violates. */
-  file?: (text: string) => boolean;
+  file?: (text: string, file: string) => boolean;
 }
 
 const inGame = (f: string) => /^(games\/[^/]+|templates\/game)\/src\//.test(f);
@@ -78,6 +78,17 @@ const rules: Rule[] = [
     comments: true,
   },
   {
+    id: 'share-photos-key',
+    source: 'retro 2026-12-01 (Na Literę): the share sheet offers "Save Image" and iOS kills the app without the key',
+    fix: 'add NSPhotoLibraryAddUsageDescription to ios/App/App/Info.plist of this game',
+    applies: inGame,
+    file: (text, file) => {
+      if (!/from\s+['"]@appslab\/core\/share['"]/.test(text)) return false;
+      const plist = join(repo, file.split('/src/')[0]!, 'ios/App/App/Info.plist');
+      return existsSync(plist) && !readFileSync(plist, 'utf8').includes('NSPhotoLibraryAddUsageDescription');
+    },
+  },
+  {
     id: 'package-imports-game',
     source: 'CLAUDE.md rule 2',
     fix: 'packages must not import from games or lab',
@@ -123,7 +134,7 @@ function scan(): Violation[] {
     const text = readFileSync(join(repo, file), 'utf8');
     const lines = text.split('\n');
     for (const rule of active) {
-      if (rule.file?.(text)) found.push({ rule, file, line: 1, text: '' });
+      if (rule.file?.(text, file)) found.push({ rule, file, line: 1, text: '' });
       if (!rule.line) continue;
       lines.forEach((line, i) => {
         const trimmed = line.trim();

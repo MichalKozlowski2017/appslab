@@ -19,12 +19,18 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-10` Mocne reakcje na dotyk. Przy stole dotykowym Spiżarni poprosił o około dwa razy silniejsze reakcje wszystkich materiałów.
 - `owner-11` Dynamikę: power-upy w Glucie działają od razu po zebraniu, bo to „zwiększy dynamikę”.
 - `owner-12` Spokojnego, naturalnego lektora. Krzykliwy i mechaniczny głos odrzuca.
+- `owner-21` **Gra słowna dla dorosłych: styl rysunkowy** (zeszyt, długopis, font odręczny Shantell Sans), bez białych pastylek pod tekstem i bez błyszczących elementów 3D. Szybki, dynamiczny klimat. Polskie znaki zawsze, także na klawiaturze (Na Literę, 2026-11-30 i 2026-12-01). `owner-09` dotyczy gier dla dzieci i casual.
+- `owner-22` **Ranking przez Game Center i Play Games**, nie własny serwer; w Na Literę liczy się rekord tygodnia (2026-12-01).
+- `owner-23` **Treści od graczy przegląda razem z nami**, zanim trafią do gry (nieznane słowa w Na Literę, 2026-12-01).
 - `owner-13` Nisze na polskim rynku i pomysły wyrastające z życia codziennego (zakupy, przedszkolaki).
 
 ## Czego nie chce
 
 - `owner-14` Płacenia za przewagę. W Glucie za walutę jest tylko kosmetyka; ulepszenia power-upów i booster na start odrzucone, bo ranking wymaga równych zasad.
-- `owner-15` Reklam z nagrodą i reklam w trakcie rozgrywki. Glut wyszedł w ogóle bez reklam, do czasu sensownego ruchu.
+- `owner-15` Reklam z nagrodą i reklam w trakcie rozgrywki. Glut wyszedł w ogóle bez reklam, do czasu sensownego ruchu. W Na Literę: reklamy poza rundą i jednorazowy zakup, który je wyłącza (2026-12-01).
+- `owner-24` **Braków oczywistej treści.** Brak znanego miasta (Bruksela) w słowniku to dla niego błąd blokujący dalszy test (Na Literę, 2026-11-30).
+- `owner-25` **Widocznych usterek układu na telefonie:** „Czy game tester i designer w ogóle patrzą na to, co robią?” po napisie wychodzącym poza ekran (Na Literę, 2026-12-01). Rozwija `owner-06`.
+- `owner-26` **Komunikatów na klawiaturze:** na klawiszach tracą czytelność; idą nad klawiaturę (Na Literę, 2026-12-01).
 - `owner-16` Subskrypcji w grze dla dzieci: jednorazowy zakup po krótkiej próbie.
 - `owner-17` Kar, obowiązkowych liczników czasu i presji w grach spokojnych (Spiżarnia v2.0, Bystrzakowo).
 - `owner-18` Odrzucone kierunki gier (2026-11-20): kopacz/roguelike, coś podobnego do Dome Keeper, ekstrakcja w klimacie postapo, idle.

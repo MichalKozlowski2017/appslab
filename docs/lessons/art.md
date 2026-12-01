@@ -16,6 +16,11 @@
 - `art-09` **Warianty tej samej postaci:** rączka pokazująca gesty w Bystrzakowie miała dwa ujęcia; wygrało od grzbietu dłoni. Przy elementach interfejsu pokazuj warianty w kontekście ekranu.
 - `art-10` **Obiekt musi działać w każdej zabawie, do której trafia.** Obiekty o mało charakterystycznej sylwetce nie nadają się do zagadki z cieniami. Oznaczaj to w katalogu.
 
+- `art-20` **Napisy we Fluxie:** logo z polskimi znakami („Na Literę”) wyszło poprawnie w 6 z 6 prób; warto spróbować napisu we Fluxie przed czcionką. Ikony „full bleed” Flux często rysuje jako zaokrąglony kwadrat na białym tle: generuj 6+ wariantów i wybieraj pełne tło (Na Literę, 2026-11-30).
+- `art-21` **Kafel papieru w kratkę** z Fluxa ma bladą kratkę i widoczny szew: bezszwowy kafel rób proceduralnie (ImageMagick, okresowa siatka) (Na Literę, 2026-11-30).
+- `art-22` **Styl rysunkowy z kodu** (`games/letters/src/sketch.ts`): falujące kontury z deterministycznym szumem, wypełnienie przesunięte względem konturu, owale wokół słów. Tani, spójny w każdej scenie i bez Fluxa; właściciel wybrał go zamiast błyszczących elementów 3D w grze słownej dla dorosłych (2026-12-01).
+- `art-23` **Font z polskimi znakami wybieraj na zrzutach gry**, nie na arkuszu liter: Kalam odpadł, bo na klawiaturze „ą” wyglądało jak „q”, a „ł” jak „t”. Zostaje jeden plik w `public/fonts` (licencja OFL, wpis w `CREDITS.md`), reszta wypada z paczki (Na Literę, 2026-12-01).
+
 ## Pliki
 
 - `art-11` Nie usuwaj obecnych grafik, dopóki nowe nie zostały wybrane.
