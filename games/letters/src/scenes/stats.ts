@@ -8,6 +8,7 @@ import { weekKey } from '../sim/calendar.ts';
 import { progress, today } from '../state.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
+import { bannerHeight } from '../ads.ts';
 import { sketchFill, sketchLine, sketchRect } from '../sketch.ts';
 
 const CARD_W = 640;
@@ -15,6 +16,8 @@ const CARD_W = 640;
 /** Personal statistics on cards: the School, the letter of the day, the word collection; rounds in the footer. */
 export class StatsScene extends Scene {
   readonly id = 'stats';
+  /** The bottom ad banner may show here (src/ads.ts). */
+  readonly bannerAllowed = true;
   private readonly paper = new Paper();
   private back!: Button;
   /** The grade book of the letters of the day. */
@@ -124,8 +127,8 @@ export class StatsScene extends Scene {
     this.journal.position.set(view.width - 140, top + 48);
     this.title.position.set(view.width / 2, top + 120);
     // The cards shrink a little on short screens instead of running off the bottom.
-    const avail = view.height - view.safe.bottom - 24 - (top + 210);
-    const scale = Math.max(0.7, Math.min(1, avail / Math.max(1, this.body.height / (this.body.scale.y || 1))));
+    const avail = view.height - view.safe.bottom - bannerHeight() - 24 - (top + 210);
+    const scale = Math.max(0.5, Math.min(1, avail / Math.max(1, this.body.height / (this.body.scale.y || 1))));
     this.body.scale.set(scale);
     this.body.position.set((view.width - CARD_W * scale) / 2, top + 210);
   }

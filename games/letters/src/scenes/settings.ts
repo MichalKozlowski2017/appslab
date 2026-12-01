@@ -10,7 +10,7 @@ import { Paper } from '../art.ts';
 import { sketchEllipse, sketchEllipseFill, sketchFill, sketchLine, sketchRect } from '../sketch.ts';
 import { backButton } from './stats.ts';
 import { ads, isNative } from '@appslab/core';
-import { adsFree, buyNoAds, noAdsPrice, restoreNoAds } from '../ads.ts';
+import { adsFree, bannerHeight, buyNoAds, noAdsPrice, restoreNoAds } from '../ads.ts';
 
 type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords';
 const SWITCHES: [Switch, string][] = [
@@ -33,10 +33,14 @@ interface Row {
 /** Sound, vibration, key vibration, word reports (drawn switches on a card) and resetting the progress (two taps). */
 export class SettingsScene extends Scene {
   readonly id = 'settings';
+  /** The bottom ad banner may show here (src/ads.ts). */
+  readonly bannerAllowed = true;
   private readonly paper = new Paper();
   private back!: Button;
   private title!: Text;
   private readonly card = new Container();
+  /** Switches, the purchase and the reset as one block, scaled down to the room above the ad banner. */
+  private readonly body = new Container();
   private rows: Row[] = [];
   private reset!: Button;
   private armed = false;
@@ -54,7 +58,8 @@ export class SettingsScene extends Scene {
     this.back = backButton(res, () => this.toMenu());
     this.title = text(tr('settings'), 64, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
-    this.addChild(this.back, this.title, this.card);
+    this.addChild(this.back, this.title, this.body);
+    this.body.addChild(this.card);
     const frame = sketchRect(new Graphics(), 0, 0, CARD_W, ROW_H * SWITCHES.length, { seed: 140, r: 24, width: 3.5, amp: 2.5 });
     this.card.addChild(frame);
     this.rows = SWITCHES.map(([key, label], i) => {
@@ -79,7 +84,7 @@ export class SettingsScene extends Scene {
     this.note = text(tr('reportWordsNote'), 24, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: CARD_W - 40, align: 'center' });
     this.note.anchor.set(0.5, 0);
     this.reset = button(tr('reset'), res, () => this.onReset(), { width: 560, height: 96, color: '#e2473b', fontSize: 34 });
-    this.addChild(this.note, this.reset, this.shop);
+    this.body.addChild(this.note, this.reset, this.shop);
     this.buildShop();
     this.game.markReady();
   }
@@ -202,11 +207,18 @@ export class SettingsScene extends Scene {
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
     this.title.position.set(view.width / 2, top + 120);
-    this.card.position.set((view.width - CARD_W) / 2, top + 240);
-    const below = this.card.y + ROW_H * this.rows.length;
-    this.note.position.set(view.width / 2, below + 24);
-    this.shop.position.set(view.width / 2, below + this.note.height + 60);
+    // The block in its own units (x = 0 is the middle), then scaled to fit between the title and the banner.
+    this.card.position.set(-CARD_W / 2, 0);
+    const below = ROW_H * this.rows.length;
+    this.note.position.set(0, below + 24);
+    this.shop.position.set(0, below + this.note.height + 60);
     // The reset at the very end, away from the switches and the purchase.
-    this.reset.position.set(view.width / 2, this.shop.y + this.shop.height + 110);
+    this.reset.position.set(0, this.shop.y + this.shop.height + 110);
+    const needed = this.reset.y + 60;
+    const startY = top + 240;
+    const room = view.height - view.safe.bottom - bannerHeight() - 16 - startY;
+    const k = Math.min(1, room / needed);
+    this.body.scale.set(k);
+    this.body.position.set(view.width / 2, startY);
   }
 }

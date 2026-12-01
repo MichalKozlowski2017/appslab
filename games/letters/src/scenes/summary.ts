@@ -35,6 +35,10 @@ export class SummaryScene extends Scene {
   private extraButtons: Button[] = [];
   private saved: Text | null = null;
   private readonly mode: RoundMode;
+  /** The bottom ad banner: after training and the warm-up, never between the cards of the letter of the day (owner-15). */
+  get bannerAllowed(): boolean {
+    return this.mode.kind !== 'daily';
+  }
   private readonly newBest: boolean;
   private readonly newWeekly: boolean;
   private banner: Container | null = null;
@@ -147,7 +151,11 @@ export class SummaryScene extends Scene {
       const { MenuScene } = await import('./menu.ts');
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
+    let leaving = false;
     const nextLetter = async () => {
+      // One tap leaves: a second one while the ad shows must not start a second round.
+      if (leaving) return;
+      leaving = true;
       // A full-screen ad may sit between rounds, at most every third, never right after a weekly record.
       if (interstitialDue(this.newWeekly)) {
         if (adsPreview()) {
@@ -200,7 +208,7 @@ export class SummaryScene extends Scene {
     }
     this.addChild(...this.buttons);
 
-    if (adsPreview()) {
+    if (adsPreview() && this.bannerAllowed) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
       this.addChild(this.banner);
     }
@@ -243,8 +251,8 @@ export class SummaryScene extends Scene {
     y += 70;
     this.note.position.set(w / 2, y);
     y += Math.max(50, this.note.height + 18);
-    const bottom = view.height - view.safe.bottom - 40 - bannerHeight();
-    this.banner?.position.set(0, view.height - view.safe.bottom - bannerHeight());
+    const bottom = view.height - view.safe.bottom - 40 - (this.bannerAllowed ? bannerHeight() : 0);
+    this.banner?.position.set(0, view.height - view.safe.bottom - (this.bannerAllowed ? bannerHeight() : 0));
     // Cards shrink to leave room for the buttons on short screens.
     const buttonsBlock = this.buttons.length * 140 + (this.saved ? 50 : 0) + 30;
     const cardsHeight = this.cards.reduce((sum, c) => sum + c.height + 16, 0);

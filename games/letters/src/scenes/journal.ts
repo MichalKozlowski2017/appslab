@@ -10,6 +10,7 @@ import { Paper } from '../art.ts';
 import { sketchEllipse, sketchFill, sketchRect } from '../sketch.ts';
 import { CERT_H, CERT_W, certificateCard, formatAverage, gradeColor, monthLabel, shareCertificate } from '../certificate.ts';
 import { backButton } from './stats.ts';
+import { bannerHeight } from '../ads.ts';
 
 const CELL = 90;
 const CELL_H = 100;
@@ -17,6 +18,8 @@ const CELL_H = 100;
 /** The grade book: a month of letters of the day with their grades, paged by month, and the month certificate. */
 export class JournalScene extends Scene {
   readonly id = 'journal';
+  /** The bottom ad banner may show here (src/ads.ts). */
+  readonly bannerAllowed = true;
   private readonly paper = new Paper();
   private back!: Button;
   private title!: Text;
@@ -169,7 +172,7 @@ export class JournalScene extends Scene {
     const asOf = this.day;
     const card = certificateCard(this.sheet, res, asOf);
     // Fit the certificate and its two buttons on any screen.
-    const room = view.height - view.safe.top - view.safe.bottom - 170;
+    const room = view.height - view.safe.top - view.safe.bottom - bannerHeight() - 170;
     const k = Math.min(0.9, room / CERT_H, (view.width - 40) / CERT_W);
     card.scale.set(k);
     card.position.set((view.width - CERT_W * k) / 2, view.safe.top + 20);
@@ -227,7 +230,7 @@ export class JournalScene extends Scene {
     this.empty.position.set(0, gridBottom + 140);
     const needed = gridBottom + 270;
     const startY = top + 230;
-    const room = view.height - view.safe.bottom - 10 - startY;
+    const room = view.height - view.safe.bottom - bannerHeight() - 10 - startY;
     const k = Math.min(1, room / needed);
     this.content.scale.set(k);
     this.content.position.set(view.width / 2, startY);

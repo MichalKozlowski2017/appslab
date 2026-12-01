@@ -29,8 +29,15 @@ export const ADS: AdsConfig = {
 /** One-time product in App Store Connect and Google Play Console (non-consumable): no ads, forever. */
 export const NO_ADS_ID = 'letters.noads';
 
-/** Scenes that may show the bottom banner: menu and summaries, never a round, a list or a card on screen. */
-const BANNER_SCENES: ReadonlySet<string> = new Set(['menu', 'summary', 'school-summary', 'stats', 'journal', 'settings']);
+/**
+ * A scene that may show the bottom banner says so itself (menu, stats, journal, settings, the summaries outside the
+ * letter of the day): never a round, a list, or a summary in the middle of the day's three cards (owner-15).
+ */
+export interface BannerScene {
+  readonly bannerAllowed?: boolean;
+}
+
+const bannerAllowed = (scene: unknown): boolean => !!scene && (scene as BannerScene).bannerAllowed === true;
 
 /** Placeholders visible (playtests and layout review). */
 export const adsPreview = (): boolean => params.get('ads') === 'preview';
@@ -57,27 +64,23 @@ export function startAds(game: Game): Promise<void> {
   ads.disabled = !ADS_ENABLED || adsFree();
   const simulated = Number(params.get('banner'));
   if (simulated > 0 && !ads.disabled) ads.simulateBanner(simulated);
-  // A purchase made on another device or before a reinstall: silently, no dialog.
-  void syncNoAds();
-  // Every banner change lays the scene out again, so no button ever sits under the banner.
-  ads.onBanner(() => {
-    const scene = game.scenes.current;
-    if (scene) scene.resize(game.view);
-  });
+  // Every banner change lays the scene out again (through the scene manager), so no button sits under the banner.
+  ads.onBanner(() => game.scenes.resize(game.view));
   let started: Promise<void> | null = null;
-  const begin = () => (started ??= !ads.disabled && isNative() ? ads.init(ADS, () => import('@appslab/core/admob')) : Promise.resolve());
+  // A purchase made on another device or before a reinstall is checked first: a buyer never sees the consent forms.
+  const begin = () =>
+    (started ??= syncNoAds().then(() => (!ads.disabled && isNative() ? ads.init(ADS, () => import('@appslab/core/admob')) : undefined)));
   return new Promise((settled) => {
-    let shownOn: string | null = null;
+    let shownScene: unknown = null;
     const apply = () => {
-      const id = game.scenes.current?.id ?? null;
-      void (id && BANNER_SCENES.has(id) && !ads.disabled ? ads.showBanner() : ads.hideBanner());
+      void (bannerAllowed(game.scenes.current) && !ads.disabled ? ads.showBanner() : ads.hideBanner());
     };
     game.app.ticker.add(() => {
       unitsPerPoint = game.view.width / (game.app.screen.width || game.view.width);
-      const id = game.scenes.current?.id ?? null;
-      if (id === shownOn) return;
-      shownOn = id;
-      if (!id || !BANNER_SCENES.has(id)) {
+      const scene = game.scenes.current;
+      if (scene === shownScene) return;
+      shownScene = scene;
+      if (!bannerAllowed(scene)) {
         apply();
         return;
       }
@@ -118,7 +121,14 @@ export async function showInterstitial(): Promise<boolean> {
 
 let priceCache: Promise<string | null> | null = null;
 /** Localized price of "no ads" from the store, or null (no store: the browser, or the product not set up yet). */
-export const noAdsPrice = (): Promise<string | null> => (priceCache ??= getProduct(NO_ADS_ID).then((p) => p?.price ?? null));
+export function noAdsPrice(): Promise<string | null> {
+  // No price (offline, store not ready) is not remembered: the next visit to the settings asks again.
+  priceCache ??= getProduct(NO_ADS_ID).then((p) => {
+    if (!p) priceCache = null;
+    return p?.price ?? null;
+  });
+  return priceCache;
+}
 
 function unlock(): void {
   progress.noAds = true;

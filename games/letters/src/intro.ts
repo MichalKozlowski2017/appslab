@@ -5,6 +5,7 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { haptics } from '@appslab/core';
 import { popIn, type Scene, type View } from '@appslab/kit2d';
+import { bannerHeight } from './ads.ts';
 import { tr } from './sim/i18n.ts';
 import { INTRO_LINES, type IntroId, introVars } from './sim/intro.ts';
 import { persist, progress } from './state.ts';
@@ -77,7 +78,7 @@ export function showIntro(scene: Scene, id: IntroId, onGo: () => void): IntroCar
     dim.clear().rect(0, 0, view.width, view.height).fill({ color: C.ink, alpha: 0.45 });
     dim.hitArea = new Rectangle(0, 0, view.width, view.height);
     // A short view (iPad in portrait is 720 x 960 units) shrinks the card so the button stays on screen.
-    const room = view.height - view.safe.top - view.safe.bottom - 40;
+    const room = view.height - view.safe.top - view.safe.bottom - bannerHeight() - 40;
     const scale = Math.min(1, room / cardH);
     card.scale.set(scale);
     card.position.set(view.width / 2, Math.max(view.safe.top + 20, (view.height - cardH * scale) / 2));

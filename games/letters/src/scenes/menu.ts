@@ -22,6 +22,8 @@ const TILE = 146;
 /** Start screen: the letter of the day, ranked play, training, streak, stats and settings. */
 export class MenuScene extends Scene {
   readonly id = 'menu';
+  /** The bottom ad banner may show here (src/ads.ts). */
+  readonly bannerAllowed = true;
   private readonly paper = new Paper();
   private title!: Container;
   private date!: Text;

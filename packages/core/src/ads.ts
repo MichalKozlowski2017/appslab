@@ -132,16 +132,32 @@ export class Ads {
     }
   }
 
-  /** Pokazuje reklamę pełnoekranową, jeśli jest gotowa. Zwraca, czy się pokazała (gra czeka do zamknięcia). */
+  /**
+   * Pokazuje reklamę pełnoekranową, jeśli jest gotowa, i czeka, aż gracz ją zamknie (albo pokaz się nie uda, najwyżej
+   * 60 s). Zwraca, czy się pokazała. Wtyczka kończy `showInterstitial` już w chwili pokazania reklamy, nie jej
+   * zamknięcia (sprawdzone w kodzie 8.3.0, recenzja 2026-12-01): bez czekania na `Dismissed` gra ruszałaby pod reklamą.
+   */
   async showInterstitial(): Promise<boolean> {
     if (!this.available || !this.interstitialLoaded || !this.m) return false;
     this.interstitialLoaded = false;
+    const { AdMob, InterstitialAdPluginEvents } = this.m;
+    const handles: { remove: () => Promise<void> }[] = [];
     try {
-      await this.m.AdMob.showInterstitial();
-      return true;
+      const closed = new Promise<boolean>((done) => {
+        const limit = setTimeout(() => done(true), 60_000);
+        const finish = (shown: boolean) => {
+          clearTimeout(limit);
+          done(shown);
+        };
+        void AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => finish(true)).then((h) => handles.push(h));
+        void AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => finish(false)).then((h) => handles.push(h));
+      });
+      await AdMob.showInterstitial();
+      return await closed;
     } catch {
       return false;
     } finally {
+      for (const h of handles) void h.remove();
       void this.loadInterstitial();
     }
   }

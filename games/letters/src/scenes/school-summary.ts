@@ -33,6 +33,8 @@ const CARD_W = 640;
 /** After a School duel on the open sheet: who won, every word of both players column by column, the next duel. */
 export class SchoolSummaryScene extends Scene {
   readonly id = 'school-summary';
+  /** The bottom ad banner may show here (src/ads.ts). */
+  readonly bannerAllowed = true;
   private readonly sheet: SheetRound;
   private readonly duel: SheetDuelResult;
   private readonly saved: SaveResult;
@@ -159,8 +161,13 @@ export class SchoolSummaryScene extends Scene {
       const { MenuScene } = await import('./menu.ts');
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
+    let leaving = false;
     const next = async () => {
-      // A full-screen ad may come before every third duel, never right after a weekly record (owner-15).
+      // One tap leaves: a second one while the ad shows must not start a second duel.
+      if (leaving) return;
+      leaving = true;
+      // A full-screen ad may come before every third duel (it ends before the duel starts), never right after a
+      // weekly record (owner-15).
       if (interstitialDue(this.saved.newWeekly)) {
         if (adsPreview()) await this.previewInterstitial();
         else await showInterstitial();
