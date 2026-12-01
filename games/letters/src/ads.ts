@@ -49,9 +49,11 @@ export function bannerHeight(): number {
 
 /**
  * Starts the ads after the consent forms (GDPR, then App Tracking Transparency on iOS) and shows the banner on the
- * scenes that allow it. Resolves when the consent is settled, so sign-in dialogs (Game Center) come after it.
+ * scenes that allow it. The forms wait for the first scene that may show a banner (the menu or a summary), never over
+ * a round: on the very first launch the warm-up round comes first (simulator, 2026-12-01). Resolves when the consent
+ * is settled, so sign-in dialogs (Game Center) come after it, also outside a round.
  */
-export async function startAds(game: Game): Promise<void> {
+export function startAds(game: Game): Promise<void> {
   ads.disabled = !ADS_ENABLED || adsFree();
   const simulated = Number(params.get('banner'));
   if (simulated > 0 && !ads.disabled) ads.simulateBanner(simulated);
@@ -62,15 +64,30 @@ export async function startAds(game: Game): Promise<void> {
     const scene = game.scenes.current;
     if (scene) scene.resize(game.view);
   });
-  let shownOn: string | null = null;
-  game.app.ticker.add(() => {
-    unitsPerPoint = game.view.width / (game.app.screen.width || game.view.width);
-    const id = game.scenes.current?.id ?? null;
-    if (id === shownOn) return;
-    shownOn = id;
-    void (id && BANNER_SCENES.has(id) && !ads.disabled ? ads.showBanner() : ads.hideBanner());
+  let started: Promise<void> | null = null;
+  const begin = () => (started ??= !ads.disabled && isNative() ? ads.init(ADS, () => import('@appslab/core/admob')) : Promise.resolve());
+  return new Promise((settled) => {
+    let shownOn: string | null = null;
+    const apply = () => {
+      const id = game.scenes.current?.id ?? null;
+      void (id && BANNER_SCENES.has(id) && !ads.disabled ? ads.showBanner() : ads.hideBanner());
+    };
+    game.app.ticker.add(() => {
+      unitsPerPoint = game.view.width / (game.app.screen.width || game.view.width);
+      const id = game.scenes.current?.id ?? null;
+      if (id === shownOn) return;
+      shownOn = id;
+      if (!id || !BANNER_SCENES.has(id)) {
+        apply();
+        return;
+      }
+      // The banner of this scene once the ads are ready (the first time: after the consent forms).
+      void begin().then(() => {
+        settled();
+        apply();
+      });
+    });
   });
-  if (!ads.disabled && isNative()) await ads.init(ADS, () => import('@appslab/core/admob'));
 }
 
 /** Full-screen ad after every third School duel (counted when a duel is saved). */

@@ -72,7 +72,7 @@
 	<!-- Google's test AdMob app id. Before release: the real app id from the owner's AdMob account (src/ads.ts). -->
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Pozwala dopasować reklamy, dzięki którym Na Literę jest darmowa. Gra działa tak samo bez tej zgody.</string>
+	<string>Pozwala dopasować reklamy, dzięki którym gra jest darmowa. Bez tej zgody działa tak samo.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>SKAdNetworkItems</key>
