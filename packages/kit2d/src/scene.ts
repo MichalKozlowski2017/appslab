@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { Timers, Tweens } from '@appslab/core';
 import type { Game, View } from './app.ts';
+import { reportSurvivedError } from './survived-error.ts';
 
 /**
  * Something the scene animates every frame by itself (buttons): it only has to be in the scene's display tree.
@@ -77,32 +78,63 @@ export class SceneManager {
     this.game = game;
   }
 
+  /**
+   * Switches to `next`. An error thrown by the old scene's `exit()` or by the new scene's `enter()` / `resize()`
+   * is reported (`console.error`, so `pnpm shot` fails) but never leaves the game hung: the curtain always comes off
+   * and the manager accepts the next `go()`. The promise resolves either way.
+   *
+   * On such an error the game stays on the new scene, which runs as usual (tweens, timers, buttons), possibly
+   * half built. Going back is not possible: the old scene is destroyed before `enter()`, and keeping it alive
+   * until then would change the order every game relies on. A half-built scene whose back button works is the
+   * best outcome; at worst the player sees an incomplete screen instead of a frozen white curtain.
+   */
   async go(next: Scene, opts: GoOptions = {}): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     const fade = opts.fade ?? 0.25;
     const root = this.game.root;
-    const view = this.game.view;
-    this.curtain.clear().rect(-50, -50, view.width + 100, view.height + 100).fill({ color: opts.color ?? 0x000000 });
-
-    if (this.current && fade > 0) await this.fadeCurtain(0, 1, fade);
-    this.live = false;
-    if (this.current) {
-      this.current.exit();
-      this.current.tweens.killAll(false); // the scene is gone: code awaiting its tweens must not run on destroyed objects
-      this.current.timers.clear();
-      root.removeChild(this.current);
-      this.current.destroy({ children: true });
+    try {
+      const view = this.game.view;
+      this.curtain.clear().rect(-50, -50, view.width + 100, view.height + 100).fill({ color: opts.color ?? 0x000000 });
+      if (this.current && fade > 0) await this.fadeCurtain(0, 1, fade);
+      this.live = false;
+      const old = this.current;
+      if (old) {
+        // A broken exit() or destroy() must not stop the change: without the next scene the screen stays empty.
+        try {
+          old.exit();
+        } catch (e) {
+          reportSurvivedError(e);
+        }
+        old.tweens.killAll(false); // the scene is gone: code awaiting its tweens must not run on destroyed objects
+        old.timers.clear();
+        root.removeChild(old);
+        try {
+          old.destroy({ children: true });
+        } catch (e) {
+          reportSurvivedError(e);
+        }
+      }
+      next.game = this.game;
+      this.current = next;
+      root.addChildAt(next, 0);
+      try {
+        await next.enter();
+        next.resize(this.game.view);
+      } finally {
+        // Also after an error: a live scene keeps its buttons animated and can leave by itself.
+        // Errors from its later frames are caught and reported by Game's ticker.
+        this.live = true;
+        if (window.__ff) window.__ff.scene = next.id;
+      }
+      if (fade > 0 && root.children.includes(this.curtain)) await this.fadeCurtain(1, 0, fade);
+    } catch (e) {
+      reportSurvivedError(e);
+    } finally {
+      // Curtain off at once if the error came mid-fade; the normal path already removed it.
+      root.removeChild(this.curtain);
+      this.busy = false;
     }
-    next.game = this.game;
-    this.current = next;
-    root.addChildAt(next, 0);
-    await next.enter();
-    next.resize(this.game.view);
-    this.live = true;
-    if (window.__ff) window.__ff.scene = next.id;
-    if (fade > 0 && root.children.includes(this.curtain)) await this.fadeCurtain(1, 0, fade);
-    this.busy = false;
   }
 
   fixedUpdate(dt: number): void {
@@ -114,7 +146,12 @@ export class SceneManager {
   }
 
   resize(view: View): void {
-    if (this.live) this.current?.resize(view);
+    // Called from browser events (resize, safe area re-reads), outside Game's frame guard.
+    try {
+      if (this.live) this.current?.resize(view);
+    } catch (e) {
+      reportSurvivedError(e);
+    }
   }
 
   private fadeCurtain(from: number, to: number, seconds: number): Promise<void> {

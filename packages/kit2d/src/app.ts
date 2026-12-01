@@ -1,5 +1,6 @@
 import { Application, Container, UPDATE_PRIORITY } from 'pixi.js';
 import { Loop, Rng, Sound } from '@appslab/core';
+import { reportSurvivedError } from './survived-error.ts';
 import { SceneManager } from './scene.ts';
 
 export interface GameOptions {
@@ -149,7 +150,7 @@ export class Game {
       try {
         this.loop.tick(ticker.deltaMS / 1000);
       } catch (e) {
-        reportFrameError(e);
+        reportSurvivedError(e);
       }
     });
     // Błąd poza logiką klatki (np. w rysowaniu) też zatrzymałby ticker: uruchamiamy go ponownie.
@@ -248,16 +249,6 @@ export class Game {
   markReady(): void {
     if (this.dev) this.dev.ready = true;
   }
-}
-
-let frameErrors = 0;
-
-/** Błąd z klatki: do konsoli i jako zdarzenie window 'error' (diagnostyka gier), najwyżej 50 razy. */
-function reportFrameError(e: unknown): void {
-  if (frameErrors++ >= 50) return;
-  console.error(e);
-  const message = e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e);
-  window.dispatchEvent(new ErrorEvent('error', { message, error: e }));
 }
 
 function makeSafeProbe(): HTMLDivElement {
