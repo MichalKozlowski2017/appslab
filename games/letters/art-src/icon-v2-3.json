@@ -1,0 +1,18 @@
+{
+ "workflow": "flux2",
+ "IMAGE": "",
+ "PROMPT": "a big slightly tilted rounded yellow (#ffd84a) square tile with a huge bold hand-drawn capital letter A in navy ink, and a small gold round stamp seal with a plus sign in the bottom right corner overlapping the tile, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outlines (#24304a), slightly wobbly lines, flat marker fill with highlighter wash, background is cream graph paper with a fine light blue square grid, no gradients, no 3D, no gloss, no shine, no shadows, square app icon composition filling the whole frame edge to edge, one bold simple shape, readable when tiny",
+ "NEGATIVE": "",
+ "SEED": 100,
+ "WIDTH": 1024,
+ "HEIGHT": 1024,
+ "PREFIX": "dc",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T21:10:45.572Z",
+ "note": "Na Litere icon v2, candidate dc-100"
+}
