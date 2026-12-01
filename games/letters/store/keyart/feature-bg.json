@@ -1,0 +1,18 @@
+{
+  "workflow": "flux2",
+  "IMAGE": "",
+  "PROMPT": "wide landscape notebook page, cream squared paper. Drawings on the left side: a yellow letter tile sitting on a drum wheel, and a ballpoint pen; on the right side: a rubber stamp with wooden handle leaving a golden stamp print. Small doodles near the edges only, nothing near the bottom edge. The wide center band is empty clean cream paper with only the faint grid. hand drawn school notebook doodle illustration on cream graph paper with faint blue grid lines, thick navy blue ballpoint pen outlines (#24304a), slightly wobbly lines, flat yellow marker fill (#ffd84a) with a few red and blue accents, flat colors, no gradients, no 3D, no shine, no gloss, no text, no letters, no words, no numbers",
+  "NEGATIVE": "",
+  "SEED": 203,
+  "WIDTH": 2048,
+  "HEIGHT": 1008,
+  "PREFIX": "feature-bg",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-01T21:55:03.069Z",
+  "chosen": true
+}
