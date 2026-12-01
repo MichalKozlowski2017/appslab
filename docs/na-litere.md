@@ -243,6 +243,18 @@ Razem ok. 3–4 tygodni do sklepu.
 - **Prywatność:** w etykiecie prywatności opisać anonimowe odpowiedzi wysyłane na serwer („dane gry, niepowiązane z użytkownikiem”) i adres IP w logach Vercela. Dopisać to też w polityce na mkdev.com.pl.
 - **Recenzja Apple:** gra nie pokazuje treści od graczy poza słowami ze słownika po filtrze, więc nie podpada pod zasadę 1.2 (zgłaszanie i blokowanie treści). Jeśli kiedyś pokażemy więcej, trzeba to wrócić.
 
+## Decyzje z 2026-12-01
+
+- **Zarabianie:** reklamy (poza rundą) i jednorazowy zakup, który je wyłącza. Zastępuje to płatne archiwum.
+- **Zegar rundy** biegnie dalej także w tle, w każdym trybie.
+- **Wynik 0** nie przedłuża serii.
+- **Przycisk „Zakończ”** jest w każdym trybie, także w literze dnia.
+- **Styl A** zostaje na razie.
+- **Nieznane słowa od graczy** zbieramy anonimowo i przeglądamy razem przed dodaniem do słowników:
+  - serwis `services/letters-stats`;
+  - skrypt `games/letters/scripts/review-words.ts`;
+  - przyjęte słowa trafiają do `data/extra-words.json`.
+
 ## Otwarte pytania do właściciela
 
 1. **Dzika rubryka:** punkty za zgodność z tłumem („pomyśl jak wszyscy”, rekomendacja) czy za rzadkość? Może też poczekać na 2. etap prototypu.
