@@ -88,13 +88,38 @@ export function resultCard(result: DayResult, day: string, streak: number, resol
   return card;
 }
 
-/** Renders the card to a PNG (1080 px wide) and opens the system share sheet (a download in the browser). */
+/** Address in the shared text: one page with both stores (to be published on mkdev). */
+export const SHARE_URL = 'https://mkdev.com.pl/apps/letters';
+
+/** One square per column in the colour of its stamp, like the result card (never the answers). */
+const SQUARES = ['🟫', '⬜', '🟨'] as const;
+
+/**
+ * The result as text, like the Wordle squares: it pastes anywhere (a comment, an SMS) and brings the link along.
+ * Lines: title and date, letter with points (and the grade), the squares, the streak, the link.
+ */
+export function resultText(result: DayResult, day: string, streak: number): string {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const date = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+  const squares = result.levels.map((l) => (l >= 0 ? SQUARES[Math.min(2, l) as 0 | 1 | 2] : '⬛')).join('');
+  const total = dayTotal(result);
+  const lines = [
+    tr('shareTextHead', { date }),
+    result.grade ? tr('shareTextGrade', { letter: result.letter, v: total, grade: result.grade }) : tr('shareTextScore', { letter: result.letter, v: total }),
+    squares,
+  ];
+  if (streak > 1) lines.push(trCount('shareTextStreak', streak));
+  lines.push(SHARE_URL);
+  return lines.join('\n');
+}
+
+/** Renders the card to a PNG (1080 px wide) and opens the system share sheet with the text (a download in the browser). */
 export async function shareResult(game: Game, result: DayResult, day: string, streak: number): Promise<boolean> {
   const scale = 1080 / CARD_W;
   const card = resultCard(result, day, streak, scale);
   try {
     const url = await game.app.renderer.extract.base64({ target: card, format: 'png', resolution: scale, frame: new Rectangle(0, 0, CARD_W, CARD_H) });
-    return await shareImage(url, tr('shareFile', { day }), tr('shareTitle', { letter: result.letter }));
+    return await shareImage(url, tr('shareFile', { day }), tr('shareTitle', { letter: result.letter }), resultText(result, day, streak));
   } catch {
     // Lost WebGL context after the app came back from the background, or a cancelled share: nothing to do.
     return false;

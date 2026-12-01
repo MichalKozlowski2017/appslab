@@ -127,6 +127,12 @@ export const PL: Record<string, string> = {
 
   // Tutorial
   introGo: 'Zaczynamy',
+  shareTextHead: 'Na Literę · {date}',
+  shareTextScore: '{letter}: {v} pkt',
+  shareTextGrade: '{letter}: {v} pkt · na {grade}',
+  shareTextStreak_1: 'Seria: {n} dzień',
+  shareTextStreak_2: 'Seria: {n} dni',
+  shareTextStreak_5: 'Seria: {n} dni',
   noAdsBuy: 'Usuń reklamy',
   noAdsBuyPrice: 'Usuń reklamy · {price}',
   noAdsNote: 'Jednorazowy zakup. Reklamy znikają na zawsze, na tym i każdym Twoim urządzeniu z tym samym kontem.',

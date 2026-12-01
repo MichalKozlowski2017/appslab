@@ -7,15 +7,19 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { isNative } from './platform.ts';
 
-/** `dataUrl`: obraz „data:image/png;base64,…” albo jpeg; `name`: nazwa pliku z rozszerzeniem. */
-export async function shareImage(dataUrl: string, name: string, title = ''): Promise<boolean> {
+/**
+ * `dataUrl`: obraz „data:image/png;base64,…” albo jpeg; `name`: nazwa pliku z rozszerzeniem; `text`: tekst dołączony
+ * do obrazka (wynik jak w Wordle: kratki i link), który da się wkleić także tam, gdzie obrazek nie wejdzie.
+ */
+export async function shareImage(dataUrl: string, name: string, title = '', text?: string): Promise<boolean> {
   try {
     if (isNative()) {
       const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
       const file = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
-      await Share.share({ title, files: [file.uri] });
+      await Share.share({ title, files: [file.uri], ...(text ? { text } : {}) });
       return true;
     }
+    if (text) void navigator.clipboard?.writeText(text).catch(() => undefined);
     const a = document.createElement('a');
     a.href = dataUrl;
     a.download = name;
