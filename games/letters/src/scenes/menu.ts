@@ -3,6 +3,7 @@ import { haptics } from '@appslab/core';
 import { idleBreath, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday } from '../sim/progress.ts';
 import { gradeOf, toNextGrade } from '../sim/grade.ts';
+import { letterBestBefore } from '../sim/journal.ts';
 import { settlePending, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
 import { levelName } from '../school-names.ts';
 import { dailyLadder } from '../sim/calendar.ts';
@@ -162,7 +163,14 @@ export class MenuScene extends Scene {
           void this.go('journal');
         });
       }
-      const next = text(graded ? `${tr('dayTotal', { v: dayTotal(result) })} · ${untilMidnight()}` : untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
+      // Abecadło: the grade against the best one this letter ever got (a new record, or the record to beat next time).
+      const before = graded ? letterBestBefore(progress, result.letter, day) : null;
+      const record = !graded
+        ? ''
+        : before === null || result.grade! > before
+          ? tr('letterRecordNew', { letter: result.letter })
+          : tr('letterRecordOld', { letter: result.letter, grade: before });
+      const next = text(graded ? `${tr('dayTotal', { v: dayTotal(result) })} · ${record}` : untilMidnight(), 26, graded && (before === null || result.grade! > before) ? 0xe8742c : C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
       next.position.set(0, 294);
       fitText(next, CARD_W - 60);

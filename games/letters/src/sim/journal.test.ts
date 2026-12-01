@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { journalMonths, monthSheet } from './journal.ts';
+import { journalMonths, letterBestBefore, letterRecords, monthSheet } from './journal.ts';
 import { type DayResult, freshProgress, type Progress } from './progress.ts';
 
 function day(letter: string, grade?: number, score = 200): DayResult {
@@ -75,4 +75,17 @@ describe('grade book', () => {
     expect(s.graded).toBe(2);
     expect(s.days[8]).toMatchObject({ grade: null, letter: null, future: true });
   });
+
+  it('Abecadło: the best grade of every letter, how often it came, the earliest best day; a clock set back does not count', () => {
+    const p = save({ '2026-11-02': day('K', 4), '2026-11-20': day('K', 6), '2026-11-25': day('K', 6), '2026-11-21': day('M'), '2026-12-09': day('A', 6) });
+    const recs = letterRecords(p, '2026-12-01');
+    expect(recs).toHaveLength(16);
+    expect(recs.find((r) => r.letter === 'K')).toEqual({ letter: 'K', best: 6, day: '2026-11-20', times: 3 });
+    // M was played without finishing the day (no grade), A only on a day after today.
+    expect(recs.find((r) => r.letter === 'M')).toMatchObject({ best: null, times: 0 });
+    expect(recs.find((r) => r.letter === 'A')).toMatchObject({ best: null, times: 0 });
+    expect(letterBestBefore(p, 'K', '2026-11-20')).toBe(4);
+    expect(letterBestBefore(p, 'K', '2026-11-02')).toBe(null);
+  });
 });
+
