@@ -105,3 +105,13 @@ date	kind	id	game	who	note
 2026-12-01	used	playtest-15	letters	playtester	
 2026-12-01	used	playtest-16	letters	playtester	
 2026-12-01	repeat	playtest-13	letters	main	Klawisz ł w rzędzie polskich liter (Kalam) wygląda jak t z rzędu 1; powtórka na klawiaturze, w polu wpisu ł też bliskie t (Koło)
+2026-12-01	used	code-13	letters	code-reviewer	
+2026-12-01	used	code-12	letters	code-reviewer	
+2026-12-01	used	code-22	letters	code-reviewer	
+2026-12-01	used	code-21	letters	code-reviewer	
+2026-12-01	used	code-11	letters	code-reviewer	
+2026-12-01	used	code-26	letters	code-reviewer	
+2026-12-01	repeat	code-22	letters	main	Przycisk kartki 2/3 w menu brał today() z chwili stuknięcia zamiast dnia, dla którego zbudowano ekran; po północy gra wisiała na białym ekranie (złapał code-reviewer przed telefonem).
+2026-12-01	used	playtest-15	letters	playtester	
+2026-12-01	used	playtest-16	letters	playtester	
+2026-12-01	used	playtest-13	letters	playtester	
