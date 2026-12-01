@@ -1,6 +1,6 @@
 {
   "name": "@appslab-game/letters",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "android": "vite build && cap sync android && cap open android",
     "apk": "vite build && cap sync android && cd android && JAVA_HOME=\"${JAVA_HOME_21:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}\" ./gradlew assembleDebug",
     "ios:device": "vite build && cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination generic/platform=iOS -derivedDataPath ios/App/build -allowProvisioningUpdates -quiet build && xcrun devicectl device install app --device \"${IOS_DEVICE:?set IOS_DEVICE: device name or UDID from xcrun devicectl list devices}\" ios/App/build/Build/Products/Debug-iphoneos/App.app",
-    "dict": "node scripts/build-dict.ts"
+    "dict": "node scripts/build-dict.ts",
+    "aab": "vite build && cap sync android && cd android && JAVA_HOME=\"${JAVA_HOME_21:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}\" ./gradlew bundleRelease"
   },
   "dependencies": {
     "@appslab/art": "workspace:*",
