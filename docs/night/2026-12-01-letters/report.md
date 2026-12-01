@@ -8,12 +8,12 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 
 | Zadanie | Wynik | Commit |
 |---|---|---|
-| 1. Ikona i znak gry | w toku | |
+| 1. Ikona i znak gry | gotowe | `9ee2f60` |
 | 2. Pierwsze uruchomienie | gotowe | `3ba5a7f`, `458f983` |
-| 3. Więcej kategorii specjalnych | gotowe (bramki w toku) | `0bd4b8f` |
-| 4. Dziennik ocen i świadectwo | czeka | |
-| 4a. Reklamy i zakup | czeka | |
-| 5. Słowniki i porządki | czeka | |
+| 3. Więcej kategorii specjalnych | gotowe | `0bd4b8f`, `9f22425`, `34d1dfe` |
+| 4. Dziennik ocen i świadectwo | gotowe | `6f725c2`, `df87e4b`, `bd3edab` |
+| 4a. Reklamy i zakup | gotowe | `f854966`, `c0289c8`, `b93b256`, `122733c` |
+| 5. Słowniki i porządki | gotowe | `d5e0c33`, `9f22425` |
 | 6. Grafiki i teksty do sklepów | czeka | |
 | 7. Sklepy: aplikacje i buildy testowe | czeka | |
 | 8. Przegląd końcowy | czeka | |
@@ -60,6 +60,57 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 - **Bramki:** check ok (457 testów). Test złoty: 27 nowych par z tej samej znanej klasy przedłużeń po pauzie (Tort + T… → Tortellini), przypięte.
 - **Decyzje techniczne:** usunąłem „MMA” i „Formuła 1”, bo nie da się ich wpisać: klawiatura połyka drugą literę M na początku, a cyfr nie ma. MMA zostało jako alias „mieszanych sztuk walki”.
 - **Do przejrzenia przez Ciebie:** listy układałem z pamięci, więc warto je przejrzeć na stronie słownika (zadanie 5 ją odświeży).
+
+### 3. Kategorie specjalne: poprawki po recenzji
+
+- **Co wyszło w recenzji:** skrypty przepuściły każdą pisownię przez arkusz, ok. 210 tys. symulacji. Znalazły:
+  - formy dłuższe o 1–2 litery (Aktorka, Naleśniki, Marchewka) przy szybkim pisaniu oddawały końcówkę następnemu słowu;
+  - aliasy krótsze o literę (pieróg, naleśnik) zjadały drugą literę następnego słowa;
+  - brakowało oczywistych haseł („Kotlet”, „Prokurator”, „Wędkarstwo”);
+  - „MMA” było nie do wpisania.
+- **Poprawione:**
+  - reguła w `list.ts`: cały dłuższy alias zostaje przy stemplu także bez pauzy, chyba że jego litery z następną zaczynają znane słowo w kolumnie docelowej. Test złoty wpisuje teraz każdą dłuższą formę każdą drogą końca słowa. 5 przypiętych sklejeń zniknęło, żadne nie doszło;
+  - krótkie aliasy usunięte, dopisane brakujące hasła, usunięte nie-potrawy i wątpliwe zawody i sporty.
+- **Litery:** zawody 20, sport 13, potrawy 15, marki 12. Bot z kolumną specjalną ma wynik od 0 do −3,5% względem rund bez niej.
+
+### 1. Ikona: gotowe
+
+- **Zrobione:** artysta wygenerował we Fluxie 21 kandydatów w 7 kierunkach. Wpiąłem #1: żółty kafel bębna z granatową literą A narysowaną markerem na kratce, czytelny w 60 px, bez połysku (`owner-21`). Ikona jest w iOS (1024, bez alfy) i w Androidzie (zwykła, okrągła i adaptacyjna).
+- **Do wyboru:** arkusz 12 wariantów w `/Users/michal/Sites/appslab/docs/night/2026-12-01-letters/icons.jpg`, pliki zastępcze w `games/letters/art-src/icon-v2-2.png` i `icon-v2-3.png`.
+
+### 4. Dziennik ocen i świadectwo miesiąca: gotowe
+
+- **Zrobione:**
+  - kalendarz miesiąca z oceną 1–6 każdej litery dnia (szóstki na złoto, dziś w kółku), przewijany po miesiącach;
+  - pod kalendarzem średnia, szóstki, dni z oceną i najdłuższa seria;
+  - świadectwo z czerwonym paskiem i napisem „z wyróżnieniem” od średniej 4,75 przy co najmniej 10 ocenach, z najlepszym dniem i pieczęcią; można je udostępnić jako obrazek;
+  - wejście z przycisku „Dziennik” w statystykach i przez stuknięcie oceny na karcie dnia w menu;
+  - logika w `sim/journal.ts` z testami.
+- **Bramki:** recenzja znalazła dwa błędy na iPadzie (treść poza ekranem, nakładka po obrocie), oba poprawione. Poprawione też drobiazgi: dni z przyszłości po cofnięciu zegara nie liczą się, puste miesiące wypadają z listy, ekran zauważa północ. Zapisana powtórka `owner-25`.
+- **Zrzuty:** `/Users/michal/Sites/appslab/.shots/journal2/768x1024@2/1-nov.png` i `/Users/michal/Sites/appslab/.shots/journal/c-375x667@2/1-cert.png`.
+
+### 4a. Reklamy i zakup „Usuń reklamy”: gotowe (identyfikatory testowe)
+
+- **Zrobione:**
+  - AdMob z identyfikatorami testowymi Google;
+  - zgody RODO i ATT pojawiają się przy pierwszym menu, nigdy nad rundą, a dopiero po nich logowanie do Game Center;
+  - baner tylko w menu, statystykach, dzienniku, ustawieniach i podsumowaniach treningu i Szkoły, nigdy między kartkami litery dnia;
+  - reklama pełnoekranowa przed co 3. pojedynkiem albo rundą, nigdy po rekordzie tygodnia, a gra czeka na jej zamknięcie;
+  - zakup „Usuń reklamy” (`letters.noads`) z przywracaniem i ustawieniami prywatności reklam; reset postępu zachowuje zakup.
+- **Sprawdzone na symulatorze iOS:** formularz zgody, polskie pytanie o śledzenie, testowy baner Google, przyciski podsumowania przesunięte nad baner. Zakup sprawdzony tylko na atrapie w przeglądarce (`?iapmock`).
+- **Bramki:** recenzja znalazła dwa poważne błędy, oba poprawione:
+  - wtyczka kończy `showInterstitial` przy pokazaniu reklamy, więc pojedynek startował pod nią. Poprawka jest w `packages/core/src/ads.ts`: czekanie na `Dismissed` (to dotyczy też Gluta);
+  - przyciski w ustawieniach chowały się pod banerem albo poza ekranem iPada.
+  
+  Z simulatora wyszedł też formularz zgody nad pierwszą rundą, poprawiony.
+- **Przed wydaniem (Ty):** konto AdMob i prawdziwe ID (`src/ads.ts`, `Info.plist`, `AndroidManifest.xml`), produkt `letters.noads` w obu sklepach z ceną, etykiety prywatności (reklamy, identyfikator urządzenia).
+
+### 5. Słowniki i porządki: gotowe
+
+- **Zgłoszenia ze strony słownika:** kolekcja `reports` jest pusta, więc nie było czego rozpatrywać.
+- **Martwa klasyczna ścieżka rankingowa usunięta:** −404 linie; duch klasycznej kartki, dogrywka, podsumowanie pojedynku i 8 nieużywanych tekstów.
+- **Fasola + FSO:** to ta sama znana klasa przedłużeń po pauzie, zostawiona.
+- **Strona słownika:** odświeżona z zakładkami marek, zawodów, sportu i potraw: https://claude.ai/artifact/TSGHiD8jJ3JkoqDkJ99nRr
 
 ## Stan wyjściowy
 
