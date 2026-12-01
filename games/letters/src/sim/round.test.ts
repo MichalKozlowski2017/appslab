@@ -243,6 +243,13 @@ describe('round', () => {
     expect(r.timeLeft).toBe(25);
   });
 
+  it('an untimed round never runs out of time', () => {
+    const r = new Round('K', [new LetterIndex('city', 'K', CITIES)], { untimed: true });
+    r.start();
+    expect(r.tick(600).some((e) => e.type === 'end')).toBe(false);
+    expect(r.quit().map((e) => e.type)).toEqual(['end']);
+  });
+
   it('ignores keys before the drum stops', () => {
     const r = make();
     expect(typeAll(r, 'alisz')).toEqual([]);

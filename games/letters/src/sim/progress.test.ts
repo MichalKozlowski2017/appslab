@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DAILY_LETTERS, DAILY_POOL, dailyRound, dayKey, daysBetween, nextDay } from './calendar.ts';
+import { DAILY_LETTERS, DAILY_POOL, dailyRound, dayKey, daysBetween, nextDay, weekKey } from './calendar.ts';
 import { CATEGORIES, type DictEntry, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, finalizeExpiredDaily, finishDaily, freshProgress, migrate, recordDaily, recordRound, snapshotDaily, startDaily } from './progress.ts';
+import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, finalizeExpiredDaily, finishDaily, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, weeklyBest } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -40,6 +40,24 @@ describe('calendar', () => {
             const cats = [a, b, c, e].map((i) => DAILY_POOL[i]!);
             expect(playableLetters(DAILY_LETTERS, dicts, cats, 5)).toEqual([...DAILY_LETTERS]);
           }
+  });
+});
+
+describe('weekly record', () => {
+  it('weeks start on Monday', () => {
+    expect(weekKey(new Date(2026, 10, 29))).toBe('2026-W48');
+    expect(weekKey(new Date(2026, 10, 30))).toBe('2026-W49');
+    expect(weekKey(new Date(2027, 0, 1))).toBe('2026-W53');
+  });
+
+  it('keeps the best round of the week and resets the next week', () => {
+    const p = freshProgress();
+    expect(recordRanked(p, '2026-W49', 20)).toBe(true);
+    expect(recordRanked(p, '2026-W49', 15)).toBe(false);
+    expect(weeklyBest(p, '2026-W49')).toBe(20);
+    expect(weeklyBest(p, '2026-W50')).toBe(0);
+    expect(recordRanked(p, '2026-W50', 5)).toBe(true);
+    expect(p.weekly).toEqual({ week: '2026-W50', best: 5, rounds: 1 });
   });
 });
 

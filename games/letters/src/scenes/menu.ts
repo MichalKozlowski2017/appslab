@@ -1,6 +1,7 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { type Button, idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
-import { currentStreak, dailyTimeLeft, finalizeExpiredDaily, playedToday } from '../sim/progress.ts';
+import { currentStreak, dailyTimeLeft, finalizeExpiredDaily, playedToday, weeklyBest } from '../sim/progress.ts';
+import { weekKey } from '../sim/calendar.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { persist, progress, today } from '../state.ts';
@@ -10,7 +11,7 @@ import { art, artSprite, Paper } from '../art.ts';
 
 const CARD_W = 640;
 
-/** Start screen: the letter of the day, training, streak, stats and settings. */
+/** Start screen: the letter of the day, ranked play, training, streak, stats and settings. */
 export class MenuScene extends Scene {
   readonly id = 'menu';
   private readonly paper = new Paper();
@@ -19,14 +20,15 @@ export class MenuScene extends Scene {
   private streak!: Container;
   private card = new Container();
   private cardHeight = 0;
+  private ranked!: Button;
+  private rankedHint!: Text;
   private training!: Button;
-  private trainingHint!: Text;
   private stats!: Button;
   private settings!: Button;
   private play: Button | null = null;
 
   private allButtons(): Button[] {
-    return [this.play, this.training, this.stats, this.settings].filter((b): b is Button => !!b);
+    return [this.play, this.ranked, this.training, this.stats, this.settings].filter((b): b is Button => !!b);
   }
 
   /** kit2d buttons animate their press only when the scene ticks them. */
@@ -51,7 +53,7 @@ export class MenuScene extends Scene {
     this.addChild(this.paper);
 
     // The Flux logo (game title with a pencil) when present, otherwise the title in the game font.
-    const logo = artSprite('logo', 620);
+    const logo = artSprite('logo', 520);
     if (logo) {
       logo.anchor.set(0.5, 0);
       this.title = logo;
@@ -86,7 +88,7 @@ export class MenuScene extends Scene {
     // Letter of the day card.
     const played = playedToday(progress, day) && !interrupted;
     const result = progress.days[day];
-    const cardH = 400;
+    const cardH = 360;
     this.cardHeight = cardH;
     const plate = new Graphics()
       .roundRect(-CARD_W / 2, 6, CARD_W, cardH, 36)
@@ -100,35 +102,38 @@ export class MenuScene extends Scene {
     const tile = new Container();
     const tileText = text(played && result ? result.letter : '?', 104, 0xffffff, res, { fontWeight: '800' });
     tileText.anchor.set(0.5, 0.52);
-    tile.addChild(artSprite('drum', 176) ?? new Graphics().roundRect(-75, -69, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink }), tileText);
-    tile.position.set(0, 160);
+    tile.addChild(artSprite('drum', 160) ?? new Graphics().roundRect(-75, -69, 150, 150, 28).fill({ color: 0x1b2638 }).roundRect(-75, -75, 150, 150, 28).fill({ color: C.ink }), tileText);
+    tile.position.set(0, 140);
     this.card.addChild(plate, cardTitle, tile);
     if (played && result) {
       const score = text(tr('dailyDone', { v: result.score, max: result.max }), 38, C.ink, res, { fontWeight: '800' });
       score.anchor.set(0.5, 0);
-      score.position.set(0, 262);
+      score.position.set(0, 236);
       const next = text(untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
-      next.position.set(0, 322);
+      next.position.set(0, 294);
       this.nextText = next;
       this.card.addChild(score, next);
     } else {
       const label = interrupted ? tr('dailyResume', { s: Math.ceil(dailyTimeLeft(interrupted, Date.now())) }) : tr('dailyPlay');
       const play = button(label, res, () => void this.go('daily'), { width: 460, height: 104, fontSize: interrupted ? 34 : 44 });
       this.play = play;
-      play.position.set(0, 312);
+      play.position.set(0, 286);
       this.card.addChild(play);
       idleBreath(this.tweens, play, 0.03, 1.4);
     }
     this.addChild(this.card);
 
-    this.training = button(tr('training'), res, () => void this.go('training'), { color: '#24324a', width: 520, height: 104 });
-    this.trainingHint = text(tr('trainingHint'), 24, C.muted, res, { fontWeight: '600' });
-    this.trainingHint.anchor.set(0.5, 0);
-    const small = { width: 300, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 32 };
+    // Ranked play: random letter, 60 s, the record of the week goes to the leaderboard.
+    this.ranked = button(tr('ranked'), res, () => void this.go('ranked'), { color: '#24324a', width: 560, height: 104 });
+    const best = weeklyBest(progress, weekKey(new Date()));
+    this.rankedHint = text(best > 0 ? tr('rankedHint', { v: best }) : tr('rankedHintNone'), 26, best > 0 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
+    this.rankedHint.anchor.set(0.5, 0);
+    const small = { width: 210, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 };
+    this.training = button(tr('training'), res, () => void this.go('training'), small);
     this.stats = button(tr('stats'), res, () => void this.go('stats'), small);
     this.settings = button(tr('settings'), res, () => void this.go('settings'), small);
-    this.addChild(this.training, this.trainingHint, this.stats, this.settings);
+    this.addChild(this.ranked, this.rankedHint, this.training, this.stats, this.settings);
 
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
@@ -141,13 +146,16 @@ export class MenuScene extends Scene {
     this.game.markReady();
   }
 
-  private async go(where: 'daily' | 'training' | 'stats' | 'settings'): Promise<void> {
+  private async go(where: 'daily' | 'ranked' | 'training' | 'stats' | 'settings'): Promise<void> {
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
       const d = progress.days[today()];
       if (d?.done) return;
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'daily', day: today() }), fade);
+    } else if (where === 'ranked') {
+      const { RoundScene } = await import('./round.ts');
+      await this.game.scenes.go(new RoundScene({ kind: 'ranked' }), fade);
     } else if (where === 'training') {
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'training' }), fade);
@@ -181,21 +189,22 @@ export class MenuScene extends Scene {
     this.banner?.position.set(0, bottom);
     // Spread the blocks over the available height (phones are 1200..1560 units tall).
     const free = bottom - top;
-    const gap = Math.max(0, (free - 1150) / 6);
-    let y = top + 40 + gap;
+    const gap = Math.max(0, (free - 1080) / 6);
+    let y = top + 24 + gap;
     this.title.position.set(w / 2, y);
-    y += Math.max(120, this.title.height - 10);
+    y += Math.max(110, this.title.height - 6);
     this.date.position.set(w / 2, y);
-    y += 80 + gap;
+    y += 70 + gap;
     this.streak.position.set(w / 2, y);
-    y += 60 + gap;
+    y += 50 + gap;
     this.card.position.set(w / 2, y);
     y += this.cardHeight + 70 + gap;
-    this.training.position.set(w / 2, y);
-    this.trainingHint.position.set(w / 2, y + 60);
+    this.ranked.position.set(w / 2, y);
+    this.rankedHint.position.set(w / 2, y + 60);
     y += 160 + gap;
-    this.stats.position.set(w / 2 - 160, y);
-    this.settings.position.set(w / 2 + 160, y);
+    this.training.position.set(w / 2 - 228, y);
+    this.stats.position.set(w / 2, y);
+    this.settings.position.set(w / 2 + 228, y);
   }
 }
 

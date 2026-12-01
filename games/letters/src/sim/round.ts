@@ -46,6 +46,8 @@ export interface RoundRules {
   filledGrace: number;
   /** Points for any correct answer; rarity adds 0..5 on top. */
   basePoints: number;
+  /** No clock (training): the round ends with Finish or when every column is stamped. */
+  untimed: boolean;
 }
 
 export const DEFAULT_RULES: RoundRules = {
@@ -55,6 +57,7 @@ export const DEFAULT_RULES: RoundRules = {
   continueWindow: 1.5,
   filledGrace: 0.8,
   basePoints: 5,
+  untimed: false,
 };
 
 /** Counters for `?diag` and playtest reports. */
@@ -232,9 +235,9 @@ export class Round {
   tick(dt: number): RoundEvent[] {
     if (!this.running || this.ended) return [];
     const events: RoundEvent[] = [];
-    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (!this.rules.untimed) this.timeLeft = Math.max(0, this.timeLeft - dt);
     this.stats.elapsed += dt;
-    if (!this.warned && this.timeLeft <= 10) {
+    if (!this.rules.untimed && !this.warned && this.timeLeft <= 10) {
       this.warned = true;
       events.push({ type: 'warning' });
     }
@@ -255,7 +258,7 @@ export class Round {
       this.filledFor += dt;
       if (this.filledFor >= this.rules.filledGrace) events.push(...this.finish('filled'));
     } else this.filledFor = -1;
-    if (!this.ended && this.timeLeft <= 0) events.push(...this.finish('time'));
+    if (!this.ended && !this.rules.untimed && this.timeLeft <= 0) events.push(...this.finish('time'));
     return events;
   }
 

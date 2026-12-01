@@ -16,8 +16,11 @@ import { dailyTimeLeft, snapshotDaily, startDaily } from '../sim/progress.ts';
 import { button, C, text } from '../ui.ts';
 import type { Button } from '@appslab/kit2d';
 
-/** Daily: the letter of the day (one attempt). Training: any letter, unlimited. Tutorial: the first launch. */
-export type RoundMode = { kind: 'daily'; day: string } | { kind: 'training' } | { kind: 'tutorial' };
+/**
+ * Daily: the letter of the day (one attempt). Ranked: random letter, 60 s, the weekly leaderboard.
+ * Training: random letter without a clock. Tutorial: the first launch.
+ */
+export type RoundMode = { kind: 'daily'; day: string } | { kind: 'ranked' } | { kind: 'training' } | { kind: 'tutorial' };
 
 /** One particle texture for every round (rounds are unlimited, so no new texture per round). */
 let inkDot: Texture | null = null;
@@ -120,10 +123,11 @@ export class RoundScene extends Scene {
     this.letter = letter;
     const playable = playableLetters(DRUM_ALPHABET, this.dicts, categories);
     const seconds = Number(params.get('time')) || undefined;
+    const untimed = this.mode.kind === 'training';
     this.round = new Round(
       this.letter,
       categories.map((c) => new LetterIndex(c, this.letter, this.dicts[c])),
-      seconds ? { seconds } : {},
+      { ...(seconds ? { seconds } : {}), untimed },
     );
 
     this.addChild(this.paper, this.notebook, this.header);
@@ -235,6 +239,14 @@ export class RoundScene extends Scene {
 
   private drawTimer(): void {
     if (!this.view) return;
+    if (this.round.rules.untimed) {
+      // Training: no clock, just a calm label where the clock would be.
+      this.timerBar.clear();
+      this.timerText.text = tr('noClock');
+      this.timerText.style.fill = C.muted;
+      this.timerText.style.fontSize = 34;
+      return;
+    }
     const w = this.view.width;
     const x = 220;
     const barW = w - x - 140;
@@ -570,14 +582,14 @@ export class RoundScene extends Scene {
   }
 
   private onEnd(reason: 'time' | 'filled' | 'quit'): void {
-    const newBest = saveRound(this.round, this.mode);
+    const saved = saveRound(this.round, this.mode);
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
     haptics.heavy();
     this.showBanner(tr(reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
     this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
-      void this.game.scenes.go(new SummaryScene(this.round, this.mode, newBest), { fade: 0.25, color: 0xfffdf7 });
+      void this.game.scenes.go(new SummaryScene(this.round, this.mode, saved), { fade: 0.25, color: 0xfffdf7 });
     });
   }
 

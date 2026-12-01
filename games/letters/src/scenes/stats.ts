@@ -2,7 +2,8 @@ import { Container, Graphics, type Text } from 'pixi.js';
 import { type Button, Scene, type View } from '@appslab/kit2d';
 import { CATEGORIES } from '../sim/dictionary.ts';
 import { locale, tr, trCount } from '../sim/i18n.ts';
-import { averageDaily, currentStreak } from '../sim/progress.ts';
+import { averageDaily, currentStreak, weeklyBest } from '../sim/progress.ts';
+import { weekKey } from '../sim/calendar.ts';
 import { progress, today } from '../state.ts';
 import { button, C, text } from '../ui.ts';
 import { Paper } from '../art.ts';
@@ -28,6 +29,7 @@ export class StatsScene extends Scene {
     const rows: [string, string][] = [
       [tr('statsStreak'), String(currentStreak(progress, today()))],
       [tr('statsBestStreak'), String(progress.streak.best)],
+      [tr('statsWeekly'), String(weeklyBest(progress, weekKey(new Date())))],
       [tr('statsBest'), String(progress.bestScore)],
       [tr('statsAverage'), String(averageDaily(progress))],
       [tr('statsDays'), String(Object.keys(progress.days).length)],

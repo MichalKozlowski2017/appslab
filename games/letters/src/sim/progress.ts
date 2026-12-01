@@ -30,6 +30,8 @@ export interface Progress {
   streak: { last: string; count: number; best: number };
   bestScore: number;
   rounds: number;
+  /** Ranked play: best round of the current week (the leaderboard resets on Monday). */
+  weekly: { week: string; best: number; rounds: number };
   /** Distinct words stamped per category (the collection). */
   words: Partial<Record<CategoryId, string[]>>;
   tutorialDone: boolean;
@@ -43,6 +45,7 @@ export const freshProgress = (): Progress => ({
   streak: { last: '', count: 0, best: 0 },
   bestScore: 0,
   rounds: 0,
+  weekly: { week: '', best: 0, rounds: 0 },
   words: {},
   tutorialDone: false,
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
@@ -57,6 +60,7 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
     ...raw,
     version: 1,
     streak: { ...base.streak, ...raw.streak },
+    weekly: { ...base.weekly, ...raw.weekly },
     settings: { ...base.settings, ...raw.settings },
     // Days saved before the "done" flag existed were finished rounds.
     days: Object.fromEntries(Object.entries(raw.days ?? {}).map(([k, d]) => [k, { ...d, done: d.done ?? true }])),
@@ -143,4 +147,16 @@ export function averageDaily(p: Progress): number {
   const results = Object.values(p.days).filter((d) => d.done);
   if (!results.length) return 0;
   return Math.round(results.reduce((s, r) => s + r.score, 0) / results.length);
+}
+
+/** Best ranked score this week (0 when the saved record is from another week). */
+export const weeklyBest = (p: Progress, week: string): number => (p.weekly.week === week ? p.weekly.best : 0);
+
+/** Records a ranked round; true when it is a new record of the week. */
+export function recordRanked(p: Progress, week: string, score: number): boolean {
+  if (p.weekly.week !== week) p.weekly = { week, best: 0, rounds: 0 };
+  p.weekly.rounds++;
+  if (score <= p.weekly.best) return false;
+  p.weekly.best = score;
+  return true;
 }

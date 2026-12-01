@@ -9,7 +9,10 @@ import type { RoundMode } from './round.ts';
 import { sfx } from '../sfx.ts';
 import { currentStreak } from '../sim/progress.ts';
 import { shareResult } from '../share-card.ts';
-import { progress } from '../state.ts';
+import { progress, type SaveResult } from '../state.ts';
+import { weekKey } from '../sim/calendar.ts';
+import { weeklyBest } from '../sim/progress.ts';
+import { gameServices } from '@appslab/core';
 import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
 import { button, C, text } from '../ui.ts';
 import { Paper } from '../art.ts';
@@ -49,6 +52,7 @@ export class SummaryScene extends Scene {
   private readonly mode: RoundMode;
 
   private readonly newBest: boolean;
+  private readonly newWeekly: boolean;
   private banner: Container | null = null;
   private cardScale = 1;
 
@@ -70,11 +74,12 @@ export class SummaryScene extends Scene {
   }
 
   /** The round is already saved (RoundScene.onEnd); the summary only shows it. */
-  constructor(round: Round, mode: RoundMode = { kind: 'training' }, newBest = false) {
+  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false }) {
     super();
     this.round = round;
     this.mode = mode;
-    this.newBest = newBest;
+    this.newBest = saved.newBest;
+    this.newWeekly = saved.newWeekly;
   }
 
   override enter(): void {
@@ -83,11 +88,21 @@ export class SummaryScene extends Scene {
     this.addChild(this.bg);
     const newBest = this.newBest;
     const daily = this.mode.kind === 'daily';
-    this.title = text(tr(daily ? 'dailyTitle' : 'summaryTitle', { letter: this.round.letter }), daily ? 60 : 72, C.ink, res, { fontWeight: '800' });
+    const ranked = this.mode.kind === 'ranked';
+    const titleKey = daily ? 'dailyTitle' : ranked ? 'rankedTitle' : 'summaryTitle';
+    this.title = text(tr(titleKey, { letter: this.round.letter }), daily || ranked ? 60 : 72, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
     this.total = text(tr('scoreOf', { v: this.round.score, max: this.round.maxScore }), 52, C.accent, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
-    this.note = text(newBest ? `${tr('newBest')} · ${tr('estimated')}` : tr('estimated'), 26, newBest ? C.stamps[2] : C.ink, res, { fontWeight: newBest ? '800' : '500' });
+    const noteText = ranked
+      ? this.newWeekly
+        ? tr('newWeekly')
+        : tr('weeklyBest', { v: weeklyBest(progress, weekKey(new Date())) })
+      : newBest
+        ? `${tr('newBest')} · ${tr('estimated')}`
+        : tr('estimated');
+    const highlight = (ranked && this.newWeekly) || (!ranked && newBest);
+    this.note = text(noteText, 26, highlight ? C.stamps[2] : C.ink, res, { fontWeight: highlight ? '800' : '500' });
     this.note.anchor.set(0.5, 0);
     this.addChild(this.title, this.total, this.note);
 
@@ -151,7 +166,8 @@ export class SummaryScene extends Scene {
     };
     const nextLetter2 = async () => {
       const { RoundScene } = await import('./round.ts');
-      void this.game.scenes.go(new RoundScene({ kind: 'training' }), { fade: 0.2, color: 0xfffdf7 });
+      // Ranked stays ranked; training and the tutorial go on with training.
+      void this.game.scenes.go(new RoundScene(ranked ? { kind: 'ranked' } : { kind: 'training' }), { fade: 0.2, color: 0xfffdf7 });
     };
     if (daily) {
       const stamped = this.round.slots.some((s) => s.answer);
@@ -176,9 +192,13 @@ export class SummaryScene extends Scene {
       this.buttons = [shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {
       this.buttons = [
-        button(tr('next'), res, nextLetter),
+        button(tr(ranked ? 'nextRanked' : 'next'), res, nextLetter, ranked ? { color: '#24324a' } : {}),
         button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }),
       ];
+      // The system leaderboard, when Game Center / Play Games is signed in and the board exists.
+      if (ranked && gameServices.available) {
+        this.buttons.splice(1, 0, button(tr('leaderboard'), res, () => void gameServices.show('weekly'), { width: 420, height: 96, color: '#e8742c', fontSize: 36 }));
+      }
     }
     this.addChild(...this.buttons);
 

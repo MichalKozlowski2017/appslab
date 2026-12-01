@@ -4,7 +4,9 @@ import { dayKey } from './sim/calendar.ts';
 import { noteTrainingRound } from './ads.ts';
 import { reportWords } from './word-reports.ts';
 import { stampLevel } from './sim/dictionary.ts';
-import { finishDaily, freshProgress, migrate, type Progress, recordRound } from './sim/progress.ts';
+import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound } from './sim/progress.ts';
+import { weekKey } from './sim/calendar.ts';
+import { gameServices } from '@appslab/core';
 import type { Round } from './sim/round.ts';
 import type { RoundMode } from './scenes/round.ts';
 
@@ -43,8 +45,20 @@ export function setProgress(next: Progress): void {
  * Saves a finished round at once (not in the summary, so closing the app during the end banner loses nothing).
  * Returns true for a new best score.
  */
-export function saveRound(round: Round, mode: RoundMode): boolean {
+export interface SaveResult {
+  newBest: boolean;
+  /** Ranked play: a new record of the week. */
+  newWeekly: boolean;
+}
+
+export function saveRound(round: Round, mode: RoundMode): SaveResult {
   const newBest = round.score > progress.bestScore && progress.rounds > 0;
+  let newWeekly = false;
+  if (mode.kind === 'ranked') {
+    newWeekly = recordRanked(progress, weekKey(new Date()), round.score);
+    // The service keeps each player's best score of the week itself.
+    void gameServices.submit('weekly', round.score);
+  }
   recordRound(
     progress,
     round.score,
@@ -61,8 +75,8 @@ export function saveRound(round: Round, mode: RoundMode): boolean {
     });
   }
   if (mode.kind === 'tutorial') progress.tutorialDone = true;
-  if (mode.kind === 'training') noteTrainingRound();
+  if (mode.kind === 'training' || mode.kind === 'ranked') noteTrainingRound();
   reportWords(round);
   persist();
-  return newBest;
+  return { newBest, newWeekly };
 }

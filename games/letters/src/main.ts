@@ -1,4 +1,6 @@
+import { gameServices } from '@appslab/core';
 import { Game } from '@appslab/kit2d';
+import { GAME_SERVICES } from './game-services-config.ts';
 import { loadArt } from './art.ts';
 import { flushWordReports, loadWordReports } from './word-reports.ts';
 import { loadDicts, params } from './data.ts';
@@ -14,6 +16,9 @@ applySettings(game.sound);
 initSounds(game.sound);
 setButtonSound(() => sfx(game.sound).ui());
 
+// Leaderboards (Game Center / Play Games): sign-in at start; boards without ids stay off.
+void gameServices.init(GAME_SERVICES);
+
 // Playtests can jump to a screen: ?scene=menu | round | daily | stats | settings | tutorial (with ?fresh for a clean save).
 const scene = params.get('scene');
 if (scene === 'card') {
@@ -25,13 +30,15 @@ if (scene === 'card') {
   await game.scenes.go(new CardScene({ ...result, categories: [...result.categories], answers: [...result.answers], levels: [...result.levels] }, last ?? today(), last ? currentStreak(progress, today()) : 3), { fade: 0 });
 } else if (scene === 'stats') await game.scenes.go(new (await import('./scenes/stats.ts')).StatsScene(), { fade: 0 });
 else if (scene === 'settings') await game.scenes.go(new (await import('./scenes/settings.ts')).SettingsScene(), { fade: 0 });
-else if (scene === 'round' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
+else if (scene === 'round' || scene === 'ranked' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
   const { RoundScene } = await import('./scenes/round.ts');
   const mode =
     scene === 'daily'
       ? ({ kind: 'daily', day: today() } as const)
       : scene === 'round'
         ? ({ kind: 'training' } as const)
+        : scene === 'ranked'
+          ? ({ kind: 'ranked' } as const)
         : ({ kind: 'tutorial' } as const);
   await game.scenes.go(new RoundScene(mode), { fade: 0 });
 } else await game.scenes.go(new (await import('./scenes/menu.ts')).MenuScene(), { fade: 0 });
