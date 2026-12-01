@@ -163,7 +163,7 @@ export class MenuScene extends Scene {
           void this.go('journal');
         });
       }
-      // Abecadło: the grade against the best one this letter ever got (a new record, or the record to beat next time).
+      // The alphabet record: the grade against the best one this letter ever got (a new record, or the record to beat next time).
       const before = graded ? letterBestBefore(progress, result.letter, day) : null;
       const record = !graded
         ? ''

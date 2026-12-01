@@ -112,7 +112,7 @@ export function journalMonths(p: Progress, today: string): { year: number; month
   });
 }
 
-/** The best grade a letter of the day ever got (Abecadło: a rematch with the letter when it comes back). */
+/** The best grade a letter of the day ever got (the alphabet card: a rematch with the letter when it comes back). */
 export interface LetterRecord {
   letter: string;
   /** Best grade, null when the letter never got one. */

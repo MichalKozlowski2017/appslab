@@ -32,7 +32,7 @@ export class JournalScene extends Scene {
   private readonly grid = new Container();
   private readonly summary = new Container();
   private certBtn!: Button;
-  /** Abecadło: the best grade of every letter of the day. */
+  /** The alphabet card: the best grade of every letter of the day. */
   private alphaBtn!: Button;
   private empty!: Text;
   private months: { year: number; month: number }[] = [];
@@ -206,7 +206,7 @@ export class JournalScene extends Scene {
     };
   }
 
-  /** Abecadło: a card with the 16 letters of the day, each with its best grade, how often it came and when. */
+  /** The alphabet card: the 16 letters of the day, each with its best grade, how often it came and when. */
   private openAlphabet(): void {
     if (this.overlay) return;
     this.overlayKind = 'alphabet';
@@ -305,7 +305,7 @@ export class JournalScene extends Scene {
     this.grid.position.set(-(7 * CELL) / 2 + 12, 60);
     const gridBottom = this.grid.y + 40 + this.gridRows() * CELL_H;
     this.summary.position.set(0, gridBottom + 28);
-    // The certificate needs a graded month; Abecadło is there from the first grade of any month.
+    // The certificate needs a graded month; the alphabet card is there from the first grade of any month.
     const both = this.certBtn.visible;
     this.certBtn.position.set(-150, gridBottom + 210);
     this.alphaBtn.position.set(both ? 170 : 0, gridBottom + 210);
