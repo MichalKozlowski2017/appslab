@@ -11,7 +11,8 @@ import { answerKey, type CategoryId, CATEGORIES, LetterIndex, stampLevel } from 
 import { tr, trCount } from '../sim/i18n.ts';
 import { ListRound, type ListEvent } from '../sim/list.ts';
 import { type Sfx, sfx } from '../sfx.ts';
-import { persist, progress } from '../state.ts';
+import { showTaskNote } from '../tasks-ui.ts';
+import { listTasks, persist, progress } from '../state.ts';
 import { artSprite, Paper } from '../art.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
@@ -501,8 +502,10 @@ export class ListScene extends Scene {
     if (this.newBest) progress.listBest = this.round.words.length;
     const d = this.opts.daily;
     if (d) finishList(progress, d.day, d.index, this.names(), this.round.score, gradeOf);
+    const tasks = listTasks(this.round.words.map((w) => ({ name: w.answer.name, rarity: w.answer.rarity })));
     persist();
     this.timers.after(1.2, () => this.showResult());
+    showTaskNote(this, tasks, 2);
   }
 
   /** The result replaces the keyboard: count, points, a few popular words not typed, again or menu. */

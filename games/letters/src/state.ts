@@ -2,6 +2,7 @@ import { haptics, SaveStore, type Sound } from '@appslab/core';
 import { params } from './data.ts';
 import { dayKey } from './sim/calendar.ts';
 import { noteTrainingRound } from './ads.ts';
+import { recordTaskRound, type TaskId } from './sim/tasks.ts';
 import { reportSheetWords, reportWords } from './word-reports.ts';
 import { stampLevel } from './sim/dictionary.ts';
 import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound } from './sim/progress.ts';
@@ -50,6 +51,8 @@ export interface SaveResult {
   newBest: boolean;
   /** The School: a new record of the week. */
   newWeekly: boolean;
+  /** Tasks of the day this round met just now (sim/tasks.ts). */
+  tasks: TaskId[];
 }
 
 export function saveRound(round: Round, mode: RoundMode): SaveResult {
@@ -71,9 +74,14 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
   }
   if (mode.kind === 'tutorial') progress.tutorialDone = true;
   if (mode.kind === 'training') noteTrainingRound();
+  const stamped = round.slots.map((s, column) => (s.answer ? { name: s.answer.name, rarity: s.answer.rarity, column } : null)).filter((w) => w !== null);
+  const tasks =
+    mode.kind === 'daily' || mode.kind === 'training'
+      ? recordTaskRound(progress, today(), { mode: mode.kind, words: stamped, full: stamped.length === round.slots.length })
+      : [];
   reportWords(round);
   persist();
-  return { newBest, newWeekly: false };
+  return { newBest, newWeekly: false, tasks };
 }
 
 /**
@@ -89,7 +97,14 @@ export function saveSheet(sheet: SheetRound): SaveResult {
     for (const w of col.words) if (!list.includes(w.answer.name)) list.push(w.answer.name);
   });
   noteTrainingRound();
+  const words = sheet.columns.flatMap((col, column) => col.words.map((w) => ({ name: w.answer.name, rarity: w.answer.rarity, column })));
+  const tasks = recordTaskRound(progress, today(), { mode: 'school', words, full: sheet.full });
   reportSheetWords(sheet);
   persist();
-  return { newBest: false, newWeekly };
+  return { newBest: false, newWeekly, tasks };
+}
+
+/** A finished list (training or a card of the day): the tasks it met just now. Saved by the caller. */
+export function listTasks(words: { name: string; rarity: number }[]): TaskId[] {
+  return recordTaskRound(progress, today(), { mode: 'list', words: words.map((w) => ({ ...w, column: 0 })), full: words.length > 0 });
 }

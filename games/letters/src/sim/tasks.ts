@@ -1,0 +1,78 @@
+/**
+ * Tasks of the day: three small goals, the same for everyone on a day (drawn from the date), met by ordinary play.
+ * The first one is always the letter of the day, so it is met on the way; at most one needs the School, none needs a
+ * win. They give no points and touch no leaderboard (owner-14): only the ticks in the menu. Met tasks vanish at
+ * midnight without a word (owner-17).
+ */
+import { Rng } from '@appslab/core';
+import { seedOf } from './calendar.ts';
+import { stampLevel } from './dictionary.ts';
+import type { Progress } from './progress.ts';
+
+/** One finished round, as the tasks see it. */
+export interface TaskRound {
+  mode: 'daily' | 'training' | 'school' | 'list';
+  /** Stamped words: the shown name, its rarity and the column (0..). */
+  words: { name: string; rarity: number; column: number }[];
+  /** Every column has a word (the School's full sheet, a classic sheet with all four). */
+  full: boolean;
+}
+
+export type TaskId = 'daily' | 'gold' | 'shiny3' | 'longword' | 'polish' | 'training' | 'list10' | 'schoolFull' | 'school12' | 'column4';
+
+interface TaskRule {
+  /** Needs a School duel (at most one such task a day). */
+  school?: boolean;
+  met: (r: TaskRound) => boolean;
+}
+
+/** Polish letters with a diacritic: a, c, e, l, n, o, s, z, z with their marks. */
+const POLISH = /[\u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017a\u017c]/;
+const letters = (name: string) => name.replace(/[\s\-.'’]/g, '').length;
+
+export const TASKS: Record<TaskId, TaskRule> = {
+  daily: { met: (r) => r.mode === 'daily' },
+  gold: { met: (r) => r.words.some((w) => stampLevel(w.rarity) === 2) },
+  shiny3: { met: (r) => r.words.filter((w) => stampLevel(w.rarity) >= 1).length >= 3 },
+  longword: { met: (r) => r.words.some((w) => letters(w.name) >= 10) },
+  polish: { met: (r) => r.words.some((w) => POLISH.test(w.name.toLocaleLowerCase('pl'))) },
+  training: { met: (r) => r.mode === 'training' && r.words.length > 0 },
+  list10: { met: (r) => r.mode === 'list' && r.words.length >= 10 },
+  schoolFull: { school: true, met: (r) => r.mode === 'school' && r.full },
+  school12: { school: true, met: (r) => r.mode === 'school' && r.words.length >= 12 },
+  column4: { school: true, met: (r) => r.mode === 'school' && countMax(r) >= 4 },
+};
+
+function countMax(r: TaskRound): number {
+  const per = new Map<number, number>();
+  for (const w of r.words) per.set(w.column, (per.get(w.column) ?? 0) + 1);
+  return Math.max(0, ...per.values());
+}
+
+const POOL = (Object.keys(TASKS) as TaskId[]).filter((id) => id !== 'daily');
+
+/** The three tasks of a day: the letter of the day, then two from the pool (at most one in the School). */
+export function dailyTasks(day: string): TaskId[] {
+  const rng = new Rng(seedOf(`letters-tasks-${day}`));
+  const out: TaskId[] = ['daily'];
+  const pool = [...POOL];
+  while (out.length < 3 && pool.length) {
+    const id = pool.splice(rng.int(0, pool.length - 1), 1)[0]!;
+    if (TASKS[id].school && out.some((t) => TASKS[t].school)) continue;
+    out.push(id);
+  }
+  return out;
+}
+
+/** Tasks of `today` already met (an older day's ticks do not count). */
+export function tasksDone(p: Progress, today: string): TaskId[] {
+  return p.tasks.day === today ? (p.tasks.done as TaskId[]) : [];
+}
+
+/** Records a finished round; returns the tasks it met just now (for a tick on screen). */
+export function recordTaskRound(p: Progress, today: string, r: TaskRound): TaskId[] {
+  if (p.tasks.day !== today) p.tasks = { day: today, done: [] };
+  const fresh = dailyTasks(today).filter((id) => !p.tasks.done.includes(id) && TASKS[id].met(r));
+  p.tasks.done = [...p.tasks.done, ...fresh];
+  return fresh;
+}

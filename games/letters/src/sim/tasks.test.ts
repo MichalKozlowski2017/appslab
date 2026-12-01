@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { freshProgress, migrate } from './progress.ts';
+import { dailyTasks, recordTaskRound, TASKS, tasksDone, type TaskRound } from './tasks.ts';
+
+const round = (mode: TaskRound['mode'], words: [string, number, number][], full = false): TaskRound => ({
+  mode,
+  words: words.map(([name, rarity, column]) => ({ name, rarity, column })),
+  full,
+});
+
+describe('tasks of the day', () => {
+  it('three a day, the same for everyone: the letter of the day first, at most one in the School', () => {
+    for (let d = 1; d <= 60; d++) {
+      const day = `2027-01-${String((d % 28) + 1).padStart(2, '0')}`;
+      const t = dailyTasks(day);
+      expect(t).toHaveLength(3);
+      expect(t[0]).toBe('daily');
+      expect(new Set(t).size).toBe(3);
+      expect(t.filter((id) => TASKS[id].school).length).toBeLessThanOrEqual(1);
+      expect(dailyTasks(day)).toEqual(t);
+    }
+    const kinds = new Set(Array.from({ length: 40 }, (_, i) => dailyTasks(`2027-02-${String((i % 28) + 1).padStart(2, '0')}`).join()));
+    expect(kinds.size).toBeGreaterThan(10);
+  });
+
+  it('every task can be met by a plain round', () => {
+    expect(TASKS.gold.met(round('training', [['Kalisz', 4, 0]]))).toBe(true);
+    expect(TASKS.shiny3.met(round('daily', [['A', 2, 0], ['B', 2, 1], ['C', 3, 2]]))).toBe(true);
+    expect(TASKS.longword.met(round('school', [['Kołobrzeg', 0, 0]]))).toBe(false);
+    expect(TASKS.longword.met(round('school', [['Świętochłowice', 0, 0]]))).toBe(true);
+    expect(TASKS.polish.met(round('list', [['Łódź', 0, 0]]))).toBe(true);
+    expect(TASKS.list10.met(round('list', Array.from({ length: 10 }, (_, i) => [`W${i}`, 0, 0] as [string, number, number])))).toBe(true);
+    expect(TASKS.column4.met(round('school', [['A', 0, 1], ['B', 0, 1], ['C', 0, 1], ['D', 0, 1]]))).toBe(true);
+    expect(TASKS.schoolFull.met(round('school', [], true))).toBe(true);
+    expect(TASKS.schoolFull.met(round('daily', [], true))).toBe(false);
+  });
+
+  it('met tasks are kept for the day, reported once, and a new day starts empty; an old save has none', () => {
+    const p = freshProgress();
+    const day = '2027-01-05';
+    expect(recordTaskRound(p, day, round('daily', []))).toEqual(['daily']);
+    expect(recordTaskRound(p, day, round('daily', []))).toEqual([]);
+    expect(tasksDone(p, day)).toEqual(['daily']);
+    expect(tasksDone(p, '2027-01-06')).toEqual([]);
+    recordTaskRound(p, '2027-01-06', round('training', []));
+    expect(p.tasks.day).toBe('2027-01-06');
+    expect(migrate({ bestScore: 1 } as never).tasks).toEqual({ day: '', done: [] });
+  });
+});

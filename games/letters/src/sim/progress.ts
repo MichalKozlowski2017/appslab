@@ -62,6 +62,8 @@ export interface Progress {
   intro: string[];
   /** The one-time purchase that removes the ads (kept through a progress reset). */
   noAds: boolean;
+  /** Tasks of the day met so far (sim/tasks.ts); another day's list starts empty. */
+  tasks: { day: string; done: string[] };
   /** List sheet prototype: most words on one sheet. */
   listBest: number;
   /** The School: class, wins toward promotion, win streak (ranked duels with the ghost). */
@@ -81,6 +83,7 @@ export const freshProgress = (): Progress => ({
   tutorialDone: false,
   intro: [],
   noAds: false,
+  tasks: { day: '', done: [] },
   listBest: 0,
   school: freshSchool(),
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
@@ -111,6 +114,7 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
     words: raw.words ?? {},
     intro: Array.isArray(raw.intro) ? raw.intro : [],
     noAds: raw.noAds === true,
+    tasks: raw.tasks && Array.isArray(raw.tasks.done) ? raw.tasks : { day: '', done: [] },
   };
 }
 

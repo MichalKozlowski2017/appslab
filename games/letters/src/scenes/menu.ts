@@ -14,7 +14,8 @@ import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { artSprite, Paper, type SketchArt } from '../art.ts';
 import { type IntroCard, type IntroId, showIntro } from '../intro.ts';
-import { sketchEllipse, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
+import { showTasksCard, tasksLine } from '../tasks-ui.ts';
+import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
 const CARD_W = 640;
 /** Side of a menu tile (training, list, stats, settings). */
@@ -33,6 +34,8 @@ export class MenuScene extends Scene {
   private cardHeight = 0;
   private ranked!: Button;
   private rankedHint!: Text;
+  /** "Zadania dnia 1/3 ›": opens the card with today's three tasks. */
+  private tasks!: Container;
   /** Training, list, stats, settings: tiles with a pen-drawn icon over the label. */
   private tiles: Container[] = [];
   /** The desk doodle under the tiles, when the screen has room for it. */
@@ -214,7 +217,8 @@ export class MenuScene extends Scene {
       this.hero.alpha = 0.95;
       this.addChildAt(this.hero, 1);
     }
-    this.addChild(this.ranked, this.rankedHint, ...this.tiles);
+    this.tasks = this.tasksButton();
+    this.addChild(this.ranked, this.rankedHint, this.tasks, ...this.tiles);
 
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
@@ -225,6 +229,27 @@ export class MenuScene extends Scene {
     popIn(this.tweens, this.streak, 0.35, 0.2);
     s.key(0.8);
     this.game.markReady();
+  }
+
+  /** The tasks of the day line: ticked count over a yellow marker; a tap opens the card. */
+  private tasksButton(): Container {
+    const res = this.game.pixelRatio;
+    const c = new Container();
+    const t = text(tasksLine(), 28, C.ink, res, { fontWeight: '800' });
+    t.anchor.set(0.5);
+    fitText(t, 560);
+    const mark = sketchFill(new Graphics(), -t.width / 2 - 14, 0, t.width + 28, t.height * 0.5, { seed: 660, color: 0xffd84a, alpha: 0.7, r: 8, dx: 0, dy: 0, amp: 2 });
+    c.addChild(mark, t);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.hitArea = new Rectangle(-300, -44, 600, 88);
+    c.on('pointertap', () => {
+      sfx(this.game.sound).ui();
+      haptics.tap();
+      void squash(this.tweens, c, 0.15);
+      showTasksCard(this);
+    });
+    return c;
   }
 
   /** A square tile: a pen frame, the Flux doodle icon and the label under it; squashes under the finger. */
@@ -340,10 +365,10 @@ export class MenuScene extends Scene {
     const free = bottom - top;
     // The blocks keep a small gap first; the doodle only takes what is left over (up to 420), the rest spreads.
     const minGap = 24;
-    const extra = free - 1110 - 6 * minGap;
+    const extra = free - 1160 - 6 * minGap;
     const showHero = !!this.hero && extra >= 150;
     const heroH = showHero ? Math.min(420, extra) : 0;
-    const gap = showHero ? minGap + (extra - heroH) / 6 : Math.max(0, (free - 1110) / 6);
+    const gap = showHero ? minGap + (extra - heroH) / 6 : Math.max(0, (free - 1160) / 6);
     let y = top + 24 + gap;
     this.title.position.set(w / 2, y);
     y += Math.max(110, this.title.height + 6);
@@ -355,7 +380,8 @@ export class MenuScene extends Scene {
     y += this.cardHeight + 70 + gap;
     this.ranked.position.set(w / 2, y);
     this.rankedHint.position.set(w / 2, y + 60);
-    y += 130 + gap + TILE / 2;
+    this.tasks.position.set(w / 2, y + 128);
+    y += 180 + gap + TILE / 2;
     // Four tiles between the red margin and the right edge, evenly spaced.
     const left = 48;
     const step = (w - left - 24 - TILE) / 3;

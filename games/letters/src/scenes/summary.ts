@@ -9,6 +9,8 @@ import type { RoundMode } from './round.ts';
 import { sfx } from '../sfx.ts';
 import { currentStreak } from '../sim/progress.ts';
 import { shareResult } from '../share-card.ts';
+import { showTaskNote } from '../tasks-ui.ts';
+import type { TaskId } from '../sim/tasks.ts';
 import { progress, type SaveResult } from '../state.ts';
 import { dailyLadder } from '../sim/calendar.ts';
 import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitial as showAd } from '../ads.ts';
@@ -35,6 +37,8 @@ export class SummaryScene extends Scene {
   private extraButtons: Button[] = [];
   private saved: Text | null = null;
   private readonly mode: RoundMode;
+  /** Tasks of the day this round met just now (a note at the top). */
+  private readonly taskNews: TaskId[];
   /** The bottom ad banner: after training and the warm-up, never between the cards of the letter of the day (owner-15). */
   get bannerAllowed(): boolean {
     return this.mode.kind !== 'daily';
@@ -62,12 +66,13 @@ export class SummaryScene extends Scene {
   }
 
   /** The round is already saved (RoundScene.onEnd); the summary only shows it. */
-  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false }) {
+  constructor(round: Round, mode: RoundMode = { kind: 'training' }, saved: SaveResult = { newBest: false, newWeekly: false, tasks: [] }) {
     super();
     this.round = round;
     this.mode = mode;
     this.newBest = saved.newBest;
     this.newWeekly = saved.newWeekly;
+    this.taskNews = saved.tasks;
   }
 
   override enter(): void {
@@ -238,6 +243,7 @@ export class SummaryScene extends Scene {
         haptics.tap();
       });
     });
+    showTaskNote(this, this.taskNews, 1.2);
     this.game.markReady();
   }
 
