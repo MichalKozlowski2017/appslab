@@ -28,7 +28,7 @@ export type RoundEvent =
   | { type: 'unknown'; slot: number }
   | { type: 'select'; slot: number }
   | { type: 'warning' }
-  | { type: 'end'; reason: 'time' | 'filled' };
+  | { type: 'end'; reason: 'time' | 'filled' | 'quit' };
 
 /** Tuning knobs (playtests can override them from the URL). */
 export interface RoundRules {
@@ -203,6 +203,12 @@ export class Round {
     return events;
   }
 
+  /** The player ends the round now ("Finish"): valid words still waiting get their stamps first. */
+  quit(): RoundEvent[] {
+    if (this.ended || !this.running) return [];
+    return this.finish('quit');
+  }
+
   tick(dt: number): RoundEvent[] {
     if (!this.running || this.ended) return [];
     const events: RoundEvent[] = [];
@@ -308,7 +314,7 @@ export class Round {
     return [];
   }
 
-  private finish(reason: 'time' | 'filled'): RoundEvent[] {
+  private finish(reason: 'time' | 'filled' | 'quit'): RoundEvent[] {
     // A valid word still waiting on the prefix pause at the buzzer counts.
     const events: RoundEvent[] = [];
     for (let i = 0; i < this.slots.length; i++) events.push(...this.settle(i).filter((e) => e.type === 'stamp'));
@@ -316,4 +322,14 @@ export class Round {
     this.running = false;
     return [...events, { type: 'end', reason }];
   }
+}
+
+/**
+ * Words the dictionary did not know at the end of a round: typed, not stamped, at least two letters after the
+ * round letter, and not an unfinished start of a known answer ("Krak" when the time ran out).
+ */
+export function unknownWords(round: Round): { c: CategoryId; l: string; w: string }[] {
+  return round.slots
+    .filter((s) => !s.answer && s.typed.trim().length >= round.letter.length + 2 && !s.index.hasPrefix(s.typed))
+    .map((s) => ({ c: s.category, l: round.letter, w: s.typed.trim() }));
 }

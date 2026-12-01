@@ -74,6 +74,14 @@ describe('progress', () => {
     expect(p.streak.count).toBe(3);
   });
 
+  it('a daily without any stamp does not grow the streak', () => {
+    const p = freshProgress();
+    recordDaily(p, '2026-12-01', result(20));
+    recordDaily(p, '2026-12-02', { ...result(0), answers: [''], levels: [-1] });
+    expect(currentStreak(p, '2026-12-02')).toBe(1);
+    expect(currentStreak(p, '2026-12-03')).toBe(0);
+  });
+
   it('a started daily counts even if the app is closed before the end', () => {
     const p = freshProgress();
     expect(startDaily(p, '2026-12-01', { letter: 'K', categories: ['city'], max: 10 })).toBe(true);

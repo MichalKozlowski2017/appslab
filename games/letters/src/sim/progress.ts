@@ -66,25 +66,28 @@ export function currentStreak(p: Progress, today: string): number {
   return gap <= 1 ? p.streak.count : 0;
 }
 
-/**
- * Starts the letter of the day: the attempt counts from now (one per day), and the streak moves on.
- * A clock set back keeps the streak and moves its day to today, so a wrong future date cannot lock it (code-12).
- */
+/** Starts the letter of the day: the attempt counts from now (one per day), even if the app is closed. */
 export function startDaily(p: Progress, today: string, setup: { letter: string; categories: CategoryId[]; max: number }): boolean {
   if (p.days[today]) return false;
   p.days[today] = { ...setup, score: 0, answers: [], levels: [], done: false };
-  const gap = p.streak.last ? daysBetween(p.streak.last, today) : Infinity;
-  p.streak.count = gap === 1 ? p.streak.count + 1 : gap <= 0 ? Math.max(1, p.streak.count) : 1;
-  p.streak.last = today;
-  p.streak.best = Math.max(p.streak.best, p.streak.count);
   return true;
 }
 
-/** Saves the result of a started letter of the day (once). */
+/**
+ * Saves the result of a started letter of the day (once). The streak grows only with at least one stamp
+ * (owner, 2026-12-01). A clock set back keeps the streak and moves its day to today, so a wrong future date
+ * cannot lock it (code-12).
+ */
 export function finishDaily(p: Progress, today: string, result: Omit<DayResult, 'done'>): boolean {
   const day = p.days[today];
   if (!day || day.done) return false;
   p.days[today] = { ...result, done: true };
+  if (result.levels.some((l) => l >= 0)) {
+    const gap = p.streak.last ? daysBetween(p.streak.last, today) : Infinity;
+    p.streak.count = gap === 1 ? p.streak.count + 1 : gap <= 0 ? Math.max(1, p.streak.count) : 1;
+    p.streak.last = today;
+    p.streak.best = Math.max(p.streak.best, p.streak.count);
+  }
   return true;
 }
 

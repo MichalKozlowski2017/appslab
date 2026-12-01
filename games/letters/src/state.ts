@@ -2,6 +2,7 @@ import { haptics, SaveStore, type Sound } from '@appslab/core';
 import { params } from './data.ts';
 import { dayKey } from './sim/calendar.ts';
 import { noteTrainingRound } from './ads.ts';
+import { reportWords } from './word-reports.ts';
 import { stampLevel } from './sim/dictionary.ts';
 import { finishDaily, freshProgress, migrate, type Progress, recordRound } from './sim/progress.ts';
 import type { Round } from './sim/round.ts';
@@ -61,6 +62,7 @@ export function saveRound(round: Round, mode: RoundMode): boolean {
   }
   if (mode.kind === 'tutorial') progress.tutorialDone = true;
   if (mode.kind === 'training') noteTrainingRound();
+  reportWords(round);
   persist();
   return newBest;
 }

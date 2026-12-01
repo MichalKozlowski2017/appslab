@@ -1,0 +1,18 @@
+{
+  "name": "letters-stats",
+  "private": true,
+  "type": "module",
+  "description": "Na Literę: anonymous reports of words the game did not know (POST /api/words) and a private review list for the owner.",
+  "scripts": {
+    "migrate": "node scripts/migrate.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2"
+  },
+  "engines": { "node": ">=22.18" }
+}

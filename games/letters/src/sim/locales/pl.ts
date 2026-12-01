@@ -11,6 +11,9 @@ export const PL: Record<string, string> = {
   drawing: 'Losuję literę…',
   go: 'Start!',
   timeUp: 'Koniec czasu!',
+  finished: 'Koniec rundy',
+  finish: 'Zakończ',
+  finishConfirm: 'Na pewno?',
   allFilled: 'Komplet!',
   score: '{v} pkt',
   scoreOf: '{v} / {max} pkt',
@@ -44,6 +47,7 @@ export const PL: Record<string, string> = {
   // Summary
   dailyTitle: 'Litera dnia {letter}',
   dailySaved: 'Wynik zapisany. Kolejna litera jutro.',
+  dailySavedNoStamp: 'Bez stempla seria się nie wydłuża. Kolejna litera jutro.',
   dailySavedStreak: 'Seria: {n} dni z rzędu. Kolejna litera jutro.',
   newBest: 'Nowy rekord',
 

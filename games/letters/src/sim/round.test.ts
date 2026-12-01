@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { answerKey, CATEGORIES, type DictEntry, LetterIndex, normalizeRest, playableLetters, rarityOf, stampLevel } from './dictionary.ts';
-import { Round, shownText } from './round.ts';
+import { Round, shownText, unknownWords } from './round.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -215,6 +215,25 @@ describe('round', () => {
     expect(filled.tick(0.5).some((e) => e.type === 'end')).toBe(true);
   });
 
+  it('can be finished early, keeping words that wait on a pause', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'olo');
+    expect(r.quit().map((e) => e.type)).toEqual(['stamp', 'end']);
+    expect(r.ended).toBe(true);
+    expect(r.score).toBeGreaterThan(0);
+  });
+
+  it('collects unknown words for the review, not unfinished known ones', () => {
+    const r = make();
+    r.start();
+    typeAll(r, 'xyzw');
+    r.select(1);
+    typeAll(r, 'rak');
+    r.quit();
+    expect(unknownWords(r)).toEqual([{ c: 'city', l: 'K', w: 'Kxyzw' }]);
+  });
+
   it('ignores keys before the drum stops', () => {
     const r = make();
     expect(typeAll(r, 'alisz')).toEqual([]);
@@ -258,6 +277,17 @@ describe('dictionary coverage', () => {
       expect(missing).toEqual([]);
     });
   }
+});
+
+describe('typo tolerance on the real dictionaries', () => {
+  it('typos of popular names find the name, not a rare one', () => {
+    const names = dict('name');
+    const fix = (typo: string) => new LetterIndex('name', typo.charAt(0), names).closest(typo)?.name;
+    expect(fix('Krzystof')).toBe('Krzysztof');
+    expect(fix('Magdlena')).toBe('Magdalena');
+    expect(fix('Katarzna')).toBe('Katarzyna');
+    expect(fix('Małgorzta')).toBe('Małgorzata');
+  });
 });
 
 describe('typo tolerance', () => {

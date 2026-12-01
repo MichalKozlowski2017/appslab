@@ -130,20 +130,23 @@ export class LetterIndex {
   }
 
   /**
-   * Typo tolerance: the only answer one edit away (missing, extra, wrong or swapped letter) from a typed word of
+   * Typo tolerance: the clearly most popular answer one edit away (missing, extra, wrong or swapped letter) from a typed word of
    * at least 5 letters after the round letter. Used after a pause or on "done", never while the player is typing.
    */
   closest(text: string): Answer | null {
     const key = answerKey(text);
     if (key.length < 6) return null;
-    let found: Answer | null = null;
+    // All answers one edit away; the most popular wins if it clearly dominates ("Krzystof": Krzysztof, not
+    // the rare Krystof), otherwise the typo is ambiguous and the word stays unknown.
+    const near = new Set<Answer>();
     for (const k of this.keys) {
       if (Math.abs(k.length - key.length) > 1 || !withinOneEdit(key, k)) continue;
-      const answer = this.byKey.get(k)!;
-      if (found && found !== answer) return null;
-      found = answer;
+      near.add(this.byKey.get(k)!);
     }
-    return found;
+    const ranked = [...near].sort((a, b) => b.share - a.share);
+    const [best, second] = ranked;
+    if (!best) return null;
+    return !second || best.share >= second.share * 10 ? best : null;
   }
 
   /** True when some answer starts with the typed text (the player may still be on the way). */

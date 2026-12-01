@@ -154,11 +154,12 @@ export class SummaryScene extends Scene {
       void this.game.scenes.go(new RoundScene({ kind: 'training' }), { fade: 0.2, color: 0xfffdf7 });
     };
     if (daily) {
-      const streakN = currentStreak(progress, this.mode.day);
+      const stamped = this.round.slots.some((s) => s.answer);
+      const streakN = stamped ? currentStreak(progress, this.mode.day) : 0;
       this.saved = text(
-        streakN > 1 ? tr('dailySavedStreak', { n: streakN }) : tr('dailySaved'),
+        !stamped ? tr('dailySavedNoStamp') : streakN > 1 ? tr('dailySavedStreak', { n: streakN }) : tr('dailySaved'),
         28,
-        streakN > 1 ? 0xe8742c : C.muted,
+        stamped && streakN > 1 ? 0xe8742c : C.muted,
         res,
         { fontWeight: '800' },
       );
@@ -169,7 +170,8 @@ export class SummaryScene extends Scene {
         const result = progress.days[day];
         if (!result) return;
         sfx(this.game.sound).share();
-        void shareResult(this.game, result, day, currentStreak(progress, day)).catch(() => undefined);
+        const streakNow = result.levels.some((l) => l >= 0) ? currentStreak(progress, day) : 0;
+        void shareResult(this.game, result, day, streakNow).catch(() => undefined);
       }, { color: '#e8742c' });
       this.buttons = [shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {

@@ -7,7 +7,7 @@
  * - country: Wikidata sovereign states (CC0), Polish labels and aliases, popularity = sitelinks.
  * - city: Wikidata Polish towns (CC0) + GeoNames world cities >= 30k (CC BY 4.0) named in Polish by Wikidata,
  *   popularity = sitelinks (Polish towns x3, capped by population).
- * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 50, popularity = count.
+ * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 5, popularity = count.
  * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted.
  *
  * Output entry: { n: display name, a?: aliases, p: popularity (higher = more common) }.
@@ -307,7 +307,7 @@ async function names(): Promise<Entry[]> {
   const map = new Map<string, Entry>();
   for (const [raw, count] of [...male, ...female]) {
     const p = Number(count);
-    if (!raw || p < 50 || /[^\p{L}-]/u.test(raw)) continue;
+    if (!raw || p < 5 || /[^\p{L}-]/u.test(raw)) continue;
     const n = raw.charAt(0) + raw.slice(1).toLocaleLowerCase('pl');
     const prev = map.get(n);
     map.set(n, { n, p: (prev?.p ?? 0) + p });
@@ -351,6 +351,25 @@ async function handList(file: string): Promise<Entry[]> {
   return finish(map);
 }
 
+/**
+ * Words accepted in the review of players' reports (scripts/review-words.ts): data/extra-words.json,
+ * { category: ["Word", ...] }. They join with a low popularity (rare answers) unless already known.
+ */
+async function addExtraWords(all: Record<string, Entry[]>): Promise<void> {
+  const file = resolve(GAME, 'data/extra-words.json');
+  if (!existsSync(file)) return;
+  const extra = JSON.parse(await readFile(file, 'utf8')) as Record<string, string[]>;
+  for (const [category, words] of Object.entries(extra)) {
+    const list = all[category];
+    if (!list) {
+      console.warn(`extra-words.json: unknown category "${category}" skipped`);
+      continue;
+    }
+    const known = new Set(list.flatMap((e) => [e.n, ...(e.a ?? [])].map(answerKey)));
+    for (const w of words) if (!known.has(answerKey(w))) list.push({ n: w, p: 1 });
+  }
+}
+
 await mkdir(CACHE, { recursive: true });
 await mkdir(OUT, { recursive: true });
 const all: Record<string, Entry[]> = {
@@ -361,6 +380,7 @@ const all: Record<string, Entry[]> = {
   plant: await handList('plants.json'),
   fruitveg: await handList('fruit-veg.json'),
 };
+await addExtraWords(all);
 for (const [id, entries] of Object.entries(all)) {
   await writeFile(resolve(OUT, `${id}.json`), JSON.stringify(entries));
   console.log(`${id}: ${entries.length} entries`);

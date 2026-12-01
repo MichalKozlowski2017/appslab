@@ -13,7 +13,8 @@ import { persist, progress, saveRound } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
 import { startDaily } from '../sim/progress.ts';
-import { C, text } from '../ui.ts';
+import { button, C, text } from '../ui.ts';
+import type { Button } from '@appslab/kit2d';
 
 /** Daily: the letter of the day (one attempt). Training: any letter, unlimited. Tutorial: the first launch. */
 export type RoundMode = { kind: 'daily'; day: string } | { kind: 'training' } | { kind: 'tutorial' };
@@ -75,6 +76,19 @@ export class RoundScene extends Scene {
   private readonly keyHaptic = params.get('keyhaptic') !== '0' && progress.settings.keyHaptics;
   readonly mode: RoundMode;
   private hint: Text | null = null;
+  private finishBtn!: Button;
+  private finishArmed = false;
+  private hiddenAt = 0;
+  private readonly onVisibility = () => {
+    // The clock runs on while the app is hidden (owner, 2026-12-01): the game loop pauses, so add the gap now.
+    // Wall clock: performance.now() stops while the phone sleeps; a clock set back counts as no gap (code-12).
+    if (document.hidden) this.hiddenAt = Date.now();
+    else if (this.hiddenAt) {
+      const gap = Math.max(0, Date.now() - this.hiddenAt) / 1000;
+      this.hiddenAt = 0;
+      if (gap > 0) this.handle(this.round.tick(gap));
+    }
+  };
   private hintCard: Container | null = null;
   private hintPlate: Graphics | null = null;
 
@@ -142,9 +156,13 @@ export class RoundScene extends Scene {
       this.hintPlate = new Graphics();
       this.hintCard.addChild(this.hintPlate, this.hint);
       this.hintCard.visible = false;
+      // The card covers the Finish button: it takes the taps (a tap closes it) instead of letting them through.
+      this.hintCard.eventMode = 'static';
+      this.hintCard.on('pointerdown', () => this.hideHint());
       this.addChild(this.hintCard);
     }
 
+    document.addEventListener('visibilitychange', this.onVisibility);
     this.spinDrum(playable);
     this.game.markReady();
   }
@@ -165,6 +183,7 @@ export class RoundScene extends Scene {
     this.drum.position.set(40 + 75, 75);
     this.timerText.position.set(w - 32, 8);
     this.scoreText.position.set(220, 96);
+    this.finishBtn.position.set(w - 132, 124);
     this.drawTimer();
 
     // Notebook rows between the header and the keyboard.
@@ -208,7 +227,9 @@ export class RoundScene extends Scene {
     this.timerText = text('', 64, C.ink, res, { fontWeight: '800' });
     this.timerText.anchor.set(1, 0);
     this.scoreText = text(tr('score', { v: 0 }), 40, C.muted, res, { fontWeight: '700' });
-    this.header.addChild(this.drum, this.timerBar, this.timerText, this.scoreText);
+    // "Finish" ends the round early (every mode); two taps, so a stray touch does not end the letter of the day.
+    this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
+    this.header.addChild(this.drum, this.timerBar, this.timerText, this.scoreText, this.finishBtn);
   }
 
   private drawTimer(): void {
@@ -495,12 +516,30 @@ export class RoundScene extends Scene {
     this.tweens.to(row.field, { x: x0 }, { duration: 0.3, ease: 'elasticOut' });
   }
 
-  private onEnd(reason: 'time' | 'filled'): void {
+  override exit(): void {
+    document.removeEventListener('visibilitychange', this.onVisibility);
+  }
+
+  private onFinish(): void {
+    if (!this.round.running) return;
+    if (!this.finishArmed) {
+      this.finishArmed = true;
+      this.finishBtn.setLabel(tr('finishConfirm'));
+      this.timers.after(2.5, () => {
+        this.finishArmed = false;
+        if (!this.finishBtn.destroyed) this.finishBtn.setLabel(tr('finish'));
+      });
+      return;
+    }
+    this.handle(this.round.quit());
+  }
+
+  private onEnd(reason: 'time' | 'filled' | 'quit'): void {
     const newBest = saveRound(this.round, this.mode);
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
     haptics.heavy();
-    this.showBanner(tr(reason === 'filled' ? 'allFilled' : 'timeUp'), 1.0);
+    this.showBanner(tr(reason === 'filled' ? 'allFilled' : reason === 'quit' ? 'finished' : 'timeUp'), 1.0);
     this.timers.after(1.3, async () => {
       const { SummaryScene } = await import('./summary.ts');
       void this.game.scenes.go(new SummaryScene(this.round, this.mode, newBest), { fade: 0.25, color: 0xfffdf7 });
@@ -508,6 +547,7 @@ export class RoundScene extends Scene {
   }
 
   override update(dt: number): void {
+    if (!this.finishBtn.destroyed) this.finishBtn.tick(dt);
     const events = this.round.tick(dt);
     if (events.length) this.handle(events);
     this.particles.update(dt);

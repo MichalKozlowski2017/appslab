@@ -1,5 +1,6 @@
 import { Game } from '@appslab/kit2d';
 import { loadArt } from './art.ts';
+import { flushWordReports, loadWordReports } from './word-reports.ts';
 import { loadDicts, params } from './data.ts';
 import { initSounds, sfx } from './sfx.ts';
 import { playedToday } from './sim/progress.ts';
@@ -7,7 +8,8 @@ import { applySettings, loadProgress, progress, today } from './state.ts';
 import { loadFont, setButtonSound } from './ui.ts';
 
 const game = await new Game({ background: '#fffdf7' }).start();
-await Promise.all([loadFont(), loadDicts(), loadProgress(), loadArt()]);
+await Promise.all([loadFont(), loadDicts(), loadProgress(), loadArt(), loadWordReports()]);
+void flushWordReports();
 applySettings(game.sound);
 initSounds(game.sound);
 setButtonSound(() => sfx(game.sound).ui());
