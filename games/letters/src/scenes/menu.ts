@@ -12,7 +12,7 @@ import { persist, progress, today } from '../state.ts';
 import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { artSprite, Paper, type SketchArt } from '../art.ts';
-import { showIntro } from '../intro.ts';
+import { type IntroCard, type IntroId, showIntro } from '../intro.ts';
 import { sketchEllipse, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
 const CARD_W = 640;
@@ -39,8 +39,10 @@ export class MenuScene extends Scene {
   private nextText: Text | null = null;
   private clock = 0;
   private banner: Container | null = null;
-  /** A first-time card is on screen: the next go() is its own "go". */
-  private introOpen = false;
+  /** A first-time card on screen (it takes every tap until it is closed). */
+  private introCard: IntroCard | null = null;
+  /** The card the player just closed: its own go() goes on without it. */
+  private introPassed: IntroId | null = null;
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -253,12 +255,16 @@ export class MenuScene extends Scene {
 
   private async go(where: 'daily' | 'ranked' | 'training' | 'list' | 'stats' | 'settings'): Promise<void> {
     // The rules of a mode on a card before its first round (owner-28: scoring the player cannot see is unfair).
-    const intro = ({ daily: 'daily', ranked: 'school', list: 'list' } as const)[where as 'daily' | 'ranked' | 'list'];
-    if (intro && !this.introOpen && !(where === 'daily' && progress.days[today()]?.done)) {
-      if (showIntro(this, intro, () => void this.go(where))) {
-        this.introOpen = true;
-        return;
-      }
+    // Not before a letter of the day already started: its clock runs while the card is read.
+    const intro = ({ daily: 'daily', ranked: 'school', list: 'list', training: 'training' } as const)[where as 'daily' | 'ranked' | 'list' | 'training'];
+    if (this.introCard) return;
+    if (intro && intro !== this.introPassed && !(where === 'daily' && progress.days[today()])) {
+      this.introCard = showIntro(this, intro, () => {
+        this.introCard = null;
+        this.introPassed = intro;
+        void this.go(where);
+      });
+      if (this.introCard) return;
     }
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
@@ -300,6 +306,7 @@ export class MenuScene extends Scene {
   override resize(view: View): void {
     const w = view.width;
     this.paper.layout(w, view.height);
+    this.introCard?.layout(view);
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom - bannerHeight();
     this.banner?.position.set(0, bottom);

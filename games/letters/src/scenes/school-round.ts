@@ -422,13 +422,16 @@ export class SchoolRoundScene extends Scene {
     // The first special column ever: a note on what the star means, after "Start!", away from the keyboard.
     const special = this.sheet.categories.findIndex(isSpecial);
     if (special >= 0 && !introSeen('special')) {
-      markIntro('special');
-      this.timers.after(0.8, () => this.showSpecialNote(tr('specialNote', { cat: tr(`cat_${this.sheet.categories[special]}`) })));
+      const cat = this.sheet.categories[special]!;
+      this.timers.after(0.8, () => {
+        markIntro('special');
+        this.showSpecialNote(special, tr('specialNote', { cat: tr(`cat_${cat}`), examples: tr(`specialExamples_${cat}`) }));
+      });
     }
   }
 
-  /** A sticky note over the middle rows for a few seconds (a tap on it closes it). */
-  private showSpecialNote(value: string): void {
+  /** A sticky note over the special row for a few seconds; taps go through it to the rows. */
+  private showSpecialNote(row: number, value: string): void {
     const res = this.game.pixelRatio;
     const note = new Container();
     const t = text(value, 30, C.ink, res, { fontWeight: '700', wordWrap: true, wordWrapWidth: 520, align: 'center', lineHeight: 40 });
@@ -441,20 +444,20 @@ export class SchoolRoundScene extends Scene {
     sketchRect(plate, -w / 2, -h / 2, w, h, { seed: 143, r: 20, width: 4 });
     note.addChild(plate, t);
     note.rotation = 0.02;
-    note.eventMode = 'static';
-    const rows = this.rows;
-    const mid = rows.length > 2 ? rows[1]!.view.y + rows[1]!.height : (this.view?.height ?? 1400) / 2;
-    note.position.set((this.view?.width ?? 720) / 2, mid);
+    note.eventMode = 'none';
+    const target = this.rows[row]!;
+    // Under the name of the special row (the star and the marker stay visible), never over the keyboard.
+    const below = target.view.y + 48 + h / 2;
+    // A short screen has no room under the name: then the note sits right above the special row.
+    const y = below + h / 2 + 8 <= this.keyboard.y ? below : target.view.y - h / 2 + 6;
+    note.position.set((this.view?.width ?? 720) / 2, y);
     this.addChild(note);
     void popIn(this.tweens, note, 0.35);
-    const close = () => {
+    this.timers.after(4.5, () => {
       if (note.destroyed) return;
-      note.eventMode = 'none';
       this.tweens.to(note, { alpha: 0 }, { duration: 0.25 });
       this.timers.after(0.26, () => note.destroy({ children: true }));
-    };
-    note.on('pointertap', close);
-    this.timers.after(4.5, close);
+    });
   }
 
   private showBanner(value: string, seconds: number): void {

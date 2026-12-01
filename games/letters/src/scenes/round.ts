@@ -258,7 +258,8 @@ export class RoundScene extends Scene {
     // In the middle of the notebook (a short moment: at the start the columns are empty, at the end the round is over).
     this.banner.position.set(w / 2, (rowsTop + rowsBottom) / 2);
     this.diag?.position.set(48, view.height - view.safe.bottom - this.keyboard.totalHeight - 34);
-    this.hintCard?.position.set(206, top + 4);
+    // Over the lower rows, not over the clock and score (playtest 2026-12-01): the player starts in the first row.
+    this.hintCard?.position.set((w - 492) / 2, rowsTop + Math.min(2, this.rows.length - 1) * rowH + 8);
   }
 
   private buildHeader(res: number): void {
