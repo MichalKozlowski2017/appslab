@@ -246,7 +246,8 @@ export class Round {
     const prev = this.at(i);
     const cursorFresh = i === this.active || this.at(this.active).typed === this.letter;
     if (!cursorFresh || prev.status !== 'stamped' || prev.idle > this.rules.continueWindow) return null;
-    if (!prev.index.hasLonger(prev.typed + ch)) return null;
+    // Only a longer, different word carries on ("Kolo|brzeg"); more of the stamped name is held by holdForName.
+    if (!prev.index.hasLonger(prev.typed + ch, prev.answer ?? undefined, true)) return null;
     const events = this.reopen(i);
     if (i !== this.active) events.push({ type: 'select', slot: i });
     this.active = i;
@@ -372,7 +373,9 @@ export class Round {
       return [];
     }
     const answer = slot.index.lookup(slot.typed);
-    if (answer && !slot.index.hasLonger(slot.typed)) return this.stamp(i, answer, false);
+    // The tail of a source ("Stas", 5 people) and town aliases ("Lon" for London) wait for the pause like a prefix,
+    // so "Stasia" and "Londek" can be finished; everything else stamps at once.
+    if (answer && slot.index.stampsAtOnce(slot.typed, answer) && !slot.index.hasLonger(slot.typed)) return this.stamp(i, answer, false);
     slot.status = answer ? 'waiting' : 'typing';
     return [];
   }
@@ -392,7 +395,7 @@ export class Round {
     slot.waitedStamp = waited;
     slot.idle = 0;
     this.pausedStamp = waited ? i : null;
-    this.spelled = waited ? null : { slot: i, typed: slot.typed, held: '' };
+    this.spelled = { slot: i, typed: slot.typed, held: '' };
     this.stats.stamps++;
     const events: RoundEvent[] = [{ type: 'stamp', slot: i, answer, points: this.pointsFor(answer, slot.category), used: this.isUsed(answer, slot.category) }];
     if (i === this.active) events.push(...this.advance());

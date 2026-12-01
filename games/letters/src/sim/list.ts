@@ -236,7 +236,8 @@ export class ListRound {
   private edited(): ListEvent[] {
     this.idle = 0;
     const answer = this.index.lookup(this.typed);
-    if (answer && !this.index.hasLonger(this.typed)) return this.accept(answer, false);
+    // The tail of a source and town aliases wait for the pause; everything else stamps at once.
+    if (answer && this.index.stampsAtOnce(this.typed, answer) && !this.index.hasLonger(this.typed)) return this.accept(answer, false);
     this.status = answer ? 'waiting' : 'typing';
     return [];
   }
@@ -246,7 +247,7 @@ export class ListRound {
     const existing = this.words.findIndex((w) => w.answer === answer);
     this.clear();
     // Keys that still spell this name (stamped through a shorter alias) belong to it, also for a repeated word.
-    this.spelled = waited ? null : { typed, held: '', answer };
+    this.spelled = { typed, held: '', answer };
     if (existing >= 0 || this.taken.has(answer)) {
       this.stats.duplicates++;
       return [{ type: 'duplicate', index: existing }];
@@ -263,7 +264,7 @@ export class ListRound {
     this.sincePaused = null;
     if (since === null || this.typed !== this.letter) return null;
     const last = this.words.at(-1);
-    if (!last || !this.index.hasLonger(last.typed + ch)) return null;
+    if (!last || !this.index.hasLonger(last.typed + ch, last.answer, true)) return null;
     this.words.pop();
     this.stats.carried++;
     this.typed = last.typed + ch;

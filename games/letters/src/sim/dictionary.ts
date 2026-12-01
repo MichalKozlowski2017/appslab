@@ -30,12 +30,27 @@ export const KNOWN_MIN: Partial<Record<CategoryId, number>> = { name: 30, city: 
 export const SHORT_MAX = 3;
 const NOT_KNOWN_RARITY = 1;
 
+/** The far tail of a big source (names, towns): below the popularity floor of its category. */
+export function inTail(category: CategoryId, popularity: number): boolean {
+  const floor = KNOWN_MIN[category];
+  return floor !== undefined && popularity < floor;
+}
+
+/** Whether an entry is above the known-word floor (not three letters or less, not the far tail of its source). */
+export function isKnown(category: CategoryId, name: string, popularity: number): boolean {
+  return name.replace(/[\s\-.']/g, '').length > SHORT_MAX && !inTail(category, popularity);
+}
+
 /** Rarity after the known-word floor. */
 export function knownRarity(category: CategoryId, name: string, popularity: number, rarity: number): number {
-  const short = name.replace(/[\s\-.']/g, '').length <= SHORT_MAX;
-  const floor = KNOWN_MIN[category];
-  return short || (floor !== undefined && popularity < floor) ? Math.min(rarity, NOT_KNOWN_RARITY) : rarity;
+  return isKnown(category, name, popularity) ? rarity : Math.min(rarity, NOT_KNOWN_RARITY);
 }
+
+/**
+ * Categories whose aliases come from big automatic sources (GeoNames spellings of towns: "Lon", "Londe" for
+ * London). There an alias waits for the pause; elsewhere aliases are hand-made forms (plurals, "USA", "Stany").
+ */
+const NOISY_ALIASES: ReadonlySet<CategoryId> = new Set(['city']);
 
 /** Lower-case first letter used as the round letter (L with stroke stays L with stroke). */
 export const letterKey = (letter: string): string => letter.toLocaleLowerCase('pl');
@@ -72,6 +87,11 @@ export interface Answer {
   rarity: number;
   /** Estimated share of players (0..1) who would write this answer. */
   share: number;
+  /**
+   * In the far tail of its source (below the popularity floor). Such an answer waits for the pause instead of
+   * stamping at once: a name of 5 people would otherwise stamp in the middle of "Stasia" (owner, 2026-12-01).
+   */
+  tail: boolean;
 }
 
 /** Rarity level shown on the stamp: 0 bronze, 1 silver, 2 gold. */
@@ -111,7 +131,12 @@ export class LetterIndex {
     const aliases: [string, Answer][] = [];
     for (const { e, spellings } of own) {
       const share = e.p ** exp / total;
-      const answer: Answer = { name: spellings[0]!, rarity: knownRarity(category, spellings[0]!, e.p, rarityOf(share)), share };
+      const answer: Answer = {
+        name: spellings[0]!,
+        rarity: knownRarity(category, spellings[0]!, e.p, rarityOf(share)),
+        share,
+        tail: inTail(category, e.p),
+      };
       this.answers.push(answer);
       for (const spelling of spellings) aliases.push([spelling, answer]);
     }
@@ -138,12 +163,27 @@ export class LetterIndex {
    * True when a different, longer answer starts with the typed text ("Kolo" / "Kolobrzeg"): stamp only after a pause.
    * Longer spellings of the same answer ("Marchew" / "Marchewka") do not count.
    */
-  hasLonger(text: string): boolean {
+  hasLonger(text: string, besides?: Answer, carryOn = false): boolean {
     const key = answerKey(text);
     const own = this.byKey.get(key);
-    // A famous answer does not wait for an obscure longer one ("Berlin" vs a small "Berlin..." town).
+    // A famous answer does not wait for an obscure longer one ("Berlin" vs a small "Berlin..." town). `besides`
+    // (the answer already stamped) is only left out, it does not raise the bar ("Szczecin" + "ek" is Szczecinek).
     const minShare = own ? own.share * 0.1 : 0;
-    return this.someWithPrefix(key, (k, answer) => k !== key && answer !== own && answer.share >= minShare);
+    // Carrying a stamped word on to a longer one only for answers outside the tail ("Kolo" + "a" is not the tiny
+    // "Kola'a" with an alias "Koloale").
+    return this.someWithPrefix(
+      key,
+      (k, answer) => k !== key && answer !== own && answer !== besides && answer.share >= minShare && !(carryOn && answer.tail),
+    );
+  }
+
+  /**
+   * Stamps the moment it is typed: anything but the tail of a source, and in towns only the shown name (an
+   * automatic alias such as "Lon" for London waits). Everything else waits for the prefix pause.
+   */
+  stampsAtOnce(text: string, answer: Answer): boolean {
+    if (answer.tail) return false;
+    return !NOISY_ALIASES.has(this.category) || answerKey(text) === answerKey(answer.name);
   }
 
   /**
@@ -153,6 +193,12 @@ export class LetterIndex {
   closest(text: string): Answer | null {
     const key = answerKey(text);
     if (key.length < 6) return null;
+    // Spelling by ear: "on"/"om" for a nasal a and "en"/"em" for a nasal e ("Londek Zdroj" is Ladek-Zdroj).
+    // Only answers that really have a nasal vowel qualify ("porton" must not become Porta instead of Porto).
+    for (const variant of nasalVariants(key)) {
+      const hit = this.byKey.get(variant);
+      if (hit && /[\u0105\u0119\u0104\u0118]/.test(hit.name)) return hit;
+    }
     // All answers one edit away; the most popular wins if it clearly dominates ("Krzystof": Krzysztof, not
     // the rare Krystof), otherwise the typo is ambiguous and the word stays unknown.
     const near = new Set<Answer>();
@@ -208,6 +254,15 @@ export class LetterIndex {
     return false;
   }
 
+}
+
+/** Keys with "on"/"om" read as a nasal a and "en"/"em" as a nasal e, one place at a time and all at once. */
+function nasalVariants(key: string): string[] {
+  const spots = [...key.matchAll(/[oe][nm]/g)].map((m) => m.index!);
+  const swap = (k: string, at: number) => k.slice(0, at) + (k[at] === 'o' ? 'a' : 'e') + k.slice(at + 2);
+  const out = spots.map((at) => swap(key, at));
+  if (spots.length > 1) out.push([...spots].reverse().reduce((k, at) => swap(k, at), key));
+  return out;
 }
 
 /** True when b is a, or a with one letter missing, added, changed or two neighbours swapped. */

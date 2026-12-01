@@ -123,6 +123,7 @@ describe('round', () => {
     const r = make();
     r.start();
     typeAll(r, 'alisz');
+    r.tick(0.5);
     typeAll(r, 'olo');
     r.tick(0.7);
     typeAll(r, 'brzeg');
@@ -138,6 +139,8 @@ describe('round', () => {
     const r = new Round('W', [fruit, fruit]);
     r.start();
     typeAll(r, 'inogron');
+    // An alias waits for the pause (only the shown name stamps at once).
+    r.tick(0.7);
     expect(r.slots[0]!.answer?.name).toBe('Winogrono');
     typeAll(r, 'isnia');
     expect(r.slots[1]!.answer?.name).toBe('Wiśnia');
@@ -210,6 +213,7 @@ describe('round', () => {
     const filled = make();
     filled.start();
     typeAll(filled, 'alisz');
+    filled.tick(0.4);
     typeAll(filled, 'rakow');
     expect(filled.tick(0.5).some((e) => e.type === 'end')).toBe(false);
     expect(filled.tick(0.5).some((e) => e.type === 'end')).toBe(true);
@@ -263,10 +267,110 @@ describe('aliases shorter than the name', () => {
     const r = new Round('K', [new LetterIndex('city', 'K', entries), new LetterIndex('name', 'K', entries)]);
     r.start();
     typeAll(r, 'alisz');
+    r.tick(0.5);
     expect(r.slots[0]!.answer?.name).toBe('Kalisz');
     expect(r.slots[1]!.typed).toBe('K');
     typeAll(r, 'amil');
     expect(r.slots[1]!.answer?.name).toBe('Kamil');
+  });
+});
+
+describe('stamps that come too early', () => {
+  const names = (entries: DictEntry[]) => new LetterIndex('name', 'S', entries);
+
+  it('the tail of a source does not stamp mid-word (Stas, then ia stays one word)', () => {
+    const idx = names([{ n: 'Staś', p: 5 }, { n: 'Sara', p: 50 }]);
+    const r = new Round('S', [idx, idx]);
+    r.start();
+    typeAll(r, 'tas');
+    // Staś has 5 people in PESEL: below the known-word floor, so it waits for the pause like a prefix.
+    expect(r.slots[0]!.status).toBe('waiting');
+    r.tick(0.3);
+    typeAll(r, 'ia');
+    expect(r.slots[0]!.typed).toBe('Stasia');
+    expect(r.slots[0]!.answer).toBeNull();
+    expect(r.slots[1]!.typed).toBe('S');
+  });
+
+  it('after a real pause the next key starts the next column', () => {
+    const idx = names([{ n: 'Staś', p: 5 }, { n: 'Sara', p: 50 }]);
+    const r = new Round('S', [idx, idx]);
+    r.start();
+    typeAll(r, 'tas');
+    r.tick(0.7);
+    typeAll(r, 'ara');
+    expect(r.slots.map((s) => s.answer?.name)).toEqual(['Staś', 'Sara']);
+  });
+
+  it('an alias does not stamp at once (Lon is London only after the pause)', () => {
+    const idx = new LetterIndex('city', 'L', [{ n: 'Londyn', a: ['Lon', 'London'], p: 300 }, { n: 'Lądek-Zdrój', p: 120 }]);
+    const r = new Round('L', [idx, idx]);
+    r.start();
+    typeAll(r, 'on');
+    expect(r.slots[0]!.status).toBe('waiting');
+    typeAll(r, 'dek Zdroj');
+    r.tick(1);
+    // Spelled by ear: "on" for a nasal a.
+    expect(r.slots[0]!.answer?.name).toBe('Lądek-Zdrój');
+  });
+});
+
+describe('fast typing keeps working', () => {
+  it('a town alias, a pause, then the rest of the name stays with the stamp (Lon, pause, dyn)', () => {
+    const idx = new LetterIndex('city', 'L', [{ n: 'Londyn', a: ['Lon'], p: 300 }, { n: 'Lublin', p: 250 }]);
+    const r = new Round('L', [idx, idx]);
+    r.start();
+    typeAll(r, 'on');
+    r.tick(0.7);
+    expect(r.slots[0]!.answer?.name).toBe('Londyn');
+    typeAll(r, 'dyn');
+    r.tick(1);
+    expect(r.slots[1]!.typed).toBe('L');
+  });
+
+  it('short popular words and hand-made aliases stamp at once, so the next word goes next (no pause)', () => {
+    const play = (letter: string, cats: string[], words: string[]) => {
+      const r = new Round(letter, cats.map((c) => new LetterIndex(c as never, letter, dict(c))));
+      r.start();
+      for (const w of words) for (const ch of w) {
+        r.type(ch);
+        r.tick(0.12);
+      }
+      r.tick(1);
+      return r.slots.map((s) => s.answer?.name ?? s.typed);
+    };
+    expect(play('K', ['animal', 'name'], ['ot', 'rzysztof'])).toEqual(['Kot', 'Krzysztof']);
+    expect(play('U', ['country', 'name'], ['SA', 'rszula'])).toEqual(['USA', 'Urszula']);
+    expect(play('S', ['country', 'name'], ['tany', 'zymon'])).toEqual(['Stany Zjednoczone', 'Szymon']);
+  });
+});
+
+describe('pause carry-on and typo tolerance on the real dictionaries', () => {
+  it('a known word, a pause, then more letters of a longer, rarer word carries on (Szczecin + ek)', () => {
+    const idx = new LetterIndex('city', 'S', dict('city'));
+    const r = new Round('S', [idx, new LetterIndex('name', 'S', dict('name'))]);
+    r.start();
+    typeAll(r, 'zczecin');
+    r.tick(0.7);
+    typeAll(r, 'ek');
+    r.tick(1);
+    expect(r.slots[0]!.answer?.name).toBe('Szczecinek');
+  });
+
+  it('a pause after a prefix word does not carry on into a tail entry (Kolo, pause, Kamil)', () => {
+    const r = new Round('K', ['city', 'name'].map((c) => new LetterIndex(c as never, 'K', dict(c))));
+    r.start();
+    typeAll(r, 'olo');
+    r.tick(0.7);
+    typeAll(r, 'amil');
+    r.tick(1);
+    expect(r.slots.map((s) => s.answer?.name)).toEqual(['Koło', 'Kamil']);
+  });
+
+  it('spelling by ear only lands on answers with a nasal vowel', () => {
+    expect(new LetterIndex('city', 'L', dict('city')).closest('Londek Zdroj')?.name).toBe('Lądek-Zdrój');
+    expect(new LetterIndex('city', 'P', dict('city')).closest('Porton')?.name).not.toBe('Porta');
+    expect(new LetterIndex('name', 'M', dict('name')).closest('Marcion')?.name).toBe('Marcin');
   });
 });
 
@@ -275,8 +379,11 @@ describe('short aliases on the real dictionaries', () => {
     new Round(letter, cats.map((c) => new LetterIndex(c as never, letter, dict(c))));
   const play = (r: Round, words: string[]) => {
     r.start();
-    for (const w of words) typeAll(r, w);
-    r.tick(1);
+    // A real player pauses between words; aliases stamp after the prefix pause.
+    for (const w of words) {
+      typeAll(r, w);
+      r.tick(0.8);
+    }
     return r.slots.map((s) => s.answer?.name ?? s.typed);
   };
 

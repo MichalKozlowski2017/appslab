@@ -25,6 +25,7 @@ describe('list sheet', () => {
     expect(events).toMatchObject([{ type: 'stamp', index: 0 }]);
     expect(r.words.map((w) => w.answer.name)).toEqual(['Kalisz']);
     expect(r.typed).toBe('K');
+    r.tick(0.5);
     typeAll(r, 'utno');
     expect(r.words).toHaveLength(2);
     expect(r.score).toBe(r.words[0]!.points + r.words[1]!.points);
@@ -56,7 +57,9 @@ describe('list sheet', () => {
   it('the same place twice (also by another spelling) does not count again', () => {
     const r = make();
     typeAll(r, 'rakow');
-    const events = typeAll(r, 'rakau');
+    r.tick(0.5);
+    // An alias stamps after the pause.
+    const events = [...typeAll(r, 'rakau'), ...r.tick(0.7)];
     expect(events).toEqual([{ type: 'duplicate', index: 0 }]);
     expect(r.words).toHaveLength(1);
     expect(r.typed).toBe('K');
@@ -80,9 +83,11 @@ describe('list sheet', () => {
     typeAll(r, 'alisz');
     expect(r.words.map((w) => w.answer.name)).toEqual(['Kalisz']);
     expect(r.typed).toBe('K');
+    r.tick(0.5);
     typeAll(r, 'utno');
     expect(r.words.map((w) => w.answer.name)).toEqual(['Kalisz', 'Kutno']);
     // A next word that starts with the last letter of the previous one is not swallowed ("Kutno", then "Koło").
+    r.tick(0.5);
     typeAll(r, 'o');
     expect(r.typed).toBe('Ko');
   });
@@ -92,6 +97,7 @@ describe('list sheet', () => {
     const r = new ListRound('S', new LetterIndex('country', 'S', entries));
     r.start();
     typeAll(r, 'tany');
+    r.tick(0.8);
     typeAll(r, 'zwecja');
     expect(r.words.map((w) => w.answer.name)).toEqual(['Stany Zjednoczone', 'Szwecja']);
   });
