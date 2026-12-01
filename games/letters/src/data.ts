@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryId, type DictEntry } from './sim/dictionary.ts';
+import { ALL_CATEGORIES, type CategoryId, type DictEntry } from './sim/dictionary.ts';
 
 export type Dicts = Record<CategoryId, DictEntry[]>;
 
@@ -26,7 +26,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 export async function loadDicts(): Promise<Dicts> {
   if (cache) return cache;
   const entries = await Promise.all(
-    CATEGORIES.map(async (id) => [id, await fetchJson<DictEntry[]>(`${import.meta.env.BASE_URL}dict/${id}.json`)] as const),
+    ALL_CATEGORIES.map(async (id) => [id, await fetchJson<DictEntry[]>(`${import.meta.env.BASE_URL}dict/${id}.json`)] as const),
   );
   cache = Object.fromEntries(entries) as Dicts;
   return cache;

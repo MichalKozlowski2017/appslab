@@ -9,6 +9,7 @@
  *   popularity = sitelinks (Polish towns x3, capped by population).
  * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 5, popularity = count.
  * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted.
+ * - carbrand (a special column): hand-made list in data/car-brands.json, popularity = tier, no plurals.
  *
  * Output entry: { n: display name, a?: aliases, p: popularity (higher = more common) }.
  */
@@ -344,8 +345,8 @@ function plural(phrase: string): string {
   return [...words.slice(0, -1), p].join(' ');
 }
 
-/** A hand-made list in data/ (tiers 3/2/1, aliases after '|'), with plurals accepted. */
-async function handList(file: string): Promise<Entry[]> {
+/** A hand-made list in data/ (tiers 3/2/1, aliases after '|'), with plurals accepted unless `plurals` is false. */
+async function handList(file: string, plurals = true): Promise<Entry[]> {
   const data = JSON.parse(await readFile(resolve(GAME, 'data', file), 'utf8')) as Record<string, string[]>;
   const map = new Map<string, Entry>();
   for (const tier of ['3', '2', '1']) {
@@ -354,7 +355,7 @@ async function handList(file: string): Promise<Entry[]> {
       const cap = (x: string) => x.charAt(0).toLocaleUpperCase('pl') + x.slice(1);
       if (map.has(cap(n))) continue;
       // Players often type the plural ("truskawki", "pomidory"): accept it as a spelling of the same answer.
-      const spellings = [...a, ...[n, ...a].map(plural)].filter((x) => x && x !== n);
+      const spellings = [...a, ...(plurals ? [n, ...a].map(plural) : [])].filter((x) => x && x !== n);
       const e: Entry = { n: cap(n), p: Number(tier) };
       if (spellings.length) e.a = [...new Set(spellings.map(cap))];
       map.set(e.n, e);
@@ -391,6 +392,7 @@ const all: Record<string, Entry[]> = {
   animal: await handList('animals.json'),
   plant: await handList('plants.json'),
   fruitveg: await handList('fruit-veg.json'),
+  carbrand: await handList('car-brands.json', false),
 };
 await addExtraWords(all);
 for (const [id, entries] of Object.entries(all)) {

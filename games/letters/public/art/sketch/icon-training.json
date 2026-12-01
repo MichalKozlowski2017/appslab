@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "a single pencil drawn diagonally, yellow highlighter accent on the pencil body, centered icon, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 13,
+ "WIDTH": 512,
+ "HEIGHT": 512,
+ "PREFIX": "icon-training",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:02:22.799Z",
+ "asset": "icon-training",
+ "seed": 13,
+ "source": "icon-training-13.json"
+}

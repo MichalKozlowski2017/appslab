@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "a sheet of notebook paper with a handwritten list of short wavy scribble lines and small checkmarks, yellow highlighter stripe accent, centered icon, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 12,
+ "WIDTH": 512,
+ "HEIGHT": 512,
+ "PREFIX": "icon-list",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:03:18.403Z",
+ "asset": "icon-list",
+ "seed": 12,
+ "source": "icon-list-12.json"
+}

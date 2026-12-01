@@ -1,23 +1,24 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { Scene, type View } from '@appslab/kit2d';
 import { CATEGORIES } from '../sim/dictionary.ts';
-import { locale, tr, trCount } from '../sim/i18n.ts';
+import { tr } from '../sim/i18n.ts';
 import { averageDaily, currentStreak, weeklyBest } from '../sim/progress.ts';
 import { levelName } from '../school-names.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { progress, today } from '../state.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
+import { sketchFill, sketchLine, sketchRect } from '../sketch.ts';
 
-/** Personal statistics: streaks, records, the word collection and the last days. */
+const CARD_W = 640;
+
+/** Personal statistics on cards: the School, the letter of the day, the word collection; rounds in the footer. */
 export class StatsScene extends Scene {
   readonly id = 'stats';
   private readonly paper = new Paper();
   private back!: Button;
   private title!: Text;
   private readonly body = new Container();
-  /** Last days: hidden from the bottom when they do not fit the screen. */
-  private recentLines: Text[] = [];
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -27,63 +28,75 @@ export class StatsScene extends Scene {
     this.title.anchor.set(0.5, 0);
     this.addChild(this.back, this.title, this.body);
 
-    const rows: [string, string][] = [
-      [tr('statsLevel'), levelName(progress.school.level)],
-      [tr('statsDuels'), `${progress.school.won} / ${progress.school.duels}`],
-      [tr('statsBestStreak2'), String(progress.school.bestStreak)],
-      [tr('statsStreak'), String(currentStreak(progress, today()))],
-      [tr('statsBestStreak'), String(progress.streak.best)],
-      [tr('statsWeekly'), String(weeklyBest(progress, weekKey(new Date())))],
-      [tr('statsBest'), String(progress.bestScore)],
-      [tr('statsAverage'), String(averageDaily(progress))],
-      [tr('statsDays'), String(Object.keys(progress.days).length)],
-      [tr('statsRounds'), String(progress.rounds)],
+    const card = (title: string, rows: [string, string][], seed: number): Container => {
+      const c = new Container();
+      const head = text(title, 34, C.ink, res, { fontWeight: '800' });
+      head.position.set(28, 18);
+      // The section title swiped with the highlighter.
+      const swipe = sketchFill(new Graphics(), 20, 26, head.width + 20, 30, { seed, color: 0xffd84a, alpha: 0.55, r: 8, dx: 0, dy: 0, amp: 2 });
+      c.addChild(swipe, head);
+      let y = 76;
+      rows.forEach(([label, value], i) => {
+        const l = text(label, 28, C.muted, res, { fontWeight: '700' });
+        l.anchor.set(0, 0.5);
+        l.position.set(28, y + 26);
+        fitText(l, CARD_W - 200);
+        const v = text(value, 36, C.ink, res, { fontWeight: '800' });
+        v.anchor.set(1, 0.5);
+        v.position.set(CARD_W - 28, y + 24);
+        fitText(v, 170);
+        if (i > 0) c.addChild(sketchLine(new Graphics(), 22, y - 2, CARD_W - 22, y - 2, { seed: seed + i, color: C.faint, width: 2, amp: 1.2 }));
+        c.addChild(l, v);
+        y += 58;
+      });
+      c.addChildAt(sketchRect(new Graphics(), 0, 0, CARD_W, y + 14, { seed: seed + 50, r: 22, width: 3, alpha: 0.8, amp: 2.5 }), 0);
+      return c;
+    };
+    const school = progress.school;
+    const sections = [
+      card(tr('statsSchoolHead'), [
+        [tr('statsLevel'), levelName(school.level)],
+        [tr('statsDuels'), `${school.won} / ${school.duels}`],
+        [tr('statsBestStreak2'), String(school.bestStreak)],
+        [tr('statsWeekly'), String(weeklyBest(progress, weekKey(new Date())))],
+      ], 170),
+      card(tr('statsDailyHead'), [
+        [tr('statsStreak'), String(currentStreak(progress, today()))],
+        [tr('statsBestStreak'), String(progress.streak.best)],
+        [tr('statsAverage'), String(averageDaily(progress))],
+        [tr('statsDays'), String(Object.keys(progress.days).length)],
+      ], 180),
     ];
+    // The word collection: a grid of six categories, the count large.
+    const coll = new Container();
+    const collHead = text(tr('statsCollection'), 34, C.ink, res, { fontWeight: '800' });
+    collHead.position.set(28, 18);
+    coll.addChild(sketchFill(new Graphics(), 20, 26, collHead.width + 20, 30, { seed: 190, color: 0xffd84a, alpha: 0.55, r: 8, dx: 0, dy: 0, amp: 2 }), collHead);
+    CATEGORIES.forEach((c, i) => {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const x = 28 + col * ((CARD_W - 56) / 3);
+      const y = 80 + row * 96;
+      const n = text(String((progress.words[c] ?? []).length), 44, C.ink, res, { fontWeight: '800' });
+      n.position.set(x, y);
+      const l = text(tr(`cat_${c}`), 22, C.muted, res, { fontWeight: '700' });
+      l.position.set(x, y + 52);
+      fitText(l, (CARD_W - 56) / 3 - 12);
+      coll.addChild(n, l);
+    });
+    coll.addChildAt(sketchRect(new Graphics(), 0, 0, CARD_W, 80 + 2 * 96 + 10, { seed: 199, r: 22, width: 3, alpha: 0.8, amp: 2.5 }), 0);
+    sections.push(coll);
     let y = 0;
-    for (const [label, value] of rows) {
-      const l = text(label, 32, C.muted, res, { fontWeight: '700' });
-      const v = text(value, 44, C.ink, res, { fontWeight: '800' });
-      v.anchor.set(1, 0);
-      l.position.set(0, y + 8);
-      v.position.set(620, y);
-      this.body.addChild(l, v, new Graphics().moveTo(0, y + 66).lineTo(620, y + 66).stroke({ color: C.grid, width: 2 }));
-      y += 82;
+    for (const s of sections) {
+      s.y = y;
+      this.body.addChild(s);
+      y += s.height + 24;
     }
-    y += 24;
-    const coll = text(tr('statsCollection'), 36, C.ink, res, { fontWeight: '800' });
-    coll.position.set(0, y);
-    this.body.addChild(coll);
-    y += 60;
-    for (const c of CATEGORIES) {
-      const words = progress.words[c] ?? [];
-      const l = text(tr(`cat_${c}`), 30, C.muted, res, { fontWeight: '700' });
-      const v = text(trCount('statsWords', words.length), 30, C.ink, res, { fontWeight: '800' });
-      v.anchor.set(1, 0);
-      l.position.set(0, y);
-      v.position.set(620, y);
-      this.body.addChild(l, v);
-      y += 50;
-    }
-    y += 30;
-    y += 30;
-    const recent = Object.entries(progress.days)
-      .sort(([a], [b]) => (a < b ? 1 : -1))
-      .slice(0, 5);
-    if (recent.length) {
-      const head = text(tr('statsRecent'), 36, C.ink, res, { fontWeight: '800' });
-      head.position.set(0, y);
-      this.body.addChild(head);
-      y += 60;
-      const fmt = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' });
-      for (const [day, r] of recent) {
-        const [yy, mm, dd] = day.split('-').map(Number) as [number, number, number];
-        const line = text(`${fmt.format(new Date(yy, mm - 1, dd))}  ·  ${r.letter}  ·  ${r.score} / ${r.max}`, 30, C.ink, res, { fontWeight: '600' });
-        this.recentLines.push(line);
-        line.position.set(0, y);
-        this.body.addChild(line);
-        y += 46;
-      }
-    }
+    const foot = text(tr('statsFooter', { rounds: progress.rounds, best: progress.bestScore }), 24, C.muted, res, { fontWeight: '600' });
+    foot.anchor.set(0.5, 0);
+    foot.position.set(CARD_W / 2, y);
+    fitText(foot, CARD_W);
+    this.body.addChild(foot);
     this.game.markReady();
   }
 
@@ -100,9 +113,11 @@ export class StatsScene extends Scene {
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
     this.title.position.set(view.width / 2, top + 120);
-    this.body.position.set((view.width - 620) / 2, top + 230);
-    const limit = view.height - view.safe.bottom - 20 - this.body.y;
-    for (const line of this.recentLines) line.visible = line.y + line.height <= limit;
+    // The cards shrink a little on short screens instead of running off the bottom.
+    const avail = view.height - view.safe.bottom - 24 - (top + 210);
+    const scale = Math.max(0.7, Math.min(1, avail / Math.max(1, this.body.height / (this.body.scale.y || 1))));
+    this.body.scale.set(scale);
+    this.body.position.set((view.width - CARD_W * scale) / 2, top + 210);
   }
 }
 

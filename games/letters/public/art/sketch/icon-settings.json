@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "a gear cog wheel, red pen accent dot in the center, centered icon, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 13,
+ "WIDTH": 512,
+ "HEIGHT": 512,
+ "PREFIX": "icon-settings",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:06:23.981Z",
+ "asset": "icon-settings",
+ "seed": 13,
+ "source": "icon-settings-13.json"
+}

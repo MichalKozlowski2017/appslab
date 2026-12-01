@@ -204,6 +204,8 @@ export class SketchButton extends Container implements AutoTick {
   private readonly opts: Required<Omit<SketchButtonOptions, 'onTap' | 'resolution'>> & SketchButtonOptions;
   private readonly seed: number;
   private down = false;
+  /** An icon at the left edge of the face: it presses with the button and the label keeps clear of it. */
+  private icon: Container | null = null;
 
   constructor(options: SketchButtonOptions) {
     super();
@@ -265,10 +267,24 @@ export class SketchButton extends Container implements AutoTick {
     return this.filled() ? parse(this.opts.textColor) : INK;
   }
 
+  /** Puts `icon` (centred on its own origin) at the left edge; the label centres in the room right of it. */
+  setIcon(icon: Container, size: number): void {
+    this.icon?.destroy({ children: true });
+    this.icon = icon;
+    icon.position.set(-this.opts.width / 2 + 24 + size / 2, -2);
+    this.face.addChild(icon);
+    this.iconSize = size;
+    this.fit();
+  }
+
+  private iconSize = 0;
+
   private fit(): void {
     this.caption.scale.set(1);
-    const room = this.opts.width - 40;
+    const inset = this.icon ? this.iconSize + 24 : 0;
+    const room = this.opts.width - 40 - inset;
     if (this.caption.width > room) this.caption.scale.set(room / this.caption.width);
+    this.caption.x = inset / 2;
   }
 
   private setDown(on: boolean): void {

@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DAILY_LETTERS, DAILY_POOL, dailyLadder, dailyRound, dayKey, daysBetween, LADDER_HARD, nextDay, weekKey } from './calendar.ts';
+import { Rng } from '@appslab/core';
+import { DAILY_LETTERS, DAILY_POOL, dailyLadder, dailyRound, dayKey, daysBetween, LADDER_HARD, nextDay, pickSchoolRound, specialFits, weekKey } from './calendar.ts';
 import { gradeOf, toNextGrade } from './grade.ts';
-import { CATEGORIES, type DictEntry, LetterIndex, playableLetters } from './dictionary.ts';
+import { ALL_CATEGORIES, CATEGORIES, type DictEntry, isSpecial, LetterIndex, playableLetters, SPECIAL_CATEGORIES } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
 import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, finishDaily, finishList, ladderStage, listTimeLeft, snapshotList, startList, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
-const dicts = Object.fromEntries(CATEGORIES.map((c) => [c, dict(c)]));
+const dicts = Object.fromEntries(ALL_CATEGORIES.map((c) => [c, dict(c)]));
 
 const result = (score: number): Omit<DayResult, 'done'> => ({ letter: 'K', categories: ['city'], score, max: 10, answers: ['Kalisz'], levels: [1] });
 
@@ -216,6 +217,37 @@ describe('column pool', () => {
             expect(playableLetters(DRUM_ALPHABET, dicts, cats).length, cats.join(',')).toBeGreaterThanOrEqual(14);
           }
   });
+});
+
+describe('special column', () => {
+  const draw = (seed: number, chance?: number) => pickSchoolRound(new Rng(seed), DRUM_ALPHABET, dicts, chance);
+
+  it('comes now and then, always last, on a letter where it has enough well-known answers', () => {
+    let special = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const r = draw(seed);
+      expect(r.categories).toHaveLength(4);
+      expect(r.categories.slice(0, 3).some(isSpecial)).toBe(false);
+      const last = r.categories[3]!;
+      if (!isSpecial(last)) continue;
+      special++;
+      expect(specialFits(new LetterIndex(last, r.letter, dicts[last]!))).toBe(true);
+      expect(playableLetters([r.letter], dicts, r.categories)).toEqual([r.letter]);
+    }
+    // About a quarter of 80 rounds (each draw builds the big town index, so the sample stays small).
+    expect(special).toBeGreaterThan(8);
+    expect(special).toBeLessThan(34);
+  }, 60_000);
+
+  it('never with chance 0, always with chance 1; every special category has letters of its own', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      expect(draw(seed, 0).categories.some(isSpecial)).toBe(false);
+      expect(isSpecial(draw(seed, 1).categories[3]!)).toBe(true);
+    }
+    // Pinned, not recomputed: letters with only niche brands (G: Geely, Genesis; I: Iveco, Isuzu) stay out.
+    const fits = Object.fromEntries(SPECIAL_CATEGORIES.map((c) => [c, DRUM_ALPHABET.filter((l) => specialFits(new LetterIndex(c, l, dicts[c]!))).join(' ')]));
+    expect(fits).toEqual({ carbrand: 'A B C D F H L M P R S T' });
+  }, 60_000);
 });
 
 describe('day ladder', () => {

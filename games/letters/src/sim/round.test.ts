@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { answerKey, CATEGORIES, type DictEntry, LetterIndex, normalizeRest, playableLetters, rarityOf, stampLevel } from './dictionary.ts';
+import { ALL_CATEGORIES, answerKey, CATEGORIES, type DictEntry, LetterIndex, normalizeRest, playableLetters, rarityOf, stampLevel } from './dictionary.ts';
 import { Round, shownText, usedKey, unknownWords } from './round.ts';
 
 const dict = (id: string): DictEntry[] =>
@@ -590,7 +590,7 @@ describe('prototype dictionaries', () => {
 describe('dictionary coverage', () => {
   // The owner's first round on the phone: "Bruksela" and "Brugia" were missing (escape, 2026-11-30).
   const must = JSON.parse(readFileSync(join(import.meta.dirname, '../../data/must-know.json'), 'utf8')) as Record<string, string[]>;
-  for (const category of CATEGORIES) {
+  for (const category of ALL_CATEGORIES) {
     it(`knows the answers every player types: ${category}`, () => {
       const entries = dict(category);
       const missing = (must[category] ?? []).filter((word) => !new LetterIndex(category, word.charAt(0), entries).lookup(word));

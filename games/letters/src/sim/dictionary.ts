@@ -13,12 +13,21 @@ export interface DictEntry {
   p: number;
 }
 
-export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg';
+export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg' | 'carbrand';
 /** The pool of columns, in the order they appear in a round. */
 export const CATEGORIES: readonly CategoryId[] = ['country', 'city', 'name', 'animal', 'plant', 'fruitveg'];
+/**
+ * Special columns (owner, 2026-12-01: "bonus categories like car brands"): now and then one of them takes the last
+ * column of a School round, only on letters where it has enough well-known answers (calendar.ts, pickSchoolRound).
+ * Never in the letter of the day, whose inputs are frozen.
+ */
+export const SPECIAL_CATEGORIES: readonly CategoryId[] = ['carbrand'];
+/** Every category with a dictionary. */
+export const ALL_CATEGORIES: readonly CategoryId[] = [...CATEGORIES, ...SPECIAL_CATEGORIES];
+export const isSpecial = (c: CategoryId): boolean => SPECIAL_CATEGORIES.includes(c);
 
 /** How steeply popularity turns into "share of players" (names come with real counts already). */
-const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3 };
+const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3, carbrand: 3 };
 
 /**
  * "Known word" floor (retro analysis 2026-12-01): the far tail of a big source (PESEL names, GeoNames towns) is
@@ -123,6 +132,8 @@ export class LetterIndex {
   private readonly keys: string[];
   /** Keys with doubled letters kept, for typo matching only (a dropped letter can make a double: Ka(t)arzyna). */
   private readonly plainKeys = new Map<string, Answer>();
+  /** Popularity of each answer as in its source (hand-made lists: the tier 3, 2 or 1). */
+  private readonly popularity = new Map<Answer, number>();
   /** Every spelling of an answer on this letter (the shown name first): its hand-made aliases. */
   private readonly spellingsOf = new Map<Answer, string[]>();
   /**
@@ -153,6 +164,7 @@ export class LetterIndex {
         tail: inTail(category, e.p),
       };
       this.answers.push(answer);
+      this.popularity.set(answer, e.p);
       this.spellingsOf.set(answer, spellings);
       for (const spelling of spellings) aliases.push([spelling, answer]);
     }
@@ -175,6 +187,11 @@ export class LetterIndex {
 
   get size(): number {
     return this.answers.length;
+  }
+
+  /** Popularity of an answer in its source, not relative to the letter (rarity is): hand-made lists give the tier. */
+  popularityOf(answer: Answer): number {
+    return this.popularity.get(answer) ?? 0;
   }
 
   /** The answer for a typed text (with the round letter), or null. */

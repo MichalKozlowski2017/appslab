@@ -1,4 +1,5 @@
-import { Container, Graphics, type Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, type Sprite, type Text } from 'pixi.js';
+import { haptics } from '@appslab/core';
 import { idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
 import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday } from '../sim/progress.ts';
 import { gradeOf, toNextGrade } from '../sim/grade.ts';
@@ -10,10 +11,12 @@ import { sfx } from '../sfx.ts';
 import { persist, progress, today } from '../state.ts';
 import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
-import { artSprite, Paper } from '../art.ts';
+import { artSprite, Paper, type SketchArt } from '../art.ts';
 import { sketchEllipse, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
 const CARD_W = 640;
+/** Side of a menu tile (training, list, stats, settings). */
+const TILE = 146;
 
 /** Start screen: the letter of the day, ranked play, training, streak, stats and settings. */
 export class MenuScene extends Scene {
@@ -26,15 +29,11 @@ export class MenuScene extends Scene {
   private cardHeight = 0;
   private ranked!: Button;
   private rankedHint!: Text;
-  private training!: Button;
-  private list!: Button;
-  private stats!: Button;
-  private settings!: Button;
+  /** Training, list, stats, settings: tiles with a pen-drawn icon over the label. */
+  private tiles: Container[] = [];
+  /** The desk doodle under the tiles, when the screen has room for it. */
+  private hero: Sprite | null = null;
   private play: Button | null = null;
-
-
-
-
   private day = '';
   private nextText: Text | null = null;
   private clock = 0;
@@ -112,7 +111,7 @@ export class MenuScene extends Scene {
     tileText.anchor.set(0.5, 0.5);
     tile.addChild(drum ?? sketchTile(new Graphics(), 140), tileText);
     if (!drum) tile.rotation = -0.04;
-    tile.position.set(0, 150);
+    tile.position.set(0, 140);
     this.card.addChild(plate, cardTitle, tile);
     const stage = ladderStage(result);
     if (played && result && stage.kind === 'list') {
@@ -154,7 +153,7 @@ export class MenuScene extends Scene {
       const label = interrupted ? tr('dailyResume', { s: Math.ceil(dailyTimeLeft(interrupted, Date.now())) }) : tr('dailyPlay');
       const play = button(label, res, () => void this.go('daily'), { width: 460, height: 104, fontSize: interrupted ? 34 : 44 });
       this.play = play;
-      play.position.set(0, 286);
+      play.position.set(0, 294);
       this.card.addChild(play);
       idleBreath(this.tweens, play, 0.03, 1.4);
     }
@@ -163,22 +162,32 @@ export class MenuScene extends Scene {
     // Ranked play: random letter, 60 s, the record of the week goes to the leaderboard.
     // The School: duels with the ghost of your class (owner, 2026-12-01).
     const school = progress.school;
-    this.ranked = button(tr('school', { level: levelName(school.level) }), res, () => void this.go('ranked'), { color: '#24324a', width: 560, height: 104 });
+    this.ranked = button(tr('school', { level: levelName(school.level) }), res, () => void this.go('ranked'), { color: '#24324a', width: 600, height: 104 });
     const hint = school.level >= TOP_LEVEL
       ? tr('schoolTop', { streak: school.streak })
       : school.streak > 1
       ? tr('schoolHintStreak', { wins: school.wins, need: WINS_TO_PROMOTE, streak: school.streak })
       : tr('schoolHint', { wins: school.wins, need: WINS_TO_PROMOTE });
-    this.rankedHint = text(hint, 26, school.streak > 1 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
+    this.rankedHint = text(hint, 26, school.streak > 1 ? 0xe8742c : C.ink, res, { fontWeight: '700' });
+    if (school.streak <= 1) this.rankedHint.alpha = 0.7;
+    // The school bag on the School button, left of the label.
+    const bag = artSprite('icon-school', 62);
+    if (bag) this.ranked.setIcon(bag, 62);
     this.rankedHint.anchor.set(0.5, 0);
     fitText(this.rankedHint, 620);
-    const small = { width: 158, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 22 };
-    this.training = button(tr('training'), res, () => void this.go('training'), small);
-    // Prototype of the list sheet (analysis 2026-12-01).
-    this.list = button(tr('listMenu'), res, () => void this.go('list'), small);
-    this.stats = button(tr('stats'), res, () => void this.go('stats'), small);
-    this.settings = button(tr('settings'), res, () => void this.go('settings'), small);
-    this.addChild(this.ranked, this.rankedHint, this.training, this.list, this.stats, this.settings);
+    this.tiles = [
+      this.tile(tr('training'), 'icon-training', 0, () => void this.go('training')),
+      this.tile(tr('listMenu'), 'icon-list', 1, () => void this.go('list')),
+      this.tile(tr('stats'), 'icon-stats', 2, () => void this.go('stats')),
+      this.tile(tr('settings'), 'icon-settings', 3, () => void this.go('settings')),
+    ];
+    this.hero = artSprite('menu-hero', 720);
+    if (this.hero) {
+      this.hero.anchor.set(0.5, 1);
+      this.hero.alpha = 0.95;
+      this.addChildAt(this.hero, 1);
+    }
+    this.addChild(this.ranked, this.rankedHint, ...this.tiles);
 
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
@@ -189,6 +198,43 @@ export class MenuScene extends Scene {
     popIn(this.tweens, this.streak, 0.35, 0.2);
     s.key(0.8);
     this.game.markReady();
+  }
+
+  /** A square tile: a pen frame, the Flux doodle icon and the label under it; squashes under the finger. */
+  private tile(label: string, icon: SketchArt, i: number, onTap: () => void): Container {
+    const res = this.game.pixelRatio;
+    const w = TILE;
+    const c = new Container();
+    c.addChild(sketchRect(new Graphics(), -w / 2, -w / 2, w, w, { seed: 70 + i * 3, r: 24, width: 3.5, amp: 2.2 }));
+    const sprite = artSprite(icon, 76);
+    if (sprite) {
+      sprite.y = -20;
+      c.addChild(sprite);
+    }
+    const t = text(label, 21, C.ink, res, { fontWeight: '700' });
+    t.anchor.set(0.5);
+    t.y = sprite ? 44 : 0;
+    fitText(t, w - 28);
+    c.addChild(t);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.hitArea = new Rectangle(-w / 2, -w / 2, w, w);
+    const release = () => {
+      this.tweens.killOf(c.scale);
+      this.tweens.to(c.scale, { x: 1, y: 1 }, { duration: 0.18, ease: 'backOut' });
+    };
+    c.on('pointerdown', () => {
+      this.tweens.killOf(c.scale);
+      c.scale.set(0.92);
+      haptics.tap();
+    });
+    c.on('pointerup', release);
+    c.on('pointerupoutside', release);
+    c.on('pointertap', () => {
+      sfx(this.game.sound).key(1.1);
+      onTap();
+    });
+    return c;
   }
 
   private async goList(index: 0 | 1): Promise<void> {
@@ -246,9 +292,15 @@ export class MenuScene extends Scene {
     const top = view.safe.top;
     const bottom = view.height - view.safe.bottom - bannerHeight();
     this.banner?.position.set(0, bottom);
-    // Spread the blocks over the available height (phones are 1200..1560 units tall).
+    // Spread the blocks over the available height (phones are 1200..1560 units tall); a tall screen first gives
+    // room to the desk doodle under the tiles, then spreads what is left.
     const free = bottom - top;
-    const gap = Math.max(0, (free - 1080) / 6);
+    // The blocks keep a small gap first; the doodle only takes what is left over (up to 420), the rest spreads.
+    const minGap = 24;
+    const extra = free - 1110 - 6 * minGap;
+    const showHero = !!this.hero && extra >= 150;
+    const heroH = showHero ? Math.min(420, extra) : 0;
+    const gap = showHero ? minGap + (extra - heroH) / 6 : Math.max(0, (free - 1110) / 6);
     let y = top + 24 + gap;
     this.title.position.set(w / 2, y);
     y += Math.max(110, this.title.height + 6);
@@ -260,12 +312,21 @@ export class MenuScene extends Scene {
     y += this.cardHeight + 70 + gap;
     this.ranked.position.set(w / 2, y);
     this.rankedHint.position.set(w / 2, y + 60);
-    y += 160 + gap;
-    const step = 170;
-    this.training.position.set(w / 2 - step * 1.5, y);
-    this.list.position.set(w / 2 - step * 0.5, y);
-    this.stats.position.set(w / 2 + step * 0.5, y);
-    this.settings.position.set(w / 2 + step * 1.5, y);
+    y += 130 + gap + TILE / 2;
+    // Four tiles between the red margin and the right edge, evenly spaced.
+    const left = 48;
+    const step = (w - left - 24 - TILE) / 3;
+    this.tiles.forEach((t, i) => t.position.set(left + TILE / 2 + i * step, y));
+    if (this.hero) {
+      // Right under the tiles, as large as the room down to the bottom allows (it is drawn along its bottom edge).
+      const heroTop = y + TILE / 2 + 18;
+      // Within the red margin: at most (width - 72) wide, the drawing is twice as wide as tall.
+      const h = Math.min(heroH, bottom - heroTop - 8, (w - 72) / 2);
+      this.hero.visible = showHero && h >= 150;
+      this.hero.anchor.set(0.5, 0);
+      this.hero.scale.set(h / (this.hero.texture.height || 1));
+      this.hero.position.set(w / 2 + 12, heroTop);
+    }
   }
 }
 

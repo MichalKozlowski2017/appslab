@@ -9,8 +9,20 @@ import { Assets, Container, Graphics, Sprite, type Texture, TilingSprite } from 
 import { params } from './data.ts';
 import { drawPaper } from './ui.ts';
 
-export type ArtName = 'paper' | 'stamp-bronze' | 'stamp-silver' | 'stamp-gold' | 'drum' | 'logo' | 'sticker-streak';
+export type ArtName =
+  | 'paper'
+  | 'stamp-bronze'
+  | 'stamp-silver'
+  | 'stamp-gold'
+  | 'drum'
+  | 'logo'
+  | 'sticker-streak'
+  | SketchArt;
 const NAMES: ArtName[] = ['paper', 'stamp-bronze', 'stamp-silver', 'stamp-gold', 'drum', 'logo', 'sticker-streak'];
+
+/** Pen-and-ink doodles from Flux for the drawn style (public/art/sketch/, 2026-12-01), used in every style but plain. */
+export type SketchArt = 'menu-hero' | 'icon-training' | 'icon-list' | 'icon-stats' | 'icon-settings' | 'icon-school' | 'promotion-rosette' | 'empty-list';
+const SKETCH: SketchArt[] = ['menu-hero', 'icon-training', 'icon-list', 'icon-stats', 'icon-settings', 'icon-school', 'promotion-rosette', 'empty-list'];
 
 const textures = new Map<ArtName, Texture>();
 
@@ -22,11 +34,12 @@ export async function loadArt(): Promise<void> {
   if (style === 'plain') return;
   const names: ArtName[] = style === 'sketch' ? ['paper'] : NAMES;
   if (style === 'sketch') style = 'a';
+  const jobs: [ArtName, string][] = [...names.map((n): [ArtName, string] => [n, style]), ...SKETCH.map((n): [ArtName, string] => [n, 'sketch'])];
   await Promise.all(
-    names.map(async (name) => {
+    jobs.map(async ([name, folder]) => {
       for (const ext of ['webp', 'png']) {
         try {
-          const tex = await Assets.load<Texture>(`${import.meta.env.BASE_URL}art/${style}/${name}.${ext}`);
+          const tex = await Assets.load<Texture>(`${import.meta.env.BASE_URL}art/${folder}/${name}.${ext}`);
           textures.set(name, tex);
           return;
         } catch {

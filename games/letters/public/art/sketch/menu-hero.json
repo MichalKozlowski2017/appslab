@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "wide scene from above of a student desk: an open notebook, a pencil, a rubber stamp with wooden handle, an eraser, scattered small wooden letter tiles, and tiny doodled category symbols: a globe, a city skyline building, a cat, an apple, a leaf, a name badge tag; arranged along the bottom and sides, empty and light in the top center, many objects well separated, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 11,
+ "WIDTH": 1280,
+ "HEIGHT": 640,
+ "PREFIX": "menu-hero",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:14:24.283Z",
+ "asset": "menu-hero",
+ "seed": 11,
+ "source": "menu-hero-11.json"
+}

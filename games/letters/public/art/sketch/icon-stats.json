@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "a bar chart with four bars of rising height drawn on a small grid paper square, blue pen hatched bars, one bar filled with yellow highlighter, centered icon, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 11,
+ "WIDTH": 512,
+ "HEIGHT": 512,
+ "PREFIX": "icon-stats",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:04:13.953Z",
+ "asset": "icon-stats",
+ "seed": 11,
+ "source": "icon-stats-11.json"
+}

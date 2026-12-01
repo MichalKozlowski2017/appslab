@@ -12,7 +12,7 @@ import { tr, trCount } from '../sim/i18n.ts';
 import { ListRound, type ListEvent } from '../sim/list.ts';
 import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress } from '../state.ts';
-import { Paper } from '../art.ts';
+import { artSprite, Paper } from '../art.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
@@ -62,6 +62,9 @@ export class ListScene extends Scene {
   private readonly fieldLine = new Graphics();
   /** Positioned block of the list; `words` inside it is what the shaker moves (it owns the position it shakes). */
   private readonly wordsArea = new Container();
+  private empty!: Container;
+  /** The empty-sheet hint is fading out after the first word (a tween reads its alpha only in update). */
+  private emptyFading = false;
   private readonly words = new Container();
   private wordViews: Container[] = [];
   private keyboard!: Keyboard;
@@ -168,7 +171,19 @@ export class ListScene extends Scene {
     }
 
     this.wordsArea.addChild(this.words);
-    this.addChild(this.paper, this.wordsArea, this.header);
+    // An empty sheet: a pen doodle and one line on what to do; both go with the first word.
+    this.empty = new Container();
+    const doodle = artSprite('empty-list', 330);
+    if (doodle) {
+      doodle.alpha = 0.9;
+      this.empty.addChild(doodle);
+    }
+    const emptyText = text(tr('listEmptyHint'), 30, C.muted, this.game.pixelRatio, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 520 });
+    emptyText.anchor.set(0.5, 0);
+    emptyText.y = doodle ? doodle.height / 2 + 12 : 0;
+    this.empty.addChild(emptyText);
+    this.empty.visible = this.round.words.length === 0;
+    this.addChild(this.paper, this.empty, this.wordsArea, this.header);
     // Header: letter tile, "City on K", clock, count and Finish.
     this.tile = new Container();
     const tileText = text(letter, 76, C.ink, res, { fontWeight: '700' });
@@ -269,6 +284,7 @@ export class ListScene extends Scene {
     this.wordsArea.position.set(48, top + WORDS_TOP);
     this.layoutWords();
     this.banner.position.set(w / 2, (top + WORDS_TOP + this.keyboard.y) / 2);
+    this.empty.position.set(w / 2, (top + WORDS_TOP + this.keyboard.y) / 2 - 60);
     this.diag?.position.set(48, this.keyboard.y - 30);
     this.result?.position.set(0, this.keyboard.y);
     this.refresh();
@@ -340,6 +356,7 @@ export class ListScene extends Scene {
 
   private refresh(): void {
     const r = this.round;
+
     this.field.text = r.typed;
     this.field.style.fill = r.status === 'unknown' ? C.muted : C.ink;
     fitText(this.field, (this.view?.width ?? 720) - 300);
@@ -384,6 +401,12 @@ export class ListScene extends Scene {
 
   private onStamp(i: number): void {
     this.snapshot();
+    if (this.empty.visible && !this.emptyFading) {
+      this.emptyFading = true;
+      this.tweens.killOf(this.empty);
+      this.tweens.to(this.empty, { alpha: 0 }, { duration: 0.25 });
+      this.timers.after(0.26, () => (this.empty.visible = this.round.words.length === 0));
+    }
     const word = this.round.words[i]!;
     const level = stampLevel(word.answer.rarity);
     const v = this.wordView(i);
@@ -464,6 +487,8 @@ export class ListScene extends Scene {
   }
 
   private onEnd(): void {
+    // The sheet is over: the hint on what to do goes away with the result.
+    this.empty.visible = false;
     // The clock is drawn only while the sheet runs: show its final state (0 at the buzzer, not the last "1").
     this.drawTimer();
     this.sfx.end();

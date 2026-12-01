@@ -3,8 +3,8 @@ import { haptics, Rng } from '@appslab/core';
 import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
-import { pickRound } from '../sim/calendar.ts';
-import { type CategoryId, CATEGORIES, LetterIndex, playableLetters, stampLevel } from '../sim/dictionary.ts';
+import { pickSchoolRound } from '../sim/calendar.ts';
+import { ALL_CATEGORIES, type CategoryId, isSpecial, LetterIndex, playableLetters, stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
 import { type SheetEvent, SheetRound, sheetScore } from '../sim/sheet.ts';
@@ -27,6 +27,8 @@ interface Row {
   view: Container;
   bg: Graphics;
   label: Text;
+  /** The gold marker stroke under the name of a special column (empty otherwise). */
+  marker: Graphics;
   /** The column's words and the field, in one line that slides left when it gets longer than the row. */
   line: Container;
   lineMask: Graphics;
@@ -56,6 +58,8 @@ const WORD_SIZE = 38;
 const EXTRA_SIZE = 31;
 const FIELD_SIZE = 46;
 const WORD_GAP = 20;
+/** Marker colour under the name of a special column. */
+const SPECIAL_MARKER = 0xffd84a;
 
 export class SchoolRoundScene extends Scene {
   readonly id = 'school';
@@ -114,8 +118,10 @@ export class SchoolRoundScene extends Scene {
     this.sfx = sfx(this.game.sound);
     const res = this.game.pixelRatio;
     const forced = params.get('letter')?.toLocaleUpperCase('pl');
-    const asked = (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => CATEGORIES.includes(c as CategoryId));
-    const setup = pickRound(this.game.rng, CATEGORIES, DRUM_ALPHABET, this.dicts);
+    const asked = (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => ALL_CATEGORIES.includes(c as CategoryId));
+    // ?special=1 forces a special column, ?special=0 turns it off (playtests).
+    const special = params.get('special');
+    const setup = pickSchoolRound(this.game.rng, DRUM_ALPHABET, this.dicts, special === '1' ? 1 : special === '0' ? 0 : undefined);
     const categories = asked.length === 4 ? asked : setup.categories;
     const playable = playableLetters(DRUM_ALPHABET, this.dicts, categories);
     this.letter = forced && playable.includes(forced) ? forced : asked.length === 4 ? this.game.rng.pick(playable) : setup.letter;
@@ -131,7 +137,7 @@ export class SchoolRoundScene extends Scene {
 
     this.addChild(this.paper, this.notebook, this.header);
     this.buildHeader(res);
-    this.rows = categories.map((c, i) => this.buildRow(i, tr(`cat_${c}`), res));
+    this.rows = categories.map((c, i) => this.buildRow(i, tr(`cat_${c}`), res, isSpecial(c)));
     this.keyboard = new Keyboard(this.tweens, this.timers, res);
     this.keyboard.onKey = (action) => this.onKey(action);
     this.addChild(this.keyboard);
@@ -176,7 +182,7 @@ export class SchoolRoundScene extends Scene {
     this.drum.position.set(40 + 75, 75);
     this.timerText.position.set(w - 32, 8);
     this.scoreText.position.set(220, 96);
-    this.ghostLabel.position.set(222, 142);
+    this.ghostLabel.position.set(222, 140);
     this.finishBtn.position.set(w - 132, 124);
     this.drawTimer();
     const rowsTop = top + 176;
@@ -187,6 +193,7 @@ export class SchoolRoundScene extends Scene {
       row.height = rowH;
       row.view.hitArea = new Rectangle(0, 0, w, rowH);
       row.label.position.set(48, 6);
+      row.marker.position.copyFrom(row.label.position);
       row.ghostMark.position.set(row.label.x + row.label.width + 26, row.label.y + 14);
       row.stamp.position.set(w - 78, rowH * 0.55);
       row.lineMask.clear().rect(FIELD_X - 6, 36, this.lineRoom() + 12, rowH - 38).fill({ color: 0xffffff });
@@ -220,7 +227,7 @@ export class SchoolRoundScene extends Scene {
     this.timerText = text('', 64, C.ink, res, { fontWeight: '800' });
     this.timerText.anchor.set(1, 0);
     this.scoreText = text(tr('score', { v: 0 }), 40, C.muted, res, { fontWeight: '700' });
-    this.ghostLabel = text(tr('ghostPoints', { v: 0 }), 24, C.muted, res, { fontWeight: '700' });
+    this.ghostLabel = text(tr('ghostPoints', { v: 0 }), 28, C.muted, res, { fontWeight: '800' });
     fitText(this.ghostLabel, 250);
     this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.ghostLabel, this.finishBtn);
@@ -247,10 +254,16 @@ export class SchoolRoundScene extends Scene {
     this.timerText.style.fill = danger ? C.danger : C.ink;
   }
 
-  private buildRow(i: number, label: string, res: number): Row {
+  private buildRow(i: number, label: string, res: number, special = false): Row {
     const view = new Container();
     const bg = new Graphics();
-    const labelText = text(label.toLocaleUpperCase('pl'), 26, C.muted, res, { fontWeight: '700', letterSpacing: 2 });
+    // A special column: its name in ink on a gold marker stroke, with a star, so it reads as the bonus of the round.
+    const labelText = text(special ? `★ ${label.toLocaleUpperCase('pl')}` : label.toLocaleUpperCase('pl'), 26, special ? C.ink : C.muted, res, {
+      fontWeight: special ? '800' : '700',
+      letterSpacing: 2,
+    });
+    const marker = new Graphics();
+    if (special) sketchFill(marker, -8, 4, labelText.width + 16, labelText.height - 4, { seed: 70 + i, color: SPECIAL_MARKER, alpha: 0.6, r: 8, dx: 0, dy: 0, amp: 2 });
     const line = new Container();
     const lineMask = new Graphics();
     line.mask = lineMask;
@@ -284,7 +297,7 @@ export class SchoolRoundScene extends Scene {
     ghostCount.position.set(20, 0);
     ghostMark.addChild(sketchStamp(new Graphics(), 13, C.muted, 200 + i, 0.4), ghostCount);
     ghostMark.visible = false;
-    view.addChild(bg, labelText, ghostMark, lineMask, line, stamp);
+    view.addChild(bg, marker, labelText, ghostMark, lineMask, line, stamp);
     view.eventMode = 'static';
     view.on('pointerdown', () => {
       if (!this.sheet.running) return;
@@ -295,7 +308,7 @@ export class SchoolRoundScene extends Scene {
       this.handle(events);
     });
     this.notebook.addChild(view);
-    return { view, bg, label: labelText, line, lineMask, words: [], more, field, caret, dots, unknown, dupNote, stamp, stampPlate, stampArt, stampText, ghostMark, ghostCount, height: 140 };
+    return { view, bg, marker, label: labelText, line, lineMask, words: [], more, field, caret, dots, unknown, dupNote, stamp, stampPlate, stampArt, stampText, ghostMark, ghostCount, height: 140 };
   }
 
   /** A stamped word in a row's line: the word, its points as a small note in the stamp's ink. */

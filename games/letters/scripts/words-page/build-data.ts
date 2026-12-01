@@ -2,14 +2,14 @@
 // Builds per-category JSON for the words page from the game's dictionaries, through the game's own LetterIndex
 // (the same names, rarity and tail the game uses).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { CATEGORIES, type DictEntry, LetterIndex } from '../../src/sim/dictionary.ts';
+import { ALL_CATEGORIES, type DictEntry, LetterIndex } from '../../src/sim/dictionary.ts';
 import { DRUM_ALPHABET } from '../../src/sim/locales/keyboard-pl.ts';
 
 const root = new URL('../..', import.meta.url).pathname;
 const out = process.argv[2]!;
 const letters = 'A Ą B C Ć D E Ę F G H I J K L Ł M N Ń O Ó P Q R S Ś T U V W X Y Z Ź Ż'.split(' ');
 const summary: Record<string, Record<string, number>> = {};
-for (const category of CATEGORIES) {
+for (const category of ALL_CATEGORIES) {
   const entries = JSON.parse(readFileSync(`${root}/public/dict/${category}.json`, 'utf8')) as DictEntry[];
   const byName = new Map(entries.map((e) => [e.n, e]));
   const perLetter: Record<string, unknown[]> = {};

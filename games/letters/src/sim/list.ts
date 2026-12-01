@@ -146,14 +146,22 @@ export class ListRound {
       fresh && how === null && s.source === 'typed' && (s.held !== '' || s.since < this.rules.prefixPause)
         ? this.index.aliasSpelling(text, s.answer)
         : null;
-    if (how === 'prefix' || alias) {
+    // A space or hyphen after the whole shown name may go on to a longer hand-made alias ("Mini" + " " is on the way
+    // to "Mini Cooper", "Mercedes" + " " to "Mercedes Benz"): held, it never starts the next word (review 2026-12-01).
+    const goesOn = how === 'full' && /[\s-]/.test(ch) && this.index.aliasSpelling(text, s.answer) === 'prefix';
+    if (how === 'prefix' || alias || goesOn) {
       s.held += ch;
       s.since = 0;
       return [];
     }
     const wholeAlias = s.since >= this.rules.prefixPause && this.aliasDone();
     this.spelled = null;
-    if (how === 'full') return [];
+    if (how === 'full') {
+      // The whole shown name, and a longer alias may still go on from it ("Stany Zjednoczone" + " Ameryki"): the stamp
+      // keeps listening from the name on.
+      if (this.index.aliasSpelling(text, s.answer) === 'prefix') this.spelled = { ...s, typed: text, held: '', since: 0 };
+      return [];
+    }
     if (wholeAlias && !this.index.hasKnownPrefix(this.typed + s.held + ch)) return this.typeKey(ch);
     return [...s.held, ch].flatMap((c) => this.typeKey(c));
   }

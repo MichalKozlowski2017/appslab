@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "a curved hand drawn arrow pointing up-left next to a pencil lying slanted, blue pen and yellow highlighter, minimal doodle, lots of empty space, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 12,
+ "WIDTH": 768,
+ "HEIGHT": 576,
+ "PREFIX": "empty-list",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:12:40.636Z",
+ "asset": "empty-list",
+ "seed": 12,
+ "source": "empty-list-12.json"
+}

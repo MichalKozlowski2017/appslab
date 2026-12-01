@@ -22,3 +22,4 @@
   - `ui-tap`: Interface Sounds `select_002`
   - `share`: Interface Sounds `maximize_006`
 - **Grafika (styl A, `public/art/a/`)**: wygenerowana modelem Flux 2 Dev na własnym sprzęcie (ComfyUI, workflow `flux2` i `flux2-sprite`); prompty i seedy w plikach `.json` obok każdego pliku. Wyjątek: `paper.webp` jest wygenerowany proceduralnie w ImageMagick (opis w `paper.json`). Zasoby wygenerowane przez AI (oznaczyć w Google Play).
+- **Rysunki w stylu zeszytu** (`public/art/sketch/*.webp`: menu-hero, ikony, rozeta awansu, pusta lista): wygenerowane w ComfyUI z Flux 2 Dev (workflow `flux2-sprite`) na własnym sprzęcie; prompt i seed w pliku `.json` obok każdego (zasoby wygenerowane przez AI, do oznaczenia w Google Play).

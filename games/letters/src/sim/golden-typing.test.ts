@@ -10,14 +10,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { answerKey, CATEGORIES, type CategoryId, type DictEntry, LetterIndex, plainKey, withinOneEdit } from './dictionary.ts';
+import { ALL_CATEGORIES, answerKey, CATEGORIES, type CategoryId, type DictEntry, isSpecial, LetterIndex, plainKey, withinOneEdit } from './dictionary.ts';
+import { specialFits } from './calendar.ts';
 import { Round } from './round.ts';
 import { SheetRound } from './sheet.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
 const must = JSON.parse(readFileSync(join(import.meta.dirname, '../../data/must-know.json'), 'utf8')) as Record<string, string[]>;
-const entries = Object.fromEntries(CATEGORIES.map((c) => [c, dict(c)])) as Record<CategoryId, DictEntry[]>;
+const entries = Object.fromEntries(ALL_CATEGORIES.map((c) => [c, dict(c)])) as Record<CategoryId, DictEntry[]>;
 const indexes = new Map<string, LetterIndex>();
 const indexOf = (category: CategoryId, letter: string) => {
   const key = `${category}:${letter}`;
@@ -52,7 +53,7 @@ const WAITS_FOR_PAUSE: string[] = [
 describe('must-know answers on the real dictionaries', () => {
   it('a one-letter typo of a must-know answer finds that answer or nothing, never another one', () => {
     const wrong: string[] = [];
-    for (const category of CATEGORIES) {
+    for (const category of ALL_CATEGORIES) {
       for (const word of must[category] ?? []) {
         const idx = indexOf(category, word.charAt(0));
         const meant = idx.lookup(word);
@@ -205,12 +206,50 @@ describe('open sheet (the School) on the real dictionaries', () => {
     return got[0] === meant.name && got[1] === next.name ? null : `${category}/${other} ${end}: ${word} + ${next.name} -> ${got.join(' | ')}`;
   }
 
+  it('a hand-made alias with a second word stays with its stamp (Mercedes Benz, Mini Cooper)', () => {
+    const wrong: string[] = [];
+    for (const category of ALL_CATEGORIES.filter((c) => c !== 'city')) {
+      for (const e of entries[category]) {
+        for (const alias of e.a ?? []) {
+          if (!new RegExp(`^${e.n.replace(/[.*+?^${'$'}{}()|[\]\\]/g, '\\$&')}[ -]`).test(alias)) continue;
+          const letter = alias.charAt(0);
+          const idx = indexOf(category, letter);
+          const other = ALL_CATEGORIES.find((c) => c !== category && c !== 'city' && !isSpecial(c) && indexOf(c, letter).answers.some((a) => !a.tail));
+          if (!other || !idx.lookup(e.n)) continue;
+          const next = indexOf(other, letter).answers.find((a) => !a.tail)!;
+          for (const end of ['pause', 'done'] as const) {
+            const rest = CATEGORIES.filter((c) => c !== category && c !== other).slice(0, 2);
+            const sheet = new SheetRound(letter, [idx, indexOf(other, letter), ...rest.map((c) => indexOf(c, letter))]);
+            sheet.start();
+            const typeFast = (text: string) => {
+              for (const ch of text) {
+                sheet.type(ch);
+                sheet.tick(0.12);
+              }
+            };
+            typeFast(alias.slice(1));
+            if (end === 'pause') sheet.tick(sheet.columns[0]!.rules.prefixPause + 0.1);
+            else sheet.done();
+            typeFast(next.name.slice(1));
+            sheet.tick(1);
+            const got = sheet.columns.slice(0, 2).map((c) => c.words.map((w) => w.answer.name).join('+') || c.typed);
+            if (got[0] !== idx.lookup(e.n)!.name || got[1] !== next.name) wrong.push(`${category} ${end}: ${alias} + ${next.name} -> ${got.join(' | ')}`);
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it('a must-know answer and the next word in another column never lose or glue letters', () => {
     const wrong: string[] = [];
-    for (const category of CATEGORIES) {
-      for (const other of CATEGORIES) {
+    for (const category of ALL_CATEGORIES) {
+      for (const other of ALL_CATEGORIES) {
         if (other === category) continue;
         for (const word of must[category] ?? []) {
+          // A special column comes only on letters where it fits (calendar.ts): other pairs never meet in a round.
+          const special = [category, other].find(isSpecial);
+          if (special && !specialFits(indexOf(special, word.charAt(0)))) continue;
           for (const end of ['pause', 'done', 'tap', 'none'] as const) {
             const bad = sheetTwo(category, other, word, end);
             if (bad) wrong.push(bad);
@@ -220,7 +259,8 @@ describe('open sheet (the School) on the real dictionaries', () => {
     }
     // Known, the same on the classic sheet: after a pause the next letters may carry on to a longer answer
     // (Mysz + "o": Myszołów, Fiołek + "a": Fiołek alpejski), and a plural typed with no pause at all (Marchewka).
-    // The list may only shrink: a new entry is a regression.
+    // The list may only shrink: a new entry is a regression. The carbrand pairs (2026-12-01) are new pairs, not new
+    // behaviour: a carry-on after the pause, or the typo match turning the joined letters into another answer.
     expect(wrong).toEqual([
       'city/name pause: Bonn + Barbara -> Bonnarbara | B',
       'city/name none: Bonn + Barbara -> Bonnarbara | B',
@@ -242,6 +282,10 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'city/fruitveg none: Porto + Papryczka chili -> Portoapryczka chili | P',
       'city/fruitveg pause: Mińsk + Malina -> Mińskalina | M',
       'city/fruitveg none: Mińsk + Malina -> Mińskalina | M',
+      'city/carbrand pause: Mińsk + Mazda -> Mińskazda | M',
+      'city/carbrand none: Mińsk + Mazda -> Mińskazda | M',
+      'city/carbrand pause: Szczecin + Seat -> Szczecineat | S',
+      'city/carbrand none: Szczecin + Seat -> Szczecineat | S',
       'name/city pause: Jan + Jerozolima -> Janerozolima | J',
       'name/city none: Jan + Jerozolima -> Janerozolima | J',
       'animal/city pause: Kangur + Kraków -> Kangurraków | K',
@@ -264,6 +308,8 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'fruitveg/name none: Kalafior + Krzysztof -> Kalafiorrzysztof | K',
       'fruitveg/plant pause: Sałata + Słonecznik -> Sałatałonecznik | S',
       'fruitveg/plant none: Sałata + Słonecznik -> Sałatałonecznik | S',
+      'fruitveg/carbrand none: Szparagi + Seat -> Szparag | Sieat',
+      'fruitveg/carbrand none: Bataty + BMW -> Batat | ByMW',
     ]);
   });
 });

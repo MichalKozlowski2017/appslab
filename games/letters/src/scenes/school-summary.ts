@@ -1,7 +1,7 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { gameServices, haptics } from '@appslab/core';
 import { Scene, type View } from '@appslab/kit2d';
-import { stampLevel } from '../sim/dictionary.ts';
+import { isSpecial, stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { weeklyBest } from '../sim/progress.ts';
@@ -14,7 +14,7 @@ import { progress, type SaveResult } from '../state.ts';
 import { bannerHeight, placeholder, adsPreview } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchRect, sketchStamp } from '../sketch.ts';
-import { Paper } from '../art.ts';
+import { artSprite, Paper } from '../art.ts';
 
 export interface SheetDuelResult {
   ghost: SheetGhostStamp[];
@@ -28,7 +28,7 @@ interface Card {
   height: number;
 }
 
-const CARD_W = 684;
+const CARD_W = 640;
 
 /** After a School duel on the open sheet: who won, every word of both players column by column, the next duel. */
 export class SchoolSummaryScene extends Scene {
@@ -40,6 +40,8 @@ export class SchoolSummaryScene extends Scene {
   private title!: Text;
   private total!: Text;
   private note!: Text;
+  /** The duel score, the biggest thing on the screen, and who is who under each number. */
+  private score!: Container;
   private cards: Card[] = [];
   private buttons: Button[] = [];
   private banner: Container | null = null;
@@ -66,8 +68,25 @@ export class SchoolSummaryScene extends Scene {
     this.total = text(tr(duel.outcome === 'win' ? 'duelWin' : duel.outcome === 'tie' ? 'duelTie' : 'duelLoss'), 52, duel.outcome === 'win' ? 0x2e9d57 : duel.outcome === 'tie' ? C.ink : C.danger, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
     fitText(this.total, 640);
+    // "556 : 150" with "you" under the first number and "opponent (bot)" under the second.
+    this.score = new Container();
+    const me = text(String(this.sheet.score), 76, C.ink, res, { fontWeight: '800' });
+    const colon = text(':', 76, C.muted, res, { fontWeight: '800' });
+    const them = text(String(duel.score), 76, C.ink, res, { fontWeight: '800' });
+    me.anchor.set(1, 0);
+    me.x = -40;
+    colon.anchor.set(0.5, 0);
+    them.anchor.set(0, 0);
+    them.x = 40;
+    const meLabel = text(tr('duelYou'), 22, C.muted, res, { fontWeight: '700' });
+    meLabel.anchor.set(0.5, 0);
+    meLabel.position.set(me.x - me.width / 2, 84);
+    const themLabel = text(tr('duelThem'), 22, C.muted, res, { fontWeight: '700' });
+    themLabel.anchor.set(0.5, 0);
+    themLabel.position.set(them.x + them.width / 2, 84);
+    this.score.addChild(me, colon, them, meLabel, themLabel);
+    this.addChild(this.score);
     const lines = [
-      tr('duelScore', { me: this.sheet.score, ghost: duel.score }),
       this.sheet.full ? tr('sheetBonusLine', { v: this.sheet.rules.fullBonus, n: this.sheet.wordCount }) : tr('sheetNoBonus'),
       duel.promoted
         ? tr('promotedTo', { level: levelName(school.level) })
@@ -76,7 +95,7 @@ export class SchoolSummaryScene extends Scene {
           : tr('toPromotion', { wins: school.wins, need: WINS_TO_PROMOTE }),
       this.saved.newWeekly ? tr('newWeekly') : tr('weeklyBest', { v: weeklyBest(progress, weekKey(new Date())) }),
     ];
-    this.note = text(lines.join('\n'), 26, this.saved.newWeekly ? 0xc25a14 : C.ink, res, { fontWeight: '600', align: 'center', lineHeight: 34 });
+    this.note = text(`${lines.slice(0, 2).join('  ·  ')}\n${lines.slice(2).join('  ·  ')}`, 24, this.saved.newWeekly ? 0xc25a14 : C.ink, res, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 640, lineHeight: 32 });
     this.note.anchor.set(0.5, 0);
     fitText(this.note, 660);
     this.addChild(this.title, this.total, this.note);
@@ -84,7 +103,9 @@ export class SchoolSummaryScene extends Scene {
     const rules = this.sheet.rules;
     this.cards = this.sheet.columns.map((col, i) => {
       const view = new Container();
-      const label = text(tr(`cat_${this.sheet.categories[i]}`).toLocaleUpperCase('pl'), 24, C.muted, res, { fontWeight: '700', letterSpacing: 2 });
+      const category = this.sheet.categories[i]!;
+      const name = tr(`cat_${category}`).toLocaleUpperCase('pl');
+      const label = text(isSpecial(category) ? `★ ${name}` : name, 24, isSpecial(category) ? C.ink : C.muted, res, { fontWeight: isSpecial(category) ? '800' : '700', letterSpacing: 2 });
       label.position.set(36, 16);
       view.addChild(label);
       let y = 48;
@@ -142,9 +163,9 @@ export class SchoolSummaryScene extends Scene {
       const { SchoolRoundScene } = await import('./school-round.ts');
       void this.game.scenes.go(new SchoolRoundScene(), { fade: 0.2, color: 0xfffdf7 });
     };
-    this.buttons = [button(tr('nextDuel'), res, () => void next(), { color: '#24324a' })];
-    if (gameServices.available) this.buttons.push(button(tr('leaderboard'), res, () => void gameServices.show('weekly'), { width: 420, height: 96, color: '#e8742c', fontSize: 36 }));
-    this.buttons.push(button(tr('menu'), res, () => void toMenu(), { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }));
+    this.buttons = [button(tr('nextDuel'), res, () => void next(), { color: '#24324a', width: 560, height: 104 })];
+    if (gameServices.available) this.buttons.push(button(tr('leaderboard'), res, () => void gameServices.show('weekly'), { width: 560, height: 92, color: '#e8742c', fontSize: 36 }));
+    this.buttons.push(button(tr('menu'), res, () => void toMenu(), { width: 560, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }));
     this.addChild(...this.buttons);
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
@@ -172,14 +193,20 @@ export class SchoolSummaryScene extends Scene {
     const layer = new Container();
     const shade = new Graphics().rect(0, 0, v.width, v.height).fill({ color: C.paper, alpha: 0.75 });
     const stamp = new Container();
-    stamp.addChild(sketchStamp(new Graphics(), 170, C.stampInk[2], 777, 0.25));
-    const big = text(tr('promoted'), 56, C.stampInk[2], res, { fontWeight: '800' });
-    big.anchor.set(0.5, 1);
-    fitText(big, 290);
-    const sub = text(tr('promotedTo', { level }), 32, C.ink, res, { fontWeight: '800' });
+    // The Flux rosette in gold ink; without it, a big rubber stamp drawn in code.
+    const rosette = artSprite('promotion-rosette', 380);
+    if (rosette) {
+      rosette.y = -40;
+      stamp.addChild(rosette);
+    } else stamp.addChild(sketchStamp(new Graphics(), 170, C.stampInk[2], 777, 0.25));
+    const big = text(tr('promoted'), 64, C.stampInk[2], res, { fontWeight: '800' });
+    big.anchor.set(0.5, 0);
+    big.position.set(0, rosette ? 160 : -70);
+    fitText(big, 560);
+    const sub = text(tr('promotedTo', { level }), 36, C.ink, res, { fontWeight: '800' });
     sub.anchor.set(0.5, 0);
-    sub.position.set(0, 14);
-    fitText(sub, 300);
+    sub.position.set(0, big.y + 76);
+    fitText(sub, 560);
     stamp.addChild(big, sub);
     stamp.position.set(v.width / 2, v.height / 2 - 60);
     stamp.rotation = -0.12;
@@ -207,14 +234,16 @@ export class SchoolSummaryScene extends Scene {
     this.bg.layout(w, view.height);
     let y = view.safe.top + 30;
     this.title.position.set(w / 2, y);
-    y += 84;
+    y += 80;
     this.total.position.set(w / 2, y);
-    y += 68;
+    y += 62;
+    this.score.position.set(w / 2, y);
+    y += 122;
     this.note.position.set(w / 2, y);
-    y += this.note.height + 20;
+    y += this.note.height + 22;
     const bottom = view.height - view.safe.bottom - 30 - bannerHeight();
     this.banner?.position.set(0, view.height - view.safe.bottom - bannerHeight());
-    const buttonsBlock = this.buttons.length * 120 + 20;
+    const buttonsBlock = this.buttons.length * 116 + 20;
     const cardsHeight = this.cards.reduce((sum, c) => sum + c.height + 14, 0);
     this.cardScale = Math.max(0.55, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
     for (const card of this.cards) {

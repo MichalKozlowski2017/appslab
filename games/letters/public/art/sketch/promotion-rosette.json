@@ -1,0 +1,20 @@
+{
+ "workflow": "flux2-sprite",
+ "IMAGE": "",
+ "PROMPT": "a award rosette badge with pleated ribbon circle and two hanging ribbon tails, golden ochre ink and gold highlighter wash (#b88200), centered, star in the middle, hand drawn pen and ink illustration in a school notebook doodle style, thick navy blue ballpoint pen outline (#24324a), slightly wobbly lines, flat marker fill with one accent color, soft watercolor highlighter wash, no gradients, no 3D, no shine, no text, no letters, no words, plain light gray background",
+ "NEGATIVE": "",
+ "SEED": 12,
+ "WIDTH": 768,
+ "HEIGHT": 768,
+ "PREFIX": "promotion-rosette",
+ "STEPS": 20,
+ "GUIDANCE": 4,
+ "BPM": 100,
+ "DURATION": 60,
+ "KEY": "A minor",
+ "LYRICS": "[Instrumental]",
+ "created": "2026-12-01T16:10:36.947Z",
+ "asset": "promotion-rosette",
+ "seed": 12,
+ "source": "promotion-rosette-12.json"
+}

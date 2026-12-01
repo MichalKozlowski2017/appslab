@@ -3,7 +3,7 @@
  * (no server). The day changes at local midnight.
  */
 import { Rng } from '@appslab/core';
-import { type CategoryId, type DictEntry, LetterIndex } from './dictionary.ts';
+import { CATEGORIES, type CategoryId, type DictEntry, LetterIndex, SPECIAL_CATEGORIES } from './dictionary.ts';
 
 /** Columns per round. */
 export const COLUMNS = 4;
@@ -80,6 +80,43 @@ export function pickRound(
     if (letters.length) return { letter: rng.pick(letters), categories };
   }
   throw new Error('pickRound: no playable letter');
+}
+
+/** How often a School round has a special column. */
+export const SPECIAL_CHANCE = 0.25;
+/**
+ * A special column needs this many answers on the letter, and answers most players know: by the tier of the hand-made
+ * list (3 everyone knows it, 2 known), not by rarity, which is relative to the letter (on a letter of only niche
+ * brands each of them is "common"). Review 2026-12-01.
+ */
+export const SPECIAL_MIN = 6;
+
+/** Whether a special column is fair on this letter: enough answers, one everyone knows and a few known ones. */
+export function specialFits(index: LetterIndex): boolean {
+  const tier = (t: number) => index.answers.filter((a) => index.popularityOf(a) === t).length;
+  const everyone = tier(3);
+  return index.size >= SPECIAL_MIN && everyone >= 1 && everyone + tier(2) / 2 >= 2;
+}
+
+/**
+ * A School round: as `pickRound`, but now and then (`chance`) the last column is a special category on a letter
+ * where it fits. `chance` 1 forces it (playtests: ?special=1), 0 never.
+ */
+export function pickSchoolRound(
+  rng: Rng,
+  alphabet: readonly string[],
+  dicts: Partial<Record<CategoryId, readonly DictEntry[]>>,
+  chance = SPECIAL_CHANCE,
+  min = 3,
+): RoundSetup {
+  if (chance <= 0 || !rng.chance(chance)) return pickRound(rng, CATEGORIES, alphabet, dicts, min);
+  const special = rng.pick(SPECIAL_CATEGORIES);
+  const fits = alphabet.filter((letter) => specialFits(new LetterIndex(special, letter, dicts[special] ?? [])));
+  if (!fits.length) return pickRound(rng, CATEGORIES, alphabet, dicts, min);
+  // Four ordinary columns that fit the letter, one of them (any) gives its place to the special one, which goes last.
+  const base = pickRound(rng, CATEGORIES, fits, dicts, min);
+  const drop = rng.int(0, base.categories.length - 1);
+  return { letter: base.letter, categories: [...base.categories.filter((_, i) => i !== drop), special] };
 }
 
 /**
