@@ -1,0 +1,438 @@
+<title>Słownik Na Literę</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a notebook page - sticky header with category tabs and the letter strip, a long list of words below,
+   reports from the owner in a side column on wide screens and under the list on phones. */
+:root {
+  --paper: #fdfcf7;
+  --grid: #dfe6f2;
+  --ink: #24324a;
+  --muted: #6f7a8c;
+  --accent: #2f6fde;
+  --accent-ink: #ffffff;
+  --line: #c9d2e1;
+  --card: #ffffff;
+  --tail: #9aa3b2;
+  --stamp0: #a0581f;
+  --stamp1: #45607f;
+  --stamp2: #b88200;
+  --flag: #e2473b;
+  --flag-soft: #fde8e6;
+  --hl: #fff3b0;
+  --display: "Shantell Sans", "Comic Neue", "Segoe Print", cursive;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #161c27; --grid: #222b3a; --ink: #e6ebf3; --muted: #97a2b4; --accent: #6f9cf0; --accent-ink: #0d1420;
+    --line: #313c50; --card: #1d2533; --tail: #6b7587; --stamp0: #d98b4f; --stamp1: #8fb0d6; --stamp2: #e2b23c;
+    --flag: #ff7468; --flag-soft: #3a2224; --hl: #4a4220; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #161c27; --grid: #222b3a; --ink: #e6ebf3; --muted: #97a2b4; --accent: #6f9cf0; --accent-ink: #0d1420;
+  --line: #313c50; --card: #1d2533; --tail: #6b7587; --stamp0: #d98b4f; --stamp1: #8fb0d6; --stamp2: #e2b23c;
+  --flag: #ff7468; --flag-soft: #3a2224; --hl: #4a4220; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.45;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); border-bottom: 2px solid var(--ink); }
+header.top .wrap { padding-block: 14px 10px; display: grid; gap: 10px; }
+.titlerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 30px; margin: 0; letter-spacing: -0.01em; }
+h1 span { text-decoration: underline wavy var(--accent) 2px; text-underline-offset: 6px; }
+.stats { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 2px solid var(--ink); background: var(--card); border-radius: 12px 14px 11px 13px; padding: 5px 12px; font-family: var(--display); font-weight: 700; font-size: 15px; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.tab small { font-family: var(--body); font-weight: 500; font-size: 11px; opacity: .75; margin-left: 4px; }
+
+.letters { display: flex; flex-wrap: wrap; gap: 4px; }
+.letter { width: 34px; height: 34px; border: 1.5px solid var(--line); background: var(--card); border-radius: 8px; font-family: var(--display); font-weight: 700; font-size: 17px; display: grid; place-items: center; position: relative; }
+.letter.drum { border-color: var(--ink); }
+.letter[disabled] { opacity: .3; cursor: default; }
+.letter[aria-pressed="true"] { background: #ffd84a; color: #24324a; border-color: #24324a; box-shadow: 2px 2px 0 #24324a; }
+.legend { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.legend b { font-weight: 600; color: var(--ink); }
+
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.search { flex: 1 1 240px; min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; }
+.search input { border: 0; outline: 0; background: transparent; width: 100%; min-width: 0; font-size: 15px; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.btn { border: 2px solid var(--ink); background: var(--card); border-radius: 11px 13px 12px 10px; padding: 6px 12px; font-weight: 600; font-size: 14px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.small { padding: 2px 8px; font-size: 12px; border-width: 1.5px; }
+
+main .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; padding-block: 18px 60px; align-items: start; }
+@media (max-width: 860px) { main .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+.listhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+.listhead h2 { font-family: var(--display); font-size: 22px; margin: 0; }
+.listhead .note { font-size: 13px; color: var(--muted); }
+ol.words { list-style: none; margin: 0; padding: 0; background: var(--card); border: 2px solid var(--ink); border-radius: 14px 12px 15px 13px; overflow: hidden; }
+.w { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid var(--line); }
+.w:first-child { border-top: 0; }
+.w .rank { color: var(--muted); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.w .main { min-width: 0; }
+.w .name { font-family: var(--display); font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.w.tail .name { color: var(--tail); font-weight: 500; }
+.w .sub { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
+.w .alias-toggle { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; text-decoration: underline dotted; }
+.w .aliases { grid-column: 2 / -1; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.w .aliases mark, .w .name mark { background: var(--hl); color: inherit; border-radius: 3px; }
+.w .right { display: flex; align-items: center; gap: 8px; }
+.stamp { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid currentColor; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 13px; transform: rotate(-8deg); flex: none; }
+.stamp.l0 { color: var(--stamp0); } .stamp.l1 { color: var(--stamp1); } .stamp.l2 { color: var(--stamp2); }
+.tag { font-size: 11px; border: 1px solid var(--tail); color: var(--tail); border-radius: 6px; padding: 0 5px; }
+.tag.flagged { border-color: var(--flag); color: var(--flag); }
+.flagbtn { border: 1.5px solid var(--line); background: transparent; border-radius: 8px; width: 32px; height: 32px; display: grid; place-items: center; color: var(--muted); }
+.flagbtn:hover { color: var(--flag); border-color: var(--flag); }
+.w.has-report { background: var(--flag-soft); }
+.more { display: flex; justify-content: center; padding: 12px; }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+
+form.report { grid-column: 1 / -1; display: grid; gap: 8px; background: var(--paper); border: 1.5px dashed var(--flag); border-radius: 10px; padding: 10px; }
+form.report .row { display: flex; flex-wrap: wrap; gap: 6px; }
+form.report label.opt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; border: 1.5px solid var(--line); border-radius: 8px; padding: 3px 8px; background: var(--card); }
+textarea, input.text, select { width: 100%; min-width: 0; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); }
+textarea { min-height: 52px; resize: vertical; }
+
+aside { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 230px); display: grid; gap: 14px; }
+@media (max-width: 860px) { aside { position: static; } }
+.panel { background: var(--card); border: 2px solid var(--ink); border-radius: 13px 15px 12px 14px; padding: 14px; display: grid; gap: 10px; }
+.panel h3 { font-family: var(--display); font-size: 18px; margin: 0; }
+.panel p { margin: 0; font-size: 13px; color: var(--muted); }
+.reports { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 46vh; overflow: auto; }
+@media (max-width: 860px) { .reports { max-height: none; } }
+.rep { border-left: 3px solid var(--flag); padding: 4px 8px; font-size: 13px; display: grid; gap: 2px; }
+.rep .what { font-weight: 600; overflow-wrap: anywhere; }
+.rep .meta { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.rep .meta button { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 0; font-size: 12px; }
+.status { font-size: 12px; color: var(--muted); min-height: 1em; }
+.status.err { color: var(--flag); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="titlerow">
+      <h1><span>Słownik</span> Na Literę</h1>
+      <div class="stats" id="stats">Wczytuję słowniki…</div>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="letters" id="letters" aria-label="Litery"></div>
+    <div class="tools">
+      <label class="search" for="q"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Szukaj w kategorii (też w innych pisowniach)…" autocomplete="off"></label>
+      <label class="check" for="showTail"><input id="showTail" type="checkbox" checked> pokaż ogon</label>
+      <label class="check" for="showAliases"><input id="showAliases" type="checkbox"> rozwiń pisownie</label>
+    </div>
+    <div class="legend">
+      <span><b>Stempel</b> = punkty w grze (50 + 10 × rzadkość)</span>
+      <span><b>ogon</b> = rzadka pozycja źródła: stempluje się dopiero po pauzie i maks. +60</span>
+      <span>pogrubiona litera = losowana w bębnie</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section aria-live="polite">
+      <div class="listhead"><h2 id="listTitle">…</h2><span class="note" id="listNote"></span></div>
+      <ol class="words" id="words"><li class="empty">Wczytuję…</li></ol>
+      <div class="more" id="more" hidden><button class="btn" id="moreBtn" type="button">Pokaż kolejne 200</button></div>
+    </section>
+    <aside>
+      <div class="panel">
+        <h3>Brakuje słowa?</h3>
+        <p>Dopisz, czego gra nie zna. Trafi do listy poprawek, którą przeglądamy przed kolejną wersją.</p>
+        <form id="missingForm" class="report" style="border-style:solid;border-color:var(--line)">
+          <input class="text" id="missWord" placeholder="np. Nowy Targ" required maxlength="80" autocomplete="off">
+          <select id="missCat" aria-label="Kategoria"></select>
+          <textarea id="missNote" placeholder="Uwagi (opcjonalnie): odmiana, inna pisownia, skąd wiesz" maxlength="400"></textarea>
+          <button class="btn primary" type="submit">Dodaj do poprawek</button>
+          <div class="status" id="missStatus"></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Zgłoszenia <span class="stats" id="repCount"></span></h3>
+        <p id="repHint">Przy każdym słowie jest ⚑: zgłoś słowo, którego nie ma, złą pisownię albo złą punktację.</p>
+        <ul class="reports" id="reports"></ul>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  const CATS = [
+    ['country', 'Państwo'], ['city', 'Miasto'], ['name', 'Imię'],
+    ['animal', 'Zwierzę'], ['plant', 'Roślina'], ['fruitveg', 'Owoc lub warzywo'],
+  ];
+  const CAT_LABEL = Object.fromEntries(CATS);
+  const KINDS = [
+    ['bad', 'nie ma takiego słowa'], ['spelling', 'zła pisownia'], ['alias', 'dziwna inna pisownia'],
+    ['score', 'zła punktacja'], ['other', 'inne'],
+  ];
+  const KIND_LABEL = Object.fromEntries([...KINDS, ['missing', 'brakuje']]);
+  const PAGE = 200;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fold = (s) => String(s).toLocaleLowerCase('pl').replace(/ł/g, 'l').normalize('NFD').replace(/\p{M}/gu, '');
+
+  const state = { cat: 'city', letter: null, q: '', showTail: true, showAliases: false, shown: PAGE, open: new Set(), form: null };
+  try {
+    const saved = JSON.parse(localStorage.getItem('words-view') || '{}');
+    if (CAT_LABEL[saved.cat]) state.cat = saved.cat;
+    if (typeof saved.letter === 'string') state.letter = saved.letter;
+    if (typeof saved.showTail === 'boolean') state.showTail = saved.showTail;
+  } catch {}
+  const remember = () => { try { localStorage.setItem('words-view', JSON.stringify({ cat: state.cat, letter: state.letter, showTail: state.showTail })); } catch {} };
+
+  let meta = null;
+  const data = {};
+  let reports = [];
+  let db = null;
+
+  async function load(cat) {
+    if (!data[cat]) data[cat] = fetch(`data/${cat}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    return data[cat];
+  }
+
+  function renderTabs() {
+    $('tabs').innerHTML = CATS.map(([id, label]) => {
+      const total = meta ? Object.values(meta.counts[id] || {}).reduce((a, b) => a + b, 0) : 0;
+      return `<button class="tab" role="tab" type="button" data-cat="${id}" aria-selected="${id === state.cat}">${esc(label)}<small>${total.toLocaleString('pl')}</small></button>`;
+    }).join('');
+  }
+
+  function renderLetters(perLetter) {
+    const all = 'A Ą B C Ć D E Ę F G H I J K L Ł M N Ń O Ó P Q R S Ś T U V W X Y Z Ź Ż'.split(' ');
+    const drum = new Set(meta?.drum || []);
+    $('letters').innerHTML = all.map((l) => {
+      const n = perLetter?.[l]?.length || 0;
+      const cls = `letter${drum.has(l) ? ' drum' : ''}`;
+      return `<button class="${cls}" type="button" data-letter="${l}" ${n ? '' : 'disabled'} aria-pressed="${l === state.letter}" title="${l}: ${n} słów">${l}</button>`;
+    }).join('');
+  }
+
+  function reportFor(cat, word) {
+    return reports.filter((r) => r.category === cat && r.word === word);
+  }
+
+  function rows() {
+    const perLetter = data[state.cat + ':v'];
+    if (!perLetter) return [];
+    const q = fold(state.q.trim());
+    let list;
+    if (q) {
+      list = [];
+      for (const [letter, items] of Object.entries(perLetter)) {
+        for (const it of items) {
+          const hitName = fold(it[0]).includes(q);
+          const hitAlias = !hitName && it[4].some((a) => fold(a).includes(q));
+          if (hitName || hitAlias) list.push({ it, letter, hitAlias });
+        }
+      }
+      list.sort((a, b) => b.it[3] - a.it[3]);
+    } else {
+      list = (perLetter[state.letter] || []).map((it) => ({ it, letter: state.letter, hitAlias: false }));
+    }
+    if (!state.showTail) list = list.filter((r) => !r.it[2]);
+    return list;
+  }
+
+  function highlight(text, q) {
+    if (!q) return esc(text);
+    const f = fold(text);
+    const i = f.indexOf(q);
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+  }
+
+  function renderWords() {
+    const list = rows();
+    const q = fold(state.q.trim());
+    const label = CAT_LABEL[state.cat];
+    $('listTitle').textContent = q ? `${label}: „${state.q.trim()}”` : `${label} na ${state.letter ?? '…'}`;
+    const tails = list.filter((r) => r.it[2]).length;
+    $('listNote').textContent = `${list.length.toLocaleString('pl')} słów${tails ? `, w tym ${tails.toLocaleString('pl')} w ogonie` : ''} · od najpopularniejszych`;
+    if (!list.length) {
+      $('words').innerHTML = `<li class="empty">${q ? 'Nic takiego w tej kategorii. Jeśli gra powinna to znać, dopisz to w „Brakuje słowa?”.' : 'Brak słów na tę literę.'}</li>`;
+      $('more').hidden = true;
+      return;
+    }
+    const part = list.slice(0, state.shown);
+    $('words').innerHTML = part.map(({ it, letter, hitAlias }, i) => {
+      const [name, rarity, tail, , aliases] = it;
+      const pts = 50 + 10 * rarity;
+      const level = rarity >= 4 ? 2 : rarity >= 2 ? 1 : 0;
+      const key = `${state.cat}|${name}`;
+      const reps = reportFor(state.cat, name);
+      const open = state.showAliases || state.open.has(key) || hitAlias;
+      const sub = [];
+      if (q) sub.push(`litera ${esc(letter)}`);
+      if (tail) sub.push('<span class="tag">ogon</span>');
+      if (reps.length) sub.push(`<span class="tag flagged">zgłoszone: ${esc(reps.map((r) => KIND_LABEL[r.kind] || r.kind).join(', '))}</span>`);
+      if (aliases.length) sub.push(`<button class="alias-toggle" type="button" data-alias="${esc(key)}">${open ? 'ukryj' : 'inne pisownie'} (${aliases.length})</button>`);
+      const aliasHtml = open && aliases.length ? `<div class="aliases">${aliases.map((a) => highlight(a, q)).join(' · ')}</div>` : '';
+      const form = state.form === key ? reportForm(key, name, letter) : '';
+      return `<li class="w${tail ? ' tail' : ''}${reps.length ? ' has-report' : ''}">
+        <span class="rank">${i + 1}.</span>
+        <div class="main"><div class="name">${highlight(name, q)}</div><div class="sub">${sub.join('')}</div></div>
+        <div class="right"><span class="stamp l${level}" title="rzadkość ${rarity}">+${pts}</span>
+          <button class="flagbtn" type="button" data-flag="${esc(key)}" data-letter="${esc(letter)}" aria-label="Zgłoś: ${esc(name)}">⚑</button></div>
+        ${aliasHtml}${form}
+      </li>`;
+    }).join('');
+    $('more').hidden = list.length <= state.shown;
+    $('moreBtn').textContent = `Pokaż kolejne ${Math.min(PAGE, list.length - state.shown)} z ${(list.length - state.shown).toLocaleString('pl')}`;
+  }
+
+  function reportForm(key, name, letter) {
+    return `<form class="report" data-form="${esc(key)}" data-letter="${esc(letter)}">
+      <div class="row">${KINDS.map(([k, l], i) => `<label class="opt"><input type="radio" name="kind" value="${k}" ${i === 0 ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+      <textarea name="note" placeholder="Co jest nie tak z „${esc(name)}”? (opcjonalnie)" maxlength="400"></textarea>
+      <div class="row"><button class="btn primary small" type="submit">Zgłoś</button><button class="btn small" type="button" data-cancel>Anuluj</button></div>
+      <div class="status"></div>
+    </form>`;
+  }
+
+  function renderReports() {
+    const sorted = [...reports].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    $('repCount').textContent = sorted.length ? `(${sorted.length})` : '';
+    if (!db) {
+      $('reports').innerHTML = '<li class="rep"><span class="meta">Zgłoszenia działają po zalogowaniu w claude.ai.</span></li>';
+      return;
+    }
+    $('reports').innerHTML = sorted.length ? sorted.map((r) => `<li class="rep">
+        <span class="what">${esc(KIND_LABEL[r.kind] || r.kind)}: ${esc(r.word)}</span>
+        ${r.note ? `<span>${esc(r.note)}</span>` : ''}
+        <span class="meta">${esc(CAT_LABEL[r.category] || r.category)}${r.letter ? ' · ' + esc(r.letter) : ''} · ${esc(String(r.at).slice(0, 10))}
+          <button type="button" data-goto="${esc(r.category)}|${esc(r.word)}">pokaż</button>
+          <button type="button" data-del="${esc(r.id)}">usuń</button></span>
+      </li>`).join('') : '<li class="rep" style="border-color:var(--line)"><span class="meta">Jeszcze nic. Pierwsze zgłoszenie pojawi się tutaj.</span></li>';
+  }
+
+  async function showCategory(cat) {
+    state.cat = cat;
+    state.shown = PAGE;
+    renderTabs();
+    $('words').innerHTML = '<li class="empty">Wczytuję…</li>';
+    try {
+      const perLetter = await load(cat);
+      data[cat + ':v'] = perLetter;
+      if (!state.letter || !perLetter[state.letter]) state.letter = Object.keys(perLetter).find((l) => (meta?.drum || []).includes(l)) || Object.keys(perLetter)[0];
+      renderLetters(perLetter);
+      renderWords();
+      remember();
+    } catch (e) {
+      $('words').innerHTML = '<li class="empty">Nie udało się wczytać słownika. Odśwież stronę.</li>';
+    }
+  }
+
+  async function addReport(doc, statusEl) {
+    if (!db) { statusEl.textContent = 'Zaloguj się w claude.ai, żeby zgłaszać.'; statusEl.className = 'status err'; return false; }
+    statusEl.textContent = 'Zapisuję…'; statusEl.className = 'status';
+    try {
+      await db.collection('reports').add({ ...doc, at: new Date().toISOString() });
+      statusEl.textContent = 'Zapisane.';
+      return true;
+    } catch (e) {
+      statusEl.textContent = e?.code === 'permission_denied' ? 'Nie masz uprawnień do zapisu na tej stronie.' : 'Nie udało się zapisać. Spróbuj jeszcze raz.';
+      statusEl.className = 'status err';
+      return false;
+    }
+  }
+
+  // Events
+  $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) showCategory(b.dataset.cat); });
+  $('letters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-letter]'); if (!b || b.disabled) return;
+    state.letter = b.dataset.letter; state.q = ''; $('q').value = ''; state.shown = PAGE;
+    renderLetters(data[state.cat + ':v']); renderWords(); remember();
+    window.scrollTo({ top: 0 });
+  });
+  let qTimer = 0;
+  $('q').addEventListener('input', (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value; state.shown = PAGE; renderWords(); }, 150); });
+  $('showTail').addEventListener('change', (e) => { state.showTail = e.target.checked; state.shown = PAGE; renderWords(); remember(); });
+  $('showAliases').addEventListener('change', (e) => { state.showAliases = e.target.checked; renderWords(); });
+  $('moreBtn').addEventListener('click', () => { state.shown += PAGE; renderWords(); });
+  $('words').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-alias]');
+    if (a) { const k = a.dataset.alias; state.open.has(k) ? state.open.delete(k) : state.open.add(k); renderWords(); return; }
+    const f = e.target.closest('[data-flag]');
+    if (f) { state.form = state.form === f.dataset.flag ? null : f.dataset.flag; renderWords(); const ta = document.querySelector('form.report textarea'); ta && ta.focus(); return; }
+    if (e.target.closest('[data-cancel]')) { state.form = null; renderWords(); }
+  });
+  $('words').addEventListener('submit', async (e) => {
+    const form = e.target.closest('form.report'); if (!form) return;
+    e.preventDefault();
+    const [cat, ...rest] = form.dataset.form.split('|');
+    const word = rest.join('|');
+    const ok = await addReport({ kind: form.kind.value, category: cat, letter: form.dataset.letter, word, note: form.note.value.trim() }, form.querySelector('.status'));
+    if (ok) setTimeout(() => { state.form = null; renderWords(); }, 600);
+  });
+  $('missCat').innerHTML = CATS.map(([id, l]) => `<option value="${id}">${esc(l)}</option>`).join('');
+  $('missingForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const word = $('missWord').value.trim(); if (!word) return;
+    const ok = await addReport({ kind: 'missing', category: $('missCat').value, letter: word.charAt(0).toLocaleUpperCase('pl'), word, note: $('missNote').value.trim() }, $('missStatus'));
+    if (ok) { $('missWord').value = ''; $('missNote').value = ''; }
+  });
+  $('reports').addEventListener('click', async (e) => {
+    const g = e.target.closest('[data-goto]');
+    if (g) {
+      const [cat, ...rest] = g.dataset.goto.split('|');
+      state.q = rest.join('|'); $('q').value = state.q;
+      await showCategory(cat);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const d = e.target.closest('[data-del]');
+    if (d && db) { d.disabled = true; try { await db.collection('reports').doc(d.dataset.del).delete(); } catch { d.disabled = false; } }
+  });
+
+  // Start
+  $('showTail').checked = state.showTail;
+  renderReports();
+  fetch('data/meta.json').then((r) => r.json()).then((m) => {
+    meta = m;
+    const total = Object.values(m.counts).reduce((s, c) => s + Object.values(c).reduce((a, b) => a + b, 0), 0);
+    $('stats').textContent = `${total.toLocaleString('pl')} haseł z wersji gry z ${m.built}`;
+    showCategory(state.cat);
+  }).catch(() => { $('stats').textContent = 'Nie udało się wczytać słowników.'; renderTabs(); });
+
+  // Reports live in the artifact's database: the owner flags words here, Claude reads them and fixes the dictionaries.
+  (async () => {
+    const pending = window.claude?.use?.('db');
+    db = pending ? await pending.catch(() => null) : null;
+    if (!db) { renderReports(); return; }
+    let first = true;
+    const timer = setTimeout(() => { if (first) { $('repHint').textContent = 'Zgłoszenia wczytują się dłużej niż zwykle.'; } }, 10000);
+    db.collection('reports').onSnapshot((snap) => {
+      first = false; clearTimeout(timer);
+      reports = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+      renderReports();
+      if (data[state.cat + ':v']) renderWords();
+    }, () => { clearTimeout(timer); $('repHint').textContent = 'Nie udało się wczytać zgłoszeń.'; });
+  })();
+})();
+</script>
