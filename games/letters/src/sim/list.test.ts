@@ -112,6 +112,17 @@ describe('list sheet', () => {
     expect(r.words.map((w) => w.answer.name)).toEqual(['Kutno']);
   });
 
+  it('words from card 1 do not count again, and an interrupted sheet resumes with its words', () => {
+    const r = make();
+    r.exclude(['Kalisz']);
+    expect(typeAll(r, 'alisz')).toEqual([{ type: 'duplicate', index: -1 }]);
+    const again = new ListRound('K', new LetterIndex('city', 'K', CITIES));
+    again.restore(['Kutno', 'Kraków', 'Nowhere'], 34.2);
+    expect(again.words.map((w) => w.answer.name)).toEqual(['Kutno', 'Kraków']);
+    expect(again.timeLeft).toBeCloseTo(34.2);
+    expect(again.score).toBe(again.words[0]!.points + again.words[1]!.points);
+  });
+
   it('one typo is forgiven', () => {
     const r = make();
     typeAll(r, 'utnoo');

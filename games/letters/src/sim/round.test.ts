@@ -366,6 +366,9 @@ describe('prototype dictionaries', () => {
     const k = new LetterIndex('city', 'K', all.city);
     expect(k.lookup('Krakow')!.rarity).toBeLessThanOrEqual(1);
     expect(k.lookup('Kłodzko')!.rarity).toBeGreaterThanOrEqual(3);
+    // Famous names matched to a less linked Wikidata item get their popularity from data/fixes.json.
+    expect(new LetterIndex('country', 'D', all.country).lookup('Dania')!.rarity).toBeLessThanOrEqual(1);
+    expect(new LetterIndex('city', 'O', all.city).lookup('Oslo')!.rarity).toBeLessThanOrEqual(2);
   });
 
   it('the far tail of the dictionaries is stamped but earns no rarity bonus (known-word floor)', () => {

@@ -3,7 +3,10 @@ import { haptics } from '@appslab/core';
 import { dotTexture, Particles, popIn, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
-import { DAILY_LETTERS } from '../sim/calendar.ts';
+import { DAILY_LETTERS, dailyLadder } from '../sim/calendar.ts';
+import { dayPar, gradeOf, toNextGrade } from '../sim/grade.ts';
+import { currentStreak, dayTotal, finishList, ladderStage, listTimeLeft, snapshotList, startList } from '../sim/progress.ts';
+import { shareResult } from '../share-card.ts';
 import { answerKey, type CategoryId, CATEGORIES, LetterIndex, stampLevel } from '../sim/dictionary.ts';
 import { tr, trCount } from '../sim/i18n.ts';
 import { ListRound, type ListEvent } from '../sim/list.ts';
@@ -17,10 +20,8 @@ import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '.
 export interface ListOptions {
   letter?: string;
   category?: CategoryId;
-  /** Opened from the summary of the letter of the day (card 2 of the day ladder prototype). */
-  fromDaily?: boolean;
-  /** Columns not to list (the ones the first card already asked for). */
-  avoid?: CategoryId[];
+  /** A card of the day ladder: list card `index` (0 = card 2, 1 = card 3) of the letter of `day`; saved, one attempt. */
+  daily?: { day: string; index: 0 | 1 };
 }
 
 /** Columns with enough answers on a letter to fill a minute. */
@@ -71,15 +72,55 @@ export class ListScene extends Scene {
   private readonly bannerNote = new Graphics();
   private result: Container | null = null;
   private newBest = false;
+  private resumed = false;
+
+  /** Day ladder: start (or resume) this list card; false when it is not its turn. */
+  private startDaily(): boolean {
+    const d = this.opts.daily!;
+    const day = progress.days[d.day];
+    const stage = ladderStage(day);
+    if (!day || stage.kind !== 'list' || stage.index !== d.index) return false;
+    // Card 1 words of the same column do not count again on the list.
+    this.round.exclude(day.categories.map((c, i) => (c === this.category ? (day.answers[i] ?? '') : '')));
+    if (stage.resume) {
+      const card = day.lists![d.index]!;
+      // Wall clock, but never more than the play time the card had left at its last save (a clock set back, code-12).
+      this.round.restore(card.words, Math.min(listTimeLeft(card, Date.now()), card.seconds - (card.used ?? 0)));
+      this.resumed = true;
+    } else {
+      const ladder = dailyLadder(d.day);
+      const par = d.index === 0 ? dayPar(ladder.lists.map((c) => new LetterIndex(c, ladder.letter, this.dicts[c]))) : undefined;
+      startList(progress, d.day, d.index, { category: this.category, startedAt: Date.now(), seconds: this.round.rules.seconds, ...(par ? { par } : {}) });
+    }
+    persist();
+    return true;
+  }
+
+  private names(): string[] {
+    return this.round.words.map((w) => w.answer.name);
+  }
+
+  /** Day ladder: the card is saved after every stamp, so a closed app loses nothing. */
+  private snapshot(): void {
+    const d = this.opts.daily;
+    if (!d || this.round.ended) return;
+    snapshotList(progress, d.day, d.index, this.names(), this.round.score, this.round.rules.seconds - this.round.timeLeft);
+    persist();
+  }
   private diag: Text | null = null;
   private caretTime = 0;
   private lastSecond = 0;
   private hiddenAt = 0;
   private timerKey = '';
   private readonly keyHaptic = params.get('keyhaptic') !== '0' && progress.settings.keyHaptics;
+  private inert = false;
   private readonly onVisibility = () => {
+    if (this.inert) return;
     // The clock runs on in the background, like every round (owner, 2026-12-01).
-    if (document.hidden) this.hiddenAt = Date.now();
+    if (document.hidden) {
+      this.hiddenAt = Date.now();
+      this.snapshot();
+    }
     else if (this.hiddenAt) {
       const gap = Math.max(0, Date.now() - this.hiddenAt) / 1000;
       this.hiddenAt = 0;
@@ -95,12 +136,17 @@ export class ListScene extends Scene {
   /** A column with plenty of answers on the letter (city and name always qualify). */
   private pick(): { letter: string; category: CategoryId } {
     const rng = this.game.rng;
+    if (this.opts.daily) {
+      // The letter of card 1 as it was saved; the columns of the ladder of that date.
+      const ladder = dailyLadder(this.opts.daily.day);
+      const letter = progress.days[this.opts.daily.day]?.letter ?? ladder.letter;
+      return { letter, category: ladder.lists[this.opts.daily.index] };
+    }
     const askedLetter = (this.opts.letter ?? params.get('letter') ?? '').toLocaleUpperCase('pl');
     const askedCat = this.opts.category ?? (params.get('cat') as CategoryId | null);
     const letter = askedLetter && DAILY_LETTERS.includes(askedLetter) ? askedLetter : rng.pick(DAILY_LETTERS);
     if (askedCat && CATEGORIES.includes(askedCat)) return { letter, category: askedCat };
-    const avoid = this.opts.avoid ?? [];
-    const rich = CATEGORIES.filter((c) => !avoid.includes(c) && new LetterIndex(c, letter, this.dicts[c]).answers.length >= LIST_MIN_ANSWERS);
+    const rich = CATEGORIES.filter((c) => new LetterIndex(c, letter, this.dicts[c]).answers.length >= LIST_MIN_ANSWERS);
     return { letter, category: rng.pick(rich.length ? rich : (['city', 'name'] as CategoryId[])) };
   }
 
@@ -112,6 +158,14 @@ export class ListScene extends Scene {
     this.category = category;
     const seconds = Number(params.get('time')) || undefined;
     this.round = new ListRound(letter, new LetterIndex(category, letter, this.dicts[category]), seconds ? { seconds } : {});
+    if (this.opts.daily && !this.startDaily()) {
+      // Not this card's turn (already played, or card 1 first): back to the menu. The scene stays empty, so
+      // resize and update must not touch what was never built.
+      this.inert = true;
+      this.game.markReady();
+      this.timers.after(0, () => void this.toMenu());
+      return;
+    }
 
     this.wordsArea.addChild(this.words);
     this.addChild(this.paper, this.wordsArea, this.header);
@@ -169,11 +223,19 @@ export class ListScene extends Scene {
 
     document.addEventListener('visibilitychange', this.onVisibility);
     popIn(this.tweens, this.tile, 0.4, 0.05);
+    // Words of a resumed card come back without fanfare.
+    this.round.words.forEach((_, i) => {
+      const v = this.wordView(i);
+      this.wordViews.push(v);
+      this.words.addChild(v);
+    });
     this.timers.after(0.5, () => {
       this.sfx.drumLand();
       haptics.heavy();
-      this.showBanner(tr('go'), 0.7);
+      this.showBanner(tr(this.resumed ? 'resumed' : 'go'), 0.7);
       this.round.start();
+      // A card whose minute ran out while the app was closed ends at once with its words.
+      if (this.resumed && this.round.timeLeft <= 0) this.handle(this.round.quit());
       this.refresh();
     });
     this.refresh();
@@ -185,6 +247,7 @@ export class ListScene extends Scene {
   }
 
   override resize(view: View): void {
+    if (this.inert) return;
     this.view = view;
     const w = view.width;
     const top = view.safe.top + 16;
@@ -194,9 +257,9 @@ export class ListScene extends Scene {
     this.header.position.set(0, top);
     this.tile.position.set(40 + 52, 60);
     this.title.position.set(170, 4);
-    this.timerText.position.set(w - 32, 56);
+    this.timerText.position.set(w - 32, 42);
     this.countText.position.set(170, 110);
-    this.finishBtn.position.set(w - 132, 150);
+    this.finishBtn.position.set(w - 132, 160);
     this.timerKey = '';
     this.drawTimer();
     const fy = top + FIELD_Y;
@@ -320,6 +383,7 @@ export class ListScene extends Scene {
   }
 
   private onStamp(i: number): void {
+    this.snapshot();
     const word = this.round.words[i]!;
     const level = stampLevel(word.answer.rarity);
     const v = this.wordView(i);
@@ -353,6 +417,7 @@ export class ListScene extends Scene {
   }
 
   private onUnstamp(i: number): void {
+    this.snapshot();
     const v = this.wordViews.splice(i, 1)[0];
     v?.destroy({ children: true });
     this.layoutWords();
@@ -406,10 +471,10 @@ export class ListScene extends Scene {
     this.showBanner(tr(this.quitting ? 'finished' : 'timeUp'), 1.0);
     // The prototype's only goal: beat your best sheet.
     this.newBest = this.round.words.length > progress.listBest;
-    if (this.newBest) {
-      progress.listBest = this.round.words.length;
-      persist();
-    }
+    if (this.newBest) progress.listBest = this.round.words.length;
+    const d = this.opts.daily;
+    if (d) finishList(progress, d.day, d.index, this.names(), this.round.score, gradeOf);
+    persist();
     this.timers.after(1.2, () => this.showResult());
   }
 
@@ -428,7 +493,7 @@ export class ListScene extends Scene {
     total.anchor.set(0.5, 0);
     total.position.set(w / 2, 24);
     const typed = new Set(this.round.words.map((x) => answerKey(x.answer.name)));
-    const missed = this.round.index.answers.filter((a) => !typed.has(answerKey(a.name))).slice(0, 4).map((a) => a.name);
+    const missed = this.round.index.answers.filter((a) => !typed.has(answerKey(a.name)) && !this.round.isTaken(a)).slice(0, 4).map((a) => a.name);
     const could = text(missed.length ? tr('listMissed', { list: missed.join(', ') }) : ' ', 26, C.muted, res, {
       fontWeight: '600',
       wordWrap: true,
@@ -437,23 +502,57 @@ export class ListScene extends Scene {
     });
     could.anchor.set(0.5, 0);
     could.position.set(w / 2, 132);
-    const best = text(this.newBest ? tr('listNewBest') : tr('listBest', { n: progress.listBest }), 30, this.newBest ? 0xc25a14 : C.ink, res, { fontWeight: '800' });
+    const best = text(this.resultLine(), 30, this.newBest && !this.opts.daily ? 0xc25a14 : C.ink, res, { fontWeight: '800' });
     best.anchor.set(0.5, 0);
     best.position.set(w / 2, 84);
-    const again = button(tr('listAgain'), res, () => void this.again(), { width: 300, height: 96, fontSize: 36 });
-    const menu = button(tr('menu'), res, () => void this.toMenu(), { width: 240, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 34 });
+    fitText(best, w - 80);
+    const wide = this.opts.daily?.index === 0;
+    const again = button(this.againLabel(), res, () => void this.again(), { width: wide ? 430 : 300, height: 96, fontSize: 32 });
+    const menu = button(tr('menu'), res, () => void this.toMenu(), { width: wide ? 180 : 240, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 34 });
     const by = Math.min(h - 70 - this.view.safe.bottom, 132 + could.height + 80);
-    again.position.set(w / 2 - 140, by);
-    menu.position.set(w / 2 + 160, by);
+    again.position.set(wide ? w / 2 - 100 : w / 2 - 140, by);
+    menu.position.set(wide ? w / 2 + 230 : w / 2 + 160, by);
     box.addChild(total, best, could, again, menu);
     box.position.set(0, this.keyboard.y);
     this.result = box;
     this.addChild(box);
   }
 
+  /** Under the count: the list record (free sheet), the day so far (card 2) or the grade of the day (card 3). */
+  private resultLine(): string {
+    const d = this.opts.daily;
+    const day = d ? progress.days[d.day] : undefined;
+    if (!d || !day) return this.newBest ? tr('listNewBest') : tr('listBest', { n: progress.listBest });
+    const total = dayTotal(day);
+    if (d.index === 1 && day.grade) return `${tr('gradeDay', { letter: day.letter, grade: day.grade, name: tr(`gradeName_${day.grade}`) })} · ${tr('dayTotal', { v: total })}`;
+    if (!day.par) return tr('dayTotal', { v: total });
+    const next = toNextGrade(total, day.par);
+    return next ? `${tr('dayTotal', { v: total })} · ${tr('toNext', { grade: tr(`gradeTo_${next.grade}`), v: next.points })}` : tr('dayTotal', { v: total });
+  }
+
+  private againLabel(): string {
+    const d = this.opts.daily;
+    if (!d) return tr('listAgain');
+    if (d.index === 0) {
+      const ladder = dailyLadder(d.day);
+      return tr('listCard3', { cat: tr(`cat_${ladder.lists[1]}`), letter: ladder.letter });
+    }
+    return tr('share');
+  }
+
   private async again(): Promise<void> {
-    // From the letter of the day the next sheet stays on that letter; otherwise a new letter and column.
-    const next = this.opts.fromDaily ? new ListScene({ letter: this.round.letter, fromDaily: true, avoid: this.opts.avoid }) : new ListScene();
+    const d = this.opts.daily;
+    if (d?.index === 1) {
+      // The last card: share the day (letter, stamps, lists, grade), never the answers.
+      const result = progress.days[d.day];
+      if (!result) return;
+      this.sfx.share();
+      // The streak counts only with a stamp on card 1, as on the card 1 summary.
+      const streak = result.levels.some((l) => l >= 0) ? currentStreak(progress, d.day) : 0;
+      void shareResult(this.game, result, d.day, streak).catch(() => undefined);
+      return;
+    }
+    const next = d ? new ListScene({ daily: { day: d.day, index: 1 } }) : new ListScene();
     await this.game.scenes.go(next, { fade: 0.2, color: 0xfffdf7 });
   }
 
@@ -482,6 +581,7 @@ export class ListScene extends Scene {
   }
 
   override update(dt: number): void {
+    if (this.inert) return;
     const events = this.round.tick(dt);
     if (events.length) this.handle(events);
     this.particles.update(dt);

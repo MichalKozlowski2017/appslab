@@ -1,6 +1,8 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
-import { currentStreak, dailyTimeLeft, finalizeExpiredDaily, playedToday, weeklyBest } from '../sim/progress.ts';
+import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday, weeklyBest } from '../sim/progress.ts';
+import { gradeOf, toNextGrade } from '../sim/grade.ts';
+import { dailyLadder } from '../sim/calendar.ts';
 import { weekKey } from '../sim/calendar.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
@@ -44,6 +46,8 @@ export class MenuScene extends Scene {
     this.day = day;
     // A letter of the day interrupted by closing the app: over time it counts with its stamps.
     if (finalizeExpiredDaily(progress, day, Date.now())) persist();
+    // So does a list card of the day ladder.
+    if (finalizeExpiredLists(progress, Date.now(), gradeOf)) persist();
     const interrupted = progress.days[day] && !progress.days[day]!.done ? progress.days[day]! : null;
     this.addChild(this.paper);
 
@@ -91,7 +95,8 @@ export class MenuScene extends Scene {
     // Letter of the day card.
     const played = playedToday(progress, day) && !interrupted;
     const result = progress.days[day];
-    const cardH = 360;
+    // A list card waiting: the day total and the button need a taller card.
+    const cardH = played && ladderStage(result).kind === 'list' ? 410 : 360;
     this.cardHeight = cardH;
     // A frame drawn in pen straight on the paper.
     const plate = sketchRect(new Graphics(), -CARD_W / 2, 0, CARD_W, cardH, { seed: 31, r: 30, width: 4, amp: 3.5 });
@@ -106,14 +111,41 @@ export class MenuScene extends Scene {
     if (!drum) tile.rotation = -0.04;
     tile.position.set(0, 150);
     this.card.addChild(plate, cardTitle, tile);
-    if (played && result) {
-      const score = text(tr('dailyDone', { v: result.score, max: result.max }), 38, C.ink, res, { fontWeight: '800' });
+    const stage = ladderStage(result);
+    if (played && result && stage.kind === 'list') {
+      // Day ladder: the next list card (or the one the app was closed on) right on the card.
+      const ladder = dailyLadder(day);
+      const card = result.lists?.[stage.index];
+      const label = stage.resume && card
+        ? tr('dailyResumeList', { n: stage.index + 2, s: Math.ceil(listTimeLeft(card, Date.now())) })
+        : tr(stage.index === 0 ? 'dailyCard2' : 'listCard3', { cat: tr(`cat_${ladder.lists[stage.index]}`), letter: ladder.letter });
+      const total = dayTotal(result);
+      const next = result.par ? toNextGrade(total, result.par) : null;
+      const line = next ? `${tr('dayTotal', { v: total })} · ${tr('toNext', { grade: tr(`gradeTo_${next.grade}`), v: next.points })}` : tr('dayTotal', { v: total });
+      const score = text(line, 28, C.muted, res, { fontWeight: '700' });
       score.anchor.set(0.5, 0);
-      score.position.set(0, 236);
-      const next = text(untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
+      score.position.set(0, 230);
+      fitText(score, CARD_W - 60);
+      const index = stage.index;
+      const play = button(label, res, () => void this.goList(index), { width: 520, height: 96, fontSize: 32 });
+      this.play = play;
+      play.position.set(0, 330);
+      this.card.addChild(score, play);
+      idleBreath(this.tweens, play, 0.03, 1.4);
+    } else if (played && result) {
+      const graded = stage.kind === 'done' && result.grade;
+      const line = graded
+        ? tr('gradeDay', { letter: result.letter, grade: result.grade!, name: tr(`gradeName_${result.grade}`) })
+        : tr('dailyDone', { v: result.score, max: result.max });
+      const score = text(line, 38, C.ink, res, { fontWeight: '800' });
+      score.anchor.set(0.5, 0);
+      score.position.set(0, 230);
+      fitText(score, CARD_W - 60);
+      const next = text(graded ? `${tr('dayTotal', { v: dayTotal(result) })} · ${untilMidnight()}` : untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
       next.position.set(0, 294);
-      this.nextText = next;
+      fitText(next, CARD_W - 60);
+      this.nextText = graded ? null : next;
       this.card.addChild(score, next);
     } else {
       const label = interrupted ? tr('dailyResume', { s: Math.ceil(dailyTimeLeft(interrupted, Date.now())) }) : tr('dailyPlay');
@@ -148,6 +180,17 @@ export class MenuScene extends Scene {
     popIn(this.tweens, this.streak, 0.35, 0.2);
     s.key(0.8);
     this.game.markReady();
+  }
+
+  private async goList(index: 0 | 1): Promise<void> {
+    // The button belongs to the day this menu was built for (code-22): past midnight it is gone, rebuild instead.
+    const stage = ladderStage(progress.days[this.day]);
+    if (today() !== this.day || stage.kind !== 'list' || stage.index !== index) {
+      await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
+      return;
+    }
+    const { ListScene } = await import('./list.ts');
+    await this.game.scenes.go(new ListScene({ daily: { day: this.day, index } }), { fade: 0.2, color: 0xfffdf7 });
   }
 
   private async go(where: 'daily' | 'ranked' | 'training' | 'list' | 'stats' | 'settings'): Promise<void> {

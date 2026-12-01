@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DAILY_LETTERS, DAILY_POOL, dailyRound, dayKey, daysBetween, nextDay, weekKey } from './calendar.ts';
-import { CATEGORIES, type DictEntry, playableLetters } from './dictionary.ts';
+import { DAILY_LETTERS, DAILY_POOL, dailyLadder, dailyRound, dayKey, daysBetween, LADDER_HARD, nextDay, weekKey } from './calendar.ts';
+import { gradeOf, toNextGrade } from './grade.ts';
+import { CATEGORIES, type DictEntry, LetterIndex, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, finalizeExpiredDaily, finishDaily, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
+import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, finishDaily, finishList, ladderStage, listTimeLeft, snapshotList, startList, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -214,5 +215,87 @@ describe('column pool', () => {
             const cats = [a, b, c, e].map((i) => CATEGORIES[i]!);
             expect(playableLetters(DRUM_ALPHABET, dicts, cats).length, cats.join(',')).toBeGreaterThanOrEqual(14);
           }
+  });
+});
+
+describe('day ladder', () => {
+  const day = '2026-12-01';
+  const played = () => {
+    const p = freshProgress();
+    recordDaily(p, day, { ...result(200), max: 400 });
+    return p;
+  };
+
+  it('goes card 1, card 2, card 3, done; each card once and in order', () => {
+    const p = freshProgress();
+    expect(ladderStage(p.days[day])).toEqual({ kind: 'card1' });
+    expect(startList(p, day, 0, { category: 'city', startedAt: 0, seconds: 60 })).toBe(false);
+    recordDaily(p, day, { ...result(200), max: 400 });
+    expect(ladderStage(p.days[day])).toEqual({ kind: 'list', index: 0, resume: false });
+    expect(startList(p, day, 1, { category: 'plant', startedAt: 0, seconds: 60 })).toBe(false);
+    expect(startList(p, day, 0, { category: 'city', startedAt: 0, seconds: 60, par: 1600 })).toBe(true);
+    expect(startList(p, day, 0, { category: 'city', startedAt: 0, seconds: 60 })).toBe(false);
+    expect(ladderStage(p.days[day])).toEqual({ kind: 'list', index: 0, resume: true });
+    snapshotList(p, day, 0, ['Kalisz'], 80);
+    expect(finishList(p, day, 0, ['Kalisz', 'Kutno'], 170)).toBe(true);
+    expect(finishList(p, day, 0, ['Kalisz'], 999)).toBe(false);
+    expect(startList(p, day, 1, { category: 'plant', startedAt: 0, seconds: 60 })).toBe(true);
+    expect(finishList(p, day, 1, ['Klon'], 60, gradeOf)).toBe(true);
+    expect(ladderStage(p.days[day])).toEqual({ kind: 'done' });
+    expect(dayTotal(p.days[day]!)).toBe(430);
+    expect(p.days[day]!.par).toBe(1600);
+    expect(p.days[day]!.grade).toBe(gradeOf(430, 1600));
+  });
+
+  it('an interrupted list card resumes with the time that passed, then counts its words', () => {
+    const p = played();
+    startList(p, day, 0, { category: 'city', startedAt: 1_000_000, seconds: 60, par: 1500 });
+    snapshotList(p, day, 0, ['Kalisz'], 80);
+    const card = p.days[day]!.lists![0]!;
+    expect(listTimeLeft(card, 1_000_000 + 20_000)).toBeCloseTo(40);
+    expect(finalizeExpiredLists(p, 1_000_000 + 30_000)).toBe(false);
+    expect(finalizeExpiredLists(p, 1_000_000 + 61_000)).toBe(true);
+    expect(card).toMatchObject({ done: true, words: ['Kalisz'], score: 80 });
+    expect(ladderStage(p.days[day])).toEqual({ kind: 'list', index: 1, resume: false });
+  });
+
+  it('a card left open on another day closes too, and the used play time survives a clock set back', () => {
+    const p = played();
+    startList(p, day, 0, { category: 'city', startedAt: 1_000_000, seconds: 60, par: 1500 });
+    snapshotList(p, day, 0, ['Kalisz'], 80, 50);
+    snapshotList(p, day, 0, ['Kalisz'], 80, 20);
+    expect(p.days[day]!.lists![0]!.used).toBe(50);
+    expect(finalizeExpiredLists(p, 9_000_000)).toBe(true);
+    expect(p.days[day]!.lists![0]!.done).toBe(true);
+  });
+});
+
+describe('grade of the day', () => {
+  it('maps the day total against the par onto 1..6', () => {
+    expect(gradeOf(0, 1000)).toBe(1);
+    expect(gradeOf(50, 1000)).toBe(2);
+    expect(gradeOf(749, 1000)).toBe(3);
+    expect(gradeOf(750, 1000)).toBe(4);
+    expect(gradeOf(1650, 1000)).toBe(6);
+    expect(toNextGrade(650, 1000)).toEqual({ grade: 4, points: 100 });
+    expect(toNextGrade(2000, 1000)).toBeNull();
+  });
+
+  it('the ladder of a date is frozen (golden)', () => {
+    // Snapshot: changing the seed, the RNG or LADDER_HARD changes these days and must be deliberate (code-21).
+    expect(['2026-12-01', '2026-12-24', '2027-01-01', '2027-03-15'].map((d) => dailyLadder(d))).toMatchSnapshot();
+    for (let i = 0; i < 40; i++) {
+      const d = new Date(2027, 0, 1 + i);
+      const L = dailyLadder(dayKey(d));
+      expect(['city', 'name']).toContain(L.lists[0]);
+      expect([...(LADDER_HARD[L.letter] ?? []), 'city', 'name']).toContain(L.lists[1]);
+      expect(L.lists[0]).not.toBe(L.lists[1]);
+    }
+  });
+
+  it('every frozen card 3 column still has enough answers on its letter', () => {
+    const read = (id: string) => JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8'));
+    for (const [letter, cats] of Object.entries(LADDER_HARD))
+      for (const c of cats) expect(new LetterIndex(c, letter, read(c)).answers.length, `${letter} ${c}`).toBeGreaterThanOrEqual(12);
   });
 });

@@ -22,6 +22,25 @@ export interface DayResult {
   typed?: string[];
   /** Round length in seconds. */
   seconds?: number;
+  /** Day ladder (2026-12-01): the list cards 2 and 3, each one attempt, in order. */
+  lists?: ListCard[];
+  /** Par of the day for the grade, fixed when card 2 starts (a later dictionary update does not regrade). */
+  par?: number;
+  /** Grade 1..6, set when card 3 is done. */
+  grade?: number;
+}
+
+/** A list card of the day ladder: one column, one minute, saved after every stamp (an app closed mid-card resumes). */
+export interface ListCard {
+  category: CategoryId;
+  words: string[];
+  score: number;
+  done: boolean;
+  /** Wall-clock start (ms): the clock runs on while the app is closed. */
+  startedAt: number;
+  seconds: number;
+  /** Play seconds used at the last save: a resume never gets more time than that left (clock set back, code-12). */
+  used?: number;
 }
 
 export interface Progress {
@@ -190,4 +209,71 @@ export function recordRanked(p: Progress, week: string, score: number, used: rea
   if (score <= p.weekly.best) return false;
   p.weekly.best = score;
   return true;
+}
+
+/** Where the day ladder stands: card 1, a list card (index 0 = card 2, 1 = card 3; maybe interrupted) or done. */
+export type LadderStage = { kind: 'card1' } | { kind: 'list'; index: 0 | 1; resume: boolean } | { kind: 'done' };
+
+export function ladderStage(day: DayResult | undefined): LadderStage {
+  if (!day || !day.done) return { kind: 'card1' };
+  for (const index of [0, 1] as const) {
+    const card = day.lists?.[index];
+    if (!card) return { kind: 'list', index, resume: false };
+    if (!card.done) return { kind: 'list', index, resume: true };
+  }
+  return { kind: 'done' };
+}
+
+/** Card 1 plus the list cards. */
+export const dayTotal = (day: DayResult): number => day.score + (day.lists ?? []).reduce((sum, c) => sum + c.score, 0);
+
+/** Starts list card `index` (one attempt, in order, after card 1). Card 2 also fixes the par of the day. */
+export function startList(
+  p: Progress,
+  today: string,
+  index: 0 | 1,
+  setup: { category: CategoryId; startedAt: number; seconds: number; par?: number },
+): boolean {
+  const day = p.days[today];
+  const stage = ladderStage(day);
+  if (!day || stage.kind !== 'list' || stage.index !== index || stage.resume) return false;
+  day.lists = [...(day.lists ?? []), { category: setup.category, words: [], score: 0, done: false, startedAt: setup.startedAt, seconds: setup.seconds }];
+  if (index === 0 && setup.par) day.par = setup.par;
+  return true;
+}
+
+/** Saves a running list card (after every stamp). */
+export function snapshotList(p: Progress, today: string, index: 0 | 1, words: string[], score: number, used?: number): void {
+  const card = p.days[today]?.lists?.[index];
+  if (card && !card.done) Object.assign(card, { words, score }, used !== undefined ? { used: Math.max(card.used ?? 0, used) } : {});
+}
+
+/** Seconds left of a list card (the clock ran on while the app was closed). */
+export function listTimeLeft(card: ListCard, now: number): number {
+  if (card.done) return 0;
+  return Math.max(0, card.seconds - Math.max(0, now - card.startedAt) / 1000);
+}
+
+/** Ends list card `index` with its words; the last card sets the grade of the day. */
+export function finishList(p: Progress, today: string, index: 0 | 1, words: string[], score: number, grade?: (total: number, par: number) => number): boolean {
+  const day = p.days[today];
+  const card = day?.lists?.[index];
+  if (!day || !card || card.done) return false;
+  Object.assign(card, { words, score, done: true });
+  if (index === 1 && grade && day.par) day.grade = grade(dayTotal(day), day.par);
+  return true;
+}
+
+/**
+ * Interrupted list cards whose minute is over count with the words they had, on any day (a card left open last
+ * night closes too).
+ */
+export function finalizeExpiredLists(p: Progress, now: number, grade?: (total: number, par: number) => number): boolean {
+  let changed = false;
+  for (const [key, day] of Object.entries(p.days)) {
+    day.lists?.forEach((card, i) => {
+      if (!card.done && listTimeLeft(card, now) <= 1) changed = finishList(p, key, i as 0 | 1, card.words, card.score, grade) || changed;
+    });
+  }
+  return changed;
 }

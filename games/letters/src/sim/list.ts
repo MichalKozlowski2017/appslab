@@ -72,6 +72,8 @@ export class ListRound {
   /** Text typed for the last word stamped at once (an alias may be shorter than the shown name). */
   private spelled: { typed: string; held: string; answer: Answer } | null = null;
   private warned = false;
+  /** Answers that do not count on this sheet (card 1 of the day already had them in this column). */
+  private readonly taken = new Set<Answer>();
 
   constructor(letter: string, index: LetterIndex, rules: Partial<ListRules> = {}) {
     this.letter = letter;
@@ -83,6 +85,28 @@ export class ListRound {
 
   start(): void {
     this.running = true;
+  }
+
+  /** True for an answer card 1 already had in this column. */
+  isTaken(answer: Answer): boolean {
+    return this.taken.has(answer);
+  }
+
+  /** Words that do not count here (already stamped on card 1 in the same column): typing one counts as a repeat. */
+  exclude(names: readonly string[]): void {
+    for (const name of names) {
+      const answer = name ? this.index.lookup(name) : null;
+      if (answer) this.taken.add(answer);
+    }
+  }
+
+  /** Resumes an interrupted sheet: its words (by name) and the time that is really left. */
+  restore(names: readonly string[], timeLeft: number): void {
+    for (const name of names) {
+      const answer = this.index.lookup(name);
+      if (answer && !this.words.some((w) => w.answer === answer)) this.words.push({ answer, points: this.pointsFor(answer), typed: name });
+    }
+    this.timeLeft = Math.min(this.rules.seconds, Math.max(0, timeLeft));
   }
 
   get score(): number {
@@ -223,7 +247,7 @@ export class ListRound {
     this.clear();
     // Keys that still spell this name (stamped through a shorter alias) belong to it, also for a repeated word.
     this.spelled = waited ? null : { typed, held: '', answer };
-    if (existing >= 0) {
+    if (existing >= 0 || this.taken.has(answer)) {
       this.stats.duplicates++;
       return [{ type: 'duplicate', index: existing }];
     }

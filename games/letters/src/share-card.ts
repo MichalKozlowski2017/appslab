@@ -6,13 +6,13 @@ import { Container, Graphics, Rectangle } from 'pixi.js';
 import { shareImage } from '@appslab/core/share';
 import { Scene, type Game, type View } from '@appslab/kit2d';
 import { locale, tr, trCount } from './sim/i18n.ts';
-import type { DayResult } from './sim/progress.ts';
-import { C, text } from './ui.ts';
+import { type DayResult, dayTotal } from './sim/progress.ts';
+import { C, fitText, text } from './ui.ts';
 import { sketchLine, sketchRect, sketchStamp, sketchTile } from './sketch.ts';
 import { artSprite, Paper } from './art.ts';
 
 export const CARD_W = 720;
-export const CARD_H = 1000;
+export const CARD_H = 1060;
 
 export function resultCard(result: DayResult, day: string, streak: number, resolution: number): Container {
   const card = new Container();
@@ -64,7 +64,21 @@ export function resultCard(result: DayResult, day: string, streak: number, resol
     rowY += 84;
   });
 
-  const score = text(tr('scoreOf', { v: result.score, max: result.max }), 56, C.accent, resolution, { fontWeight: '800' });
+  // Day ladder: one line for the list cards (column and how many words), still no answers.
+  if (result.lists?.length) {
+    const lists = result.lists.map((l) => `${tr(`cat_${l.category}`)}: ${trCount('listWords', l.words.length)}`).join(' · ');
+    const line = text(lists, 30, C.ink, resolution, { fontWeight: '700' });
+    line.anchor.set(0.5, 0);
+    line.position.set(CARD_W / 2, rowY + 4);
+    fitText(line, CARD_W - 120);
+    card.addChild(line);
+    rowY += 56;
+  }
+  const headline = result.grade
+    ? `${tr('gradeShort', { letter: result.letter, grade: result.grade })} · ${tr('score', { v: dayTotal(result) })}`
+    : tr('scoreOf', { v: result.score, max: result.max });
+  const score = text(headline, 56, C.accent, resolution, { fontWeight: '800' });
+  fitText(score, CARD_W - 80);
   score.anchor.set(0.5, 0);
   score.position.set(CARD_W / 2, rowY + 24);
   const streakText = text(streak > 0 ? trCount('cardStreak', streak) : ' ', 30, 0xe8742c, resolution, { fontWeight: '800' });

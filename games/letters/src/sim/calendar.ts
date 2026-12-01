@@ -98,3 +98,42 @@ export function dailyRound(key: string): RoundSetup {
   while (chosen.size < COLUMNS) chosen.add(rng.pick(DAILY_POOL));
   return { categories: DAILY_POOL.filter((c) => chosen.has(c)), letter: rng.pick(DAILY_LETTERS) };
 }
+
+/**
+ * Card 3 of the day ladder: the small columns with at least 14 answers on each daily letter (frozen on 2026-12-01;
+ * a test keeps at least 12 so a dictionary trim does not break a day)
+ * from the dictionaries of that day, so the ladder of a date never changes between versions). A letter with none
+ * (F) lists the other big column instead. Checked by a test: every entry still has enough answers.
+ */
+export const LADDER_HARD: Readonly<Record<string, readonly CategoryId[]>> = {
+  A: ['country'],
+  B: ['country', 'animal', 'plant', 'fruitveg'],
+  C: ['animal', 'plant', 'fruitveg'],
+  D: ['animal'],
+  F: [],
+  G: ['country', 'animal', 'plant'],
+  J: ['animal', 'plant'],
+  K: ['country', 'animal', 'plant', 'fruitveg'],
+  L: ['animal', 'plant'],
+  M: ['country', 'animal', 'plant', 'fruitveg'],
+  N: ['animal'],
+  P: ['animal', 'plant', 'fruitveg'],
+  R: ['animal', 'plant', 'fruitveg'],
+  S: ['country', 'animal', 'plant', 'fruitveg'],
+  T: ['animal', 'plant'],
+  W: ['country', 'animal', 'plant'],
+};
+
+/** The letter of the day as a ladder: card 1 (four columns), then two lists (an easy column, then a harder one). */
+export interface DayLadder extends RoundSetup {
+  lists: [CategoryId, CategoryId];
+}
+
+export function dailyLadder(key: string): DayLadder {
+  const base = dailyRound(key);
+  const rng = new Rng(seedOf(`letters-ladder-${key}`));
+  const easy: CategoryId = rng.pick(['city', 'name'] as const);
+  const hard = LADDER_HARD[base.letter] ?? [];
+  const third: CategoryId = hard.length ? rng.pick(hard) : easy === 'city' ? 'name' : 'city';
+  return { ...base, lists: [easy, third] };
+}

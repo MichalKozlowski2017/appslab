@@ -31,3 +31,60 @@ exports[`calendar > golden days: the letter of a date never changes between vers
   },
 ]
 `;
+
+exports[`grade of the day > the ladder of a date is frozen (golden) 1`] = `
+[
+  {
+    "categories": [
+      "country",
+      "name",
+      "plant",
+      "fruitveg",
+    ],
+    "letter": "D",
+    "lists": [
+      "name",
+      "animal",
+    ],
+  },
+  {
+    "categories": [
+      "country",
+      "city",
+      "name",
+      "animal",
+    ],
+    "letter": "R",
+    "lists": [
+      "name",
+      "fruitveg",
+    ],
+  },
+  {
+    "categories": [
+      "country",
+      "name",
+      "animal",
+      "plant",
+    ],
+    "letter": "S",
+    "lists": [
+      "city",
+      "country",
+    ],
+  },
+  {
+    "categories": [
+      "country",
+      "name",
+      "animal",
+      "plant",
+    ],
+    "letter": "P",
+    "lists": [
+      "name",
+      "fruitveg",
+    ],
+  },
+]
+`;

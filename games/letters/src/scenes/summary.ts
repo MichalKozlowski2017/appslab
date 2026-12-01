@@ -10,7 +10,7 @@ import { sfx } from '../sfx.ts';
 import { currentStreak } from '../sim/progress.ts';
 import { shareResult } from '../share-card.ts';
 import { progress, type SaveResult } from '../state.ts';
-import { weekKey } from '../sim/calendar.ts';
+import { dailyLadder, weekKey } from '../sim/calendar.ts';
 import { weeklyBest } from '../sim/progress.ts';
 import { gameServices } from '@appslab/core';
 import { adsPreview, bannerHeight, interstitialDue, placeholder } from '../ads.ts';
@@ -198,13 +198,12 @@ export class SummaryScene extends Scene {
         const streakNow = result.levels.some((l) => l >= 0) ? currentStreak(progress, day) : 0;
         void shareResult(this.game, result, day, streakNow).catch(() => undefined);
       }, { color: '#e8742c' });
-      // Prototype of the day ladder (analysis 2026-12-01): card 2 is a minute of listing on the same letter,
-      // in an easy column the first card did not ask for.
-      const dayCats = this.round.slots.map((x) => x.category);
-      const listBtn = button(tr('listFromDaily', { letter: this.round.letter }), res, async () => {
+      // Day ladder (analysis 2026-12-01): card 2 is a minute of listing on the same letter, then card 3.
+      const ladder = dailyLadder(day);
+      const listBtn = button(tr('dailyCard2', { cat: tr(`cat_${ladder.lists[0]}`), letter: ladder.letter }), res, async () => {
         const { ListScene } = await import('./list.ts');
-        void this.game.scenes.go(new ListScene({ letter: this.round.letter, avoid: dayCats, fromDaily: true }), { fade: 0.2, color: 0xfffdf7 });
-      });
+        void this.game.scenes.go(new ListScene({ daily: { day, index: 0 } }), { fade: 0.2, color: 0xfffdf7 });
+      }, { fontSize: 36 });
       shareBtn.setColor('#e8742c');
       this.buttons = [listBtn, shareBtn, button(tr('menu'), res, toMenu, { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 })];
     } else {
