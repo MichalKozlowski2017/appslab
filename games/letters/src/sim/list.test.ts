@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { type DictEntry, LetterIndex } from './dictionary.ts';
+import { ListRound } from './list.ts';
+
+const CITIES: DictEntry[] = [
+  { n: 'Kraków', p: 370, a: ['Krakau'] },
+  { n: 'Koło', p: 80 },
+  { n: 'Kołobrzeg', p: 120 },
+  { n: 'Kalisz', p: 150 },
+  { n: 'Kutno', p: 150 },
+  { n: 'Kędzierzyn-Koźle', p: 60 },
+];
+
+const make = () => {
+  const r = new ListRound('K', new LetterIndex('city', 'K', CITIES));
+  r.start();
+  return r;
+};
+const typeAll = (r: ListRound, text: string) => text.split('').flatMap((ch) => r.type(ch));
+
+describe('list sheet', () => {
+  it('a known word goes to the list at once and the field clears for the next one', () => {
+    const r = make();
+    const events = typeAll(r, 'alisz');
+    expect(events).toMatchObject([{ type: 'stamp', index: 0 }]);
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kalisz']);
+    expect(r.typed).toBe('K');
+    typeAll(r, 'utno');
+    expect(r.words).toHaveLength(2);
+    expect(r.score).toBe(r.words[0]!.points + r.words[1]!.points);
+    expect(r.words[0]!.points).toBe(50 + 10 * r.words[0]!.answer.rarity);
+  });
+
+  it('a word that starts a longer one waits for the pause, and going on takes the stamp back', () => {
+    const r = make();
+    typeAll(r, 'olo');
+    expect(r.words).toHaveLength(0);
+    expect(r.status).toBe('waiting');
+    expect(r.tick(0.7)).toMatchObject([{ type: 'stamp' }]);
+    expect(r.words[0]!.answer.name).toBe('Koło');
+    const events = typeAll(r, 'brzeg');
+    expect(events[0]).toEqual({ type: 'unstamp', index: 0 });
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kołobrzeg']);
+    expect(r.stats.carried).toBe(1);
+  });
+
+  it('after the continue window a new word starts fresh', () => {
+    const r = make();
+    typeAll(r, 'olo');
+    r.tick(0.7);
+    r.tick(2);
+    typeAll(r, 'alisz');
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Koło', 'Kalisz']);
+  });
+
+  it('the same place twice (also by another spelling) does not count again', () => {
+    const r = make();
+    typeAll(r, 'rakow');
+    const events = typeAll(r, 'rakau');
+    expect(events).toEqual([{ type: 'duplicate', index: 0 }]);
+    expect(r.words).toHaveLength(1);
+    expect(r.typed).toBe('K');
+    expect(r.stats.duplicates).toBe(1);
+  });
+
+  it('an unknown word says so after a pause; Done clears it for the next one', () => {
+    const r = make();
+    typeAll(r, 'xyzw');
+    expect(r.tick(1)).toEqual([{ type: 'unknown' }]);
+    expect(r.status).toBe('unknown');
+    r.done();
+    expect(r.typed).toBe('K');
+    expect(r.words).toHaveLength(0);
+  });
+
+  it('an alias shorter than the name stamps at once, and the rest of the name does not start the next word', () => {
+    const entries: DictEntry[] = [{ n: 'Kalisz', p: 150, a: ['Kalis'] }, { n: 'Kutno', p: 150 }];
+    const r = new ListRound('K', new LetterIndex('city', 'K', entries));
+    r.start();
+    typeAll(r, 'alisz');
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kalisz']);
+    expect(r.typed).toBe('K');
+    typeAll(r, 'utno');
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kalisz', 'Kutno']);
+    // A next word that starts with the last letter of the previous one is not swallowed ("Kutno", then "Koło").
+    typeAll(r, 'o');
+    expect(r.typed).toBe('Ko');
+  });
+
+  it('a full word that starts a longer name does not eat the next one (Stany, then Szwecja)', () => {
+    const entries: DictEntry[] = [{ n: 'Stany Zjednoczone', p: 300, a: ['Stany'] }, { n: 'Szwecja', p: 200 }];
+    const r = new ListRound('S', new LetterIndex('country', 'S', entries));
+    r.start();
+    typeAll(r, 'tany');
+    typeAll(r, 'zwecja');
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Stany Zjednoczone', 'Szwecja']);
+  });
+
+  it('a word one typo away when the time runs out still counts', () => {
+    const r = make();
+    r.tick(59.5);
+    typeAll(r, 'utnoo');
+    r.tick(1);
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kutno']);
+  });
+
+  it('after "unknown" the next letter starts a new word', () => {
+    const r = make();
+    typeAll(r, 'xyzw');
+    r.tick(1);
+    typeAll(r, 'utno');
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kutno']);
+  });
+
+  it('one typo is forgiven', () => {
+    const r = make();
+    typeAll(r, 'utnoo');
+    r.tick(1);
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kutno']);
+  });
+
+  it('the buzzer ends the sheet and counts a word still waiting on the pause', () => {
+    const r = make();
+    r.tick(59.8);
+    typeAll(r, 'olo');
+    const events = r.tick(0.5);
+    expect(events.map((e) => e.type)).toEqual(['stamp', 'end']);
+    expect(r.ended).toBe(true);
+    expect(r.type('a')).toEqual([]);
+  });
+
+  it('Finish ends at once', () => {
+    const r = make();
+    typeAll(r, 'alisz');
+    expect(r.quit()).toEqual([{ type: 'end' }]);
+    expect(r.ended).toBe(true);
+  });
+});

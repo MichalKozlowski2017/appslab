@@ -22,6 +22,11 @@ interface Touch {
 }
 
 const GAP = 6;
+/**
+ * Key labels in the system font: in the hand-drawn game font the l with stroke at key size reads as "t" (playtest-13, twice).
+ * The phone's own keyboard font tells every Polish letter apart at a glance; the keys stay drawn.
+ */
+const KEY_FONT = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
 const ROW_GAP = 10;
 const SIDE = 8;
 
@@ -48,7 +53,7 @@ export class Keyboard extends Container {
     this.tweens = tweens;
     this.timers = timers;
     this.res = resolution;
-    this.previewText = text('', 64, C.ink, resolution, { fontWeight: '800' });
+    this.previewText = text('', 64, C.ink, resolution, { fontWeight: '600', fontFamily: KEY_FONT });
     this.previewText.anchor.set(0.5);
     this.preview.addChild(this.previewPlate, this.previewText);
     this.preview.visible = false;
@@ -99,7 +104,7 @@ export class Keyboard extends Container {
         const plate = new Graphics();
         const label = id === 'BACK' ? '⌫' : id === 'SPACE' ? tr('space') : id === 'DONE' ? tr('done') : id;
         const size = id === 'SPACE' || id === 'DONE' ? 30 : id === 'BACK' ? 40 : 46;
-        const t = text(label, size, C.ink, this.res, { fontWeight: special ? '700' : '600' });
+        const t = text(label, size, C.ink, this.res, { fontWeight: special ? '600' : '500', fontFamily: KEY_FONT });
         t.anchor.set(0.5, 0.55);
         face.addChild(plate, t);
         this.addChild(face);

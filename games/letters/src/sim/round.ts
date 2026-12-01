@@ -115,6 +115,8 @@ export class Round {
   endReason: 'time' | 'filled' | 'quit' | null = null;
   /** Column stamped after a prefix pause, while the player may still be typing the longer word. */
   private pausedStamp: number | null = null;
+  /** Column stamped at once (an alias may be shorter than the shown name), and the text typed for it so far. */
+  private spelled: { slot: number; typed: string; held: string } | null = null;
   private warned = false;
 
   constructor(letter: string, indexes: readonly LetterIndex[], rules: Partial<RoundRules> = {}) {
@@ -184,6 +186,10 @@ export class Round {
   type(ch: string): RoundEvent[] {
     if (!this.accepting()) return [];
     this.stats.keys++;
+    return this.holdForName(ch) ?? this.typeKey(ch);
+  }
+
+  private typeKey(ch: string): RoundEvent[] {
     const carried = this.carryOn(ch);
     if (carried) return carried;
     const slot = this.at(this.active);
@@ -194,6 +200,34 @@ export class Round {
     if (slot.typed.length >= MAX_TEXT) return [];
     slot.typed += ch;
     return this.edited(this.active);
+  }
+
+  /**
+   * A word stamped at once through a shorter alias ("Kalis" -> Kalisz, "Stany" -> Stany Zjednoczone): keys that may
+   * still be finishing its shown name are held back. The whole name typed: they were its letters and vanish.
+   * Any other key: the held keys were the start of the next word ("Stany", then "Szymon") and are typed there.
+   * Returns null when the key is not held (type it normally).
+   */
+  private holdForName(ch: string): RoundEvent[] | null {
+    const s = this.spelled;
+    if (!s) return null;
+    const prev = this.at(s.slot);
+    const fresh = s.slot === this.active || this.at(this.active).typed === this.letter;
+    const how = fresh && prev.status === 'stamped' && prev.answer ? LetterIndex.spelling(s.typed + s.held + ch, prev.answer) : null;
+    if (how === 'prefix') {
+      s.held += ch;
+      return [];
+    }
+    this.spelled = null;
+    if (how === 'full') return [];
+    return [...s.held, ch].flatMap((c) => this.typeKey(c));
+  }
+
+  /** Types the held keys into the next word now (Done, or another column chosen). */
+  private releaseHeld(): RoundEvent[] {
+    const held = this.spelled?.held ?? '';
+    this.spelled = null;
+    return [...held].flatMap((c) => this.typeKey(c));
   }
 
   /**
@@ -220,6 +254,11 @@ export class Round {
     const slot = this.at(this.active);
     this.stats.backspaces++;
     this.pausedStamp = null;
+    if (this.spelled?.held) {
+      this.spelled.held = this.spelled.held.slice(0, -1);
+      return [];
+    }
+    this.spelled = null;
     if (slot.status === 'stamped') return this.reopen(this.active);
     if (slot.typed.length <= this.letter.length) return [];
     slot.typed = slot.typed.slice(0, -1);
@@ -230,6 +269,15 @@ export class Round {
   done(): RoundEvent[] {
     if (!this.accepting()) return [];
     this.stats.doneKeys++;
+    if (this.spelled?.held) {
+      const released = this.releaseHeld();
+      return [...released, ...this.finishWord()];
+    }
+    this.spelled = null;
+    return this.finishWord();
+  }
+
+  private finishWord(): RoundEvent[] {
     const slot = this.at(this.active);
     if (slot.status === 'stamped') return this.advance();
     this.pausedStamp = null;
@@ -243,6 +291,7 @@ export class Round {
   select(i: number): RoundEvent[] {
     if (!this.accepting() || i < 0 || i >= this.slots.length) return [];
     this.pausedStamp = null;
+    this.spelled = null;
     const events: RoundEvent[] = [];
     const left = this.active;
     if (i !== left) {
@@ -338,6 +387,7 @@ export class Round {
     slot.waitedStamp = waited;
     slot.idle = 0;
     this.pausedStamp = waited ? i : null;
+    this.spelled = waited ? null : { slot: i, typed: slot.typed, held: '' };
     this.stats.stamps++;
     const events: RoundEvent[] = [{ type: 'stamp', slot: i, answer, points: this.pointsFor(answer, slot.category), used: this.isUsed(answer, slot.category) }];
     if (i === this.active) events.push(...this.advance());

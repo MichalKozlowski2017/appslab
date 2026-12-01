@@ -24,6 +24,7 @@ export class MenuScene extends Scene {
   private ranked!: Button;
   private rankedHint!: Text;
   private training!: Button;
+  private list!: Button;
   private stats!: Button;
   private settings!: Button;
   private play: Button | null = null;
@@ -130,11 +131,13 @@ export class MenuScene extends Scene {
     this.rankedHint = text(best > 0 ? tr('rankedHint', { v: best }) : tr('rankedHintNone'), 26, best > 0 ? 0xe8742c : C.muted, res, { fontWeight: '700' });
     this.rankedHint.anchor.set(0.5, 0);
     fitText(this.rankedHint, 620);
-    const small = { width: 210, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 };
+    const small = { width: 158, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 22 };
     this.training = button(tr('training'), res, () => void this.go('training'), small);
+    // Prototype of the list sheet (analysis 2026-12-01).
+    this.list = button(tr('listMenu'), res, () => void this.go('list'), small);
     this.stats = button(tr('stats'), res, () => void this.go('stats'), small);
     this.settings = button(tr('settings'), res, () => void this.go('settings'), small);
-    this.addChild(this.ranked, this.rankedHint, this.training, this.stats, this.settings);
+    this.addChild(this.ranked, this.rankedHint, this.training, this.list, this.stats, this.settings);
 
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
@@ -147,7 +150,7 @@ export class MenuScene extends Scene {
     this.game.markReady();
   }
 
-  private async go(where: 'daily' | 'ranked' | 'training' | 'stats' | 'settings'): Promise<void> {
+  private async go(where: 'daily' | 'ranked' | 'training' | 'list' | 'stats' | 'settings'): Promise<void> {
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
       const d = progress.days[today()];
@@ -160,6 +163,9 @@ export class MenuScene extends Scene {
     } else if (where === 'training') {
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'training' }), fade);
+    } else if (where === 'list') {
+      const { ListScene } = await import('./list.ts');
+      await this.game.scenes.go(new ListScene(), fade);
     } else if (where === 'stats') {
       const { StatsScene } = await import('./stats.ts');
       await this.game.scenes.go(new StatsScene(), fade);
@@ -202,9 +208,11 @@ export class MenuScene extends Scene {
     this.ranked.position.set(w / 2, y);
     this.rankedHint.position.set(w / 2, y + 60);
     y += 160 + gap;
-    this.training.position.set(w / 2 - 228, y);
-    this.stats.position.set(w / 2, y);
-    this.settings.position.set(w / 2 + 228, y);
+    const step = 170;
+    this.training.position.set(w / 2 - step * 1.5, y);
+    this.list.position.set(w / 2 - step * 0.5, y);
+    this.stats.position.set(w / 2 + step * 0.5, y);
+    this.settings.position.set(w / 2 + step * 1.5, y);
   }
 }
 

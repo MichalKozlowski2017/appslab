@@ -1,0 +1,261 @@
+/**
+ * The list sheet (prototype, analysis 2026-12-01): one column, one letter, 60 seconds, as many words as you can.
+ * A stamped word goes to the list and the field clears for the next one. Same dictionary rules as the round:
+ * exact words stamp at once, prefixes of longer words after a short pause ("Kolo" vs "Kolobrzeg"), one typo is
+ * forgiven, a word already on the list does not count twice.
+ */
+import { type Answer, LetterIndex } from './dictionary.ts';
+
+export interface ListRules {
+  seconds: number;
+  prefixPause: number;
+  unknownPause: number;
+  /** After a pause stamp, keys that keep spelling a longer word take that stamp back and go on ("Kolo|brzeg"). */
+  continueWindow: number;
+  basePoints: number;
+  rarityPoints: number;
+}
+
+export const LIST_RULES: ListRules = {
+  seconds: 60,
+  prefixPause: 0.6,
+  unknownPause: 0.9,
+  continueWindow: 1.5,
+  basePoints: 50,
+  rarityPoints: 10,
+};
+
+export type ListStatus = 'typing' | 'waiting' | 'unknown';
+
+export type ListEvent =
+  | { type: 'stamp'; answer: Answer; points: number; index: number }
+  /** The last word went back to the field (the player was only slow on a longer word). */
+  | { type: 'unstamp'; index: number }
+  | { type: 'duplicate'; index: number }
+  | { type: 'unknown' }
+  | { type: 'warning' }
+  | { type: 'end' };
+
+export interface ListWord {
+  answer: Answer;
+  points: number;
+  /** What the player typed (raw), to continue it after a pause stamp. */
+  typed: string;
+}
+
+export interface ListStats {
+  keys: number;
+  backspaces: number;
+  duplicates: number;
+  unknowns: number;
+  carried: number;
+  doneKeys: number;
+  elapsed: number;
+}
+
+const MAX_TEXT = 28;
+
+export class ListRound {
+  readonly letter: string;
+  readonly index: LetterIndex;
+  readonly rules: ListRules;
+  readonly words: ListWord[] = [];
+  readonly stats: ListStats = { keys: 0, backspaces: 0, duplicates: 0, unknowns: 0, carried: 0, doneKeys: 0, elapsed: 0 };
+  typed: string;
+  status: ListStatus = 'typing';
+  timeLeft: number;
+  running = false;
+  ended = false;
+  private idle = 0;
+  /** Seconds since the last word was stamped after a prefix pause (null: it was not, or the window is over). */
+  private sincePaused: number | null = null;
+  /** Text typed for the last word stamped at once (an alias may be shorter than the shown name). */
+  private spelled: { typed: string; held: string; answer: Answer } | null = null;
+  private warned = false;
+
+  constructor(letter: string, index: LetterIndex, rules: Partial<ListRules> = {}) {
+    this.letter = letter;
+    this.index = index;
+    this.rules = { ...LIST_RULES, ...rules };
+    this.typed = letter;
+    this.timeLeft = this.rules.seconds;
+  }
+
+  start(): void {
+    this.running = true;
+  }
+
+  get score(): number {
+    return this.words.reduce((sum, w) => sum + w.points, 0);
+  }
+
+  pointsFor(answer: Answer): number {
+    return this.rules.basePoints + answer.rarity * this.rules.rarityPoints;
+  }
+
+  type(ch: string): ListEvent[] {
+    if (!this.accepting()) return [];
+    this.stats.keys++;
+    return this.holdForName(ch) ?? this.typeKey(ch);
+  }
+
+  /**
+   * A word stamped at once through a shorter alias ("Kalis" -> Kalisz, "Stany" -> Stany Zjednoczone): keys that may
+   * still finish its shown name are held back; the whole name typed, they vanish; any other key releases them as the
+   * start of the next word ("Stany", then "Szwecja").
+   */
+  private holdForName(ch: string): ListEvent[] | null {
+    const s = this.spelled;
+    if (!s) return null;
+    const how = this.typed === this.letter ? LetterIndex.spelling(s.typed + s.held + ch, s.answer) : null;
+    if (how === 'prefix') {
+      s.held += ch;
+      return [];
+    }
+    this.spelled = null;
+    if (how === 'full') return [];
+    return [...s.held, ch].flatMap((c) => this.typeKey(c));
+  }
+
+  private typeKey(ch: string): ListEvent[] {
+    const carried = this.carryOn(ch);
+    if (carried) return carried;
+    // After "unknown" the next letter starts a new word: on a list the player moves on rather than fixing.
+    if (this.status === 'unknown') this.clear();
+    if (this.typed === this.letter && ch.toLocaleLowerCase('pl') === this.letter.toLocaleLowerCase('pl')) return [];
+    if ((ch === ' ' || ch === '-') && /[\s-]$/.test(this.typed)) return [];
+    if (this.typed.length >= MAX_TEXT) return [];
+    this.typed += ch;
+    return this.edited();
+  }
+
+  backspace(): ListEvent[] {
+    if (!this.accepting()) return [];
+    this.stats.backspaces++;
+    this.sincePaused = null;
+    if (this.spelled?.held) {
+      this.spelled.held = this.spelled.held.slice(0, -1);
+      return [];
+    }
+    this.spelled = null;
+    if (this.typed.length <= this.letter.length) return [];
+    this.typed = this.typed.slice(0, -1);
+    return this.edited();
+  }
+
+  /** "Done": stamp the word now if it is known; an unknown word (or an empty field) is cleared for the next one. */
+  done(): ListEvent[] {
+    if (!this.accepting()) return [];
+    this.stats.doneKeys++;
+    this.sincePaused = null;
+    // Held keys were the start of a new word after all.
+    const held = this.spelled?.held ?? '';
+    this.spelled = null;
+    const released = [...held].flatMap((c) => this.typeKey(c));
+    const answer = this.index.lookup(this.typed) ?? this.index.closest(this.typed);
+    if (answer) return [...released, ...this.accept(answer, false)];
+    this.clear();
+    return released;
+  }
+
+  tick(dt: number): ListEvent[] {
+    if (!this.running || this.ended) return [];
+    const events: ListEvent[] = [];
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    this.stats.elapsed += dt;
+    this.idle += dt;
+    if (this.sincePaused !== null) {
+      this.sincePaused += dt;
+      if (this.sincePaused > this.rules.continueWindow) this.sincePaused = null;
+    }
+    if (!this.warned && this.timeLeft <= 10) {
+      this.warned = true;
+      events.push({ type: 'warning' });
+    }
+    if (this.status === 'waiting' && this.idle >= this.rules.prefixPause) {
+      const answer = this.index.lookup(this.typed);
+      if (answer) events.push(...this.accept(answer, true));
+    } else if (this.status === 'typing' && this.typed.length > this.letter.length && this.idle >= this.rules.unknownPause && !this.index.hasPrefix(this.typed)) {
+      const near = this.index.closest(this.typed);
+      events.push(...(near ? this.accept(near, false) : this.markUnknown()));
+    }
+    if (this.timeLeft <= 0) {
+      // A valid word still waiting on the prefix pause at the buzzer counts.
+      events.push(...this.settle());
+      this.ended = true;
+      this.running = false;
+      events.push({ type: 'end' });
+    }
+    return events;
+  }
+
+  /** Ends now (the Finish button). */
+  quit(): ListEvent[] {
+    if (!this.accepting()) return [];
+    const events = this.settle();
+    this.ended = true;
+    this.running = false;
+    return [...events, { type: 'end' }];
+  }
+
+  /** A valid word (or one typo away) still in the field when the sheet ends counts. */
+  private settle(): ListEvent[] {
+    if (this.typed.length <= this.letter.length) return [];
+    const answer = this.index.lookup(this.typed) ?? this.index.closest(this.typed);
+    return answer ? this.accept(answer, false) : [];
+  }
+
+  private accepting(): boolean {
+    return this.running && !this.ended;
+  }
+
+  private edited(): ListEvent[] {
+    this.idle = 0;
+    const answer = this.index.lookup(this.typed);
+    if (answer && !this.index.hasLonger(this.typed)) return this.accept(answer, false);
+    this.status = answer ? 'waiting' : 'typing';
+    return [];
+  }
+
+  private accept(answer: Answer, waited: boolean): ListEvent[] {
+    const typed = this.typed;
+    const existing = this.words.findIndex((w) => w.answer === answer);
+    this.clear();
+    // Keys that still spell this name (stamped through a shorter alias) belong to it, also for a repeated word.
+    this.spelled = waited ? null : { typed, held: '', answer };
+    if (existing >= 0) {
+      this.stats.duplicates++;
+      return [{ type: 'duplicate', index: existing }];
+    }
+    const points = this.pointsFor(answer);
+    this.words.push({ answer, points, typed });
+    this.sincePaused = waited ? 0 : null;
+    return [{ type: 'stamp', answer, points, index: this.words.length - 1 }];
+  }
+
+  /** The pause stamped "Kolo", but the next key keeps spelling "Kolobrzeg": take that stamp back and go on. */
+  private carryOn(ch: string): ListEvent[] | null {
+    const since = this.sincePaused;
+    this.sincePaused = null;
+    if (since === null || this.typed !== this.letter) return null;
+    const last = this.words.at(-1);
+    if (!last || !this.index.hasLonger(last.typed + ch)) return null;
+    this.words.pop();
+    this.stats.carried++;
+    this.typed = last.typed + ch;
+    return [{ type: 'unstamp', index: this.words.length }, ...this.edited()];
+  }
+
+  private markUnknown(): ListEvent[] {
+    if (this.status === 'unknown') return [];
+    this.status = 'unknown';
+    this.stats.unknowns++;
+    return [{ type: 'unknown' }];
+  }
+
+  private clear(): void {
+    this.typed = this.letter;
+    this.status = 'typing';
+    this.idle = 0;
+  }
+}

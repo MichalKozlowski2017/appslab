@@ -257,6 +257,42 @@ describe('round', () => {
   });
 });
 
+describe('aliases shorter than the name', () => {
+  it('the keys that finish the shown name stay with the stamped column', () => {
+    const entries: DictEntry[] = [{ n: 'Kalisz', p: 150, a: ['Kalis'] }, { n: 'Kamil', p: 150 }];
+    const r = new Round('K', [new LetterIndex('city', 'K', entries), new LetterIndex('name', 'K', entries)]);
+    r.start();
+    typeAll(r, 'alisz');
+    expect(r.slots[0]!.answer?.name).toBe('Kalisz');
+    expect(r.slots[1]!.typed).toBe('K');
+    typeAll(r, 'amil');
+    expect(r.slots[1]!.answer?.name).toBe('Kamil');
+  });
+});
+
+describe('short aliases on the real dictionaries', () => {
+  const real = (cats: string[], letter: string) =>
+    new Round(letter, cats.map((c) => new LetterIndex(c as never, letter, dict(c))));
+  const play = (r: Round, words: string[]) => {
+    r.start();
+    for (const w of words) typeAll(r, w);
+    r.tick(1);
+    return r.slots.map((s) => s.answer?.name ?? s.typed);
+  };
+
+  it('a full word that is also the start of a longer name does not eat the next word', () => {
+    expect(play(real(['country', 'name'], 'S'), ['tany', 'zymon'])).toEqual(['Stany Zjednoczone', 'Szymon']);
+    expect(play(real(['plant', 'fruitveg'], 'K'), ['asztan', 'okos'])[1]).toBe('Kokos');
+    expect(play(real(['fruitveg', 'country'], 'S'), ['zczypior', 'erbia'])[1]).toBe('Serbia');
+  });
+
+  it('typing the whole name after its alias stamped it keeps the next column clean', () => {
+    const r = real(['country', 'name'], 'S');
+    expect(play(r, ['tany Zjednoczone', 'zymon'])).toEqual(['Stany Zjednoczone', 'Szymon']);
+    expect(play(real(['city', 'name'], 'K'), ['alisz', 'amil'])).toEqual(['Kalisz', 'Kamil']);
+  });
+});
+
 describe('ranked scoring', () => {
   const index = () => [new LetterIndex('city', 'K', CITIES)];
   const finishFilled = (r: Round) => {

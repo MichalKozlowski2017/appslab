@@ -19,17 +19,18 @@ setButtonSound(() => sfx(game.sound).ui());
 // Leaderboards (Game Center / Play Games): sign-in at start; boards without ids stay off.
 void gameServices.init(GAME_SERVICES);
 
-// Playtests can jump to a screen: ?scene=menu | round | daily | stats | settings | tutorial (with ?fresh for a clean save).
+// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | settings | tutorial (with ?fresh for a clean save).
 const scene = params.get('scene');
 if (scene === 'card') {
   // The share card of the last played letter of the day (or a sample when nothing was played).
   const { CardScene } = await import('./share-card.ts');
   const { currentStreak } = await import('./sim/progress.ts');
   const last = Object.keys(progress.days).sort().pop();
-  const result = last ? progress.days[last]! : { letter: 'K', categories: ['country', 'city', 'animal', 'plant'], score: 31, max: 40, answers: [], levels: [0, 2, -1, 1], done: true } as const;
+  const result = last ? progress.days[last]! : { letter: 'K', categories: ['country', 'city', 'animal', 'plant'], score: 310, max: 400, answers: [], levels: [0, 2, -1, 1], done: true } as const;
   await game.scenes.go(new CardScene({ ...result, categories: [...result.categories], answers: [...result.answers], levels: [...result.levels] }, last ?? today(), last ? currentStreak(progress, today()) : 3), { fade: 0 });
 } else if (scene === 'stats') await game.scenes.go(new (await import('./scenes/stats.ts')).StatsScene(), { fade: 0 });
 else if (scene === 'settings') await game.scenes.go(new (await import('./scenes/settings.ts')).SettingsScene(), { fade: 0 });
+else if (scene === 'list') await game.scenes.go(new (await import('./scenes/list.ts')).ListScene(), { fade: 0 });
 else if (scene === 'round' || scene === 'ranked' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
   const { RoundScene } = await import('./scenes/round.ts');
   const mode =

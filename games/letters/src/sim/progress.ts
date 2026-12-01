@@ -37,6 +37,8 @@ export interface Progress {
   /** Distinct words stamped per category (the collection). */
   words: Partial<Record<CategoryId, string[]>>;
   tutorialDone: boolean;
+  /** List sheet prototype: most words on one sheet. */
+  listBest: number;
   /** reportWords: send words the game did not know (anonymously) for the dictionary review. */
   settings: { sound: boolean; haptics: boolean; keyHaptics: boolean; reportWords: boolean };
 }
@@ -50,6 +52,7 @@ export const freshProgress = (): Progress => ({
   weekly: { week: '', best: 0, rounds: 0, used: [] },
   words: {},
   tutorialDone: false,
+  listBest: 0,
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
 });
 

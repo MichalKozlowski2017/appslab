@@ -166,6 +166,19 @@ export class LetterIndex {
     return !second || best.share >= second.share * 10 ? best : null;
   }
 
+  /**
+   * How the typed text relates to the shown name of `answer`, letter by letter (doubled letters are not merged:
+   * "Kutno" + "o" is not more of Kutno): 'full' when it spells the whole name, 'prefix' when it may still become
+   * it ("Kalis" stamped Kalisz through an alias; "Stany" + "z" may be "Stany Zjednoczone"), otherwise null.
+   */
+  static spelling(text: string, answer: Answer): 'full' | 'prefix' | null {
+    const plain = (t: string) =>
+      t.toLocaleLowerCase('pl').split(L_STROKE).join('l').normalize('NFD').replace(/\p{M}/gu, '').replace(/[\s\-.'’]/g, '');
+    const name = plain(answer.name);
+    const typed = plain(text);
+    return name === typed ? 'full' : name.startsWith(typed) ? 'prefix' : null;
+  }
+
   /** True when some answer starts with the typed text (the player may still be on the way). */
   hasPrefix(text: string): boolean {
     return this.someWithPrefix(answerKey(text), () => true);
