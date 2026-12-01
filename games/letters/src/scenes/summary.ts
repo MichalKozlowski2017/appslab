@@ -113,6 +113,7 @@ export class SummaryScene extends Scene {
     const headColor = duel ? (duel.outcome === 'win' ? 0x2e9d57 : duel.outcome === 'tie' ? C.ink : C.danger) : C.accent;
     this.total = text(headline, 52, headColor, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
+    fitText(this.total, 640);
     const speed = this.round.speedPoints > 0 ? ` · ${tr('speedBonus', { v: this.round.speedPoints })}` : '';
     const noteText = ranked
       ? (this.newWeekly ? tr('newWeekly') : tr('weeklyBest', { v: weeklyBest(progress, weekKey(new Date())) })) + speed

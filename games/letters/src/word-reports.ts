@@ -10,6 +10,7 @@ import { params } from './data.ts';
 import { progress } from './state.ts';
 import type { CategoryId } from './sim/dictionary.ts';
 import { type Round, unknownWords } from './sim/round.ts';
+import type { SheetRound } from './sim/sheet.ts';
 
 export const WORDS_ENABLED = true;
 export const WORDS_URL = 'https://letters-stats.vercel.app/api/words';
@@ -30,7 +31,15 @@ export async function loadWordReports(): Promise<void> {
 }
 
 export function reportWords(round: Round): void {
-  const words = unknownWords(round);
+  queueWords(unknownWords(round));
+}
+
+/** Unknown words of a School duel on the open sheet (kept by each column as typed). */
+export function reportSheetWords(sheet: SheetRound): void {
+  queueWords(sheet.columns.flatMap((col, i) => col.unknownTyped.filter((w) => !col.index.hasPrefix(w)).map((w) => ({ c: sheet.categories[i]!, l: sheet.letter, w }))));
+}
+
+function queueWords(words: WordReport[]): void {
   if (!words.length) return;
   queue = [...queue, ...words].slice(-MAX_QUEUE);
   void store.save({ queue });

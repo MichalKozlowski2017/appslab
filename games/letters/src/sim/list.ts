@@ -76,6 +76,8 @@ export class ListRound {
    */
   private spelled: { typed: string; held: string; answer: Answer; source: StampSource; since: number } | null = null;
   private warned = false;
+  /** Words the game did not know, as typed (the field clears at the next key, so they are kept here). */
+  readonly unknownTyped: string[] = [];
   /** Answers that do not count on this sheet (card 1 of the day already had them in this column). */
   private readonly taken = new Set<Answer>();
 
@@ -237,6 +239,38 @@ export class ListRound {
     return events;
   }
 
+  /**
+   * The open sheet moves on after a column's first word: is this key still part of the stamped word here (held for its
+   * name, a plural alias, a carry-on after the pause)? Null when it is; otherwise the text that starts the next word
+   * elsewhere (held keys and this key), taken out of this column. Mirrors holdForName and carryOn without typing.
+   */
+  splitOff(ch: string, target: LetterIndex): string | null {
+    if (!this.accepting() || this.typed !== this.letter) return null;
+    const s = this.spelled;
+    if (s) {
+      const text = s.typed + s.held + ch;
+      const how = LetterIndex.spelling(text, s.answer);
+      const alias = how === null && s.source === 'typed' && (s.held !== '' || s.since < this.rules.prefixPause) ? this.index.aliasSpelling(text, s.answer) : null;
+      if (how !== null || alias) return null;
+    }
+    const last = this.words.at(-1);
+    if (this.sincePaused !== null && last && this.index.hasLonger(last.typed + ch, last.answer, true)) return null;
+    // Whether the held keys with this one start a known word is asked of the column they go to (Round.holdForName).
+    const wholeAlias = !!s && s.since >= this.rules.prefixPause && this.aliasDone() && !target.hasKnownPrefix(this.typed + s.held + ch);
+    const held = s && !wholeAlias ? s.held : '';
+    this.spelled = null;
+    this.sincePaused = null;
+    return held + ch;
+  }
+
+  /** The player leaves this column (open sheet): a valid word in progress is stamped, anything else is cleared. */
+  leave(): ListEvent[] {
+    if (!this.accepting()) return [];
+    const events = this.done();
+    this.stats.doneKeys--;
+    return events;
+  }
+
   /** Ends now (the Finish button). */
   quit(): ListEvent[] {
     if (!this.accepting()) return [];
@@ -299,6 +333,9 @@ export class ListRound {
     if (this.status === 'unknown') return [];
     this.status = 'unknown';
     this.stats.unknowns++;
+    // Kept for the review of unknown words (word-reports.ts): the field clears at the next key.
+    const word = this.typed.trim();
+    if (word.length >= this.letter.length + 2 && !this.unknownTyped.includes(word)) this.unknownTyped.push(word);
     return [{ type: 'unknown' }];
   }
 

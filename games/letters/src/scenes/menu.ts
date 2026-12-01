@@ -210,8 +210,9 @@ export class MenuScene extends Scene {
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'daily', day: today() }), fade);
     } else if (where === 'ranked') {
-      const { RoundScene } = await import('./round.ts');
-      await this.game.scenes.go(new RoundScene({ kind: 'ranked' }), fade);
+      // The School plays the open sheet (owner, 2026-12-01).
+      const { SchoolRoundScene } = await import('./school-round.ts');
+      await this.game.scenes.go(new SchoolRoundScene(), fade);
     } else if (where === 'training') {
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'training' }), fade);

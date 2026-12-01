@@ -695,7 +695,8 @@ export class RoundScene extends Scene {
         if (this.ghostLabel) {
           this.ghostLabel.text = tr('ghostPlaysOn', { n: this.ghostShown.filter(Boolean).length, of: this.round.slots.length });
           this.ghostLabel.style.fill = C.accent;
-          fitText(this.ghostLabel, 250);
+          // Finish is hidden during the playout: the label may take its place.
+          fitText(this.ghostLabel, 440);
         }
       });
       return;
@@ -774,7 +775,7 @@ export class RoundScene extends Scene {
       sounded = true;
       if (this.ghostLabel) {
         this.ghostLabel.text = tr(line, { n: this.ghostShown.filter(Boolean).length, of: this.round.slots.length });
-        fitText(this.ghostLabel, 250);
+        fitText(this.ghostLabel, line === 'ghostPlaysOn' ? 440 : 250);
       }
     });
   }

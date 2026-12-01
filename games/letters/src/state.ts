@@ -2,12 +2,13 @@ import { haptics, SaveStore, type Sound } from '@appslab/core';
 import { params } from './data.ts';
 import { dayKey } from './sim/calendar.ts';
 import { noteTrainingRound } from './ads.ts';
-import { reportWords } from './word-reports.ts';
+import { reportSheetWords, reportWords } from './word-reports.ts';
 import { stampLevel } from './sim/dictionary.ts';
 import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound } from './sim/progress.ts';
 import { weekKey } from './sim/calendar.ts';
 import { gameServices } from '@appslab/core';
 import type { Round } from './sim/round.ts';
+import type { SheetRound } from './sim/sheet.ts';
 import type { RoundMode } from './scenes/round.ts';
 
 const store = new SaveStore<Partial<Progress>>('letters.progress', {});
@@ -79,4 +80,22 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
   reportWords(round);
   persist();
   return { newBest, newWeekly };
+}
+
+/**
+ * Saves a finished School duel on the open sheet (sim/sheet.ts): the weekly record and its leaderboard, the words
+ * for the collection. The training best score stays as it was: the open sheet scores on another scale.
+ */
+export function saveSheet(sheet: SheetRound): SaveResult {
+  const newWeekly = recordRanked(progress, weekKey(new Date()), sheet.score);
+  void gameServices.submit('weekly', sheet.score);
+  progress.rounds++;
+  sheet.columns.forEach((col, i) => {
+    const list = (progress.words[sheet.categories[i]!] ??= []);
+    for (const w of col.words) if (!list.includes(w.answer.name)) list.push(w.answer.name);
+  });
+  noteTrainingRound();
+  reportSheetWords(sheet);
+  persist();
+  return { newBest: false, newWeekly };
 }

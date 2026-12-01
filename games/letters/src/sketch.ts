@@ -209,7 +209,7 @@ export class SketchButton extends Container implements AutoTick {
     super();
     this.opts = { width: 320, height: 112, color: '#2f6fde', textColor: '#ffffff', fontSize: 44, ...options };
     this.seed = seedOf(options.label);
-    const style: TextStyleOptions = { fontFamily: this.opts.fontFamily, fontSize: this.opts.fontSize, fontWeight: '700', fill: this.textFill() };
+    const style: TextStyleOptions = { fontFamily: this.opts.fontFamily, fontSize: this.opts.fontSize, fontWeight: '700', fill: this.textFill(), align: 'center', lineHeight: this.opts.fontSize * 1.05 };
     this.caption = new Text({ text: this.opts.label, style, anchor: { x: 0.5, y: 0.55 }, resolution: this.opts.resolution ?? 2 });
     this.addChild(this.face);
     this.face.addChild(this.plate, this.caption);

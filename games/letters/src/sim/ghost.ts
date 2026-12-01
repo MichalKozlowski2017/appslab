@@ -65,3 +65,53 @@ export function ghostScore(
   const filled = Number.isFinite(ghost.filledAt) && ghost.filledAt <= endAt;
   return stamps + (speedBonus && filled ? Math.max(0, Math.floor(seconds - ghost.filledAt)) : 0);
 }
+
+/** One stamp of the opponent on the open sheet. */
+export interface SheetGhostStamp {
+  column: number;
+  answer: Answer;
+  /** Seconds after the start. */
+  at: number;
+}
+
+/**
+ * The opponent on the open sheet: first one word per column in order (or a blank when it does not know one), then
+ * extra words column by column until the minute is up. Extra words take longer to think of the more a column
+ * already holds, and come from the same pool of popular answers, never twice.
+ */
+export function makeSheetGhost(indexes: readonly LetterIndex[], rng: Rng, profile: GhostProfile = GHOST_PROFILE, seconds = 60): SheetGhostStamp[] {
+  const stamps: SheetGhostStamp[] = [];
+  const used = indexes.map(() => new Set<Answer>());
+  let clock = 0;
+  const attempt = (column: number): boolean => {
+    const index = indexes[column]!;
+    const count = used[column]!.size;
+    // Thinking of one more word in a column gets slower as it fills up.
+    clock += (profile.think[0] + rng.next() * (profile.think[1] - profile.think[0])) * (1 + 0.25 * count);
+    const pool = index.answers.slice(0, Math.min(profile.breadth, index.answers.length)).filter((a) => !used[column]!.has(a));
+    if (!pool.length || rng.next() >= profile.knows) return false;
+    const answer = pool[Math.min(pool.length - 1, Math.floor(rng.next() ** (profile.lean ?? 2) * pool.length))]!;
+    clock += Math.max(1, answer.name.length - 1) / profile.speed;
+    if (clock > seconds) return false;
+    used[column]!.add(answer);
+    stamps.push({ column, answer, at: clock });
+    return true;
+  };
+  for (let c = 0; c < indexes.length && clock < seconds; c++) attempt(c);
+  // Then round and round: empty columns first, otherwise the column with the fewest words.
+  // A column whose pool of known answers is used up is left alone.
+  const open = (c: number) => used[c]!.size < Math.min(profile.breadth, indexes[c]!.answers.length);
+  for (let guard = 0; clock < seconds && guard < 400; guard++) {
+    const order = indexes.map((_, c) => c).filter(open).sort((a, b) => used[a]!.size - used[b]!.size || a - b);
+    if (!order.length) break;
+    attempt(order[0]!);
+  }
+  return stamps;
+}
+
+/** The opponent's words per column by `at` seconds from the start (what its score counts then). */
+export function ghostSheetAt(stamps: readonly SheetGhostStamp[], columns: number, at: number): Answer[][] {
+  const words = Array.from({ length: columns }, () => [] as Answer[]);
+  for (const s of stamps) if (s.at <= at + 0.01) words[s.column]!.push(s.answer);
+  return words;
+}

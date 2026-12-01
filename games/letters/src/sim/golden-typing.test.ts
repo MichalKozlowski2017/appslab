@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { answerKey, CATEGORIES, type CategoryId, type DictEntry, LetterIndex, plainKey, withinOneEdit } from './dictionary.ts';
 import { Round } from './round.ts';
+import { SheetRound } from './sheet.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -165,6 +166,104 @@ describe('must-know answers on the real dictionaries', () => {
       'animal: Kangur + Krzysztof -> Kangurrzysztof | K',
       'fruitveg: Śliwka + Światosław -> Śliwkawiatosław | Ś',
       'fruitveg: Kalafior + Krzysztof -> Kalafiorrzysztof | K',
+    ]);
+  });
+});
+
+describe('open sheet (the School) on the real dictionaries', () => {
+  /**
+   * A must-know answer typed fast in its column, ended one way, then the most popular answer of another category on
+   * the same letter typed fast into the column the cursor moved to. Different categories on purpose: a rule that
+   * asks the wrong column's dictionary only shows there (review 2026-12-01).
+   */
+  type End = 'pause' | 'done' | 'tap' | 'none';
+  function sheetTwo(category: CategoryId, other: CategoryId, word: string, end: End): string | null {
+    const letter = word.charAt(0);
+    const idx = indexOf(category, letter);
+    const meant = idx.lookup(word);
+    const next = indexOf(other, letter).answers.find((a) => !a.tail);
+    if (!meant || meant.tail || !next) return null;
+    const rest = CATEGORIES.filter((c) => c !== category && c !== other).slice(0, 2);
+    const sheet = new SheetRound(letter, [idx, indexOf(other, letter), ...rest.map((c) => indexOf(c, letter))]);
+    sheet.start();
+    const typeFast = (text: string) => {
+      for (const ch of text) {
+        sheet.type(ch);
+        sheet.tick(0.12);
+      }
+    };
+    typeFast(word.slice(1));
+    if (end === 'pause') sheet.tick(sheet.columns[0]!.rules.prefixPause + 0.1);
+    else if (end === 'done') sheet.done();
+    // The second word may only go on when the first is stamped (a word waiting for the pause needs one).
+    if (!sheet.columns[0]!.words.length) sheet.tick(sheet.columns[0]!.rules.prefixPause + 0.1);
+    // A tap on the column the cursor moved to: the stamped word is final, nothing carries it on.
+    if (end === 'tap') sheet.select(sheet.active);
+    typeFast(next.name.slice(1));
+    sheet.tick(1);
+    const got = sheet.columns.slice(0, 2).map((c) => c.words.map((w) => w.answer.name).join('+') || c.typed);
+    return got[0] === meant.name && got[1] === next.name ? null : `${category}/${other} ${end}: ${word} + ${next.name} -> ${got.join(' | ')}`;
+  }
+
+  it('a must-know answer and the next word in another column never lose or glue letters', () => {
+    const wrong: string[] = [];
+    for (const category of CATEGORIES) {
+      for (const other of CATEGORIES) {
+        if (other === category) continue;
+        for (const word of must[category] ?? []) {
+          for (const end of ['pause', 'done', 'tap', 'none'] as const) {
+            const bad = sheetTwo(category, other, word, end);
+            if (bad) wrong.push(bad);
+          }
+        }
+      }
+    }
+    // Known, the same on the classic sheet: after a pause the next letters may carry on to a longer answer
+    // (Mysz + "o": Myszołów, Fiołek + "a": Fiołek alpejski), and a plural typed with no pause at all (Marchewka).
+    // The list may only shrink: a new entry is a regression.
+    expect(wrong).toEqual([
+      'city/name pause: Bonn + Barbara -> Bonnarbara | B',
+      'city/name none: Bonn + Barbara -> Bonnarbara | B',
+      'city/name pause: Mińsk + Maria -> Mińskaria | M',
+      'city/name none: Mińsk + Maria -> Mińskaria | M',
+      'city/animal pause: Porto + Pająk -> Portoająk | P',
+      'city/animal none: Porto + Pająk -> Portoająk | P',
+      'city/animal pause: Mińsk + Małpa -> Mińskałpa | M',
+      'city/animal none: Mińsk + Małpa -> Mińskałpa | M',
+      'city/plant pause: Bonn + Bambus -> Bonnambus | B',
+      'city/plant none: Bonn + Bambus -> Bonnambus | B',
+      'city/plant pause: Porto + Palma -> Portoalma | P',
+      'city/plant none: Porto + Palma -> Portoalma | P',
+      'city/plant pause: Mińsk + Magnolia -> Mińskagnolia | M',
+      'city/plant none: Mińsk + Magnolia -> Mińskagnolia | M',
+      'city/fruitveg pause: Bonn + Bakłażan -> Bonnakłażan | B',
+      'city/fruitveg none: Bonn + Bakłażan -> Bonnakłażan | B',
+      'city/fruitveg pause: Porto + Papryczka chili -> Portoapryczka chili | P',
+      'city/fruitveg none: Porto + Papryczka chili -> Portoapryczka chili | P',
+      'city/fruitveg pause: Mińsk + Malina -> Mińskalina | M',
+      'city/fruitveg none: Mińsk + Malina -> Mińskalina | M',
+      'name/city pause: Jan + Jerozolima -> Janerozolima | J',
+      'name/city none: Jan + Jerozolima -> Janerozolima | J',
+      'animal/city pause: Kangur + Kraków -> Kangurraków | K',
+      'animal/city none: Kangur + Kraków -> Kangurraków | K',
+      'animal/city pause: Mysz + Moskwa -> Myszoskwa | M',
+      'animal/city none: Mysz + Moskwa -> Myszoskwa | M',
+      'animal/name pause: Kangur + Krzysztof -> Kangurrzysztof | K',
+      'animal/name none: Kangur + Krzysztof -> Kangurrzysztof | K',
+      'plant/fruitveg pause: Fiołek + Fasola -> Fiołekasola | F',
+      'plant/fruitveg none: Fiołek + Fasola -> Fiołekasola | F',
+      'fruitveg/country none: Marchewka + Meksyk -> Marchew | Mkaeksyk',
+      'fruitveg/city pause: Śliwka + Świętochłowice -> Śliwkawiętochłowice | Ś',
+      'fruitveg/city none: Śliwka + Świętochłowice -> Śliwkawiętochłowice | Ś',
+      'fruitveg/city none: Marchewka + Moskwa -> Marchew | Mkaoskwa',
+      'fruitveg/city pause: Kalafior + Kraków -> Kalafiorraków | K',
+      'fruitveg/city none: Kalafior + Kraków -> Kalafiorraków | K',
+      'fruitveg/name pause: Śliwka + Światosław -> Śliwkawiatosław | Ś',
+      'fruitveg/name none: Śliwka + Światosław -> Śliwkawiatosław | Ś',
+      'fruitveg/name pause: Kalafior + Krzysztof -> Kalafiorrzysztof | K',
+      'fruitveg/name none: Kalafior + Krzysztof -> Kalafiorrzysztof | K',
+      'fruitveg/plant pause: Sałata + Słonecznik -> Sałatałonecznik | S',
+      'fruitveg/plant none: Sałata + Słonecznik -> Sałatałonecznik | S',
     ]);
   });
 });

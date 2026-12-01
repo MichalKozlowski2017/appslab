@@ -31,15 +31,15 @@ if (scene === 'card') {
 } else if (scene === 'stats') await game.scenes.go(new (await import('./scenes/stats.ts')).StatsScene(), { fade: 0 });
 else if (scene === 'settings') await game.scenes.go(new (await import('./scenes/settings.ts')).SettingsScene(), { fade: 0 });
 else if (scene === 'list') await game.scenes.go(new (await import('./scenes/list.ts')).ListScene(), { fade: 0 });
-else if (scene === 'round' || scene === 'ranked' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
+// The School plays the open sheet (2026-12-01): ?scene=ranked and ?scene=school open it.
+else if (scene === 'ranked' || scene === 'school') await game.scenes.go(new (await import('./scenes/school-round.ts')).SchoolRoundScene(), { fade: 0 });
+else if (scene === 'round' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
   const { RoundScene } = await import('./scenes/round.ts');
   const mode =
     scene === 'daily'
       ? ({ kind: 'daily', day: today() } as const)
       : scene === 'round'
         ? ({ kind: 'training' } as const)
-        : scene === 'ranked'
-          ? ({ kind: 'ranked' } as const)
         : ({ kind: 'tutorial' } as const);
   await game.scenes.go(new RoundScene(mode), { fade: 0 });
 } else await game.scenes.go(new (await import('./scenes/menu.ts')).MenuScene(), { fade: 0 });

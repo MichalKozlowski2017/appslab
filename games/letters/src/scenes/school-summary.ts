@@ -1,0 +1,231 @@
+import { Container, Graphics, type Text } from 'pixi.js';
+import { gameServices, haptics } from '@appslab/core';
+import { Scene, type View } from '@appslab/kit2d';
+import { stampLevel } from '../sim/dictionary.ts';
+import { tr } from '../sim/i18n.ts';
+import { weekKey } from '../sim/calendar.ts';
+import { weeklyBest } from '../sim/progress.ts';
+import type { SheetGhostStamp } from '../sim/ghost.ts';
+import { type SheetRound, wordPoints } from '../sim/sheet.ts';
+import { type DuelOutcome, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
+import { levelName } from '../school-names.ts';
+import { sfx } from '../sfx.ts';
+import { progress, type SaveResult } from '../state.ts';
+import { bannerHeight, placeholder, adsPreview } from '../ads.ts';
+import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
+import { sketchRect, sketchStamp } from '../sketch.ts';
+import { Paper } from '../art.ts';
+
+export interface SheetDuelResult {
+  ghost: SheetGhostStamp[];
+  score: number;
+  outcome: DuelOutcome;
+  promoted: boolean;
+}
+
+interface Card {
+  view: Container;
+  height: number;
+}
+
+const CARD_W = 684;
+
+/** After a School duel on the open sheet: who won, every word of both players column by column, the next duel. */
+export class SchoolSummaryScene extends Scene {
+  readonly id = 'school-summary';
+  private readonly sheet: SheetRound;
+  private readonly duel: SheetDuelResult;
+  private readonly saved: SaveResult;
+  private readonly bg = new Paper();
+  private title!: Text;
+  private total!: Text;
+  private note!: Text;
+  private cards: Card[] = [];
+  private buttons: Button[] = [];
+  private banner: Container | null = null;
+  private cardScale = 1;
+
+  constructor(sheet: SheetRound, duel: SheetDuelResult, saved: SaveResult) {
+    super();
+    this.sheet = sheet;
+    this.duel = duel;
+    this.saved = saved;
+  }
+
+  override enter(): void {
+    const res = this.game.pixelRatio;
+    const s = sfx(this.game.sound);
+    this.addChild(this.bg);
+    const school = progress.school;
+    const duel = this.duel;
+    // The level the duel was played in (a promotion has already moved the save up).
+    const playedLevel = duel.promoted ? school.level - 1 : school.level;
+    this.title = text(tr('schoolTitle', { level: levelName(playedLevel), letter: this.sheet.letter }), 60, C.ink, res, { fontWeight: '800' });
+    this.title.anchor.set(0.5, 0);
+    fitText(this.title, 660);
+    this.total = text(tr(duel.outcome === 'win' ? 'duelWin' : duel.outcome === 'tie' ? 'duelTie' : 'duelLoss'), 52, duel.outcome === 'win' ? 0x2e9d57 : duel.outcome === 'tie' ? C.ink : C.danger, res, { fontWeight: '800' });
+    this.total.anchor.set(0.5, 0);
+    fitText(this.total, 640);
+    const lines = [
+      tr('duelScore', { me: this.sheet.score, ghost: duel.score }),
+      this.sheet.full ? tr('sheetBonusLine', { v: this.sheet.rules.fullBonus, n: this.sheet.wordCount }) : tr('sheetNoBonus'),
+      duel.promoted
+        ? tr('promotedTo', { level: levelName(school.level) })
+        : school.level >= TOP_LEVEL
+          ? tr('schoolTopSum')
+          : tr('toPromotion', { wins: school.wins, need: WINS_TO_PROMOTE }),
+      this.saved.newWeekly ? tr('newWeekly') : tr('weeklyBest', { v: weeklyBest(progress, weekKey(new Date())) }),
+    ];
+    this.note = text(lines.join('\n'), 26, this.saved.newWeekly ? 0xc25a14 : C.ink, res, { fontWeight: '600', align: 'center', lineHeight: 34 });
+    this.note.anchor.set(0.5, 0);
+    fitText(this.note, 660);
+    this.addChild(this.title, this.total, this.note);
+
+    const rules = this.sheet.rules;
+    this.cards = this.sheet.columns.map((col, i) => {
+      const view = new Container();
+      const label = text(tr(`cat_${this.sheet.categories[i]}`).toLocaleUpperCase('pl'), 24, C.muted, res, { fontWeight: '700', letterSpacing: 2 });
+      label.position.set(36, 16);
+      view.addChild(label);
+      let y = 48;
+      if (col.words.length) {
+        // Every word with its points in the stamp's ink, flowed in lines (a word never parts from its points).
+        let x = 36;
+        let lineY = y;
+        col.words.forEach((w, n) => {
+          const level = stampLevel(w.answer.rarity);
+          const chip = new Container();
+          const name = text(w.answer.name, 32, C.ink, res, { fontWeight: n === 0 ? '800' : '700' });
+          const pts = text(tr('pts', { v: this.sheet.pointsAt(i, n) }), 22, C.stampInk[level], res, { fontWeight: '800' });
+          pts.position.set(name.width + 3, -2);
+          chip.addChild(name, pts);
+          if (x > 36 && x + chip.width > CARD_W - 36) {
+            x = 36;
+            lineY += 44;
+          }
+          chip.position.set(x, lineY);
+          view.addChild(chip);
+          x += chip.width + 22;
+        });
+        y = lineY + 50;
+        const sum = col.words.reduce((t, _w, n) => t + this.sheet.pointsAt(i, n), 0);
+        const sumText = text(tr('pts', { v: sum }), 26, C.ink, res, { fontWeight: '800' });
+        sumText.anchor.set(1, 0);
+        sumText.position.set(CARD_W - 32, 14);
+        view.addChild(sumText);
+      } else {
+        const exclude: string[] = [];
+        const could = text(tr('couldWrite', { list: col.index.suggestions(3, exclude).join(', ') }), 26, C.muted, res, { fontWeight: '500', wordWrap: true, wordWrapWidth: CARD_W - 72 });
+        could.position.set(36, y);
+        view.addChild(could);
+        y += could.height + 6;
+      }
+      // The opponent's words in this column, with what they were worth.
+      const theirs = duel.ghost.filter((g) => g.column === i);
+      const ghostLine = theirs.length
+        ? tr('ghostAnswer', { word: theirs.map((g) => g.answer.name).join(', '), v: theirs.reduce((t, g, n) => t + wordPoints(rules, g.answer, n), 0) })
+        : tr('ghostNone');
+      const ghostText = text(ghostLine, 24, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: CARD_W - 72 });
+      ghostText.position.set(36, y + 2);
+      view.addChild(ghostText);
+      const height = y + ghostText.height + 18;
+      view.addChildAt(sketchRect(new Graphics(), 0, 0, CARD_W, height, { seed: 110 + i, r: 22, width: 3, alpha: 0.6, amp: 2.5 }), 0);
+      this.addChild(view);
+      return { view, height };
+    });
+
+    const toMenu = async () => {
+      const { MenuScene } = await import('./menu.ts');
+      void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
+    };
+    const next = async () => {
+      const { SchoolRoundScene } = await import('./school-round.ts');
+      void this.game.scenes.go(new SchoolRoundScene(), { fade: 0.2, color: 0xfffdf7 });
+    };
+    this.buttons = [button(tr('nextDuel'), res, () => void next(), { color: '#24324a' })];
+    if (gameServices.available) this.buttons.push(button(tr('leaderboard'), res, () => void gameServices.show('weekly'), { width: 420, height: 96, color: '#e8742c', fontSize: 36 }));
+    this.buttons.push(button(tr('menu'), res, () => void toMenu(), { width: 360, height: 96, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }));
+    this.addChild(...this.buttons);
+    if (adsPreview()) {
+      this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
+      this.addChild(this.banner);
+    }
+
+    this.cards.forEach((card, i) => {
+      card.view.alpha = 0;
+      this.timers.after(0.15 + i * 0.18, () => {
+        card.view.alpha = 1;
+        card.view.scale.set(0.85 * this.cardScale);
+        this.tweens.to(card.view.scale, { x: this.cardScale, y: this.cardScale }, { duration: 0.3, ease: 'backOut' });
+        s.key(0.8 + i * 0.1);
+        haptics.tap();
+      });
+    });
+    if (duel.promoted) this.timers.after(0.15 + this.cards.length * 0.18 + 0.3, () => this.showPromotion(levelName(progress.school.level)));
+    this.game.markReady();
+  }
+
+  /** A promotion: a big gold stamp over the summary, fanfare; a tap (or a moment) clears it. */
+  private showPromotion(level: string): void {
+    const res = this.game.pixelRatio;
+    const v = this.game.view;
+    const layer = new Container();
+    const shade = new Graphics().rect(0, 0, v.width, v.height).fill({ color: C.paper, alpha: 0.75 });
+    const stamp = new Container();
+    stamp.addChild(sketchStamp(new Graphics(), 170, C.stampInk[2], 777, 0.25));
+    const big = text(tr('promoted'), 56, C.stampInk[2], res, { fontWeight: '800' });
+    big.anchor.set(0.5, 1);
+    fitText(big, 290);
+    const sub = text(tr('promotedTo', { level }), 32, C.ink, res, { fontWeight: '800' });
+    sub.anchor.set(0.5, 0);
+    sub.position.set(0, 14);
+    fitText(sub, 300);
+    stamp.addChild(big, sub);
+    stamp.position.set(v.width / 2, v.height / 2 - 60);
+    stamp.rotation = -0.12;
+    layer.addChild(shade, stamp);
+    layer.eventMode = 'static';
+    const close = () => {
+      if (layer.destroyed) return;
+      this.tweens.to(layer, { alpha: 0 }, { duration: 0.25 }).done.then(() => {
+        if (!layer.destroyed) layer.destroy({ children: true });
+      });
+    };
+    layer.on('pointerdown', close);
+    this.addChild(layer);
+    stamp.scale.set(2.6);
+    stamp.alpha = 0;
+    this.tweens.to(stamp, { alpha: 1 }, { duration: 0.12 });
+    this.tweens.to(stamp.scale, { x: 1, y: 1 }, { duration: 0.18, ease: 'quadIn' });
+    sfx(this.game.sound).fanfare();
+    haptics.success();
+    this.timers.after(3, close);
+  }
+
+  override resize(view: View): void {
+    const w = view.width;
+    this.bg.layout(w, view.height);
+    let y = view.safe.top + 30;
+    this.title.position.set(w / 2, y);
+    y += 84;
+    this.total.position.set(w / 2, y);
+    y += 68;
+    this.note.position.set(w / 2, y);
+    y += this.note.height + 20;
+    const bottom = view.height - view.safe.bottom - 30 - bannerHeight();
+    this.banner?.position.set(0, view.height - view.safe.bottom - bannerHeight());
+    const buttonsBlock = this.buttons.length * 120 + 20;
+    const cardsHeight = this.cards.reduce((sum, c) => sum + c.height + 14, 0);
+    this.cardScale = Math.max(0.55, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
+    for (const card of this.cards) {
+      card.view.position.set((w - CARD_W * this.cardScale) / 2, y);
+      if (card.view.alpha === 1) card.view.scale.set(this.cardScale);
+      y += (card.height + 14) * this.cardScale;
+    }
+    let by = Math.min(bottom - 50 - (this.buttons.length - 1) * 116, y + 66);
+    for (const b of this.buttons) {
+      b.position.set(w / 2, by);
+      by += 116;
+    }
+  }
+}
