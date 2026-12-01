@@ -464,6 +464,8 @@ export class ListScene extends Scene {
   }
 
   private onEnd(): void {
+    // The clock is drawn only while the sheet runs: show its final state (0 at the buzzer, not the last "1").
+    this.drawTimer();
     this.sfx.end();
     haptics.heavy();
     this.finishBtn.visible = false;

@@ -617,6 +617,8 @@ export class RoundScene extends Scene {
   }
 
   private onEnd(reason: 'time' | 'filled' | 'quit'): void {
+    // The clock is drawn only while the round runs: show its final state (0 at the buzzer, not the last "1").
+    this.drawTimer();
     const saved = saveRound(this.round, this.mode);
     if (reason === 'filled') this.sfx.fanfare();
     else this.sfx.end();
