@@ -251,7 +251,12 @@ describe('special column', () => {
     }
     // Pinned, not recomputed: letters with only niche brands (G: Geely, Genesis; I: Iveco, Isuzu) stay out.
     const fits = Object.fromEntries(SPECIAL_CATEGORIES.map((c) => [c, DRUM_ALPHABET.filter((l) => specialFits(new LetterIndex(c, l, dicts[c]!))).join(' ')]));
-    expect(fits).toEqual({ carbrand: 'A B C D F H L M P R S T' });
+    expect(fits).toEqual({
+      carbrand: 'A B C D F H L M P R S T',
+      job: 'A B C D E F G H I K L M O P R S T U W',
+      sport: 'B C F J K M N P R S T W',
+      dish: 'B C D F G J K M N O P R S T Z',
+    });
   }, 60_000);
 });
 

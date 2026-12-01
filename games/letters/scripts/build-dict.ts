@@ -9,7 +9,8 @@
  *   popularity = sitelinks (Polish towns x3, capped by population).
  * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 5, popularity = count.
  * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted.
- * - carbrand (a special column): hand-made list in data/car-brands.json, popularity = tier, no plurals.
+ * - carbrand, job, sport, dish (special columns): hand-made lists in data/ (car-brands, jobs, sports, dishes),
+ *   popularity = tier, no automatic plurals (the lists carry the forms players type).
  *
  * Output entry: { n: display name, a?: aliases, p: popularity (higher = more common) }.
  */
@@ -393,6 +394,9 @@ const all: Record<string, Entry[]> = {
   plant: await handList('plants.json'),
   fruitveg: await handList('fruit-veg.json'),
   carbrand: await handList('car-brands.json', false),
+  job: await handList('jobs.json', false),
+  sport: await handList('sports.json', false),
+  dish: await handList('dishes.json', false),
 };
 await addExtraWords(all);
 for (const [id, entries] of Object.entries(all)) {

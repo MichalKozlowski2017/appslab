@@ -1,6 +1,6 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { Scene, type View } from '@appslab/kit2d';
-import { CATEGORIES } from '../sim/dictionary.ts';
+import { ALL_CATEGORIES, isSpecial } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import { averageDaily, currentStreak, weeklyBest } from '../sim/progress.ts';
 import { levelName } from '../school-names.ts';
@@ -67,24 +67,25 @@ export class StatsScene extends Scene {
         [tr('statsDays'), String(Object.keys(progress.days).length)],
       ], 180),
     ];
-    // The word collection: a grid of six categories, the count large.
+    // The word collection: a grid of every category (special ones with a star), the count large.
     const coll = new Container();
     const collHead = text(tr('statsCollection'), 34, C.ink, res, { fontWeight: '800' });
     collHead.position.set(28, 18);
     coll.addChild(sketchFill(new Graphics(), 20, 26, collHead.width + 20, 30, { seed: 190, color: 0xffd84a, alpha: 0.55, r: 8, dx: 0, dy: 0, amp: 2 }), collHead);
-    CATEGORIES.forEach((c, i) => {
+    ALL_CATEGORIES.forEach((c, i) => {
       const col = i % 3;
       const row = Math.floor(i / 3);
       const x = 28 + col * ((CARD_W - 56) / 3);
       const y = 80 + row * 96;
       const n = text(String((progress.words[c] ?? []).length), 44, C.ink, res, { fontWeight: '800' });
       n.position.set(x, y);
-      const l = text(tr(`cat_${c}`), 22, C.muted, res, { fontWeight: '700' });
+      const l = text(isSpecial(c) ? `★ ${tr(`cat_${c}`)}` : tr(`cat_${c}`), 22, C.muted, res, { fontWeight: '700' });
       l.position.set(x, y + 52);
       fitText(l, (CARD_W - 56) / 3 - 12);
       coll.addChild(n, l);
     });
-    coll.addChildAt(sketchRect(new Graphics(), 0, 0, CARD_W, 80 + 2 * 96 + 10, { seed: 199, r: 22, width: 3, alpha: 0.8, amp: 2.5 }), 0);
+    const collRows = Math.ceil(ALL_CATEGORIES.length / 3);
+    coll.addChildAt(sketchRect(new Graphics(), 0, 0, CARD_W, 80 + collRows * 96 + 10, { seed: 199, r: 22, width: 3, alpha: 0.8, amp: 2.5 }), 0);
     sections.push(coll);
     let y = 0;
     for (const s of sections) {

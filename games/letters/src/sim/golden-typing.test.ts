@@ -7,7 +7,7 @@
  * pause at all, and a pause in its middle ("Daka|r", "Nan|tes"). This is a sample, not proof: a change of the typing
  * rules still needs the old/new comparison on the whole dictionary (code-35).
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ALL_CATEGORIES, answerKey, CATEGORIES, type CategoryId, type DictEntry, isSpecial, LetterIndex, plainKey, withinOneEdit } from './dictionary.ts';
@@ -259,8 +259,11 @@ describe('open sheet (the School) on the real dictionaries', () => {
     }
     // Known, the same on the classic sheet: after a pause the next letters may carry on to a longer answer
     // (Mysz + "o": Myszołów, Fiołek + "a": Fiołek alpejski), and a plural typed with no pause at all (Marchewka).
-    // The list may only shrink: a new entry is a regression. The carbrand pairs (2026-12-01) are new pairs, not new
-    // behaviour: a carry-on after the pause, or the typo match turning the joined letters into another answer.
+    // GOLDEN_DUMP=1 writes the list to .golden-sheet.json (to pin new pairs of a new category after checking them).
+    if (process.env.GOLDEN_DUMP) writeFileSync(join(import.meta.dirname, '../../.golden-sheet.json'), JSON.stringify(wrong, null, 1));
+    // The list may only shrink: a new entry is a regression. The pairs of the special columns (carbrand, job, sport,
+    // dish, 2026-12-01) are new pairs, not new behaviour: a carry-on after the pause (Tort + "e": Tortellini), or the
+    // typo match turning the joined letters into another answer.
     expect(wrong).toEqual([
       'city/name pause: Bonn + Barbara -> Bonnarbara | B',
       'city/name none: Bonn + Barbara -> Bonnarbara | B',
@@ -286,8 +289,24 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'city/carbrand none: Mińsk + Mazda -> Mińskazda | M',
       'city/carbrand pause: Szczecin + Seat -> Szczecineat | S',
       'city/carbrand none: Szczecin + Seat -> Szczecineat | S',
+      'city/job pause: Bonn + Barman -> Bonnarman | B',
+      'city/job none: Bonn + Barman -> Bonnarman | B',
+      'city/job pause: Mińsk + Magazynier -> Mińskagazynier | M',
+      'city/job none: Mińsk + Magazynier -> Mińskagazynier | M',
+      'city/job pause: Szczecin + Sekretarka -> Szczecinek | Sretarka',
+      'city/job none: Szczecin + Sekretarka -> Szczecinek | Sretarka',
+      'city/sport pause: Bonn + Badminton -> Bonnadminton | B',
+      'city/sport none: Bonn + Badminton -> Bonnadminton | B',
+      'city/sport pause: Mińsk + Maraton -> Mińskaraton | M',
+      'city/sport none: Mińsk + Maraton -> Mińskaraton | M',
+      'city/dish pause: Bonn + Babka -> Bonnabka | B',
+      'city/dish none: Bonn + Babka -> Bonnabka | B',
+      'city/dish pause: Porto + Parówki -> Portoarówki | P',
+      'city/dish none: Porto + Parówki -> Portoarówki | P',
       'name/city pause: Jan + Jerozolima -> Janerozolima | J',
       'name/city none: Jan + Jerozolima -> Janerozolima | J',
+      'name/sport pause: Jan + Jeździectwo -> Janeździectwo | J',
+      'name/sport none: Jan + Jeździectwo -> Janeździectwo | J',
       'animal/city pause: Kangur + Kraków -> Kangurraków | K',
       'animal/city none: Kangur + Kraków -> Kangurraków | K',
       'animal/city pause: Mysz + Moskwa -> Myszoskwa | M',
@@ -296,6 +315,8 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'animal/name none: Kangur + Krzysztof -> Kangurrzysztof | K',
       'plant/fruitveg pause: Fiołek + Fasola -> Fiołekasola | F',
       'plant/fruitveg none: Fiołek + Fasola -> Fiołekasola | F',
+      'plant/job pause: Fiołek + Farmaceuta -> Fiołekarmaceuta | F',
+      'plant/job none: Fiołek + Farmaceuta -> Fiołekarmaceuta | F',
       'fruitveg/country none: Marchewka + Meksyk -> Marchew | Mkaeksyk',
       'fruitveg/city pause: Śliwka + Świętochłowice -> Śliwkawiętochłowice | Ś',
       'fruitveg/city none: Śliwka + Świętochłowice -> Śliwkawiętochłowice | Ś',
@@ -310,6 +331,15 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'fruitveg/plant none: Sałata + Słonecznik -> Sałatałonecznik | S',
       'fruitveg/carbrand none: Szparagi + Seat -> Szparag | Sieat',
       'fruitveg/carbrand none: Bataty + BMW -> Batat | ByMW',
+      'fruitveg/job pause: Fasola + Farmaceuta -> Fasolaarmaceuta | F',
+      'fruitveg/job none: Fasola + Farmaceuta -> Fasolaarmaceuta | F',
+      'fruitveg/sport pause: Kalafior + Kometka -> Kalafiorometka | K',
+      'fruitveg/sport none: Kalafior + Kometka -> Kalafiorometka | K',
+      'fruitveg/dish none: Marchewka + Mielony -> Marchew | Mkaielony',
+      'sport/dish pause: Siatkówka + Spaghetti bolognese -> Siatkówkapaghetti bolognese | S',
+      'sport/dish none: Siatkówka + Spaghetti bolognese -> Siatkówkapaghetti bolognese | S',
+      'dish/carbrand pause: Tort + Tesla -> Tortesla | T',
+      'dish/carbrand none: Tort + Tesla -> Tortesla | T',
     ]);
   });
 });

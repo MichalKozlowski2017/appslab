@@ -13,7 +13,7 @@ export interface DictEntry {
   p: number;
 }
 
-export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg' | 'carbrand';
+export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg' | 'carbrand' | 'job' | 'sport' | 'dish';
 /** The pool of columns, in the order they appear in a round. */
 export const CATEGORIES: readonly CategoryId[] = ['country', 'city', 'name', 'animal', 'plant', 'fruitveg'];
 /**
@@ -21,13 +21,13 @@ export const CATEGORIES: readonly CategoryId[] = ['country', 'city', 'name', 'an
  * column of a School round, only on letters where it has enough well-known answers (calendar.ts, pickSchoolRound).
  * Never in the letter of the day, whose inputs are frozen.
  */
-export const SPECIAL_CATEGORIES: readonly CategoryId[] = ['carbrand'];
+export const SPECIAL_CATEGORIES: readonly CategoryId[] = ['carbrand', 'job', 'sport', 'dish'];
 /** Every category with a dictionary. */
 export const ALL_CATEGORIES: readonly CategoryId[] = [...CATEGORIES, ...SPECIAL_CATEGORIES];
 export const isSpecial = (c: CategoryId): boolean => SPECIAL_CATEGORIES.includes(c);
 
 /** How steeply popularity turns into "share of players" (names come with real counts already). */
-const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3, carbrand: 3 };
+const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3, carbrand: 3, job: 3, sport: 3, dish: 3 };
 
 /**
  * "Known word" floor (retro analysis 2026-12-01): the far tail of a big source (PESEL names, GeoNames towns) is
