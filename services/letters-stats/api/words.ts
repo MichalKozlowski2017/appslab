@@ -9,7 +9,7 @@ import { CORS, json, sql } from '../lib/db.js';
  * GET /api/words (header x-review-token = REVIEW_TOKEN): words not reviewed yet, grouped with counts.
  * POST /api/words?review (same header): { verdicts: [{ c, w, v: 'accept' | 'reject' }] }.
  */
-const CATEGORIES = new Set(['country', 'city', 'name', 'animal', 'plant', 'fruitveg', 'carbrand']);
+const CATEGORIES = new Set(['country', 'city', 'name', 'animal', 'plant', 'fruitveg', 'carbrand', 'job', 'sport', 'dish']);
 const PLATFORMS = new Set(['ios', 'android', 'web']);
 const MAX_BODY = 32 * 1024;
 const MAX_WORDS = 50;

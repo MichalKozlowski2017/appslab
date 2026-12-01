@@ -552,7 +552,7 @@
   "Stomatolog",
   "Spawacz",
   "Ślusarz",
-  "Sprzątaczka",
+  "Sprzątacz",
   "Tancerz",
   "Taksówkarz",
   "Weterynarz",
@@ -571,7 +571,21 @@
   "Grafik",
   "Kurier",
   "Marynarz",
-  "Magazynier"
+  "Magazynier",
+  "Prokurator",
+  "Komornik",
+  "Poeta",
+  "Naukowiec",
+  "Maszynista",
+  "Przedszkolanka",
+  "Robotnik",
+  "Majster",
+  "Woźny",
+  "Lakiernik",
+  "Monter",
+  "Psychiatra",
+  "Szef",
+  "Polityk"
  ],
  "sport": [
   "Piłka nożna",
@@ -629,7 +643,11 @@
   "Siatkówka plażowa",
   "Unihokej",
   "Crossfit",
-  "Kulturystyka"
+  "Kulturystyka",
+  "Wędkarstwo",
+  "Taniec",
+  "Pilates",
+  "Wyścigi"
  ],
  "dish": [
   "Pierogi",
@@ -706,6 +724,18 @@
   "Makaron",
   "Parówki",
   "Pyzy",
-  "Knedle"
+  "Knedle",
+  "Kotlet",
+  "Kaczka",
+  "Ciasto",
+  "Schab",
+  "Kasza",
+  "Krokiety",
+  "Pulpety",
+  "Klopsiki",
+  "Surówka",
+  "Mazurek",
+  "Zupa jarzynowa",
+  "Ryba smażona"
  ]
 }
