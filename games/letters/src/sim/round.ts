@@ -111,6 +111,26 @@ export class Round {
     }));
   }
 
+  /**
+   * Restores an interrupted round: typed text per column (known words get their stamps again, silently) and the
+   * time left. Used when the letter of the day resumes after the app was closed.
+   */
+  restore(typed: readonly string[], timeLeft: number): void {
+    this.slots.forEach((slot, i) => {
+      const t = typed[i];
+      if (!t || !t.startsWith(this.letter)) return;
+      slot.typed = t;
+      const answer = slot.index.lookup(t);
+      if (answer) {
+        slot.status = 'stamped';
+        slot.answer = answer;
+      } else slot.status = t.length > this.letter.length ? 'typing' : 'empty';
+    });
+    this.timeLeft = Math.min(this.rules.seconds, Math.max(0, timeLeft));
+    const open = this.slots.findIndex((s) => s.status !== 'stamped');
+    this.active = open < 0 ? 0 : open;
+  }
+
   /** Starts the clock (after the drum stops). */
   start(): void {
     this.running = true;

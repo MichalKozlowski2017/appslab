@@ -1,9 +1,9 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { type Button, idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
-import { currentStreak, playedToday } from '../sim/progress.ts';
+import { currentStreak, dailyTimeLeft, finalizeExpiredDaily, playedToday } from '../sim/progress.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
-import { progress, today } from '../state.ts';
+import { persist, progress, today } from '../state.ts';
 import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
 import { button, C, text } from '../ui.ts';
 import { art, artSprite, Paper } from '../art.ts';
@@ -45,6 +45,9 @@ export class MenuScene extends Scene {
     const s = sfx(this.game.sound);
     const day = today();
     this.day = day;
+    // A letter of the day interrupted by closing the app: over time it counts with its stamps.
+    if (finalizeExpiredDaily(progress, day, Date.now())) persist();
+    const interrupted = progress.days[day] && !progress.days[day]!.done ? progress.days[day]! : null;
     this.addChild(this.paper);
 
     // The Flux logo (game title with a pencil) when present, otherwise the title in the game font.
@@ -66,7 +69,9 @@ export class MenuScene extends Scene {
     // Streak pill.
     const streakN = currentStreak(progress, day);
     this.streak = new Container();
-    const streakLabel = streakN === 0 ? tr('streakNone') : streakN === 1 ? tr('streakOne') : tr('streakDays', { n: streakN });
+    const doneToday = !!progress.days[day]?.done;
+    const streakLabel =
+      streakN === 0 ? tr(doneToday ? 'streakTomorrow' : 'streakNone') : streakN === 1 ? tr('streakOne') : tr('streakDays', { n: streakN });
     const streakText = text(streakLabel, 30, streakN > 0 ? 0xffffff : C.ink, res, {
       fontWeight: '800',
     });
@@ -79,7 +84,7 @@ export class MenuScene extends Scene {
     this.addChild(this.streak);
 
     // Letter of the day card.
-    const played = playedToday(progress, day);
+    const played = playedToday(progress, day) && !interrupted;
     const result = progress.days[day];
     const cardH = 400;
     this.cardHeight = cardH;
@@ -108,7 +113,8 @@ export class MenuScene extends Scene {
       this.nextText = next;
       this.card.addChild(score, next);
     } else {
-      const play = button(tr('dailyPlay'), res, () => void this.go('daily'), { width: 420, height: 104 });
+      const label = interrupted ? tr('dailyResume', { s: Math.ceil(dailyTimeLeft(interrupted, Date.now())) }) : tr('dailyPlay');
+      const play = button(label, res, () => void this.go('daily'), { width: 460, height: 104, fontSize: interrupted ? 34 : 44 });
       this.play = play;
       play.position.set(0, 312);
       this.card.addChild(play);
@@ -138,7 +144,8 @@ export class MenuScene extends Scene {
   private async go(where: 'daily' | 'training' | 'stats' | 'settings'): Promise<void> {
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
-      if (playedToday(progress, today())) return;
+      const d = progress.days[today()];
+      if (d?.done) return;
       const { RoundScene } = await import('./round.ts');
       await this.game.scenes.go(new RoundScene({ kind: 'daily', day: today() }), fade);
     } else if (where === 'training') {

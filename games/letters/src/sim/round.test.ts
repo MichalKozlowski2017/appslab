@@ -234,6 +234,15 @@ describe('round', () => {
     expect(unknownWords(r)).toEqual([{ c: 'city', l: 'K', w: 'Kxyzw' }]);
   });
 
+  it('restores an interrupted round with its stamps and time', () => {
+    const r = make();
+    r.restore(['Kalisz', 'Kra'], 25);
+    expect(r.slots[0]!.answer?.name).toBe('Kalisz');
+    expect(r.slots[1]!.status).toBe('typing');
+    expect(r.active).toBe(1);
+    expect(r.timeLeft).toBe(25);
+  });
+
   it('ignores keys before the drum stops', () => {
     const r = make();
     expect(typeAll(r, 'alisz')).toEqual([]);

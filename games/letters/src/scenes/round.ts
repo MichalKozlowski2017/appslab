@@ -12,7 +12,7 @@ import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress, saveRound } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
-import { startDaily } from '../sim/progress.ts';
+import { dailyTimeLeft, snapshotDaily, startDaily } from '../sim/progress.ts';
 import { button, C, text } from '../ui.ts';
 import type { Button } from '@appslab/kit2d';
 
@@ -78,6 +78,7 @@ export class RoundScene extends Scene {
   private hint: Text | null = null;
   private finishBtn!: Button;
   private finishArmed = false;
+  private resumed = false;
   private hiddenAt = 0;
   private readonly onVisibility = () => {
     // The clock runs on while the app is hidden (owner, 2026-12-01): the game loop pauses, so add the gap now.
@@ -364,11 +365,30 @@ export class RoundScene extends Scene {
       return;
     }
     if (this.mode.kind === 'daily') {
-      // The attempt counts from the first second: closing the app now does not give a second try (code-13).
-      startDaily(progress, this.mode.day, { letter: this.letter, categories: this.round.slots.map((s) => s.category), max: this.round.maxScore });
-      persist();
+      const day = progress.days[this.mode.day];
+      if (day && !day.done) {
+        // Resumed after the app was closed: the words come back, the clock shows what really is left.
+        this.round.restore(day.typed ?? [], dailyTimeLeft(day, Date.now()));
+        this.rows.forEach((_, i) => this.refreshRow(i));
+        this.rows.forEach((row, i) => {
+          const a = this.round.slots[i]!.answer;
+          if (a) this.onStamp(i, a.rarity, this.round.pointsFor(a));
+        });
+        this.refreshAll();
+        this.resumed = true;
+      } else {
+        // The attempt counts from the first second: closing the app now does not give a second try (code-13).
+        startDaily(progress, this.mode.day, {
+          letter: this.letter,
+          categories: this.round.slots.map((s) => s.category),
+          max: this.round.maxScore,
+          startedAt: Date.now(),
+          seconds: this.round.rules.seconds,
+        });
+        persist();
+      }
     }
-    this.showBanner(tr('go'), 0.7);
+    this.showBanner(tr(this.resumed ? 'resumed' : 'go'), 0.7);
     this.round.start();
   }
 
@@ -444,8 +464,22 @@ export class RoundScene extends Scene {
     this.scoreText.text = tr('score', { v: this.round.score });
   }
 
+  /** Letter of the day: saves the typed words and stamps, so a closed app resumes where it was. */
+  private snapshot(): void {
+    if (this.mode.kind !== 'daily') return;
+    const r = this.round;
+    snapshotDaily(progress, this.mode.day, {
+      typed: r.slots.map((s) => s.typed),
+      answers: r.slots.map((s) => s.answer?.name ?? ''),
+      levels: r.slots.map((s) => (s.answer ? stampLevel(s.answer.rarity) : -1)),
+      score: r.score,
+    });
+    persist();
+  }
+
   private onStamp(i: number, rarity: number, points: number): void {
     const row = this.rows[i]!;
+    if (this.round.running) this.snapshot();
     if (this.hint && this.round.stats.stamps === 1) this.showHint(tr('tutorialTap'), 4);
     const level = stampLevel(rarity);
     const color = C.stamps[level];
@@ -497,6 +531,7 @@ export class RoundScene extends Scene {
   }
 
   private onUnstamp(i: number): void {
+    this.snapshot();
     const row = this.rows[i]!;
     this.tweens.killOf(row.stamp.scale);
     this.tweens.to(row.stamp.scale, { x: 0, y: 0 }, { duration: 0.12 }).done.then(() => {

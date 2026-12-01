@@ -10,6 +10,7 @@ export const PL: Record<string, string> = {
   done: 'gotowe',
   drawing: 'Losuję literę…',
   go: 'Start!',
+  resumed: 'Gramy dalej',
   timeUp: 'Koniec czasu!',
   finished: 'Koniec rundy',
   finish: 'Zakończ',
@@ -41,6 +42,8 @@ export const PL: Record<string, string> = {
   streakDays: 'Seria: {n} dni z rzędu',
   streakOne: 'Seria: 1 dzień',
   streakNone: 'Zagraj literę dnia i zacznij serię',
+  streakTomorrow: 'Jutro stempel w literze dnia zacznie serię',
+  dailyResume: 'Wróć do gry ({s} s)',
   menu: 'Menu',
   back: '‹ Menu',
 

@@ -16,6 +16,12 @@ export interface DayResult {
   levels: number[];
   /** False while the round runs: an app closed mid-round keeps this attempt (one try per day). */
   done: boolean;
+  /** Wall-clock start (ms), so an interrupted round resumes with the time that really passed. */
+  startedAt?: number;
+  /** What was typed in each column at the last save (resume after the app was closed). */
+  typed?: string[];
+  /** Round length in seconds. */
+  seconds?: number;
 }
 
 export interface Progress {
@@ -68,10 +74,34 @@ export function currentStreak(p: Progress, today: string): number {
 }
 
 /** Starts the letter of the day: the attempt counts from now (one per day), even if the app is closed. */
-export function startDaily(p: Progress, today: string, setup: { letter: string; categories: CategoryId[]; max: number }): boolean {
+export function startDaily(
+  p: Progress,
+  today: string,
+  setup: { letter: string; categories: CategoryId[]; max: number; startedAt?: number; seconds?: number },
+): boolean {
   if (p.days[today]) return false;
   p.days[today] = { ...setup, score: 0, answers: [], levels: [], done: false };
   return true;
+}
+
+/** Saves the state of a running letter of the day (after every stamp), so closing the app loses nothing. */
+export function snapshotDaily(p: Progress, today: string, snap: { typed: string[]; answers: string[]; levels: number[]; score: number }): void {
+  const day = p.days[today];
+  if (day && !day.done) Object.assign(day, snap);
+}
+
+/** Seconds left of an interrupted letter of the day (the clock ran on while the app was closed). */
+export function dailyTimeLeft(day: DayResult, now: number): number {
+  if (day.done || !day.startedAt) return 0;
+  const seconds = day.seconds ?? 60;
+  return Math.max(0, seconds - Math.max(0, now - day.startedAt) / 1000);
+}
+
+/** An interrupted letter of the day whose time is over counts with the stamps it had (and grows the streak). */
+export function finalizeExpiredDaily(p: Progress, today: string, now: number): boolean {
+  const day = p.days[today];
+  if (!day || day.done || dailyTimeLeft(day, now) > 1) return false;
+  return finishDaily(p, today, { letter: day.letter, categories: day.categories, score: day.score, max: day.max, answers: day.answers, levels: day.levels });
 }
 
 /**

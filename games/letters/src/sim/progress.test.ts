@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DAILY_LETTERS, DAILY_POOL, dailyRound, dayKey, daysBetween, nextDay } from './calendar.ts';
 import { CATEGORIES, type DictEntry, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, type DayResult, finishDaily, freshProgress, migrate, recordDaily, recordRound, startDaily } from './progress.ts';
+import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, finalizeExpiredDaily, finishDaily, freshProgress, migrate, recordDaily, recordRound, snapshotDaily, startDaily } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -80,6 +80,18 @@ describe('progress', () => {
     recordDaily(p, '2026-12-02', { ...result(0), answers: [''], levels: [-1] });
     expect(currentStreak(p, '2026-12-02')).toBe(1);
     expect(currentStreak(p, '2026-12-03')).toBe(0);
+  });
+
+  it('an interrupted daily resumes with the time that passed, then counts its stamps', () => {
+    const p = freshProgress();
+    const t0 = 1_000_000;
+    startDaily(p, '2026-12-01', { letter: 'K', categories: ['city'], max: 10, startedAt: t0, seconds: 60 });
+    snapshotDaily(p, '2026-12-01', { typed: ['Kalisz'], answers: ['Kalisz'], levels: [1], score: 8 });
+    expect(dailyTimeLeft(p.days['2026-12-01']!, t0 + 20_000)).toBe(40);
+    expect(finalizeExpiredDaily(p, '2026-12-01', t0 + 20_000)).toBe(false);
+    expect(finalizeExpiredDaily(p, '2026-12-01', t0 + 61_000)).toBe(true);
+    expect(p.days['2026-12-01']!).toMatchObject({ done: true, score: 8 });
+    expect(p.streak.count).toBe(1);
   });
 
   it('a started daily counts even if the app is closed before the end', () => {
