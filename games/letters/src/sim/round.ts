@@ -2,7 +2,10 @@
  * One round: a letter, a few columns, 60 seconds. Pure state machine driven by key presses and `tick(dt)`.
  * The scene turns the returned events into juice.
  */
-import { type Answer, type CategoryId, LetterIndex } from './dictionary.ts';
+import { type Answer, answerKey, type CategoryId, LetterIndex } from './dictionary.ts';
+
+/** Key of a word in the week's used list: the same word in the same column. */
+export const usedKey = (category: CategoryId, name: string): string => `${category}:${answerKey(name)}`;
 
 export type SlotStatus = 'empty' | 'typing' | 'waiting' | 'unknown' | 'stamped';
 
@@ -23,7 +26,7 @@ export interface Slot {
 export const shownText = (slot: Slot): string => (slot.status === 'stamped' && slot.answer ? slot.answer.name : slot.typed);
 
 export type RoundEvent =
-  | { type: 'stamp'; slot: number; answer: Answer; points: number }
+  | { type: 'stamp'; slot: number; answer: Answer; points: number; used: boolean }
   | { type: 'unstamp'; slot: number }
   | { type: 'unknown'; slot: number }
   | { type: 'select'; slot: number }
@@ -44,8 +47,17 @@ export interface RoundRules {
   continueWindow: number;
   /** Delay between filling the last column and the end (time to reopen one). */
   filledGrace: number;
-  /** Points for any correct answer; rarity adds 0..5 on top. */
+  /** Points for any correct answer. */
   basePoints: number;
+  /** Points per rarity level (0..5) on top of the base: stamps are worth 50..100. */
+  rarityPoints: number;
+  /** Ranked play: +1 point per full second left when the last column got its stamp (full rounds only). */
+  speedBonus: boolean;
+  /**
+   * Ranked play: words this player already stamped in the same column this week (usedKey). They score the base
+   * only, so one learned list cannot beat the record again and again; the list resets for everyone with the board.
+   */
+  used: ReadonlySet<string>;
   /** No clock (training): the round ends with Finish or when every column is stamped. */
   untimed: boolean;
 }
@@ -56,7 +68,10 @@ export const DEFAULT_RULES: RoundRules = {
   unknownPause: 0.9,
   continueWindow: 1.5,
   filledGrace: 0.8,
-  basePoints: 5,
+  basePoints: 50,
+  rarityPoints: 10,
+  speedBonus: false,
+  used: new Set(),
   untimed: false,
 };
 
@@ -95,6 +110,9 @@ export class Round {
   running = false;
   ended = false;
   private filledFor = -1;
+  /** Seconds left when every column had its stamp (the latest time all of them were stamped). */
+  private filledAt = 0;
+  endReason: 'time' | 'filled' | 'quit' | null = null;
   /** Column stamped after a prefix pause, while the player may still be typing the longer word. */
   private pausedStamp: number | null = null;
   private warned = false;
@@ -140,15 +158,26 @@ export class Round {
   }
 
   get score(): number {
-    return this.slots.reduce((sum, s) => sum + (s.answer ? this.pointsFor(s.answer) : 0), 0);
+    return this.slots.reduce((sum, s) => sum + (s.answer ? this.pointsFor(s.answer, s.category) : 0), 0) + this.speedPoints;
+  }
+
+  /** Ranked speed bonus: seconds left when the round was completed (0 for an incomplete or finished-early round). */
+  get speedPoints(): number {
+    if (!this.rules.speedBonus || this.rules.untimed || this.endReason !== 'filled') return 0;
+    return Math.max(0, Math.floor(this.filledAt));
   }
 
   get maxScore(): number {
-    return this.slots.length * (this.rules.basePoints + 5);
+    return this.slots.length * (this.rules.basePoints + 5 * this.rules.rarityPoints) + (this.rules.speedBonus ? this.rules.seconds : 0);
   }
 
-  pointsFor(answer: Answer): number {
-    return this.rules.basePoints + answer.rarity;
+  /** The word was already stamped in this column this week (ranked): base points only. */
+  isUsed(answer: Answer, category: CategoryId): boolean {
+    return this.rules.used.has(usedKey(category, answer.name));
+  }
+
+  pointsFor(answer: Answer, category: CategoryId): number {
+    return this.rules.basePoints + (this.isUsed(answer, category) ? 0 : answer.rarity * this.rules.rarityPoints);
   }
 
   /** A letter key (or space / hyphen). */
@@ -229,7 +258,13 @@ export class Round {
   /** The player ends the round now ("Finish"): valid words still waiting get their stamps first. */
   quit(): RoundEvent[] {
     if (this.ended || !this.running) return [];
-    return this.finish('quit');
+    const events = this.finish('quit');
+    // Every column stamped (also by the settle at the buzzer): a complete round keeps its speed bonus.
+    if (this.slots.every((s) => s.status === 'stamped')) {
+      if (this.filledFor < 0) this.filledAt = this.timeLeft;
+      this.endReason = 'filled';
+    }
+    return events;
   }
 
   tick(dt: number): RoundEvent[] {
@@ -254,7 +289,10 @@ export class Round {
       }
     }
     if (this.slots.every((s) => s.status === 'stamped')) {
-      if (this.filledFor < 0) this.filledFor = 0;
+      if (this.filledFor < 0) {
+        this.filledFor = 0;
+        this.filledAt = this.timeLeft;
+      }
       this.filledFor += dt;
       if (this.filledFor >= this.rules.filledGrace) events.push(...this.finish('filled'));
     } else this.filledFor = -1;
@@ -301,7 +339,7 @@ export class Round {
     slot.idle = 0;
     this.pausedStamp = waited ? i : null;
     this.stats.stamps++;
-    const events: RoundEvent[] = [{ type: 'stamp', slot: i, answer, points: this.pointsFor(answer) }];
+    const events: RoundEvent[] = [{ type: 'stamp', slot: i, answer, points: this.pointsFor(answer, slot.category), used: this.isUsed(answer, slot.category) }];
     if (i === this.active) events.push(...this.advance());
     return events;
   }
@@ -343,6 +381,7 @@ export class Round {
     for (let i = 0; i < this.slots.length; i++) events.push(...this.settle(i).filter((e) => e.type === 'stamp'));
     this.ended = true;
     this.running = false;
+    this.endReason = reason;
     return [...events, { type: 'end', reason }];
   }
 }

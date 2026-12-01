@@ -16,14 +16,17 @@ export function dayKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Week key "YYYY-Www" (ISO week, starts on Monday) for the weekly record. */
+/**
+ * Week of the ranked record, the same as the weekly board of Play Games: it resets on Sunday 00:00 at a fixed
+ * UTC-7, that is Sunday 07:00 UTC (8:00 or 9:00 in Poland). The Game Center recurring board must start at the
+ * same moment. Key: "R-YYYY-MM-DD" of that Sunday (the prefix keeps old ISO-week keys from matching).
+ */
 export function weekKey(date: Date): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
-  const week = Math.ceil(((d.getTime() - yearStart) / 86_400_000 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+  const shifted = new Date(date.getTime() - 7 * 3_600_000);
+  const sunday = new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate() - shifted.getUTCDay()));
+  const m = String(sunday.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(sunday.getUTCDate()).padStart(2, '0');
+  return `R-${sunday.getUTCFullYear()}-${m}-${d}`;
 }
 
 /** Whole days between two day keys (b - a). */

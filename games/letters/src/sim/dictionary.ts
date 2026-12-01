@@ -20,6 +20,23 @@ export const CATEGORIES: readonly CategoryId[] = ['country', 'city', 'name', 'an
 /** How steeply popularity turns into "share of players" (names come with real counts already). */
 const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3 };
 
+/**
+ * "Known word" floor (retro analysis 2026-12-01): the far tail of a big source (PESEL names, GeoNames towns) is
+ * not wit, it is a list to learn ("Ki", "Md", "Kus" scored full points). Such answers still get a stamp, but at
+ * most rarity 1. Popularity below the floor (names: people in PESEL; cities: Wikipedia language versions or the
+ * population scale) or three letters and less count as not known.
+ */
+export const KNOWN_MIN: Partial<Record<CategoryId, number>> = { name: 30, city: 40 };
+export const SHORT_MAX = 3;
+const NOT_KNOWN_RARITY = 1;
+
+/** Rarity after the known-word floor. */
+export function knownRarity(category: CategoryId, name: string, popularity: number, rarity: number): number {
+  const short = name.replace(/[\s\-.']/g, '').length <= SHORT_MAX;
+  const floor = KNOWN_MIN[category];
+  return short || (floor !== undefined && popularity < floor) ? Math.min(rarity, NOT_KNOWN_RARITY) : rarity;
+}
+
 /** Lower-case first letter used as the round letter (L with stroke stays L with stroke). */
 export const letterKey = (letter: string): string => letter.toLocaleLowerCase('pl');
 
@@ -94,7 +111,7 @@ export class LetterIndex {
     const aliases: [string, Answer][] = [];
     for (const { e, spellings } of own) {
       const share = e.p ** exp / total;
-      const answer: Answer = { name: spellings[0]!, rarity: rarityOf(share), share };
+      const answer: Answer = { name: spellings[0]!, rarity: knownRarity(category, spellings[0]!, e.p, rarityOf(share)), share };
       this.answers.push(answer);
       for (const spelling of spellings) aliases.push([spelling, answer]);
     }

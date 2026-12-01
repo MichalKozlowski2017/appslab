@@ -44,6 +44,16 @@ Państwa-miasta w minutę: losujesz literę, wpisujesz pięć odpowiedzi na czas
 
 ## Punkty
 
+**Od 2026-12-01 (analiza `docs/na-litere-wciaganie.md`, decyzja właściciela „oba, od punktacji”):**
+- Stempel = **50 + 10 × rzadkość** (50–100 pkt), litera dnia max 400.
+- **Próg „znane słowo”:** słowa do 3 liter, imiona poniżej 200 osób w PESEL i miasta poniżej 40 (popularność w słowniku) dostają stempel, ale rzadkość najwyżej 1. Nic nie wypada ze słownika.
+- **Gra rankingowa:** +1 pkt za każdą sekundę zapasu po komplecie (max 460); słowo ostemplowane już w tej rubryce w tym tygodniu daje tylko 50 pkt i szary stempel „było”. Tydzień jak tablica Play Games: od niedzieli 07:00 UTC.
+- **Seria:** jeden opuszczony dzień na 7 jest wybaczany.
+- Litera dnia i trening: bez premii za tempo i bez świeżości.
+
+Niżej pierwotna wersja z koncepcji (skala 5 + 0–5):
+
+
 - **Podstawa:** każda poprawna odpowiedź daje 5 punktów. Nowy gracz, który wpisze „Kraków”, nie czuje się ukarany za dobrą odpowiedź.
 - **Premia za rzadkość: 0–5 punktów.** To ten sam poziom, który pokazuje stempel. Maksimum rundy to 50.
 - **Jedna tabela:** punkty i procent na podsumowaniu pochodzą z tej samej tabeli rzadkości, zamrożonej na początku dnia. Bierze się ją ze wszystkich wcześniejszych rund z tą samą kategorią i literą. Gracz o 7:00 i gracz o 23:00 liczą punkty z tej samej tabeli. Liczby „dziś, na żywo” są osobną, podpisaną ciekawostką i nie wpływają na wynik.

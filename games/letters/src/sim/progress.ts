@@ -2,7 +2,7 @@
  * Saved progress: daily results, streak, records, the word collection and settings. Pure functions on a plain
  * object; the game stores it with SaveStore.
  */
-import { daysBetween } from './calendar.ts';
+import { daysBetween, nextDay } from './calendar.ts';
 import type { CategoryId } from './dictionary.ts';
 
 export interface DayResult {
@@ -25,13 +25,15 @@ export interface DayResult {
 }
 
 export interface Progress {
-  version: 1;
+  /** 2: scores on the x10 scale (stamps 50..100), weekly used words, streak rest day. */
+  version: 2;
   days: Record<string, DayResult>;
-  streak: { last: string; count: number; best: number };
+  /** freeDay: the last missed day the streak forgave (one per 7 days). */
+  streak: { last: string; count: number; best: number; freeDay: string };
   bestScore: number;
   rounds: number;
-  /** Ranked play: best round of the current week (the leaderboard resets on Monday). */
-  weekly: { week: string; best: number; rounds: number };
+  /** Ranked play: best round of the current week (weekKey) and the words stamped in it (usedKey). */
+  weekly: { week: string; best: number; rounds: number; used: string[] };
   /** Distinct words stamped per category (the collection). */
   words: Partial<Record<CategoryId, string[]>>;
   tutorialDone: boolean;
@@ -40,12 +42,12 @@ export interface Progress {
 }
 
 export const freshProgress = (): Progress => ({
-  version: 1,
+  version: 2,
   days: {},
-  streak: { last: '', count: 0, best: 0 },
+  streak: { last: '', count: 0, best: 0, freeDay: '' },
   bestScore: 0,
   rounds: 0,
-  weekly: { week: '', best: 0, rounds: 0 },
+  weekly: { week: '', best: 0, rounds: 0, used: [] },
   words: {},
   tutorialDone: false,
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
@@ -55,26 +57,44 @@ export const freshProgress = (): Progress => ({
 export function migrate(raw: Partial<Progress> | null | undefined): Progress {
   const base = freshProgress();
   if (!raw || typeof raw !== 'object') return base;
+  // Version 1 scored stamps 5..10; version 2 scores them 50..100, exactly ten times more.
+  const scale = (raw.version ?? 1) < 2 ? 10 : 1;
   return {
     ...base,
     ...raw,
-    version: 1,
+    version: 2,
+    bestScore: (raw.bestScore ?? 0) * scale,
     streak: { ...base.streak, ...raw.streak },
-    weekly: { ...base.weekly, ...raw.weekly },
+    // Old weekly records used ISO weeks; the new key never matches them, so they simply start over.
+    weekly: { ...base.weekly, ...raw.weekly, best: (raw.weekly?.best ?? 0) * scale, used: raw.weekly?.used ?? [] },
     settings: { ...base.settings, ...raw.settings },
     // Days saved before the "done" flag existed were finished rounds.
-    days: Object.fromEntries(Object.entries(raw.days ?? {}).map(([k, d]) => [k, { ...d, done: d.done ?? true }])),
+    days: Object.fromEntries(
+      Object.entries(raw.days ?? {}).map(([k, d]) => [k, { ...d, done: d.done ?? true, score: d.score * scale, max: d.max * scale }]),
+    ),
     words: raw.words ?? {},
   };
 }
 
 export const playedToday = (p: Progress, today: string): boolean => !!p.days[today];
 
-/** Streak shown today: alive if the last daily was today or yesterday (or the clock went back: code-12). */
+/** One missed day is forgiven once in 7 days, so a forgotten Sunday does not wipe a month (concept: "Powroty"). */
+function restDayFree(p: Progress, missed: string): boolean {
+  if (!p.streak.freeDay) return true;
+  const since = daysBetween(p.streak.freeDay, missed);
+  // A rest day "in the future" comes from a clock set forward and back (code-12): it must not block the next one.
+  return since >= 7 || since < 0;
+}
+
+/**
+ * Streak shown today: alive if the last daily was today or yesterday (or the clock went back: code-12), or the day
+ * before yesterday when the rest day is free.
+ */
 export function currentStreak(p: Progress, today: string): number {
   if (!p.streak.last) return 0;
   const gap = daysBetween(p.streak.last, today);
-  return gap <= 1 ? p.streak.count : 0;
+  if (gap <= 1) return p.streak.count;
+  return gap === 2 && restDayFree(p, nextDay(p.streak.last)) ? p.streak.count : 0;
 }
 
 /** Starts the letter of the day: the attempt counts from now (one per day), even if the app is closed. */
@@ -119,7 +139,9 @@ export function finishDaily(p: Progress, today: string, result: Omit<DayResult, 
   p.days[today] = { ...result, done: true };
   if (result.levels.some((l) => l >= 0)) {
     const gap = p.streak.last ? daysBetween(p.streak.last, today) : Infinity;
-    p.streak.count = gap === 1 ? p.streak.count + 1 : gap <= 0 ? Math.max(1, p.streak.count) : 1;
+    const rest = gap === 2 && restDayFree(p, nextDay(p.streak.last));
+    if (rest) p.streak.freeDay = nextDay(p.streak.last);
+    p.streak.count = gap === 1 || rest ? p.streak.count + 1 : gap <= 0 ? Math.max(1, p.streak.count) : 1;
     p.streak.last = today;
     p.streak.best = Math.max(p.streak.best, p.streak.count);
   }
@@ -152,10 +174,16 @@ export function averageDaily(p: Progress): number {
 /** Best ranked score this week (0 when the saved record is from another week). */
 export const weeklyBest = (p: Progress, week: string): number => (p.weekly.week === week ? p.weekly.best : 0);
 
-/** Records a ranked round; true when it is a new record of the week. */
-export function recordRanked(p: Progress, week: string, score: number): boolean {
-  if (p.weekly.week !== week) p.weekly = { week, best: 0, rounds: 0 };
+/** Words stamped in ranked play this week (usedKey), for the freshness rule; empty in a new week. */
+export const usedThisWeek = (p: Progress, week: string): ReadonlySet<string> => new Set(p.weekly.week === week ? p.weekly.used : []);
+
+/** Records a ranked round and its stamped words (usedKey); true when it is a new record of the week. */
+export function recordRanked(p: Progress, week: string, score: number, used: readonly string[] = []): boolean {
+  // A clock set back to an earlier week (code-12) must not wipe this week's record and words: keys sort by date.
+  if (week < p.weekly.week) return false;
+  if (p.weekly.week !== week) p.weekly = { week, best: 0, rounds: 0, used: [] };
   p.weekly.rounds++;
+  for (const key of used) if (!p.weekly.used.includes(key)) p.weekly.used.push(key);
   if (score <= p.weekly.best) return false;
   p.weekly.best = score;
   return true;

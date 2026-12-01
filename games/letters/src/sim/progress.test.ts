@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DAILY_LETTERS, DAILY_POOL, dailyRound, dayKey, daysBetween, nextDay, weekKey } from './calendar.ts';
 import { CATEGORIES, type DictEntry, playableLetters } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, finalizeExpiredDaily, finishDaily, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, weeklyBest } from './progress.ts';
+import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, finalizeExpiredDaily, finishDaily, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -44,10 +44,25 @@ describe('calendar', () => {
 });
 
 describe('weekly record', () => {
-  it('weeks start on Monday', () => {
-    expect(weekKey(new Date(2026, 10, 29))).toBe('2026-W48');
-    expect(weekKey(new Date(2026, 10, 30))).toBe('2026-W49');
-    expect(weekKey(new Date(2027, 0, 1))).toBe('2026-W53');
+  it('weeks reset like the Play Games weekly board: Sunday 07:00 UTC', () => {
+    // Sunday 2026-11-29: before 07:00 UTC it is still the week that began on 2026-11-22.
+    expect(weekKey(new Date(Date.UTC(2026, 10, 29, 6, 59)))).toBe('R-2026-11-22');
+    expect(weekKey(new Date(Date.UTC(2026, 10, 29, 7, 0)))).toBe('R-2026-11-29');
+    expect(weekKey(new Date(Date.UTC(2026, 11, 5, 23, 0)))).toBe('R-2026-11-29');
+    expect(weekKey(new Date(Date.UTC(2027, 0, 1, 12, 0)))).toBe('R-2026-12-27');
+  });
+
+  it('collects the words of the week and forgets them with the week', () => {
+    const p = freshProgress();
+    recordRanked(p, 'R-2026-11-29', 300, ['city:alisz', 'name:amil']);
+    recordRanked(p, 'R-2026-11-29', 250, ['city:alisz', 'country:enia']);
+    expect([...usedThisWeek(p, 'R-2026-11-29')].sort()).toEqual(['city:alisz', 'country:enia', 'name:amil']);
+    expect(usedThisWeek(p, 'R-2026-12-06').size).toBe(0);
+    recordRanked(p, 'R-2026-12-06', 100, ['plant:lon']);
+    expect(p.weekly.used).toEqual(['plant:lon']);
+    // A clock set back to an earlier week keeps this week's record and words (code-12).
+    expect(recordRanked(p, 'R-2026-11-29', 400, ['city:alisz'])).toBe(false);
+    expect(p.weekly).toMatchObject({ week: 'R-2026-12-06', best: 100, used: ['plant:lon'] });
   });
 
   it('keeps the best round of the week and resets the next week', () => {
@@ -57,7 +72,7 @@ describe('weekly record', () => {
     expect(weeklyBest(p, '2026-W49')).toBe(20);
     expect(weeklyBest(p, '2026-W50')).toBe(0);
     expect(recordRanked(p, '2026-W50', 5)).toBe(true);
-    expect(p.weekly).toEqual({ week: '2026-W50', best: 5, rounds: 1 });
+    expect(p.weekly).toEqual({ week: '2026-W50', best: 5, rounds: 1, used: [] });
   });
 });
 
@@ -68,10 +83,37 @@ describe('progress', () => {
     recordDaily(p, '2026-12-02', result(25));
     expect(p.streak.count).toBe(2);
     expect(currentStreak(p, '2026-12-03')).toBe(2);
-    expect(currentStreak(p, '2026-12-04')).toBe(0);
+    // One missed day is forgiven (rest day), two are not.
+    expect(currentStreak(p, '2026-12-04')).toBe(2);
+    expect(currentStreak(p, '2026-12-05')).toBe(0);
     recordDaily(p, '2026-12-05', result(30));
     expect(p.streak.count).toBe(1);
     expect(p.streak.best).toBe(2);
+  });
+
+  it('a rest day left in the future by a clock set forward does not block the next one (code-12)', () => {
+    const p = freshProgress();
+    p.streak.freeDay = '2027-06-09';
+    recordDaily(p, '2026-12-01', result(20));
+    recordDaily(p, '2026-12-03', result(20));
+    expect(p.streak.count).toBe(2);
+  });
+
+  it('the rest day is forgiven once in 7 days', () => {
+    const p = freshProgress();
+    recordDaily(p, '2026-12-01', result(20));
+    recordDaily(p, '2026-12-03', result(20)); // 12-02 missed: forgiven
+    expect(p.streak.count).toBe(2);
+    expect(p.streak.freeDay).toBe('2026-12-02');
+    expect(currentStreak(p, '2026-12-05')).toBe(0); // 12-04 missed too soon after the last rest day
+    recordDaily(p, '2026-12-05', result(20));
+    expect(p.streak.count).toBe(1);
+    recordDaily(p, '2026-12-06', result(20));
+    recordDaily(p, '2026-12-08', result(20)); // 12-07 missed, 5 days after the rest day: not yet
+    expect(p.streak.count).toBe(1);
+    recordDaily(p, '2026-12-09', result(20));
+    recordDaily(p, '2026-12-11', result(20)); // 12-10 missed, 8 days after: forgiven
+    expect(p.streak.count).toBe(3);
   });
 
   it('one attempt per day', () => {
@@ -97,7 +139,8 @@ describe('progress', () => {
     recordDaily(p, '2026-12-01', result(20));
     recordDaily(p, '2026-12-02', { ...result(0), answers: [''], levels: [-1] });
     expect(currentStreak(p, '2026-12-02')).toBe(1);
-    expect(currentStreak(p, '2026-12-03')).toBe(0);
+    expect(currentStreak(p, '2026-12-03')).toBe(1); // 12-02 counts as the forgiven rest day
+    expect(currentStreak(p, '2026-12-04')).toBe(0);
   });
 
   it('an interrupted daily resumes with the time that passed, then counts its stamps', () => {
@@ -140,6 +183,24 @@ describe('progress', () => {
     expect(old.rounds).toBe(5);
     expect(old.streak.count).toBe(0);
     expect(old.settings.keyHaptics).toBe(true);
+  });
+
+  it('version 1 scores move to the x10 scale (stamps 5..10 became 50..100)', () => {
+    const v1 = {
+      version: 1,
+      bestScore: 31,
+      weekly: { week: '2026-W49', best: 38, rounds: 4 },
+      days: { '2026-12-01': { letter: 'K', categories: ['city'], score: 31, max: 40, answers: [], levels: [], done: true } },
+    } as never;
+    const p = migrate(v1);
+    expect(p.version).toBe(2);
+    expect(p.bestScore).toBe(310);
+    expect(p.weekly.best).toBe(380);
+    expect(p.weekly.used).toEqual([]);
+    expect(p.days['2026-12-01']).toMatchObject({ score: 310, max: 400 });
+    expect(p.streak.freeDay).toBe('');
+    // A version 2 save is not scaled again.
+    expect(migrate(p).bestScore).toBe(310);
   });
 });
 

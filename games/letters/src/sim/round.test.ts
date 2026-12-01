@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { answerKey, CATEGORIES, type DictEntry, LetterIndex, normalizeRest, playableLetters, rarityOf, stampLevel } from './dictionary.ts';
-import { Round, shownText, unknownWords } from './round.ts';
+import { Round, shownText, usedKey, unknownWords } from './round.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -77,7 +77,7 @@ describe('round', () => {
     expect(events.map((e) => e.type)).toEqual(['stamp', 'select']);
     expect(shownText(r.slots[0]!)).toBe('Kalisz');
     expect(r.active).toBe(1);
-    expect(r.score).toBe(5 + r.slots[0]!.answer!.rarity);
+    expect(r.score).toBe(50 + 10 * r.slots[0]!.answer!.rarity);
   });
 
   it('waits on a prefix trap, then stamps after the pause', () => {
@@ -257,6 +257,62 @@ describe('round', () => {
   });
 });
 
+describe('ranked scoring', () => {
+  const index = () => [new LetterIndex('city', 'K', CITIES)];
+  const finishFilled = (r: Round) => {
+    for (let t = 0; t < 2; t++) r.tick(0.5);
+  };
+
+  it('a complete ranked round adds one point per second left when the last column got its stamp', () => {
+    const r = new Round('K', index(), { speedBonus: true });
+    r.start();
+    r.tick(10.4);
+    typeAll(r, 'alisz');
+    const stamps = r.score;
+    finishFilled(r);
+    expect(r.ended).toBe(true);
+    expect(r.speedPoints).toBe(49);
+    expect(r.score).toBe(stamps + 49);
+    expect(r.maxScore).toBe(100 + 60);
+  });
+
+  it('a complete round ended with Finish keeps its speed bonus', () => {
+    const r = new Round('K', index(), { speedBonus: true });
+    r.start();
+    r.tick(20.2);
+    typeAll(r, 'alisz');
+    r.tick(0.3);
+    r.quit();
+    expect(r.speedPoints).toBe(39);
+  });
+
+  it('no speed bonus without a full round, nor outside ranked play', () => {
+    const quit = new Round('K', [...index(), new LetterIndex('city', 'K', CITIES)], { speedBonus: true });
+    quit.start();
+    typeAll(quit, 'alisz');
+    quit.quit();
+    expect(quit.speedPoints).toBe(0);
+    const daily = new Round('K', index());
+    daily.start();
+    typeAll(daily, 'alisz');
+    finishFilled(daily);
+    expect(daily.speedPoints).toBe(0);
+  });
+
+  it('a word already stamped in the same column this week scores the base only', () => {
+    const fresh = new Round('K', index());
+    fresh.start();
+    const first = typeAll(fresh, 'edzierzyn-Kozle').find((e) => e.type === 'stamp');
+    expect(first).toMatchObject({ used: false });
+    const r = new Round('K', index(), { used: new Set([usedKey('city', 'Kędzierzyn-Koźle')]) });
+    r.start();
+    const again = typeAll(r, 'edzierzyn-Kozle').find((e) => e.type === 'stamp');
+    expect(again).toMatchObject({ used: true, points: 50 });
+    expect(r.score).toBe(50);
+    expect(first && 'points' in first && first.points).toBeGreaterThan(50);
+  });
+});
+
 describe('prototype dictionaries', () => {
   const all = { country: dict('country'), city: dict('city'), name: dict('name'), fruitveg: dict('fruitveg') };
 
@@ -274,6 +330,27 @@ describe('prototype dictionaries', () => {
     const k = new LetterIndex('city', 'K', all.city);
     expect(k.lookup('Krakow')!.rarity).toBeLessThanOrEqual(1);
     expect(k.lookup('Kłodzko')!.rarity).toBeGreaterThanOrEqual(3);
+  });
+
+  it('the far tail of the dictionaries is stamped but earns no rarity bonus (known-word floor)', () => {
+    const names = new LetterIndex('name', 'K', all.name);
+    const cities = new LetterIndex('city', 'K', all.city);
+    for (const w of ['Ki', 'Ke']) expect(names.lookup(w)!.rarity).toBeLessThanOrEqual(1);
+    for (const w of ['Kom', 'Kus', 'Kai']) expect(cities.lookup(w)!.rarity).toBeLessThanOrEqual(1);
+    // Real rare answers keep full points.
+    expect(cities.lookup('Kęty')!.rarity).toBe(5);
+    // Small Polish towns sit exactly on the floor (popularity 40) and keep their rarity.
+    expect(new LetterIndex('city', 'T', all.city).lookup('Tykocin')!.rarity).toBeGreaterThan(1);
+    expect(new LetterIndex('name', 'S', all.name).lookup('Siemowit')!.rarity).toBeGreaterThan(1);
+    expect(names.lookup('Kunegunda')!.rarity).toBeGreaterThanOrEqual(4);
+  });
+
+  it('every full-points answer has at least 4 letters', () => {
+    const alphabet = 'A B C D F G J K L M N P R S T W'.split(' ');
+    for (const [id, entries] of Object.entries(all))
+      for (const letter of alphabet)
+        for (const a of new LetterIndex(id as never, letter, entries).answers)
+          if (a.rarity >= 2) expect(a.name.replace(/[\s\-.']/g, '').length, `${id} ${a.name}`).toBeGreaterThan(3);
   });
 
   it('most letters are playable with the four prototype columns', () => {

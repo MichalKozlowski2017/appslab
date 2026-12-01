@@ -85,15 +85,19 @@ export class SummaryScene extends Scene {
     this.title.anchor.set(0.5, 0);
     this.total = text(tr('scoreOf', { v: this.round.score, max: this.round.maxScore }), 52, C.accent, res, { fontWeight: '800' });
     this.total.anchor.set(0.5, 0);
+    const speed = this.round.speedPoints > 0 ? ` · ${tr('speedBonus', { v: this.round.speedPoints })}` : '';
     const noteText = ranked
-      ? this.newWeekly
-        ? tr('newWeekly')
-        : tr('weeklyBest', { v: weeklyBest(progress, weekKey(new Date())) })
+      ? (this.newWeekly ? tr('newWeekly') : tr('weeklyBest', { v: weeklyBest(progress, weekKey(new Date())) })) + speed
       : newBest
         ? `${tr('newBest')} · ${tr('estimated')}`
         : tr('estimated');
     const highlight = (ranked && this.newWeekly) || (!ranked && newBest);
-    this.note = text(noteText, 26, highlight ? C.stamps[2] : C.ink, res, { fontWeight: highlight ? '800' : '500' });
+    // The freshness rule is told where it bites: a ranked round with a word used again this week.
+    const repeated = ranked && this.round.slots.some((s) => s.answer && this.round.isUsed(s.answer, s.category));
+    this.note = text(repeated ? `${noteText}\n${tr('freshRule')}` : noteText, 26, highlight ? 0xc25a14 : C.ink, res, {
+      fontWeight: highlight ? '800' : '500',
+      align: 'center',
+    });
     this.note.anchor.set(0.5, 0);
     fitText(this.note, 660);
     fitText(this.title, 660);
@@ -121,7 +125,10 @@ export class SummaryScene extends Scene {
         const level = stampLevel(slot.answer.rarity);
         // The column's rubber stamp with the points, the rarity under it.
         const stamp = new Container();
-        const pts = text(tr('pts', { v: this.round.pointsFor(slot.answer) }), 32, C.stampInk[level], res, { fontWeight: '700' });
+        const used = this.round.isUsed(slot.answer, slot.category);
+        const ink = used ? C.muted : C.stampInk[level];
+        const value = this.round.pointsFor(slot.answer, slot.category);
+        const pts = text(tr('pts', { v: value }), value >= 100 ? 22 : 26, ink, res, { fontWeight: '700' });
         pts.anchor.set(0.5);
         // The Flux metal stamp in style A, otherwise a rubber stamp in coloured ink.
         const metal = artSprite(level === 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze', 80);
@@ -129,10 +136,10 @@ export class SummaryScene extends Scene {
           pts.style.fill = 0xffffff;
           pts.style.stroke = { color: C.ink, width: 5 };
         }
-        stamp.addChild(metal ?? sketchStamp(new Graphics(), 34, C.stampInk[level], 80 + slotIndex * 3 + level), pts);
+        stamp.addChild((used ? null : metal) ?? sketchStamp(new Graphics(), 36, ink, 80 + slotIndex * 3 + level), pts);
         stamp.position.set(684 - 80, 44);
         stamp.rotation = -0.14;
-        const rarity = text(tr(`rarity${level}`), 22, C.stampInk[level], res, { fontWeight: '700' });
+        const rarity = text(used ? tr('usedThisWeek') : tr(`rarity${level}`), 22, ink, res, { fontWeight: '700' });
         rarity.anchor.set(0.5, 0);
         rarity.position.set(684 - 80, 76);
         view.addChild(stamp, rarity);
@@ -246,7 +253,7 @@ export class SummaryScene extends Scene {
     this.total.position.set(w / 2, y);
     y += 70;
     this.note.position.set(w / 2, y);
-    y += 50;
+    y += Math.max(50, this.note.height + 18);
     const bottom = view.height - view.safe.bottom - 40 - bannerHeight();
     this.banner?.position.set(0, view.height - view.safe.bottom - bannerHeight());
     // Cards shrink to leave room for the buttons on short screens.

@@ -12,7 +12,8 @@ import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress, saveRound } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { Sprite } from 'pixi.js';
-import { dailyTimeLeft, snapshotDaily, startDaily } from '../sim/progress.ts';
+import { dailyTimeLeft, snapshotDaily, startDaily, usedThisWeek } from '../sim/progress.ts';
+import { weekKey } from '../sim/calendar.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
@@ -132,7 +133,12 @@ export class RoundScene extends Scene {
     this.round = new Round(
       this.letter,
       categories.map((c) => new LetterIndex(c, this.letter, this.dicts[c])),
-      { ...(seconds ? { seconds } : {}), untimed },
+      {
+        ...(seconds ? { seconds } : {}),
+        untimed,
+        // Ranked: speed bonus and one rarity bonus per word and column a week (analysis 2026-12-01).
+        ...(this.mode.kind === 'ranked' ? { speedBonus: true, used: usedThisWeek(progress, weekKey(new Date())) } : {}),
+      },
     );
 
     this.addChild(this.paper, this.notebook, this.header);
@@ -399,7 +405,8 @@ export class RoundScene extends Scene {
         this.rows.forEach((_, i) => this.refreshRow(i));
         this.rows.forEach((row, i) => {
           const a = this.round.slots[i]!.answer;
-          if (a) this.onStamp(i, a.rarity, this.round.pointsFor(a));
+          const slot = this.round.slots[i]!;
+          if (a) this.onStamp(i, a.rarity, this.round.pointsFor(a, slot.category), this.round.isUsed(a, slot.category));
         });
         this.refreshAll();
         this.resumed = true;
@@ -488,7 +495,7 @@ export class RoundScene extends Scene {
 
   private handle(events: RoundEvent[]): void {
     for (const e of events) {
-      if (e.type === 'stamp') this.onStamp(e.slot, e.answer.rarity, e.points);
+      if (e.type === 'stamp') this.onStamp(e.slot, e.answer.rarity, e.points, e.used);
       else if (e.type === 'unstamp') this.onUnstamp(e.slot);
       else if (e.type === 'unknown') this.onUnknown(e.slot);
       else if (e.type === 'end') this.onEnd(e.reason);
@@ -514,13 +521,15 @@ export class RoundScene extends Scene {
     persist();
   }
 
-  private onStamp(i: number, rarity: number, points: number): void {
+  /** `used`: the word was already stamped in this column this week (ranked): a grey stamp "already", base points. */
+  private onStamp(i: number, rarity: number, points: number, used = false): void {
     const row = this.rows[i]!;
     if (this.round.running) this.snapshot();
     if (this.hint && this.round.stats.stamps === 1) this.showHint(tr('tutorialTap'), 4);
-    const level = stampLevel(rarity);
-    const color = C.stamps[level];
-    const metal = art(level === 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze');
+    // A word used again this week (base points only) stamps and celebrates like the commonest answer.
+    const level = used ? 0 : stampLevel(rarity);
+    const color = used ? C.muted : C.stamps[level];
+    const metal = used ? null : art(level === 2 ? 'stamp-gold' : level === 1 ? 'stamp-silver' : 'stamp-bronze');
     const stampArt = row.stamp.children[1] as Sprite;
     row.stampPlate.clear();
     if (metal) {
@@ -530,13 +539,15 @@ export class RoundScene extends Scene {
       row.stampText.style.fill = 0xffffff;
       row.stampText.style.stroke = { color: C.ink, width: 6 };
     } else {
-      // A rubber stamp in coloured ink.
+      // A rubber stamp in coloured ink (grey when the word was already used this week).
       stampArt.visible = false;
-      sketchStamp(row.stampPlate, STAMP_R, C.stampInk[level], 80 + i * 3 + level);
-      row.stampText.style.fill = C.stampInk[level];
-      row.stampText.style.stroke = { color: C.stampInk[level], width: 0 };
+      const ink = used ? C.muted : C.stampInk[level];
+      sketchStamp(row.stampPlate, STAMP_R, ink, 80 + i * 3 + level);
+      row.stampText.style.fill = ink;
+      row.stampText.style.stroke = { color: ink, width: 0 };
     }
-    row.stampText.text = tr('pts', { v: points });
+    row.stampText.text = used ? tr('usedStamp') : tr('pts', { v: points });
+    row.stampText.style.fontSize = used ? 24 : points >= 100 ? 25 : 30;
     row.stamp.visible = true;
     row.stamp.alpha = 0;
     row.stamp.scale.set(2.4);
