@@ -154,7 +154,7 @@ export class ListRound {
       s.since = 0;
       return [];
     }
-    // A whole longer alias (Aktor|ka, Naleśnik|i) stays with the stamp, also typed without a pause, unless its letters
+    // A whole longer alias (Aktor|ka, Marchew|ka) stays with the stamp, also typed without a pause, unless its letters
     // with this key start a known word (then they were the next word: review 2026-12-01, special columns).
     const wholeAlias = this.aliasDone();
     this.spelled = null;
