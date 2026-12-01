@@ -5,6 +5,7 @@
  * forgiven, a word already on the list does not count twice.
  */
 import { type Answer, LetterIndex } from './dictionary.ts';
+import type { StampSource } from './round.ts';
 
 export interface ListRules {
   seconds: number;
@@ -69,8 +70,11 @@ export class ListRound {
   private idle = 0;
   /** Seconds since the last word was stamped after a prefix pause (null: it was not, or the window is over). */
   private sincePaused: number | null = null;
-  /** Text typed for the last word stamped at once (an alias may be shorter than the shown name). */
-  private spelled: { typed: string; held: string; answer: Answer } | null = null;
+  /**
+   * The last stamped word, the text typed for it and keys held back since (an alias may be shorter than the shown
+   * name, or a plural alias longer). `since`: seconds since the stamp or the last held key.
+   */
+  private spelled: { typed: string; held: string; answer: Answer; source: StampSource; since: number } | null = null;
   private warned = false;
   /** Answers that do not count on this sheet (card 1 of the day already had them in this column). */
   private readonly taken = new Set<Answer>();
@@ -126,19 +130,38 @@ export class ListRound {
   /**
    * A word stamped at once through a shorter alias ("Kalis" -> Kalisz, "Stany" -> Stany Zjednoczone): keys that may
    * still finish its shown name are held back; the whole name typed, they vanish; any other key releases them as the
-   * start of the next word ("Stany", then "Szwecja").
+   * start of the next word ("Stany", then "Szwecja"). A longer hand-made alias ("Tulipany") is held the same way
+   * when its first key keeps the rhythm of a word stamped by a key; as a whole it stays with the stamp on Done, and
+   * after a pause unless the held keys with the next one start a known word (see Round.holdForName).
    */
   private holdForName(ch: string): ListEvent[] | null {
     const s = this.spelled;
     if (!s) return null;
-    const how = this.typed === this.letter ? LetterIndex.spelling(s.typed + s.held + ch, s.answer) : null;
-    if (how === 'prefix') {
+    const fresh = this.typed === this.letter;
+    const text = s.typed + s.held + ch;
+    const how = fresh ? LetterIndex.spelling(text, s.answer) : null;
+    const alias =
+      fresh && how === null && s.source === 'typed' && (s.held !== '' || s.since < this.rules.prefixPause)
+        ? this.index.aliasSpelling(text, s.answer)
+        : null;
+    if (how === 'prefix' || alias) {
       s.held += ch;
+      s.since = 0;
       return [];
     }
+    const wholeAlias = s.since >= this.rules.prefixPause && this.aliasDone();
     this.spelled = null;
     if (how === 'full') return [];
+    if (wholeAlias && !this.index.hasKnownPrefix(this.typed + s.held + ch)) return this.typeKey(ch);
     return [...s.held, ch].flatMap((c) => this.typeKey(c));
+  }
+
+  /** The held keys spell a whole longer alias of the stamped word ("Tulipan" + "y"): they belong to it. */
+  private aliasDone(): boolean {
+    const s = this.spelled;
+    if (!s?.held) return false;
+    const text = s.typed + s.held;
+    return LetterIndex.spelling(text, s.answer) === null && this.index.aliasSpelling(text, s.answer) === 'full';
   }
 
   private typeKey(ch: string): ListEvent[] {
@@ -172,12 +195,12 @@ export class ListRound {
     if (!this.accepting()) return [];
     this.stats.doneKeys++;
     this.sincePaused = null;
-    // Held keys were the start of a new word after all.
-    const held = this.spelled?.held ?? '';
+    // Held keys were the start of a new word after all, unless they spelled a whole plural alias ("Tulipany").
+    const held = this.aliasDone() ? '' : (this.spelled?.held ?? '');
     this.spelled = null;
     const released = [...held].flatMap((c) => this.typeKey(c));
     const answer = this.index.lookup(this.typed) ?? this.index.closest(this.typed);
-    if (answer) return [...released, ...this.accept(answer, false)];
+    if (answer) return [...released, ...this.accept(answer, 'done')];
     this.clear();
     return released;
   }
@@ -188,6 +211,7 @@ export class ListRound {
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     this.stats.elapsed += dt;
     this.idle += dt;
+    if (this.spelled) this.spelled.since += dt;
     if (this.sincePaused !== null) {
       this.sincePaused += dt;
       if (this.sincePaused > this.rules.continueWindow) this.sincePaused = null;
@@ -198,10 +222,10 @@ export class ListRound {
     }
     if (this.status === 'waiting' && this.idle >= this.rules.prefixPause) {
       const answer = this.index.lookup(this.typed);
-      if (answer) events.push(...this.accept(answer, true));
+      if (answer) events.push(...this.accept(answer, 'pause'));
     } else if (this.status === 'typing' && this.typed.length > this.letter.length && this.idle >= this.rules.unknownPause && !this.index.hasPrefix(this.typed)) {
       const near = this.index.closest(this.typed);
-      events.push(...(near ? this.accept(near, false) : this.markUnknown()));
+      events.push(...(near ? this.accept(near, 'typo') : this.markUnknown()));
     }
     if (this.timeLeft <= 0) {
       // A valid word still waiting on the prefix pause at the buzzer counts.
@@ -226,7 +250,7 @@ export class ListRound {
   private settle(): ListEvent[] {
     if (this.typed.length <= this.letter.length) return [];
     const answer = this.index.lookup(this.typed) ?? this.index.closest(this.typed);
-    return answer ? this.accept(answer, false) : [];
+    return answer ? this.accept(answer, 'settle') : [];
   }
 
   private accepting(): boolean {
@@ -237,24 +261,24 @@ export class ListRound {
     this.idle = 0;
     const answer = this.index.lookup(this.typed);
     // The tail of a source and town aliases wait for the pause; everything else stamps at once.
-    if (answer && this.index.stampsAtOnce(this.typed, answer) && !this.index.hasLonger(this.typed)) return this.accept(answer, false);
+    if (answer && this.index.stampsAtOnce(this.typed, answer) && !this.index.hasLonger(this.typed)) return this.accept(answer, 'typed');
     this.status = answer ? 'waiting' : 'typing';
     return [];
   }
 
-  private accept(answer: Answer, waited: boolean): ListEvent[] {
+  private accept(answer: Answer, source: StampSource): ListEvent[] {
     const typed = this.typed;
     const existing = this.words.findIndex((w) => w.answer === answer);
     this.clear();
     // Keys that still spell this name (stamped through a shorter alias) belong to it, also for a repeated word.
-    this.spelled = { typed, held: '', answer };
+    this.spelled = { typed, held: '', answer, source, since: 0 };
     if (existing >= 0 || this.taken.has(answer)) {
       this.stats.duplicates++;
       return [{ type: 'duplicate', index: existing }];
     }
     const points = this.pointsFor(answer);
     this.words.push({ answer, points, typed });
-    this.sincePaused = waited ? 0 : null;
+    this.sincePaused = source === 'pause' ? 0 : null;
     return [{ type: 'stamp', answer, points, index: this.words.length - 1 }];
   }
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type DictEntry, LetterIndex } from './dictionary.ts';
 import { ListRound } from './list.ts';
@@ -151,5 +153,41 @@ describe('list sheet', () => {
     typeAll(r, 'alisz');
     expect(r.quit()).toEqual([{ type: 'end' }]);
     expect(r.ended).toBe(true);
+  });
+});
+
+describe('list sheet: the seam between two words on the real dictionaries (retro follow-up 2026-12-01)', () => {
+  const real = (category: string, letter: string) => {
+    const path = join(import.meta.dirname, '../../public/dict', `${category}.json`);
+    const r = new ListRound(letter, new LetterIndex(category as never, letter, JSON.parse(readFileSync(path, 'utf8')) as DictEntry[]));
+    r.start();
+    return r;
+  };
+  const typeFast = (r: ListRound, text: string) => {
+    for (const ch of text) {
+      r.type(ch);
+      r.tick(0.12);
+    }
+  };
+
+  it('a doubled letter after a pause starts the next word (Maria, pause, Malwina)', () => {
+    const r = real('name', 'M');
+    typeFast(r, 'aria');
+    r.tick(0.7);
+    typeFast(r, 'alwina');
+    r.tick(1);
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Maria', 'Malwina']);
+  });
+
+  it('a plural alias stays with its word after a pause or Done (Tulipany, then Tatarak)', () => {
+    for (const end of ['pause', 'done'] as const) {
+      const r = real('plant', 'T');
+      typeFast(r, 'ulipany');
+      if (end === 'done') r.done();
+      else r.tick(0.7);
+      typeFast(r, 'atarak');
+      r.tick(1);
+      expect(r.words.map((w) => w.answer.name)).toEqual(['Tulipan', 'Tatarak']);
+    }
   });
 });

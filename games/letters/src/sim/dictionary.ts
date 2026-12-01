@@ -123,6 +123,13 @@ export class LetterIndex {
   private readonly keys: string[];
   /** Keys with doubled letters kept, for typo matching only (a dropped letter can make a double: Ka(t)arzyna). */
   private readonly plainKeys = new Map<string, Answer>();
+  /** Every spelling of an answer on this letter (the shown name first): its hand-made aliases. */
+  private readonly spellingsOf = new Map<Answer, string[]>();
+  /**
+   * Every spelling under a match key with doubled letters kept, also of entries that lost the key to a more popular
+   * one ("Kamilla" under "kamila", which is Kamila): what the player may really be spelling letter by letter.
+   */
+  private readonly plainByKey = new Map<string, Set<string>>();
 
   constructor(category: CategoryId, letter: string, entries: readonly DictEntry[]) {
     this.category = category;
@@ -146,6 +153,7 @@ export class LetterIndex {
         tail: inTail(category, e.p),
       };
       this.answers.push(answer);
+      this.spellingsOf.set(answer, spellings);
       for (const spelling of spellings) aliases.push([spelling, answer]);
     }
     // Main names first, then aliases, each from the most popular: another city's alias never takes a real name.
@@ -154,6 +162,11 @@ export class LetterIndex {
       if (key.length > 1 && !this.byKey.has(key)) this.byKey.set(key, answer);
       const plain = plainKey(spelling);
       if (plain.length > 1 && !this.plainKeys.has(plain)) this.plainKeys.set(plain, answer);
+      if (key.length > 1) {
+        let set = this.plainByKey.get(key);
+        if (!set) this.plainByKey.set(key, (set = new Set()));
+        set.add(plain);
+      }
     };
     for (const [spelling, answer] of aliases) if (spelling === answer.name) register(spelling, answer);
     for (const [spelling, answer] of aliases) register(spelling, answer);
@@ -181,10 +194,37 @@ export class LetterIndex {
     const minShare = own ? own.share * 0.1 : 0;
     // Carrying a stamped word on to a longer one only for answers outside the tail ("Kolo" + "a" is not the tiny
     // "Kola'a" with an alias "Koloale").
-    return this.someWithPrefix(
+    const longer = this.someWithPrefix(
       key,
       (k, answer) => k !== key && answer !== own && answer !== besides && answer.share >= minShare && !(carryOn && answer.tail),
     );
+    // A key that only doubles the last letter (or adds a space) leaves the match key as it was: "Maria" + "a" is
+    // "maria" again. Then some spelling in the dictionary must really go on that way, letter by letter ("Kangur r..."
+    // is Kangur rudy, "Kamil|la" is Kamilla, "Pul|lman" is Pullman), or the key starts the next word ("Maria" + "a" is
+    // not Marianna). Retro 2026-12-01, golden typing test. A stamp from the tail keeps the loose rule: the tail
+    // waits for the pause because the player is likely mid-word.
+    if (!longer || !carryOn || own?.tail || answerKey(text.slice(0, -1)) !== key) return longer;
+    const literal = plainKey(text);
+    return this.someWithPrefix(key, (k) => [...(this.plainByKey.get(k) ?? [])].some((p) => p.startsWith(literal)));
+  }
+
+  /**
+   * How the typed text relates to the hand-made aliases of `answer` (plural forms: "Tulipany" for Tulipan), letter by
+   * letter like `spelling`: 'full' when it spells a whole alias, 'prefix' when it may still become one, otherwise
+   * null. Towns never qualify: their aliases are automatic GeoNames forms ("Dublina", "Hamburga") whose extra letters
+   * are usually the start of the next word.
+   */
+  aliasSpelling(text: string, answer: Answer): 'full' | 'prefix' | null {
+    if (NOISY_ALIASES.has(this.category)) return null;
+    const typed = plainRest(text);
+    let how: 'full' | 'prefix' | null = null;
+    for (const alias of this.spellingsOf.get(answer) ?? []) {
+      if (alias === answer.name) continue;
+      const a = plainRest(alias);
+      if (a === typed) return 'full';
+      if (a.startsWith(typed)) how = 'prefix';
+    }
+    return how;
   }
 
   /**
@@ -236,16 +276,19 @@ export class LetterIndex {
    * it ("Kalis" stamped Kalisz through an alias; "Stany" + "z" may be "Stany Zjednoczone"), otherwise null.
    */
   static spelling(text: string, answer: Answer): 'full' | 'prefix' | null {
-    const plain = (t: string) =>
-      t.toLocaleLowerCase('pl').split(L_STROKE).join('l').normalize('NFD').replace(/\p{M}/gu, '').replace(/[\s\-.'’]/g, '');
-    const name = plain(answer.name);
-    const typed = plain(text);
+    const name = plainRest(answer.name);
+    const typed = plainRest(text);
     return name === typed ? 'full' : name.startsWith(typed) ? 'prefix' : null;
   }
 
   /** True when some answer starts with the typed text (the player may still be on the way). */
   hasPrefix(text: string): boolean {
     return this.someWithPrefix(answerKey(text), () => true);
+  }
+
+  /** True when some answer outside the tail starts with the typed text (two or three letters start a tail name). */
+  hasKnownPrefix(text: string): boolean {
+    return this.someWithPrefix(answerKey(text), (_k, answer) => !answer.tail);
   }
 
   /** Popular answers the player did not use, for "you could have written...". */

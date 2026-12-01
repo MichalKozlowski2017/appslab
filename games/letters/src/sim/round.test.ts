@@ -400,6 +400,87 @@ describe('short aliases on the real dictionaries', () => {
   });
 });
 
+describe('the seam between two words on the real dictionaries (retro follow-up 2026-12-01)', () => {
+  const real = (cats: string[], letter: string) => {
+    const r = new Round(letter, cats.map((c) => new LetterIndex(c as never, letter, dict(c))));
+    r.start();
+    return r;
+  };
+  /** Letters 0.12 s apart, like a fast player. */
+  const typeFast = (r: Round, text: string) => {
+    for (const ch of text) {
+      r.type(ch);
+      r.tick(0.12);
+    }
+  };
+  const names = (r: Round) => r.slots.map((s) => s.answer?.name ?? s.typed);
+
+  it('a doubled letter after a pause starts the next word (Maria, pause, Malwina), unless a spelling goes on that way', () => {
+    const r = real(['name', 'name'], 'M');
+    typeFast(r, 'aria');
+    r.tick(0.7);
+    typeFast(r, 'alwina');
+    r.tick(1);
+    expect(names(r)).toEqual(['Maria', 'Malwina']);
+    // A different letter still carries on to the longer name.
+    const m = real(['name', 'name'], 'M');
+    typeFast(m, 'aria');
+    m.tick(0.7);
+    typeFast(m, 'nna');
+    m.tick(1);
+    expect(m.slots[0]!.answer?.name).toBe('Marianna');
+    // "Kamilla" is in the dictionary (it matches Kamila), so "Kamil", pause, "la" carries on.
+    const k = real(['name', 'name'], 'K');
+    typeFast(k, 'amil');
+    k.tick(0.7);
+    typeFast(k, 'la');
+    k.tick(1);
+    expect(k.slots[0]!.answer?.name).toBe('Kamila');
+  });
+
+  it('a plural alias stays with its word after a pause or Done (Tulipany), not in the next column', () => {
+    for (const end of ['pause', 'done'] as const) {
+      const r = real(['plant', 'name'], 'T');
+      typeFast(r, 'ulipany');
+      if (end === 'done') r.done();
+      else r.tick(0.7);
+      typeFast(r, 'omasz');
+      r.tick(1);
+      expect(names(r)).toEqual(['Tulipan', 'Tomasz']);
+    }
+  });
+
+  it('held plural letters that start the next word go there (Pająk, i, pause, otr is Piotr; no pause as before)', () => {
+    const r = real(['animal', 'name'], 'P');
+    typeFast(r, 'ająk');
+    typeFast(r, 'i');
+    r.tick(0.7);
+    typeFast(r, 'otr');
+    r.tick(1);
+    expect(names(r)).toEqual(['Pająk', 'Piotr']);
+    const fast = real(['animal', 'name'], 'P');
+    typeFast(fast, 'ająkiotr');
+    fast.tick(1);
+    expect(names(fast)).toEqual(['Pająk', 'Piotr']);
+  });
+
+  it('a tap on a column types keys held for an unfinished alias there (Pajak, i, tap: Pi)', () => {
+    const r = real(['animal', 'name'], 'P');
+    typeFast(r, 'ająki');
+    r.select(1);
+    expect(names(r)).toEqual(['Pająk', 'Pi']);
+  });
+
+  it('town aliases are never held (Dublin, then Danuta: the GeoNames alias Dublina does not eat the a)', () => {
+    const r = real(['city', 'name'], 'D');
+    typeFast(r, 'ublin');
+    r.tick(0.7);
+    typeFast(r, 'anuta');
+    r.tick(1);
+    expect(names(r)).toEqual(['Dublin', 'Danuta']);
+  });
+});
+
 describe('ranked scoring', () => {
   const index = () => [new LetterIndex('city', 'K', CITIES)];
   const finishFilled = (r: Round) => {
