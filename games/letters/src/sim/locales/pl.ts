@@ -131,6 +131,23 @@ export const PL: Record<string, string> = {
   newBest: 'Nowy rekord',
 
   // Tutorial
+  introGo: 'Zaczynamy',
+  intro_school_title: 'Szkoła',
+  intro_school_1: 'Pojedynek z przeciwnikiem z Twojej klasy (to bot). Losowa litera, cztery rubryki, 60 sekund.',
+  intro_school_2: 'W każdą rubrykę wpisuj tyle słów, ile znasz. Pierwsze słowo daje 50–100 pkt: im rzadsze, tym więcej.',
+  intro_school_3: 'Gdy każda rubryka ma słowo: +100 pkt. Kolejne słowa w tej samej rubryce są warte coraz mniej.',
+  intro_school_4: '★ Czasem ostatnia rubryka jest specjalna, na przykład marki samochodów.',
+  intro_school_5: 'Trzy wygrane i przechodzisz do następnej klasy. Przeciwnik zawsze gra całą minutę.',
+  intro_daily_title: 'Litera dnia',
+  intro_daily_1: 'Jedna litera dziennie, ta sama dla wszystkich graczy. Masz jedną próbę.',
+  intro_daily_2: 'Kartka 1: cztery rubryki po jednym słowie, 60 sekund. Słowo, które znam, od razu dostaje stempel.',
+  intro_daily_3: 'Kartki 2 i 3: jedna rubryka, tyle słów, ile zdążysz. Razem dają ocenę dnia od 1 do 6.',
+  intro_daily_4: 'Graj codziennie, żeby wydłużać serię. Jeden dzień przerwy w tygodniu seria wybacza.',
+  intro_list_title: 'Lista',
+  intro_list_1: 'Jedna rubryka i jedna litera. Wpisuj słowo za słowem przez minutę.',
+  intro_list_2: 'Każde znane słowo dostaje stempel. Rzadsze są warte więcej.',
+  intro_list_3: 'Tu bijesz własny rekord liczby słów. Dobry trening przed Szkołą.',
+  specialNote: '★ Rubryka specjalna: {cat}. Liczy się jak każda inna.',
   tutorialType: 'Pisz na klawiaturze. Słowo, które znam, od razu dostaje stempel.',
   tutorialTap: 'Stuknij rubrykę, żeby ją wybrać albo poprawić.',
 

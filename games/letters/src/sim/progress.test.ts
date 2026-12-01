@@ -79,6 +79,11 @@ describe('weekly record', () => {
 });
 
 describe('progress', () => {
+  it('first-time cards: an old save has none seen, a new save keeps them', () => {
+    expect(migrate({ bestScore: 10 } as never).intro).toEqual([]);
+    expect(migrate({ ...freshProgress(), intro: ['school'] }).intro).toEqual(['school']);
+  });
+
   it('streak grows day by day and resets after a gap', () => {
     const p = freshProgress();
     recordDaily(p, '2026-12-01', result(20));

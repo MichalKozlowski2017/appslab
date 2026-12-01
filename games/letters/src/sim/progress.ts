@@ -58,6 +58,8 @@ export interface Progress {
   /** Distinct words stamped per category (the collection). */
   words: Partial<Record<CategoryId, string[]>>;
   tutorialDone: boolean;
+  /** First-time cards already shown (intro.ts): 'school', 'daily', 'list', 'special'. */
+  intro: string[];
   /** List sheet prototype: most words on one sheet. */
   listBest: number;
   /** The School: class, wins toward promotion, win streak (ranked duels with the ghost). */
@@ -75,6 +77,7 @@ export const freshProgress = (): Progress => ({
   weekly: { week: '', best: 0, rounds: 0, used: [] },
   words: {},
   tutorialDone: false,
+  intro: [],
   listBest: 0,
   school: freshSchool(),
   settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
@@ -103,6 +106,7 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
       Object.entries(raw.days ?? {}).map(([k, d]) => [k, { ...d, done: d.done ?? true, score: d.score * scale, max: d.max * scale }]),
     ),
     words: raw.words ?? {},
+    intro: Array.isArray(raw.intro) ? raw.intro : [],
   };
 }
 

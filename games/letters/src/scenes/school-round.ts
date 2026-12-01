@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, type Text, type Texture } from 'pixi.js';
 import { haptics, Rng } from '@appslab/core';
-import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
+import { dotTexture, Particles, popIn, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
 import { pickSchoolRound } from '../sim/calendar.ts';
@@ -13,6 +13,7 @@ import { duelOutcome, ghostProfileOf, recordDuel, startDuel } from '../sim/schoo
 import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress, saveSheet } from '../state.ts';
 import { art, Paper } from '../art.ts';
+import { introSeen, markIntro } from '../intro.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
@@ -418,6 +419,42 @@ export class SchoolRoundScene extends Scene {
     this.refreshAll();
     this.showBanner(tr('go'), 0.7);
     this.sheet.start();
+    // The first special column ever: a note on what the star means, after "Start!", away from the keyboard.
+    const special = this.sheet.categories.findIndex(isSpecial);
+    if (special >= 0 && !introSeen('special')) {
+      markIntro('special');
+      this.timers.after(0.8, () => this.showSpecialNote(tr('specialNote', { cat: tr(`cat_${this.sheet.categories[special]}`) })));
+    }
+  }
+
+  /** A sticky note over the middle rows for a few seconds (a tap on it closes it). */
+  private showSpecialNote(value: string): void {
+    const res = this.game.pixelRatio;
+    const note = new Container();
+    const t = text(value, 30, C.ink, res, { fontWeight: '700', wordWrap: true, wordWrapWidth: 520, align: 'center', lineHeight: 40 });
+    t.anchor.set(0.5);
+    const w = 580;
+    const h = t.height + 44;
+    const plate = new Graphics();
+    sketchFill(plate, -w / 2, -h / 2, w, h, { seed: 141, color: SPECIAL_MARKER, r: 20, dx: 6, dy: 6, amp: 3 });
+    sketchFill(plate, -w / 2, -h / 2, w, h, { seed: 142, color: C.paper, r: 20, dx: 0, dy: 0, amp: 2 });
+    sketchRect(plate, -w / 2, -h / 2, w, h, { seed: 143, r: 20, width: 4 });
+    note.addChild(plate, t);
+    note.rotation = 0.02;
+    note.eventMode = 'static';
+    const rows = this.rows;
+    const mid = rows.length > 2 ? rows[1]!.view.y + rows[1]!.height : (this.view?.height ?? 1400) / 2;
+    note.position.set((this.view?.width ?? 720) / 2, mid);
+    this.addChild(note);
+    void popIn(this.tweens, note, 0.35);
+    const close = () => {
+      if (note.destroyed) return;
+      note.eventMode = 'none';
+      this.tweens.to(note, { alpha: 0 }, { duration: 0.25 });
+      this.timers.after(0.26, () => note.destroy({ children: true }));
+    };
+    note.on('pointertap', close);
+    this.timers.after(4.5, close);
   }
 
   private showBanner(value: string, seconds: number): void {

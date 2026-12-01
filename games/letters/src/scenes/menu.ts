@@ -12,6 +12,7 @@ import { persist, progress, today } from '../state.ts';
 import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { artSprite, Paper, type SketchArt } from '../art.ts';
+import { showIntro } from '../intro.ts';
 import { sketchEllipse, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
 const CARD_W = 640;
@@ -38,6 +39,8 @@ export class MenuScene extends Scene {
   private nextText: Text | null = null;
   private clock = 0;
   private banner: Container | null = null;
+  /** A first-time card is on screen: the next go() is its own "go". */
+  private introOpen = false;
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -249,6 +252,14 @@ export class MenuScene extends Scene {
   }
 
   private async go(where: 'daily' | 'ranked' | 'training' | 'list' | 'stats' | 'settings'): Promise<void> {
+    // The rules of a mode on a card before its first round (owner-28: scoring the player cannot see is unfair).
+    const intro = ({ daily: 'daily', ranked: 'school', list: 'list' } as const)[where as 'daily' | 'ranked' | 'list'];
+    if (intro && !this.introOpen && !(where === 'daily' && progress.days[today()]?.done)) {
+      if (showIntro(this, intro, () => void this.go(where))) {
+        this.introOpen = true;
+        return;
+      }
+    }
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
       const d = progress.days[today()];
