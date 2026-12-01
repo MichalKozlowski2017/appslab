@@ -1,10 +1,33 @@
 # Raport z nocy: Na Literę, 2026-12-01
 
-Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (w toku)
+Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – 2.12 ok. 00:10 (wszystkie zadania skończone przed końcem)
 
 ## Podsumowanie
 
-(w toku)
+Na Literę jest gotowa do testów przez nowych graczy i leży w obu sklepach (bez wysyłki do recenzji):
+- **iOS:** build 1.0.0 (2) w TestFlight, w Twojej grupie „Ja”.
+- **Android:** versionCode 2 na teście wewnętrznym Google.
+- **Twój iPhone:** ta sama wersja jest wgrana.
+
+Co się zmieniło w nocy:
+- nowa ikona;
+- karty zasad dla nowego gracza;
+- trzy nowe kategorie specjalne: Zawód, Sport i Potrawa;
+- dziennik ocen ze świadectwem miesiąca;
+- Abecadło, czyli rekord każdej litery dnia;
+- zadania dnia;
+- wynik do udostępnienia także tekstem;
+- reklamy poza rundą i zakup „Usuń reklamy”, na razie z identyfikatorami testowymi Google;
+- gra działa na iPadzie;
+- komplet grafik i tekstów do sklepów.
+
+Bramki znalazły i pomogły poprawić kilkanaście błędów. Najpoważniejsze:
+- reklama pełnoekranowa nie wstrzymywała gry;
+- przyciski chowały się pod banerem;
+- na iPadzie menu i arkusz były ucięte;
+- dłuższe formy słów (Aktorka, Naleśniki) oddawały końcówkę następnemu słowu.
+
+Czeka 6 pytań i kilka rzeczy do zrobienia przed recenzją.
 
 | Zadanie | Wynik | Commit |
 |---|---|---|
@@ -15,15 +38,55 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 | 4a. Reklamy i zakup | gotowe | `f854966`, `c0289c8`, `b93b256`, `122733c` |
 | 5. Słowniki i porządki | gotowe | `d5e0c33`, `9f22425` |
 | 6. Grafiki i teksty do sklepów | gotowe | `017171b` |
-| 7. Sklepy: aplikacje i buildy testowe | gotowe (TestFlight: dodanie testera w toku) | `0d2dc00`, `6c1d70a` |
-| 8. Przegląd końcowy | w toku | |
-| 9. Nowe atrakcje | gotowe (bramki w toku) | `d24279e`, `020fcac`, `0831000` |
+| 7. Sklepy: aplikacje i buildy testowe | gotowe | `0d2dc00`, `6c1d70a`, `3d10c35` |
+| 8. Przegląd końcowy | gotowe | `8228a33` |
+| 9. Nowe atrakcje | gotowe | `d24279e`, `020fcac`, `0831000`, `8228a33` |
 
 ## Zobacz
 
+- **Na telefonie:**
+  - Na Literę na Twoim iPhonie (wgrana ok. 00:05);
+  - TestFlight: build 1.0.0 (2), zaproszenie mogło przyjść na mkdev.appslab@gmail.com.
+- **Karty sklepu:** `/Users/michal/Sites/appslab/games/letters/store/screens/ios-6.9/1..7.jpg`.
+- **Grafika główna Google Play:** `/Users/michal/Sites/appslab/games/letters/store/feature-graphic.png`.
+- **Ikony do wyboru:** `/Users/michal/Sites/appslab/docs/night/2026-12-01-letters/icons.jpg`.
+- **Tła sklepowe (warianty):** `/Users/michal/Sites/appslab/games/letters/store/keyart/variants.jpg`.
+- **Strona słownika z nowymi kategoriami:** https://claude.ai/artifact/TSGHiD8jJ3JkoqDkJ99nRr
+- **Zrzuty:**
+  - karta zasad: `/Users/michal/Sites/appslab/.shots/intro/school/1-card.png`;
+  - dziennik i Abecadło: `/Users/michal/Sites/appslab/.shots/alpha2/1-alpha.png`;
+  - zadania dnia: `/Users/michal/Sites/appslab/.shots/tasks/393x852@3/2-card.png`;
+  - iPad: `/Users/michal/Sites/appslab/.shots/ipad/menu/1-s.png` i `school/1-s.png`.
+
 ## Pytania do Ciebie
 
+1. **Cena zakupu „Usuń reklamy”.** Proponuję 14,99 zł (baza 3,99 USD). Blokuje: założenie produktu `letters.noads` w obu sklepach.
+2. **Ikona.** Wpiąłem żółty kafel z „A” (#1). Alternatywy są na arkuszu. Blokuje: nic.
+3. **Nazwa w App Store.** Jest „Na Literę” (wolna); w Google „Na Literę: gra słowna”. Zostawić tak czy wyrównać? Blokuje: nic.
+4. **Które atrakcje dalej?** Tabela przy zadaniu 9. Najmocniejsze według projektantów: „Przy stole” (jeden telefon, rodzina) i przypomnienie z literą dnia. Blokuje: następną noc.
+5. **Font a „ł”.** W foncie Shantell Sans „ł” na przyciskach wygląda jak „t” (Abecadło, Szkoła). To powtórka lekcji `playtest-13`. Proponuję podmienić glif ł (poprawiony font) albo dać grubszy krój na przyciskach. Blokuje: nic.
+6. **Modele aut** (Polonez, Syrena, Warszawa) zostały jako marki. Tak? Blokuje: nic.
+
 ## Czeka na Ciebie
+
+- **Push i scalenie** gałęzi `night/2026-12-01` (komendy na dole).
+- **Kopia zapasowa klucza uploadu Androida:** `~/.appslab-keys/letters-upload.jks` + `.properties`. Bez niego nie wgrasz aktualizacji Na Literę w Google Play.
+- **Wdrożenie `letters-stats`** z kategoriami job/sport/dish. Do tego czasu zgłoszenia nieznanych słów z tych kolumn przepadają:
+
+  ```sh
+  cd services/letters-stats && vercel deploy --prod
+  ```
+- **Przed wysłaniem do recenzji (oba sklepy):**
+  - konto AdMob i prawdziwe ID: `src/ads.ts` (ADS, `testing: false`), `Info.plist` (GADApplicationIdentifier), `AndroidManifest.xml` (APPLICATION_ID); filtr treści reklam na „G/PG”;
+  - produkt `letters.noads` z ceną w obu sklepach;
+  - polityka prywatności na mkdev (szkic: `games/letters/store/privacy-letters.mdx`) i strona `https://mkdev.com.pl/apps/letters`. Na tę stronę prowadzi link w udostępnianym tekście, który dziś jest martwy;
+  - formularze: App Privacy i ocena wieku w App Store; kwestionariusz treści, grupa docelowa (18+), Bezpieczeństwo danych, deklaracja reklam i oznaczenie zasobów z AI w Google Play; prawa autorskie i kontakt do recenzji Apple;
+  - tablica tygodnia w Game Center i Play Games (zakres 0–1500, opis w `src/game-services-config.ts`), potem id w tym pliku.
+- **Nowe zrzuty sklepowe:** wygenerowałem je po dodaniu zadań dnia do menu, ale w sklepach jest pierwszy zestaw. Wgranie nowych to jedno zlecenie dla `publisher`.
+- **Sprawdzenie na telefonie:**
+  - dźwięk i haptyka nowych notek;
+  - reklama pełnoekranowa co 3. pojedynek (headless jej nie uchwycił);
+  - zakup w sandboksie po założeniu produktu.
 
 ## Zadania
 
@@ -174,6 +237,31 @@ Pozostałe propozycje do wyboru (koszt, co wymaga Twojej decyzji):
 | Jak wszyscy | druga zagadka dnia: zgadnij 6 najczęstszych odpowiedzi | średni | przegląd danych z Tobą |
 | Albumy z mianownikiem | Stolice 37/195, Miasta wojewódzkie 12/18 | średni–duży | dane do przejrzenia |
 
+### 8. Przegląd końcowy: gotowe
+
+- **Playtest** (375x667, 393x852, 440x956, iPad 768x1024, webkit): na telefonach do pokazania. Na iPadzie były dwa blokery:
+  - ucięte menu;
+  - w Szkole klawiatura zasłaniała 3 z 4 rubryk.
+  
+  Poprawione systemowo: `minHeight: 1280` w kit2d (`packages/kit2d/src/app.ts`) daje iPadowi szerszy widok zamiast ściśniętego. Sprawdzone zrzutami menu, Szkoły, dziennika i ustawień.
+- **Recenzja kodu atrakcji:** trzy błędy, wszystkie poprawione:
+  - Abecadło nachodziło na tekst pustego miesiąca, widoczne 1. dnia każdego miesiąca;
+  - „Zagraj literę dnia” liczone ze zdarzenia zamiast ze stanu dnia, przez co zadanie było nie do spełnienia po zabitej aplikacji i odhaczane po północy wczorajszą rundą;
+  - menu na iPadzie.
+  
+  Do tego test zadań ma teraz przypięte daty, a pula zadań jest stałą listą.
+- **Poprawione drobiazgi:**
+  - notki zadań pojawiają się po przeczytaniu wyniku i po awansie;
+  - czytelniejsze „Bez premii za komplet”;
+  - przy wyniku 0 nie ma „Udostępnij”;
+  - świadectwo bez białej podkładki;
+  - karta zadań zamyka się przy obrocie.
+- **Zostało:**
+  - „ł” w foncie (pytanie 5);
+  - drobne uwagi do statystyk (różne rozmiary podpisów w kolekcji, średnia bez jednostki);
+  - stuknięcie w dzień w dzienniku nic nie robi.
+- **Build 2** ze wszystkimi poprawkami jest w TestFlight, na teście wewnętrznym Google i na Twoim iPhonie.
+
 ## Stan wyjściowy
 
 - Gałąź startowa: `main` @ `ae86478`. Wieczorne zmiany (wygląd premium, marki samochodów) zacommitowane przed startem za Twoją zgodą: `84b7bd9`, skrzynka lekcji `ae86478`. Bez pusha.
@@ -183,7 +271,22 @@ Pozostałe propozycje do wyboru (koszt, co wymaga Twojej decyzji):
 
 ## Odrzucone polecenia i przeszkody
 
+- Żadne polecenie nie zostało odrzucone przez uprawnienia.
+- **App Store Connect:** API nie dodaje testera do grupy wewnętrznej (409). Agent dodał Cię w przeglądarce. Przy drugim uruchomieniu skrypt założył zdublowaną grupę „Ja”, którą od razu usunąłem.
+- **Legion:** artysta zgłosił, że po `pnpm comfy free` VRAM wygląda na zajęty tak samo jak przed. Procesów nie ruszałem.
+- **Headless:** zegar w przeglądarce bez ekranu biegnie wolniej, więc zrzuty sklepowe wymagały dłuższych odczekań. Wolny jest też bot przy klasie ustawionej po zbudowaniu pojedynku; skrypt zrzutów ustawia ją teraz wcześniej.
+
 ## Lekcje z nocy
+
+- **Skrzynka:** 39 wpisów (32 propozycje, 2 od właściciela, 5 powtórek).
+- **Powtórki tej nocy:**
+  - `owner-25` (3 razy: układ na iPadzie);
+  - `code-21` (test porównujący funkcję z samą sobą);
+  - `code-22` (dzień łapany na końcu rundy);
+  - `playtest-13` (ł jak t).
+  
+  `owner-25` przeniosłem już wyżej: `minHeight` w kit2d rozwiązuje iPada systemowo. Pozostałe czekają na retro.
+- **Moja wpadka procesowa:** dwa razy commit przeszedł mimo zgłoszenia strażnika, bo łańcuch sprawdzał `grep` zamiast kodu wyjścia `pnpm check`. Zapisane jako propozycja; od połowy nocy commituję tylko po `pnpm check >/dev/null &&`. Naruszenia (polskie słowa w komentarzach) poprawiłem następnym commitem.
 
 ## Rano
 
