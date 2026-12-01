@@ -15,8 +15,9 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 | 4a. Reklamy i zakup | gotowe | `f854966`, `c0289c8`, `b93b256`, `122733c` |
 | 5. Słowniki i porządki | gotowe | `d5e0c33`, `9f22425` |
 | 6. Grafiki i teksty do sklepów | gotowe | `017171b` |
-| 7. Sklepy: aplikacje i buildy testowe | w toku | `0d2dc00` |
-| 8. Przegląd końcowy | czeka | |
+| 7. Sklepy: aplikacje i buildy testowe | gotowe (TestFlight: dodanie testera w toku) | `0d2dc00`, `6c1d70a` |
+| 8. Przegląd końcowy | w toku | |
+| 9. Nowe atrakcje | gotowe (bramki w toku) | `d24279e`, `020fcac`, `0831000` |
 
 ## Zobacz
 
@@ -127,6 +128,51 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 - **Teksty:** `store/listing.md` z nazwą, podtytułem, krótkim opisem, opisem, słowami kluczowymi, podpisami kart i odpowiedziami do formularzy (prywatność, wiek, zakup); limity znaków sprawdzone.
 - **Polityka prywatności:** szkic w `store/privacy-letters.mdx`, gotowy do mkdev, nieopublikowany.
 - **Uwaga:** na odcisku stempla w tle grafiki głównej jest drobny pseudonapis z Fluxa. W skali sklepu jest blady, ale warto rzucić okiem.
+
+### 7. Sklepy: gotowe
+
+- **App Store Connect:**
+  - założona aplikacja „Na Literę” (Apple ID 6841696767, bundle `com.mkdev.letters` zarejestrowany z In-App Purchase i Game Center);
+  - wersja 1.0 w stanie przygotowania, wydanie ręczne;
+  - wpisane: podtytuł, tekst promocyjny, opis, słowa kluczowe, kategoria Gry → Słowne, 7 zrzutów na każdy z dwóch rozmiarów iPhone'a;
+  - build 1.0.0 (1) wgrany i przetworzony (VALID), z opisem „What to Test”;
+  - grupa TestFlight „Ja” (wewnętrzna, wszystkie buildy) założona. API nie pozwala dodać testera wewnętrznego, więc dodaje Cię agent w przeglądarce (wynik niżej).
+- **Google Play Console:**
+  - założona aplikacja „Na Literę: gra słowna” (konto Mkdev AppsLab, oświadczenia przy tworzeniu zaakceptowane zgodnie ze zgodą);
+  - główna karta sklepu z tytułem, opisami, ikoną, grafiką główną i 7 zrzutami;
+  - test wewnętrzny z listą „Glut testy”;
+  - podpisany AAB 1.0.0 (versionCode 1) wgrany na ścieżkę internal.
+- **Klucz uploadu Androida:** `~/.appslab-keys/letters-upload.jks` z hasłami w `letters-upload.properties`. **Zrób kopię zapasową**, bez niego nie wgrasz aktualizacji.
+- **Tablica tygodnia:** poprawiony opis zakresu na 0–1500 (stary 0–460 odrzucałby prawdziwe wyniki otwartego arkusza).
+
+### 9. Nowe atrakcje
+
+Trzy instancje projektanta zaproponowały 17 atrakcji (nawyk i powroty, gra z innymi, świeżość rundy). Zbudowałem trzy tanie, bez serwera i bez decyzji o guście:
+
+- **Abecadło:**
+  - każda z 16 liter dnia ma Twoją najlepszą ocenę, a karta w dzienniku pokazuje wszystkie (ile razy grana);
+  - po ocenie dnia menu pisze „nowy rekord litery K” albo „rekord K: 6”;
+  - zebranie wszystkich liter to średnio ok. 54 dni.
+- **Wynik tekstem:**
+  - „Udostępnij wynik” dołącza do obrazka tekst jak w Wordle: data, litera, punkty i ocena, kratki w kolorach stempli (bez odpowiedzi), seria i adres gry;
+  - adres `https://mkdev.com.pl/apps/letters` jeszcze nie istnieje.
+- **Zadania dnia:**
+  - trzy zadania dziennie, takie same dla wszystkich; pierwsze to zawsze litera dnia, najwyżej jedno ze Szkoły, żadne nie wymaga wygranej;
+  - spełniają się w zwykłej grze, nie dają punktów ani rankingu;
+  - w menu linijka „Zadania dnia: 1 z 3 ›” z kartą, a po rundzie notka u góry.
+
+Pozostałe propozycje do wyboru (koszt, co wymaga Twojej decyzji):
+
+| Atrakcja | Co to | Koszt | Blokuje |
+|---|---|---|---|
+| Przy stole (jeden telefon, 2–6 osób) | wszyscy grają tę samą literę po kolei, potem wspólne czytanie kartek: to samo słowo u dwóch osób przekreślone i warte mniej, sporne słowa rozstrzyga stół | ok. 1 noc | zasady liczenia (10/5 jak na papierze?) i miejsce w menu |
+| Sprawdzian „bez oczywistych” | pojedynek o awans: najpopularniejsza odpowiedź w każdej rubryce wykreślona (jak w Tabu); duch gra pod tą samą regułą | pół nocy | czy zawsze przy promocji |
+| Łańcuch | pojedynek na ostatnią literę (Kanada → Albania → …), 124 państwa kończą się na A, a tylko 18 na nie zaczyna | 1–1,5 nocy | czy czwarty tryb |
+| Przypomnienie z literą dnia | lokalne powiadomienie o wybranej godzinie, tylko gdy dziś nie grałeś, cichnie po 7 dniach | mały | zgoda na powiadomienia i nową wtyczkę |
+| Wyzwanie dla znajomego linkiem | jego duch na Twojej kartce | 1 noc + linki uniwersalne | publikacja plików na mkdev |
+| Tydzień w zeszycie | kartka podsumowania tygodnia do udostępnienia | mały | nic |
+| Jak wszyscy | druga zagadka dnia: zgadnij 6 najczęstszych odpowiedzi | średni | przegląd danych z Tobą |
+| Albumy z mianownikiem | Stolice 37/195, Miasta wojewódzkie 12/18 | średni–duży | dane do przejrzenia |
 
 ## Stan wyjściowy
 
