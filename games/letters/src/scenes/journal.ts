@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { haptics } from '@appslab/core';
-import { popIn, Scene, type View } from '@appslab/kit2d';
+import { popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { tr } from '../sim/i18n.ts';
 import { journalMonths, type MonthSheet, monthSheet } from '../sim/journal.ts';
 import { progress, today } from '../state.ts';
@@ -20,6 +20,8 @@ export class JournalScene extends Scene {
   private readonly paper = new Paper();
   private back!: Button;
   private title!: Text;
+  /** Everything under the title, scaled down as one block on a short view (iPad: 720 x 960 or 720 x 540). */
+  private readonly content = new Container();
   private readonly header = new Container();
   private monthText!: Text;
   private prev!: Container;
@@ -33,6 +35,9 @@ export class JournalScene extends Scene {
   private sheet!: MonthSheet;
   private overlay: Container | null = null;
   private view: View | null = null;
+  /** The day this screen was built for (a new day rebuilds it: code-22). */
+  private day = '';
+  private clock = 0;
 
   override enter(): void {
     const res = this.game.pixelRatio;
@@ -48,8 +53,10 @@ export class JournalScene extends Scene {
     this.certBtn = button(tr('certOpen'), res, () => this.openCertificate(), { width: 520, height: 96, fontSize: 36, color: '#e8742c' });
     this.empty = text(tr('journalEmpty'), 26, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: 600, align: 'center' });
     this.empty.anchor.set(0.5, 0);
-    this.addChild(this.back, this.title, this.header, this.grid, this.summary, this.certBtn, this.empty);
-    this.months = journalMonths(progress, today());
+    this.content.addChild(this.header, this.grid, this.summary, this.certBtn, this.empty);
+    this.addChild(this.back, this.title, this.content);
+    this.day = today();
+    this.months = journalMonths(progress, this.day);
     this.index = this.months.length - 1;
     this.show();
     this.game.markReady();
@@ -68,12 +75,16 @@ export class JournalScene extends Scene {
     c.hitArea = new Rectangle(-44, -44, 88, 88);
     c.on('pointertap', () => {
       const i = this.index + step;
-      if (i < 0 || i >= this.months.length) return;
+      if (i < 0 || i >= this.months.length) {
+        haptics.tap();
+        void squash(this.tweens, c, 0.15);
+        return;
+      }
       this.index = i;
       sfx(this.game.sound).key(step > 0 ? 1.1 : 0.9);
       haptics.tap();
       this.show();
-      void popIn(this.tweens, this.grid, 0.25);
+      void popIn(this.tweens, this.content, 0.25);
     });
     return c;
   }
@@ -81,7 +92,7 @@ export class JournalScene extends Scene {
   private show(): void {
     const res = this.game.pixelRatio;
     const { year, month } = this.months[this.index]!;
-    this.sheet = monthSheet(progress, year, month, today());
+    this.sheet = monthSheet(progress, year, month, this.day);
     this.monthText.text = monthLabel(year, month);
     fitText(this.monthText, 440);
     this.prev.alpha = this.index > 0 ? 1 : 0.25;
@@ -151,8 +162,11 @@ export class JournalScene extends Scene {
     const dim = new Graphics().rect(0, 0, view.width, view.height).fill({ color: C.ink, alpha: 0.55 });
     dim.eventMode = 'static';
     dim.hitArea = new Rectangle(0, 0, view.width, view.height);
-    dim.on('pointertap', () => close());
-    const asOf = today();
+    dim.on('pointertap', () => {
+      sfx(this.game.sound).ui();
+      close();
+    });
+    const asOf = this.day;
     const card = certificateCard(this.sheet, res, asOf);
     // Fit the certificate and its two buttons on any screen.
     const room = view.height - view.safe.top - view.safe.bottom - 170;
@@ -175,8 +189,9 @@ export class JournalScene extends Scene {
     void popIn(this.tweens, card, 0.35);
     haptics.tap();
     const close = () => {
-      if (!this.overlay) return;
+      if (this.overlay !== layer) return;
       this.overlay = null;
+      haptics.tap();
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));
     };
@@ -187,21 +202,41 @@ export class JournalScene extends Scene {
     await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
   }
 
+  override update(dt: number): void {
+    this.clock += dt;
+    if (this.clock < 5) return;
+    this.clock = 0;
+    if (today() !== this.day) void this.game.scenes.go(new JournalScene(), { fade: 0.2, color: 0xfffdf7 });
+  }
+
   override resize(view: View): void {
     this.view = view;
     this.paper.layout(view.width, view.height);
     const top = view.safe.top + 20;
     this.back.position.set(130, top + 48);
     this.title.position.set(view.width / 2, top + 110);
-    this.header.position.set(view.width / 2, top + 230);
+    // The block in its own units: month header, the grid, the summary and the certificate button under it.
+    this.header.position.set(0, 0);
     this.prev.position.set(-270, 0);
     this.next.position.set(270, 0);
     this.monthText.position.set(0, 0);
-    this.grid.position.set((view.width - 7 * CELL) / 2 + 12, top + 290);
+    this.grid.position.set(-(7 * CELL) / 2 + 12, 60);
     const gridBottom = this.grid.y + 40 + this.gridRows() * CELL_H;
-    this.summary.position.set(view.width / 2, gridBottom + 28);
-    this.certBtn.position.set(view.width / 2, gridBottom + 210);
-    this.empty.position.set(view.width / 2, gridBottom + 140);
+    this.summary.position.set(0, gridBottom + 28);
+    this.certBtn.position.set(0, gridBottom + 210);
+    this.empty.position.set(0, gridBottom + 140);
+    const needed = gridBottom + 270;
+    const startY = top + 230;
+    const room = view.height - view.safe.bottom - 10 - startY;
+    const k = Math.min(1, room / needed);
+    this.content.scale.set(k);
+    this.content.position.set(view.width / 2, startY);
+    // An open certificate is laid out for the old view: build it again for this one.
+    if (this.overlay) {
+      this.overlay.destroy({ children: true });
+      this.overlay = null;
+      this.openCertificate();
+    }
   }
 
   /** Week rows of the shown month. */

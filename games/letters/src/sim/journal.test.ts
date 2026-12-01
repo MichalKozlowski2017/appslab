@@ -49,12 +49,30 @@ describe('grade book', () => {
     expect(monthSheet(save(days), 2026, 11, '2026-12-01')).toMatchObject({ average: 4.82, honours: true });
   });
 
-  it('pages from the first month played to this month, across a new year', () => {
+  it('pages through the months played and this month, across a new year; no empty pages from an old clock', () => {
     expect(journalMonths(save({}), '2027-01-05')).toEqual([{ year: 2027, month: 1 }]);
-    expect(journalMonths(save({ '2026-11-30': day('K') }), '2027-01-05')).toEqual([
+    expect(journalMonths(save({ '2020-03-02': day('K'), '2026-11-30': day('K') }), '2027-01-05')).toEqual([
+      { year: 2020, month: 3 },
       { year: 2026, month: 11 },
-      { year: 2026, month: 12 },
       { year: 2027, month: 1 },
     ]);
+  });
+
+  it('the red stripe at exactly 4.75 and 10 days; 9 days are not enough', () => {
+    const days: Record<string, DayResult> = {};
+    // 3 fours and 9 fives: 57 / 12 = 4.75.
+    for (let d = 1; d <= 12; d++) days[`2026-11-${String(d).padStart(2, '0')}`] = day('K', d <= 3 ? 4 : 5);
+    expect(monthSheet(save(days), 2026, 11, '2026-12-01')).toMatchObject({ average: 4.75, graded: 12, honours: true });
+    const nine: Record<string, DayResult> = {};
+    for (let d = 1; d <= 9; d++) nine[`2026-11-0${d}`] = day('K', 6);
+    expect(monthSheet(save(nine), 2026, 11, '2026-12-01').honours).toBe(false);
+  });
+
+  it('a best day tie (grade and total) goes to the earlier day; days after today do not count', () => {
+    const p = save({ '2026-12-01': day('K', 6, 300), '2026-12-02': day('M', 6, 300), '2026-12-09': day('Z', 1) });
+    const s = monthSheet(p, 2026, 12, '2026-12-03');
+    expect(s.best).toEqual({ day: '2026-12-01', letter: 'K', grade: 6 });
+    expect(s.graded).toBe(2);
+    expect(s.days[8]).toMatchObject({ grade: null, letter: null, future: true });
   });
 });

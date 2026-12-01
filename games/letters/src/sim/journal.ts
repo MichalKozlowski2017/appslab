@@ -60,7 +60,8 @@ export function monthSheet(p: Progress, year: number, month: number, today: stri
   let best: { day: string; letter: string; grade: number; total: number } | null = null;
   for (let d = 1; d <= length; d++) {
     const day = keyOf(year, month, d);
-    const r = p.days[day];
+    // A day after today comes from a clock set forward and back (code-12): it is not counted, nor shown.
+    const r = day > today ? undefined : p.days[day];
     const grade = r?.grade ?? null;
     const played = !!r && (r.done || !!r.lists?.length);
     days.push({
@@ -98,19 +99,15 @@ export function monthSheet(p: Progress, year: number, month: number, today: stri
   };
 }
 
-/** Months to page through: from the first month with a played day (or this month) to this month. */
+/**
+ * Months to page through: the months with a played day, and this month always (a clock once set to another year
+ * does not leave dozens of empty pages).
+ */
 export function journalMonths(p: Progress, today: string): { year: number; month: number }[] {
-  const [ty, tm] = today.split('-').map(Number) as [number, number];
-  const first = Object.keys(p.days).filter((k) => k <= today).sort()[0] ?? today;
-  let [y, m] = first.split('-').map(Number) as [number, number];
-  const out: { year: number; month: number }[] = [];
-  while (y < ty || (y === ty && m <= tm)) {
-    out.push({ year: y, month: m });
-    m++;
-    if (m > 12) {
-      m = 1;
-      y++;
-    }
-  }
-  return out;
+  const keys = new Set(Object.keys(p.days).filter((k) => k <= today).map((k) => k.slice(0, 7)));
+  keys.add(today.slice(0, 7));
+  return [...keys].sort().map((k) => {
+    const [year, month] = k.split('-').map(Number) as [number, number];
+    return { year, month };
+  });
 }

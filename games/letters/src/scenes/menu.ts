@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, type Sprite, type Text } from 'pixi.js';
 import { haptics } from '@appslab/core';
-import { idleBreath, popIn, Scene, type View } from '@appslab/kit2d';
+import { idleBreath, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday } from '../sim/progress.ts';
 import { gradeOf, toNextGrade } from '../sim/grade.ts';
 import { settlePending, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
@@ -153,7 +153,12 @@ export class MenuScene extends Scene {
         score.eventMode = 'static';
         score.cursor = 'pointer';
         score.hitArea = new Rectangle(-score.width / score.scale.x / 2, -20, score.width / score.scale.x, 88);
-        score.on('pointertap', () => void this.go('journal'));
+        score.on('pointertap', () => {
+          sfx(this.game.sound).ui();
+          haptics.tap();
+          void squash(this.tweens, score, 0.2);
+          void this.go('journal');
+        });
       }
       const next = text(graded ? `${tr('dayTotal', { v: dayTotal(result) })} · ${untilMidnight()}` : untilMidnight(), 26, C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
