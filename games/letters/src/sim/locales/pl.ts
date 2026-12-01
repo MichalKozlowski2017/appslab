@@ -85,6 +85,8 @@ export const PL: Record<string, string> = {
   setSound: 'Dźwięk',
   setHaptics: 'Wibracje',
   setKeyHaptics: 'Wibracja klawiszy',
+  setReportWords: 'Zgłaszaj nieznane słowa',
+  reportWordsNote: 'Słowa, których gra nie zna, trafiają anonimowo do przeglądu, żeby uzupełnić słowniki.',
   on: 'wł.',
   off: 'wył.',
   reset: 'Wyzeruj postęp',

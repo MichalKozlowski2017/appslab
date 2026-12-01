@@ -7,11 +7,12 @@ import { button, C, text } from '../ui.ts';
 import { Paper } from '../art.ts';
 import { backButton } from './stats.ts';
 
-type Switch = 'sound' | 'haptics' | 'keyHaptics';
+type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords';
 const SWITCHES: [Switch, string][] = [
   ['sound', 'setSound'],
   ['haptics', 'setHaptics'],
   ['keyHaptics', 'setKeyHaptics'],
+  ['reportWords', 'setReportWords'],
 ];
 
 /** Sound, vibration, key vibration and resetting the progress (two taps). */
@@ -23,6 +24,7 @@ export class SettingsScene extends Scene {
   private toggles: Button[] = [];
   private reset!: Button;
   private armed = false;
+  private note!: Text;
   private disarm: (() => void) | null = null;
 
   override enter(): void {
@@ -42,7 +44,9 @@ export class SettingsScene extends Scene {
       return b;
     });
     this.reset = button(tr('reset'), res, () => this.onReset(), { width: 560, height: 96, color: '#e2473b', fontSize: 34 });
-    this.addChild(...this.toggles, this.reset);
+    this.note = text(tr('reportWordsNote'), 24, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: 540, align: 'center' });
+    this.note.anchor.set(0.5, 0);
+    this.addChild(...this.toggles, this.note, this.reset);
     this.game.markReady();
   }
 
@@ -97,6 +101,8 @@ export class SettingsScene extends Scene {
       t.position.set(view.width / 2, y);
       y += 130;
     }
+    this.note.position.set(view.width / 2, y - 60);
+    y += this.note.height;
     this.reset.position.set(view.width / 2, Math.max(y + 80, view.height - view.safe.bottom - 120));
   }
 }

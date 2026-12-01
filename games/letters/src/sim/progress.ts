@@ -27,7 +27,8 @@ export interface Progress {
   /** Distinct words stamped per category (the collection). */
   words: Partial<Record<CategoryId, string[]>>;
   tutorialDone: boolean;
-  settings: { sound: boolean; haptics: boolean; keyHaptics: boolean };
+  /** reportWords: send words the game did not know (anonymously) for the dictionary review. */
+  settings: { sound: boolean; haptics: boolean; keyHaptics: boolean; reportWords: boolean };
 }
 
 export const freshProgress = (): Progress => ({
@@ -38,7 +39,7 @@ export const freshProgress = (): Progress => ({
   rounds: 0,
   words: {},
   tutorialDone: false,
-  settings: { sound: true, haptics: true, keyHaptics: true },
+  settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
 });
 
 /** Fills fields missing in an older save (code-11: every shape change needs a migration). */

@@ -13,6 +13,8 @@ const CATEGORIES = new Set(['country', 'city', 'name', 'animal', 'plant', 'fruit
 const PLATFORMS = new Set(['ios', 'android', 'web']);
 const MAX_BODY = 32 * 1024;
 const MAX_WORDS = 50;
+/** Reports from all players together in 10 minutes before new ones are refused (far above real traffic). */
+const MAX_PER_10_MIN = 3000;
 
 const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length > 0 ? v.slice(0, max) : null);
 const reviewer = (request: Request): boolean => {
@@ -64,10 +66,14 @@ export async function POST(request: Request): Promise<Response> {
     const letter = typeof e.l === 'string' && /^\p{Lu}{1,2}$/u.test(e.l) ? e.l : null;
     // Letters, spaces, hyphens and apostrophes only, 2-40 characters: anything else is not a word worth reviewing.
     const word = typeof e.w === 'string' ? e.w.trim().slice(0, 40) : '';
-    if (!CATEGORIES.has(category) || !letter || !/^[\p{L}][\p{L} '’-]{1,39}$/u.test(word)) return [];
+    if (!CATEGORIES.has(category) || !letter || !word.startsWith(letter) || !/^[\p{L}][\p{L} '\u2019-]{1,39}$/u.test(word)) return [];
     return [{ category, letter, word }];
   });
   if (rows.length === 0) return json({ ok: true, stored: 0 });
+  // Flood guard: a burst of reports (a script, not players) is refused, so it cannot fill the database or push
+  // real words off the review list. Players resend later, the game keeps its queue.
+  const [recent] = await sql().query(`SELECT count(*)::int AS n FROM unknown_words WHERE ts > now() - interval '10 minutes'`);
+  if ((recent?.n ?? 0) > MAX_PER_10_MIN) return json({ error: 'busy' }, 429);
   await sql().query(
     `INSERT INTO unknown_words (category, letter, word, build, platform, dev)
      SELECT c, l, w, $4, $5, $6 FROM unnest($1::text[], $2::text[], $3::text[]) AS r(c, l, w)`,

@@ -1,6 +1,6 @@
 /**
  * Creates the tables (safe to run repeatedly). With --prune deletes words older than 24 months (privacy policy).
- *   DATABASE_URL="$(npx -y neonctl@8.23.2 connection-string --project-id <letters-stats project id> --pooled --org-id org-aged-queen-19347726)" node scripts/migrate.ts [--prune]
+ *   DATABASE_URL="$(npx -y neonctl@8.23.2 connection-string --project-id nameless-mud-45095910 --pooled --org-id org-aged-queen-19347726)" node scripts/migrate.ts [--prune]
  */
 import { readFileSync } from 'node:fs';
 import { neon } from '@neondatabase/serverless';

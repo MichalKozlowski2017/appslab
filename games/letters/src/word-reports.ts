@@ -3,14 +3,15 @@
  * owner reviews them and adds the good ones to the dictionaries (scripts/review-words.ts).
  *
  * Anonymous: only the word, its column and the letter (no install, session or device id).
- * Sending is off until the service is deployed (WORDS_ENABLED); words wait in the local queue meanwhile.
+ * The player can switch sending off in the settings; words then stay only in the local queue.
  */
 import { isNative, platformName, SaveStore } from '@appslab/core';
 import { params } from './data.ts';
+import { progress } from './state.ts';
 import type { CategoryId } from './sim/dictionary.ts';
 import { type Round, unknownWords } from './sim/round.ts';
 
-export const WORDS_ENABLED = false;
+export const WORDS_ENABLED = true;
 export const WORDS_URL = 'https://letters-stats.vercel.app/api/words';
 const MAX_QUEUE = 300;
 
@@ -43,7 +44,7 @@ function build(): string {
 
 /** Sends the queue (native builds, or the browser with ?stats); keeps it on failure for the next try. */
 export async function flushWordReports(): Promise<void> {
-  if (!WORDS_ENABLED || sending || !queue.length || (!isNative() && !params.has('stats'))) return;
+  if (!WORDS_ENABLED || !progress.settings.reportWords || sending || !queue.length || (!isNative() && !params.has('stats'))) return;
   sending = true;
   const batch = queue.slice(0, 50);
   try {
