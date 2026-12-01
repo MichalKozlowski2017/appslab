@@ -14,8 +14,8 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 | 4. Dziennik ocen i świadectwo | gotowe | `6f725c2`, `df87e4b`, `bd3edab` |
 | 4a. Reklamy i zakup | gotowe | `f854966`, `c0289c8`, `b93b256`, `122733c` |
 | 5. Słowniki i porządki | gotowe | `d5e0c33`, `9f22425` |
-| 6. Grafiki i teksty do sklepów | czeka | |
-| 7. Sklepy: aplikacje i buildy testowe | czeka | |
+| 6. Grafiki i teksty do sklepów | gotowe | `017171b` |
+| 7. Sklepy: aplikacje i buildy testowe | w toku | `0d2dc00` |
 | 8. Przegląd końcowy | czeka | |
 
 ## Zobacz
@@ -111,6 +111,22 @@ Gałąź: `night/2026-12-01` · Zlecenie: `order.md` · Zmiana: 1.12 22:00 – (
 - **Martwa klasyczna ścieżka rankingowa usunięta:** −404 linie; duch klasycznej kartki, dogrywka, podsumowanie pojedynku i 8 nieużywanych tekstów.
 - **Fasola + FSO:** to ta sama znana klasa przedłużeń po pauzie, zostawiona.
 - **Strona słownika:** odświeżona z zakładkami marek, zawodów, sportu i potraw: https://claude.ai/artifact/TSGHiD8jJ3JkoqDkJ99nRr
+
+### 6. Grafiki i teksty do sklepów: gotowe
+
+- **Karty:** 7 kart w stylu zeszytu dla iPhone'a 6,9" i 6,5" oraz Androida, w `games/letters/store/screens/`. Podpis jest w foncie gry na żółtym markerze, zrzut w granatowej ramce. Kolejność:
+  1. pojedynek w trakcie;
+  2. wygrany pojedynek 494 : 210;
+  3. menu z oceną dnia i serią 30 dni;
+  4. kolumna marek;
+  5. dziennik;
+  6. świadectwo;
+  7. lista 17 miast.
+- **Skrypty** (odtworzą zestaw po każdej zmianie gry): `tools/store/letters-shots.sh`, `letters-cards.sh`, `letters-card.sh`, `letters-feature.sh`.
+- **Grafika główna Google Play** (`store/feature-graphic.png`): tło z Fluxa, tytuł jak w menu, podpis „Ile słów na literę zdążysz w minutę?”. Mieści się w kadrze 16:9 (`/Users/michal/Sites/appslab/.shots/crops/feature-graphic-play-overlay.jpg`).
+- **Teksty:** `store/listing.md` z nazwą, podtytułem, krótkim opisem, opisem, słowami kluczowymi, podpisami kart i odpowiedziami do formularzy (prywatność, wiek, zakup); limity znaków sprawdzone.
+- **Polityka prywatności:** szkic w `store/privacy-letters.mdx`, gotowy do mkdev, nieopublikowany.
+- **Uwaga:** na odcisku stempla w tle grafiki głównej jest drobny pseudonapis z Fluxa. W skali sklepu jest blady, ale warto rzucić okiem.
 
 ## Stan wyjściowy
 
