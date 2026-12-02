@@ -3,7 +3,7 @@ import { haptics } from '@appslab/core';
 import { dotTexture, Particles, Scene, Shaker, type View } from '@appslab/kit2d';
 import { type Dicts, loadDicts, params } from '../data.ts';
 import { Keyboard, type KeyAction } from '../keyboard.ts';
-import { dailyRound, pickRound, type RoundSetup } from '../sim/calendar.ts';
+import { dailyRound, pickRound, rememberLetter, type RoundSetup } from '../sim/calendar.ts';
 import { type CategoryId, CATEGORIES, LetterIndex, playableLetters, stampLevel } from '../sim/dictionary.ts';
 import { tr } from '../sim/i18n.ts';
 import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
@@ -118,7 +118,11 @@ export class RoundScene extends Scene {
       const letters = playableLetters(DRUM_ALPHABET, this.dicts, categories);
       return { categories, letter: forced && DRUM_ALPHABET.includes(forced) ? forced : this.game.rng.pick(letters) };
     }
-    return pickRound(this.game.rng, CATEGORIES, DRUM_ALPHABET, this.dicts);
+    // Training does not repeat the letters of its last rounds (owner, 2026-12-02).
+    const setup = pickRound(this.game.rng, CATEGORIES, DRUM_ALPHABET, this.dicts, undefined, progress.trainingRecent);
+    progress.trainingRecent = rememberLetter(progress.trainingRecent, setup.letter);
+    persist();
+    return setup;
   }
 
   override async enter(): Promise<void> {

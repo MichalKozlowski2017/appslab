@@ -68,6 +68,8 @@ export interface Progress {
   listBest: number;
   /** The School: class, wins toward promotion, win streak (ranked duels with the ghost). */
   school: School;
+  /** Letters of the last training rounds, newest last: the next one draws another (calendar.ts, pickFresh). */
+  trainingRecent?: string[];
   /** reportWords: send words the game did not know (anonymously) for the dictionary review. */
   settings: { sound: boolean; haptics: boolean; keyHaptics: boolean; reportWords: boolean };
 }

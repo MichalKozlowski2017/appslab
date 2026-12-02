@@ -87,6 +87,13 @@ export function pickRound(
  * A letter not among the recent ones (`recent`, newest last). When the columns leave too few letters, only the newest
  * half of the recent ones is avoided, then a quarter, down to the last letter alone.
  */
+export function rememberLetter(recent: readonly string[] | undefined, letter: string, keep = RECENT_LETTERS): string[] {
+  return [...(recent ?? []).filter((l) => l !== letter), letter].slice(-keep);
+}
+
+/** How many recent letters the next School duel or training round avoids. */
+export const RECENT_LETTERS = 8;
+
 export function pickFresh(rng: Rng, letters: readonly string[], recent: readonly string[]): string {
   for (let n = recent.length; n > 0; n = Math.floor(n / 2)) {
     const avoid = recent.slice(-n);

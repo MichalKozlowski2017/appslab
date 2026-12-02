@@ -4,6 +4,7 @@
  * nothing away, it only ends the win streak. Classes 1-8, then the final exam, then three university years, then
  * "professor" for good.
  */
+import { rememberLetter } from './calendar.ts';
 import type { GhostProfile } from './ghost.ts';
 
 /** Wins needed in a class to be promoted. */
@@ -27,8 +28,7 @@ export interface School {
   recent?: string[];
 }
 
-/** How many recent duel letters the next duel avoids. */
-export const RECENT_LETTERS = 8;
+export { RECENT_LETTERS } from './calendar.ts';
 
 export const freshSchool = (): School => ({ level: 1, wins: 0, streak: 0, bestStreak: 0, duels: 0, won: 0 });
 
@@ -58,7 +58,7 @@ export function recordDuel(s: School, outcome: DuelOutcome): { promoted: boolean
 /** Starts a duel (saved at once): settled by recordDuel, or as a loss by settlePending after the app was killed. */
 export function startDuel(s: School, letter?: string): void {
   s.pending = true;
-  if (letter) s.recent = [...(s.recent ?? []).filter((l) => l !== letter), letter].slice(-RECENT_LETTERS);
+  if (letter) s.recent = rememberLetter(s.recent, letter);
 }
 
 /** A duel left unsettled (app killed mid-round) counts as lost. True when one was settled. */
