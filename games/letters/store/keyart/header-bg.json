@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "wide landscape notebook page, cream squared paper. In the upper middle of the page, grouped together: a yellow letter tile sitting on a drum wheel, a ballpoint pen, and a rubber stamp with wooden handle leaving a golden stamp print, with a few small doodles around them (a globe, a tiny city skyline, an apple). The lower half of the page and the far left and right edges are empty clean cream paper with only the faint grid. hand drawn school notebook doodle illustration on cream graph paper with faint blue grid lines, thick navy blue ballpoint pen outlines (#24304a), slightly wobbly lines, flat yellow marker fill (#ffd84a) with a few red and blue accents, flat colors, no gradients, no 3D, no shine, no gloss, no text, no letters, no words, no numbers",
+  "NEGATIVE": "",
+  "SEED": 402,
+  "WIDTH": 2048,
+  "HEIGHT": 1152,
+  "PREFIX": "header-bg",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-02T22:03:25.205Z"
+}
