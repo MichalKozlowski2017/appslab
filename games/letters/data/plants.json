@@ -99,7 +99,7 @@
   "berberys",
   "forsycja",
   "magnolia",
-  "bez czarny",
+  "bez czarny|czarny bez",
   "leszczyna"
  ],
  "2": [
@@ -237,7 +237,16 @@
   "wilczomlecz",
   "glicynia",
   "powojnik",
-  "kapryfolium|wiciokrzew"
+  "kapryfolium|wiciokrzew",
+  "pomidor",
+  "czosnek",
+  "por",
+  "kalafior",
+  "rabarbar",
+  "truskawka",
+  "ananas",
+  "groszek",
+  "szafran"
  ],
  "1": [
   "miłorząb",
@@ -345,6 +354,7 @@
   "dzbanecznik",
   "muchołówka",
   "kapturnica",
-  "sagowiec"
+  "sagowiec",
+  "ruta"
  ]
 }

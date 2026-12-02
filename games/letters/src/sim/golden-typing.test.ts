@@ -239,11 +239,17 @@ describe('open sheet (the School) on the real dictionaries', () => {
         }
       }
     }
-    // Known: a famous answer does not wait for a rare longer one (Tulipan stamps at once, Tulipanowiec is in tier 1).
+    // Known: with no pause at all a plural that starts a longer spelling cannot be told from it ("Kangury" + "a":
+    // Kangury rude). Real plurals from Morfeusz (2026-12-02) brought these pairs; the guessed "Tulipanowiece" went.
     expect(wrong).toEqual([
-      'plant pause: Tulipanowiece + Turcja -> Tulipan | Towieceurcja',
-      'plant done: Tulipanowiece + Turcja -> Tulipan | Turcja',
-      'plant none: Tulipanowiece + Turcja -> Tulipan | Towieceurcja',
+      'animal none: Kangury + Kanada -> Kanguryanada | K',
+      'animal none: Krety + Kanada -> Kretyanada | K',
+      'animal none: Lewy + Litwa -> Lewyitwa | L',
+      'animal none: Niedźwiedzie + Niemcy -> Niedźwiedzieiemcy | N',
+      'plant none: Kąkole + Kanada -> Kąkoleanada | K',
+      'fruitveg none: Chrzany + Chiny -> Chrzanyhiny | C',
+      'fruitveg none: Orzechy + Oman -> Orzechyman | O',
+      'fruitveg none: Selery + Stany Zjednoczone -> Selerytany Zjednoczone | S',
     ]);
   });
 
@@ -268,8 +274,9 @@ describe('open sheet (the School) on the real dictionaries', () => {
     // GOLDEN_DUMP=1 writes the list to .golden-sheet.json (to pin new pairs of a new category after checking them).
     if (process.env.GOLDEN_DUMP) writeFileSync(join(import.meta.dirname, '../../.golden-sheet.json'), JSON.stringify(wrong, null, 1));
     // The list may only shrink: a new entry is a regression. The pairs of the special columns (carbrand, job, sport,
-    // dish, 2026-12-01) are new pairs, not new behaviour: a carry-on after the pause (Tort + "e": Tortellini), or the
-    // typo match turning the joined letters into another answer.
+    // dish, 2026-12-01) and of the real plurals (2026-12-02: Niedźwiedź + "i": Niedźwiedzie) are new pairs, not new
+    // behaviour: a carry-on after the pause (Tort + "e": Tortellini), or the typo match turning the joined letters into
+    // another answer.
     expect(wrong).toEqual([
       'city/name pause: Bonn + Barbara -> Bonnarbara | B',
       'city/name none: Bonn + Barbara -> Bonnarbara | B',
@@ -297,8 +304,6 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'city/carbrand none: Szczecin + Seat -> Szczecineat | S',
       'city/job pause: Bonn + Barman -> Bonnarman | B',
       'city/job none: Bonn + Barman -> Bonnarman | B',
-      'city/job pause: Mińsk + Magazynier -> Mińskagazynier | M',
-      'city/job none: Mińsk + Magazynier -> Mińskagazynier | M',
       'city/job pause: Szczecin + Sekretarka -> Szczecinek | Sretarka',
       'city/job none: Szczecin + Sekretarka -> Szczecinek | Sretarka',
       'city/sport pause: Bonn + Badminton -> Bonnadminton | B',
@@ -311,14 +316,20 @@ describe('open sheet (the School) on the real dictionaries', () => {
       'city/dish none: Porto + Parówki -> Portoarówki | P',
       'name/city pause: Jan + Jerozolima -> Janerozolima | J',
       'name/city none: Jan + Jerozolima -> Janerozolima | J',
-      'name/sport pause: Jan + Jeździectwo -> Janeździectwo | J',
-      'name/sport none: Jan + Jeździectwo -> Janeździectwo | J',
+      'animal/country pause: Niedźwiedź + Niemcy -> Niedźwiedźiemcy | N',
+      'animal/country none: Niedźwiedź + Niemcy -> Niedźwiedźiemcy | N',
       'animal/city pause: Kangur + Kraków -> Kangurraków | K',
       'animal/city none: Kangur + Kraków -> Kangurraków | K',
       'animal/city pause: Mysz + Moskwa -> Myszoskwa | M',
       'animal/city none: Mysz + Moskwa -> Myszoskwa | M',
       'animal/name pause: Kangur + Krzysztof -> Kangurrzysztof | K',
       'animal/name none: Kangur + Krzysztof -> Kangurrzysztof | K',
+      'animal/fruitveg pause: Wąż + Węgierka -> Wążęgierka | W',
+      'animal/fruitveg none: Wąż + Węgierka -> Wążęgierka | W',
+      'animal/job pause: Wąż + Weterynarz -> Wążeterynarz | W',
+      'animal/job none: Wąż + Weterynarz -> Wążeterynarz | W',
+      'animal/sport pause: Wąż + Wędkarstwo -> Wążędkarstwo | W',
+      'animal/sport none: Wąż + Wędkarstwo -> Wążędkarstwo | W',
       'plant/fruitveg pause: Fiołek + Fasola -> Fiołekasola | F',
       'plant/fruitveg none: Fiołek + Fasola -> Fiołekasola | F',
       'plant/job pause: Fiołek + Farmaceuta -> Fiołekarmaceuta | F',

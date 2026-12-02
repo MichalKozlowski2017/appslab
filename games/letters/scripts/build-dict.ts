@@ -12,7 +12,8 @@
  *   popularity = sitelinks (Polish towns x3, capped by population).
  * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 5, popularity = count. Diminutives from the hand-made
  *   data/name-diminutives.json: aliases of the full name on its letter (one answer), own entries on another letter.
- * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted.
+ * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted
+ *   (data/plurals.json, from Morfeusz).
  * - carbrand, job, sport, dish (special columns): hand-made lists in data/ (car-brands, jobs, sports, dishes),
  *   popularity = tier, no automatic plurals (the lists carry the forms players type).
  *
@@ -372,26 +373,12 @@ async function addDiminutives(map: Map<string, Entry>): Promise<void> {
   }
 }
 
-/** A rough Polish plural of the last word (good enough as an extra accepted spelling). */
-function plural(phrase: string): string {
-  const words = phrase.split(' ');
-  const w = words[words.length - 1]!;
-  let p: string;
-  if (/(k|g)a$/.test(w)) p = w.slice(0, -1) + 'i';
-  else if (/(nia|cza|rza|sza|\u017ca|dza|ja)$/.test(w)) p = w.slice(0, -1) + 'e';
-  else if (/a$/.test(w)) p = w.slice(0, -1) + 'y';
-  else if (/o$/.test(w)) p = w.slice(0, -1) + 'a';
-  else if (/ek$/.test(w)) p = w.slice(0, -2) + 'ki';
-  else if (/(k|g)$/.test(w)) p = w + 'i';
-  else if (/(cz|sz|rz|\u017c|c)$/.test(w)) p = w + 'e';
-  else if (/[bcdfghjklmnprstwz\u0142\u0144]$/.test(w)) p = w + 'y';
-  else return '';
-  return [...words.slice(0, -1), p].join(' ');
-}
-
 /** A hand-made list in data/ (tiers 3/2/1, aliases after '|'), with plurals accepted unless `plurals` is false. */
 async function handList(file: string, plurals = true): Promise<Entry[]> {
   const data = JSON.parse(await readFile(resolve(GAME, 'data', file), 'utf8')) as Record<string, string[]>;
+  // Real plurals from Morfeusz (scripts/dict-check/layer1.py --plurals): a guessed ending made "Końy" and missed "Słonie".
+  const forms = JSON.parse(await readFile(resolve(GAME, 'data/plurals.json'), 'utf8')) as Record<string, string>;
+  const plural = (s: string) => forms[s.toLocaleLowerCase('pl')] ?? '';
   const map = new Map<string, Entry>();
   for (const tier of ['3', '2', '1']) {
     for (const line of data[tier] ?? []) {

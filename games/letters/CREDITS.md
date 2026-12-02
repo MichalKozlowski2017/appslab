@@ -6,6 +6,7 @@
 - **Miasta świata**: GeoNames (https://www.geonames.org, CC BY 4.0), lista miast od 30 tys. mieszkańców; polskie nazwy z Wikidaty.
 - **Imiona**: lista imion w rejestrze PESEL, stan 2019, dane.gov.pl (CC0 1.0). Zdrobnienia (Darek = Dariusz) ułożone ręcznie (`data/name-diminutives.json`).
 - **Zwierzęta, rośliny, owoce i warzywa**: listy ułożone ręcznie (`data/animals.json`, `data/plants.json`, `data/fruit-veg.json`).
+- **Liczba mnoga** zwierząt, roślin, owoców i warzyw (`data/plurals.json`): wygenerowana programem Morfeusz 2 z danymi fleksyjnymi SGJP. Prawa autorskie: Instytut Podstaw Informatyki PAN (Morfeusz 2) oraz Zygmunt Saloni, Włodzimierz Gruszczyński, Marcin Woliński, Robert Wołosz i Danuta Skowrońska (dane SGJP); licencja BSD 2-klauzulowa (http://morfeusz.sgjp.pl/doc/license/). Pełną notę z warunkami i wyłączeniem odpowiedzialności trzeba dołączyć do materiałów aplikacji.
 - **Kolumny specjalne** (marki samochodów, zawody, sporty, potrawy): listy ułożone ręcznie (`data/car-brands.json`, `data/jobs.json`, `data/sports.json`, `data/dishes.json`).
 - **Dźwięki (prototyp)**: syntezowane w kodzie (`src/sfx.ts`).
 - **Efekty dźwiękowe** (`public/audio/*.m4a`): paczki Kenney (https://kenney.nl, CC0 1.0), pobrane z kopii w repozytoriach GitHub `Calinou/kenney-interface-sounds` i `Boyquotes/kenney-impact-sounds-for-godot`. Przycięte do mono, filtrowane, wyrównane głośnością, AAC m4a. Źródło każdego pliku:

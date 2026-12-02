@@ -96,7 +96,7 @@
   "ratatouille",
   "chili con carne|chili",
   "falafel",
-  "hummus",
+  "hummus|humus",
   "kimchi",
   "ramen",
   "pad thai",
@@ -198,7 +198,11 @@
   "barszcz biały",
   "calzone",
   "quesadilla",
-  "paluszki rybne"
+  "paluszki rybne",
+  "biały barszcz",
+  "babka ziemniaczana",
+  "sernik na zimno",
+  "wafle|wafel"
  ],
  "1": [
   "bouillabaisse",

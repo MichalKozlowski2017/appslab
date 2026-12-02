@@ -88,7 +88,7 @@
   "rzeżucha",
   "fenkuł|koper włoski",
   "karczoch",
-  "batat|słodki ziemniak",
+  "batat|słodki ziemniak|wilec",
   "topinambur",
   "pasternak",
   "patison",
@@ -144,7 +144,9 @@
   "chrzan japoński|wasabi",
   "czosnek niedźwiedzi",
   "cebula czerwona",
-  "dymka|cebula dymka"
+  "dymka|cebula dymka",
+  "fasola jaś|jaś",
+  "włoszczyzna"
  ],
  "1": [
   "durian",
@@ -205,13 +207,10 @@
   "rzeżucha wodna",
   "fasola mung|mung",
   "fasola adzuki|adzuki",
-  "fasola jaś|jaś",
   "groch włoski",
-  "łubin",
   "lędźwian",
-  "wyka",
   "orzech piniowy|orzeszki piniowe",
   "pigwowiec",
-  "dzika róża|róża"
+  "dzika róża"
  ]
 }
