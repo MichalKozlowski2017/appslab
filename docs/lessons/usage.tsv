@@ -208,3 +208,62 @@ date	kind	id	game	who	note
 2026-12-01	used	playtest-16	letters	playtester	
 2026-12-01	used	playtest-17	letters	playtester	
 2026-12-01	used	playtest-18	letters	playtester	
+2026-12-01	used	code-05	letters	code-reviewer	
+2026-12-01	used	code-11	letters	code-reviewer	
+2026-12-01	used	code-22	letters	code-reviewer	
+2026-12-01	used	owner-28	letters	code-reviewer	
+2026-12-01	used	owner-25	letters	code-reviewer	
+2026-12-01	used	playtest-16	letters	playtester	
+2026-12-01	used	playtest-18	letters	playtester	
+2026-12-01	used	playtest-15	letters	playtester	
+2026-12-01	used	code-05	letters	code-reviewer	
+2026-12-01	used	code-12	letters	code-reviewer	
+2026-12-01	used	code-22	letters	code-reviewer	
+2026-12-01	used	code-33	letters	code-reviewer	
+2026-12-01	used	owner-25	letters	code-reviewer	
+2026-12-01	repeat	owner-25	letters	main	Noc 2026-12-01: dwa ekrany z treścią o stałej wysokości (karta zasad, dziennik ocen) wychodziły poza widok iPada 720x960; recenzja złapała oba, autor sprawdzał tylko telefony
+2026-12-01	used	code-35	letters	code-reviewer	
+2026-12-01	used	code-25	letters	code-reviewer	
+2026-12-01	used	code-27	letters	code-reviewer	
+2026-12-01	used	owner-24	letters	code-reviewer	
+2026-12-01	used	owner-25	letters	code-reviewer	
+2026-12-01	used	owner-23	letters	code-reviewer	
+2026-12-01	used	owner-15	letters	code-reviewer	
+2026-12-01	used	owner-25	letters	code-reviewer	
+2026-12-01	used	code-05	letters	code-reviewer	
+2026-12-01	used	code-11	letters	code-reviewer	
+2026-12-01	used	code-22	letters	code-reviewer	
+2026-12-01	used	code-31	letters	code-reviewer	
+2026-12-01	used	code-34	letters	code-reviewer	
+2026-12-01	used	art-20	letters	artist	
+2026-12-01	used	art-21	letters	artist	
+2026-12-01	used	art-22	letters	artist	
+2026-12-01	used	art-23	letters	artist	
+2026-12-01	used	owner-21	letters	artist	
+2026-12-01	used	art-15	letters	artist	
+2026-12-01	used	art-20	letters	artist	
+2026-12-01	used	art-21	letters	artist	
+2026-12-01	used	owner-21	letters	artist	
+2026-12-01	used	release-08	letters	publisher	
+2026-12-01	used	release-21	letters	publisher	
+2026-12-01	used	release-37	letters	publisher	
+2026-12-01	used	release-20	letters	publisher	
+2026-12-01	used	release-09	letters	publisher	
+2026-12-01	used	release-10	letters	publisher	
+2026-12-01	used	code-21	letters	code-reviewer	
+2026-12-01	used	code-22	letters	code-reviewer	
+2026-12-01	used	code-12	letters	code-reviewer	
+2026-12-01	used	code-30	letters	code-reviewer	
+2026-12-01	used	code-05	letters	code-reviewer	
+2026-12-01	used	code-13	letters	code-reviewer	
+2026-12-01	used	playtest-13	letters	playtester	
+2026-12-01	used	playtest-15	letters	playtester	
+2026-12-01	used	playtest-16	letters	playtester	
+2026-12-01	used	playtest-17	letters	playtester	
+2026-12-01	used	playtest-18	letters	playtester	
+2026-12-01	used	owner-25	letters	playtester	
+2026-12-01	used	owner-26	letters	playtester	
+2026-12-01	repeat	code-21	letters	main	Noc 2026-12-01: test zadań dnia porównywał dailyTasks(day) z samym sobą; złoty test dodany po recenzji
+2026-12-01	repeat	code-22	letters	main	Noc 2026-12-01: zadanie 'Zagraj literę dnia' liczone z today() na końcu rundy zamiast z mode.day
+2026-12-01	repeat	owner-25	letters	main	Noc 2026-12-01, trzeci raz: menu i arkusz Szkoły na iPadzie 720x960 ucięte; rozwiązanie systemowe: minHeight w kit2d
+2026-12-01	repeat	playtest-13	letters	main	Noc 2026-12-01: ł w foncie Shantell wygląda jak t (Abecadło, Szkoła) na przyciskach
