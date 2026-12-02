@@ -51,6 +51,13 @@ Państwa-miasta w minutę: losujesz literę, wpisujesz pięć odpowiedzi na czas
 - **Seria:** jeden opuszczony dzień na 7 jest wybaczany.
 - Litera dnia i trening: bez premii za tempo i bez świeżości.
 
+**Rzadkość słów pospolitych (od 2026-12-02, decyzja właściciela „Tak, wprowadź”):**
+- Zwierzęta, rośliny, owoce i warzywa, zawody, sporty, potrawy: udział graczy liczony ze średniej z częstości słowa w polskich tekstach (wordfreq, skala Zipfa, dane CC BY-SA 4.0, `data/word-freq.json` z `scripts/dict-check/layer1.py --freq`) i ręcznego poziomu 1–3 zamienionego na tę skalę (3,6 / 2,6 / 1,6), waga po 0,5, stromość 0,7 (`dictionary.ts`, `shareWeight`). Udział stempli prawie bez zmian (brąz/srebro/złoto 33/43/24% → 32/46/23%); zmienia się, które słowo dostaje który stempel (pizza, banan, szef taniej; kałamarnica, brukselka drożej).
+- Imiona (PESEL), miasta (ludność), państwa (Wikipedia) i marki aut bez zmian.
+- Słowo spoza wordfreq liczy się jak częstość 1 (dolna granica listy), słowo bez wpisu w `word-freq.json` (np. dodane ze zgłoszeń) jak jego poziom.
+- Czekanie na dłuższe słowo podczas pisania („Mysz” czeka na „Myszołów”) dalej zależy tylko od poziomu ręcznego, nie od częstości.
+- Odrzucone: ocena rzadkości modelem językowym na Legionie (Bielik 11B). Pojedyncze odpowiedzi zbiegały się w jedno słowo, listy miały ślepe plamy i błędy. Docelowo rzadkość z prawdziwych odpowiedzi graczy (wymaga zgody, polityki prywatności i serwera).
+
 Niżej pierwotna wersja z koncepcji (skala 5 + 0–5):
 
 

@@ -26,6 +26,19 @@ const indexOf = (category: CategoryId, letter: string) => {
   if (!idx) indexes.set(key, (idx = new LetterIndex(category, letter, entries[category])));
   return idx;
 };
+/**
+ * The next word typed after an answer: the most popular non-tail answer by tier alone (entries without `z`), so the
+ * pairs stay the same when text frequency reorders a column (code review 2026-12-02: with answers[0], a new order
+ * silently dropped still-broken pairs such as Porto + Pajak from the pinned lists).
+ */
+const tierIndexes = new Map<string, LetterIndex>();
+const nextWord = (category: CategoryId, letter: string): LetterIndex['answers'][number] | undefined => {
+  const key = `${category}:${letter}`;
+  let tiers = tierIndexes.get(key);
+  if (!tiers) tierIndexes.set(key, (tiers = new LetterIndex(category, letter, entries[category].map(({ z: _z, ...e }) => e))));
+  const first = tiers.answers.find((a) => !a.tail);
+  return first ? (indexOf(category, letter).answers.find((a) => a.name === first.name) ?? undefined) : undefined;
+};
 
 /** One-letter typos after the round letter: a letter dropped, two neighbours swapped. */
 function typos(word: string): string[] {
@@ -82,7 +95,7 @@ describe('must-know answers on the real dictionaries', () => {
     const letter = word.charAt(0);
     const idx = indexOf(category, letter);
     const meant = idx.lookup(word)!;
-    const next = indexOf('name', letter).answers[0]!;
+    const next = nextWord('name', letter)!;
     const r = new Round(letter, [idx, indexOf('name', letter)]);
     r.start();
     const typeFast = (text: string, pauseBefore = -1) => {
@@ -116,7 +129,7 @@ describe('must-know answers on the real dictionaries', () => {
     for (const word of must[category] ?? []) {
       const meant = indexOf(category, word.charAt(0)).lookup(word);
       // The tail of the sources waits for the pause by design (rare names, small towns).
-      if (!meant || meant.tail || !indexOf('name', word.charAt(0)).answers[0]) continue;
+      if (!meant || meant.tail || !nextWord('name', word.charAt(0))) continue;
       for (const how of between) {
         const wrong = typeTwo(category, word, how);
         if (wrong) glued[how].push(wrong);
@@ -182,7 +195,7 @@ describe('open sheet (the School) on the real dictionaries', () => {
     const letter = word.charAt(0);
     const idx = indexOf(category, letter);
     const meant = idx.lookup(word);
-    const next = indexOf(other, letter).answers.find((a) => !a.tail);
+    const next = nextWord(other, letter);
     if (!meant || meant.tail || !next) return null;
     const rest = CATEGORIES.filter((c) => c !== category && c !== other).slice(0, 2);
     const sheet = new SheetRound(letter, [idx, indexOf(other, letter), ...rest.map((c) => indexOf(c, letter))]);
@@ -217,7 +230,7 @@ describe('open sheet (the School) on the real dictionaries', () => {
           const idx = indexOf(category, letter);
           const other = ALL_CATEGORIES.find((c) => c !== category && c !== 'city' && !isSpecial(c) && indexOf(c, letter).answers.some((a) => !a.tail));
           if (!other || !idx.lookup(e.n)) continue;
-          const next = indexOf(other, letter).answers.find((a) => !a.tail)!;
+          const next = nextWord(other, letter)!;
           for (const end of ['pause', 'done', 'none'] as const) {
             const rest = CATEGORIES.filter((c) => c !== category && c !== other).slice(0, 2);
             const sheet = new SheetRound(letter, [idx, indexOf(other, letter), ...rest.map((c) => indexOf(c, letter))]);

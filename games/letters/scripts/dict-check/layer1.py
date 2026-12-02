@@ -171,7 +171,33 @@ def main() -> None:
     print(json.dumps(counts))
 
 
+# Categories of common nouns, where how often a word is written in Polish tells how soon a player thinks of it.
+# Brands are left out: "Seat", "Smart" and "Jaguar" are frequent for other reasons.
+FREQ_LISTS = ('animal', 'plant', 'fruitveg', 'job', 'sport', 'dish')
+
+
+def write_freq() -> None:
+    """data/word-freq.json: wordfreq's Zipf value (log10 per billion words) of every spelling in the common-noun lists."""
+    out = {'note': 'Zipf frequency (wordfreq, data CC BY-SA 4.0) of the hand-made lists, written by scripts/dict-check/layer1.py --freq.'}
+    freq = {}
+    for category in FREQ_LISTS:
+        data = json.loads((GAME / 'data' / LISTS[category][0]).read_text('utf8'))
+        for tier in ('3', '2', '1'):
+            for line in data.get(tier, []):
+                for spelling in line.split('|'):
+                    key = spelling.lower()
+                    freq[key] = round(zipf_frequency(key, 'pl'), 2)
+                    plural = plural_nominative(key) if LISTS[category][1] else None
+                    if plural and plural != key:
+                        freq[plural] = round(zipf_frequency(plural, 'pl'), 2)
+    out.update(dict(sorted(freq.items())))
+    (GAME / 'data' / 'word-freq.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', 'utf8')
+    print(f'word-freq.json: {len(freq)} spellings')
+
+
 if '--plurals' in sys.argv:
     write_plurals()
+elif '--freq' in sys.argv:
+    write_freq()
 else:
     main()

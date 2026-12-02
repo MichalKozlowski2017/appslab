@@ -37,6 +37,7 @@ interface Entry {
   n: string;
   a?: string[];
   p: number;
+  z?: number;
 }
 
 async function cached(name: string, fetcher: () => Promise<string>): Promise<string> {
@@ -373,13 +374,19 @@ async function addDiminutives(map: Map<string, Entry>): Promise<void> {
   }
 }
 
-/** A hand-made list in data/ (tiers 3/2/1, aliases after '|'), with plurals accepted unless `plurals` is false. */
-async function handList(file: string, plurals = true): Promise<Entry[]> {
+/**
+ * A hand-made list in data/ (tiers 3/2/1, aliases after '|'), with plurals accepted unless `plurals` is false.
+ * With `freq`, each entry gets `z`: the Zipf frequency of its most written spelling (data/word-freq.json).
+ */
+async function handList(file: string, plurals = true, freq = true): Promise<Entry[]> {
   const data = JSON.parse(await readFile(resolve(GAME, 'data', file), 'utf8')) as Record<string, string[]>;
   // Real plurals from Morfeusz (scripts/dict-check/layer1.py --plurals): a guessed ending made "Końy" and missed "Słonie".
   const forms = JSON.parse(await readFile(resolve(GAME, 'data/plurals.json'), 'utf8')) as Record<string, string>;
   const plural = (s: string) => forms[s.toLocaleLowerCase('pl')] ?? '';
+  // Frequencies from wordfreq (scripts/dict-check/layer1.py --freq), for the share of common nouns (dictionary.ts).
+  const zipf = JSON.parse(await readFile(resolve(GAME, 'data/word-freq.json'), 'utf8')) as Record<string, number | string>; // plus a "note" string
   const map = new Map<string, Entry>();
+  const unscored: string[] = [];
   for (const tier of ['3', '2', '1']) {
     for (const line of data[tier] ?? []) {
       const [n, ...a] = line.split('|') as [string, ...string[]];
@@ -389,9 +396,14 @@ async function handList(file: string, plurals = true): Promise<Entry[]> {
       const spellings = [...a, ...(plurals ? [n, ...a].map(plural) : [])].filter((x) => x && x !== n);
       const e: Entry = { n: cap(n), p: Number(tier) };
       if (spellings.length) e.a = [...new Set(spellings.map(cap))];
+      // A word missing from word-freq.json (added after the last `layer1.py --freq`) gets no z and counts as its tier.
+      const looked = [n, ...spellings].map((x) => zipf[x.toLocaleLowerCase('pl')]).filter((z) => typeof z === 'number');
+      if (freq && looked.length) e.z = Math.round(Math.max(...looked) * 10) / 10;
+      else if (freq) unscored.push(n);
       map.set(e.n, e);
     }
   }
+  if (unscored.length) console.warn(`${file}: ${unscored.length} words without a frequency (run layer1.py --freq): ${unscored.slice(0, 8).join(', ')}`);
   return finish(map);
 }
 
@@ -423,7 +435,7 @@ const builders: Record<string, () => Promise<Entry[]>> = {
   animal: () => handList('animals.json'),
   plant: () => handList('plants.json'),
   fruitveg: () => handList('fruit-veg.json'),
-  carbrand: () => handList('car-brands.json', false),
+  carbrand: () => handList('car-brands.json', false, false),
   job: () => handList('jobs.json', false),
   sport: () => handList('sports.json', false),
   dish: () => handList('dishes.json', false),

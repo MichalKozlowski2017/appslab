@@ -11,6 +11,7 @@ import { backButton } from './stats.ts';
 const SECTIONS: { head: string; body: string[]; small?: string }[] = [
   { head: 'credits_dict_head', body: ['credits_dict'] },
   { head: 'credits_sgjp_head', body: ['credits_sgjp'], small: 'credits_sgjp_disclaimer' },
+  { head: 'credits_freq_head', body: ['credits_freq'] },
   { head: 'credits_font_head', body: ['credits_font'] },
   { head: 'credits_sound_head', body: ['credits_sound'] },
 ];
@@ -19,7 +20,7 @@ const WIDTH = 620;
 const FRICTION = 0.04;
 
 /**
- * Licences and sources: the notices the data licences ask the app to carry (SGJP under BSD, GeoNames under CC BY).
+ * Licences and sources: the notices the data licences ask the app to carry (SGJP under BSD, GeoNames under CC BY, wordfreq under CC BY-SA).
  * One Text per paragraph, not one tall text: a texture taller than the GPU limit comes out blank on an iPhone.
  */
 export class CreditsScene extends Scene {

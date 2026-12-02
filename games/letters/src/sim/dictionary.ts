@@ -9,8 +9,10 @@ export interface DictEntry {
   n: string;
   /** Other accepted spellings. */
   a?: string[];
-  /** Popularity, higher = more players think of it. */
+  /** Popularity, higher = more players think of it (hand-made lists: the tier 3, 2 or 1). */
   p: number;
+  /** Common-noun lists: how often the word is written in Polish (Zipf, wordfreq; data/word-freq.json). */
+  z?: number;
 }
 
 export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg' | 'carbrand' | 'job' | 'sport' | 'dish';
@@ -28,6 +30,34 @@ export const isSpecial = (c: CategoryId): boolean => SPECIAL_CATEGORIES.includes
 
 /** How steeply popularity turns into "share of players" (names come with real counts already). */
 const SHARE_EXPONENT: Record<CategoryId, number> = { country: 4, city: 4, name: 1, animal: 3, plant: 3, fruitveg: 3, carbrand: 3, job: 3, sport: 3, dish: 3 };
+
+/**
+ * Common-noun lists (owner, 2026-12-02, docs/na-litere.md): the share comes from how often a word is written in
+ * Polish averaged with its hand-made tier. Frequency splits a tier (duck before squid), the tier damps what
+ * frequency gets wrong (a second meaning: "cardinal"; news words: "sociologist"; noise: "batat"). Brands stay on tiers:
+ * "Seat" and "Jaguar" are frequent for other reasons.
+ */
+const FREQ_CATEGORIES: ReadonlySet<CategoryId> = new Set(['animal', 'plant', 'fruitveg', 'job', 'sport', 'dish']);
+/** The tier as a Zipf value, to average with the word's own. */
+const TIER_ZIPF: Readonly<Record<number, number>> = { 3: 3.6, 2: 2.6, 1: 1.6 };
+/** Weight of the word's own frequency against its tier. */
+const FREQ_WEIGHT = 0.5;
+/**
+ * wordfreq's Polish list stops at about Zipf 1: a word missing from it is rare in texts, not unheard of ("Wuzetka",
+ * "Roszponka", "Padel" are 0 in word-freq.json). Counting it as 0 would push a tier-2 word below tier 1.
+ */
+const ZIPF_FLOOR = 1;
+/** How steeply the score turns into share: tuned so bronze/silver/gold stay about as before (32/46/23%). */
+const FREQ_STEEPNESS = 0.7;
+
+/** An entry's weight in its letter: its share is this over the sum of all the letter's weights. */
+function shareWeight(category: CategoryId, e: DictEntry): number {
+  if (!FREQ_CATEGORIES.has(category)) return e.p ** SHARE_EXPONENT[category];
+  const tier = TIER_ZIPF[e.p] ?? TIER_ZIPF[1]!;
+  // A word without a frequency (one added from players' reports) counts as its tier.
+  const zipf = e.z === undefined ? tier : Math.max(e.z, ZIPF_FLOOR);
+  return 10 ** (FREQ_STEEPNESS * (FREQ_WEIGHT * zipf + (1 - FREQ_WEIGHT) * tier));
+}
 
 /**
  * "Known word" floor (retro analysis 2026-12-01): the far tail of a big source (PESEL names, GeoNames towns) is
@@ -134,6 +164,12 @@ export class LetterIndex {
   private readonly plainKeys = new Map<string, Answer>();
   /** Popularity of each answer as in its source (hand-made lists: the tier 3, 2 or 1). */
   private readonly popularity = new Map<Answer, number>();
+  /**
+   * Weight from the source popularity alone (tiers, population, counts), for typing decisions: whether a stamped word
+   * waits for a longer one. Text frequency splits a tier for scoring but must not change how typing behaves
+   * ("Mysz", mouse, is written far more often than "Myszolow", buzzard, yet "Mysz" still waits for it).
+   */
+  private readonly prominence = new Map<Answer, number>();
   /** Every spelling of an answer on this letter (the shown name first): its hand-made aliases. */
   private readonly spellingsOf = new Map<Answer, string[]>();
   /**
@@ -149,14 +185,13 @@ export class LetterIndex {
     const startsHere = (s: string) => letterKey(s.charAt(0)) === first;
     // An entry belongs to this letter when its name or one of its aliases starts with it ("USA" for U).
     const own = entries
-      .map((e) => ({ e, spellings: [e.n, ...(e.a ?? [])].filter(startsHere) }))
+      .map((e) => ({ e, spellings: [e.n, ...(e.a ?? [])].filter(startsHere), weight: shareWeight(category, e) }))
       .filter((x) => x.spellings.length > 0)
-      .sort((a, b) => b.e.p - a.e.p);
-    const exp = SHARE_EXPONENT[category];
-    const total = own.reduce((sum, x) => sum + x.e.p ** exp, 0) || 1;
+      .sort((a, b) => b.weight - a.weight);
+    const total = own.reduce((sum, x) => sum + x.weight, 0) || 1;
     const aliases: [string, Answer][] = [];
-    for (const { e, spellings } of own) {
-      const share = e.p ** exp / total;
+    for (const { e, spellings, weight } of own) {
+      const share = weight / total;
       const answer: Answer = {
         name: spellings[0]!,
         rarity: knownRarity(category, spellings[0]!, e.p, rarityOf(share)),
@@ -165,6 +200,7 @@ export class LetterIndex {
       };
       this.answers.push(answer);
       this.popularity.set(answer, e.p);
+      this.prominence.set(answer, e.p ** SHARE_EXPONENT[category]);
       this.spellingsOf.set(answer, spellings);
       for (const spelling of spellings) aliases.push([spelling, answer]);
     }
@@ -194,6 +230,10 @@ export class LetterIndex {
     return this.popularity.get(answer) ?? 0;
   }
 
+  private prominenceOf(answer: Answer): number {
+    return this.prominence.get(answer) ?? 0;
+  }
+
   /** The answer for a typed text (with the round letter), or null. */
   lookup(text: string): Answer | null {
     return this.byKey.get(answerKey(text)) ?? null;
@@ -208,12 +248,12 @@ export class LetterIndex {
     const own = this.byKey.get(key);
     // A famous answer does not wait for an obscure longer one ("Berlin" vs a small "Berlin..." town). `besides`
     // (the answer already stamped) is only left out, it does not raise the bar ("Szczecin" + "ek" is Szczecinek).
-    const minShare = own ? own.share * 0.1 : 0;
+    const minProminence = own ? this.prominenceOf(own) * 0.1 : 0;
     // Carrying a stamped word on to a longer one only for answers outside the tail ("Kolo" + "a" is not the tiny
     // "Kola'a" with an alias "Koloale").
     const longer = this.someWithPrefix(
       key,
-      (k, answer) => k !== key && answer !== own && answer !== besides && answer.share >= minShare && !(carryOn && answer.tail),
+      (k, answer) => k !== key && answer !== own && answer !== besides && this.prominenceOf(answer) >= minProminence && !(carryOn && answer.tail),
     );
     // A key that only doubles the last letter (or adds a space) leaves the match key as it was: "Maria" + "a" is
     // "maria" again. Then some spelling in the dictionary must really go on that way, letter by letter ("Kangur r..."
@@ -281,10 +321,12 @@ export class LetterIndex {
         if (Math.abs(k.length - plain.length) <= 1 && withinOneEdit(plain, k)) near.add(answer);
       }
     }
-    const ranked = [...near].sort((a, b) => b.share - a.share);
+    // Dominance by source popularity, like hasLonger: text frequency must not make a typo ambiguous ("Mrynarz" is
+    // Marynarz even though Mlynarz is written often; code review 2026-12-02).
+    const ranked = [...near].sort((a, b) => this.prominenceOf(b) - this.prominenceOf(a));
     const [best, second] = ranked;
     if (!best) return null;
-    return !second || best.share >= second.share * 10 ? best : null;
+    return !second || this.prominenceOf(best) >= this.prominenceOf(second) * 10 ? best : null;
   }
 
   /**
