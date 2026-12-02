@@ -1,6 +1,6 @@
 /**
- * Shares of the common-noun lists from text frequency (2026-12-02): frequency splits a tier for scoring, while
- * typing decisions (waiting for a longer word, typo dominance) keep using the tier alone.
+ * Shares of the common-noun lists from text frequency and of countries from hand tiers (2026-12-02): they change
+ * scoring, while typing decisions (waiting for a longer word, typo dominance) keep using the tier alone.
  */
 import { describe, expect, it } from 'vitest';
 import { type DictEntry, LetterIndex } from './dictionary.ts';
@@ -47,5 +47,44 @@ describe('frequency-based shares', () => {
       { n: 'Młynarz', p: 1, z: 4 },
     ]);
     expect(index.closest('Mrynarz')?.name).toBe('Marynarz');
+  });
+
+  it('a country takes its hand tier, not its flat sitelinks (Dominika is rare on D)', () => {
+    const index = new LetterIndex('country', 'D', [
+      { n: 'Dania', p: 400, t: 3 },
+      { n: 'Dominikana', p: 282, t: 2 },
+      { n: 'Dominika', p: 268, t: 1 },
+    ]);
+    expect(index.lookup('Dominika')!.rarity).toBeGreaterThanOrEqual(3);
+    expect(index.lookup('Dania')!.rarity).toBe(0);
+  });
+
+  it('a letter with few countries does not make an obscure one common (Oman alone on O)', () => {
+    const index = new LetterIndex('country', 'O', [{ n: 'Oman', p: 298, t: 2 }]);
+    expect(index.lookup('Oman')!.rarity).toBeGreaterThanOrEqual(2);
+  });
+
+  it('an alias on another letter is tier 1 unless listed (Persja for Iran, USA for the States)', () => {
+    const entries: DictEntry[] = [
+      { n: 'Iran', p: 378, t: 3, a: ['Persja'] },
+      { n: 'Polska', p: 391, t: 3 },
+      { n: 'Stany Zjednoczone', p: 427, t: 3, a: ['USA'], ta: { USA: 3 } },
+      { n: 'Ukraina', p: 390, t: 3 },
+    ];
+    expect(new LetterIndex('country', 'P', entries).lookup('Persja')!.rarity).toBeGreaterThanOrEqual(3);
+    const u = new LetterIndex('country', 'U', entries);
+    expect(u.lookup('USA')!.share).toBeGreaterThan(u.lookup('Ukraina')!.share * 0.9);
+  });
+
+  it('country tiers do not change typing: the prefix wait still follows sitelinks', () => {
+    const tiered = new LetterIndex('country', 'K', [
+      { n: 'Kongo', p: 300, t: 2 },
+      { n: 'Kongo Demokratyczne', p: 335, t: 1 },
+    ]);
+    const flat = new LetterIndex('country', 'K', [
+      { n: 'Kongo', p: 300 },
+      { n: 'Kongo Demokratyczne', p: 335 },
+    ]);
+    expect(tiered.hasLonger('Kongo')).toBe(flat.hasLonger('Kongo'));
   });
 });

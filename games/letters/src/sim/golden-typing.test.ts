@@ -27,15 +27,15 @@ const indexOf = (category: CategoryId, letter: string) => {
   return idx;
 };
 /**
- * The next word typed after an answer: the most popular non-tail answer by tier alone (entries without `z`), so the
- * pairs stay the same when text frequency reorders a column (code review 2026-12-02: with answers[0], a new order
- * silently dropped still-broken pairs such as Porto + Pajak from the pinned lists).
+ * The next word typed after an answer: the most popular non-tail answer by source popularity alone (entries without
+ * `z`, `t`, `ta`), so the pairs stay the same when text frequency or country tiers reorder a column (code review
+ * 2026-12-02: with answers[0], a new order silently dropped still-broken pairs such as Porto + Pajak from the lists).
  */
 const tierIndexes = new Map<string, LetterIndex>();
 const nextWord = (category: CategoryId, letter: string): LetterIndex['answers'][number] | undefined => {
   const key = `${category}:${letter}`;
   let tiers = tierIndexes.get(key);
-  if (!tiers) tierIndexes.set(key, (tiers = new LetterIndex(category, letter, entries[category].map(({ z: _z, ...e }) => e))));
+  if (!tiers) tierIndexes.set(key, (tiers = new LetterIndex(category, letter, entries[category].map(({ z: _z, t: _t, ta: _ta, ...e }) => e))));
   const first = tiers.answers.find((a) => !a.tail);
   return first ? (indexOf(category, letter).answers.find((a) => a.name === first.name) ?? undefined) : undefined;
 };
