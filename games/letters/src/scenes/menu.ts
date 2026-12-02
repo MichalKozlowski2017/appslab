@@ -18,6 +18,8 @@ import { showTasksCard, tasksLine } from '../tasks-ui.ts';
 import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
 
 const CARD_W = 640;
+/** The red pen teachers grade tests with. */
+const TEACHER_RED = 0xd7302a;
 /** Side of a menu tile (training, list, stats, settings). */
 const TILE = 146;
 
@@ -149,9 +151,8 @@ export class MenuScene extends Scene {
       idleBreath(this.tweens, play, 0.03, 1.4);
     } else if (played && result) {
       const graded = stage.kind === 'done' && result.grade;
-      const line = graded
-        ? tr('gradeDay', { letter: result.letter, grade: result.grade!, name: tr(`gradeName_${result.grade}`) })
-        : tr('dailyDone', { v: result.score, max: result.max });
+      // A graded day: the grade sits right of the tile in a teacher's red pen; the line under it is the day total.
+      const line = graded ? tr('dayTotal', { v: dayTotal(result) }) : tr('dailyDone', { v: result.score, max: result.max });
       const score = text(graded ? `${line} ›` : line, 38, C.ink, res, { fontWeight: '800' });
       score.anchor.set(0.5, 0);
       score.position.set(0, 230);
@@ -175,12 +176,27 @@ export class MenuScene extends Scene {
         : before === null || result.grade! > before
           ? tr('letterRecordNew', { letter: result.letter })
           : tr('letterRecordOld', { letter: result.letter, grade: before });
-      const next = text(graded ? `${tr('dayTotal', { v: dayTotal(result) })} · ${record}` : untilMidnight(), 26, graded && (before === null || result.grade! > before) ? 0xe8742c : C.muted, res, { fontWeight: '600' });
+      const next = text(graded ? record : untilMidnight(), 26, graded && (before === null || result.grade! > before) ? 0xe8742c : C.muted, res, { fontWeight: '600' });
       next.anchor.set(0.5, 0);
       next.position.set(0, 294);
       fitText(next, CARD_W - 60);
       this.nextText = graded ? null : next;
       this.card.addChild(score, next);
+      if (graded) {
+        const mark = this.gradeMark(result.grade!, res);
+        mark.position.set(200, 132);
+        mark.eventMode = 'static';
+        mark.cursor = 'pointer';
+        mark.hitArea = new Rectangle(-60, -66, 160, 132);
+        mark.on('pointertap', () => {
+          sfx(this.game.sound).ui();
+          haptics.tap();
+          void squash(this.tweens, mark, 0.2);
+          void this.go('journal');
+        });
+        this.card.addChild(mark);
+        popIn(this.tweens, mark, 0.35, 0.4);
+      }
     } else {
       const label = interrupted ? tr('dailyResume', { s: Math.ceil(dailyTimeLeft(interrupted, Date.now())) }) : tr('dailyPlay');
       const play = button(label, res, () => void this.go('daily'), { width: 460, height: 104, fontSize: interrupted ? 34 : 44 });
@@ -353,6 +369,21 @@ export class MenuScene extends Scene {
       return;
     }
     if (this.nextText) this.nextText.text = untilMidnight();
+  }
+
+  /** The grade of the day as a teacher marks a test: a big red digit, circled by hand, and the school abbreviation. */
+  private gradeMark(grade: number, res: number): Container {
+    const mark = new Container();
+    const digit = text(String(grade), 84, TEACHER_RED, res, { fontWeight: '500' });
+    digit.anchor.set(0.5);
+    const ring = sketchEllipse(new Graphics(), 2, 4, 46, 52, { seed: 50 + grade, color: TEACHER_RED, width: 3.5, amp: 2.5 });
+    const abbr = text(tr(`gradeAbbr_${grade}`), 26, TEACHER_RED, res, { fontWeight: '600' });
+    abbr.anchor.set(0, 0.5);
+    abbr.position.set(46, 38);
+    abbr.rotation = -0.06;
+    mark.addChild(ring, digit, abbr);
+    mark.rotation = -0.12;
+    return mark;
   }
 
   override resize(view: View): void {
