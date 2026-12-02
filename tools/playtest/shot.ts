@@ -112,8 +112,11 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => window.__ff?.ready === true, undefined, { timeout: Number(values.timeout) });
   // Kroki rozdzielane przecinkami albo (gdy kod w eval zawiera przecinki) nowymi liniami.
-  const sep = values.steps.includes('\n') ? '\n' : ',';
-  for (const step of values.steps.split(sep).map((s) => s.trim()).filter(Boolean)) {
+  // `pnpm shot` passes a typed newline on as the two characters "\n" (retro 2026-12-01): read them as a newline, so
+  // steps with commas inside (eval) work the same through pnpm and through node.
+  const steps = values.steps.replace(/\\n/g, '\n');
+  const sep = steps.includes('\n') ? '\n' : ',';
+  for (const step of steps.split(sep).map((s) => s.trim()).filter(Boolean)) {
     await runStep(page, step);
   }
   const hookErrors = await page.evaluate(() => window.__ff?.errors ?? []);
