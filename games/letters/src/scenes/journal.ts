@@ -196,11 +196,16 @@ export class JournalScene extends Scene {
     layer.addChild(dim, card, share, shut);
     this.addChild(layer);
     this.overlay = layer;
+    // The journal's own buttons stand where the card's buttons go: under the dim they showed through and mixed.
+    this.content.visible = false;
+    this.back.visible = false;
     void popIn(this.tweens, card, 0.35);
     haptics.tap();
     const close = () => {
       if (this.overlay !== layer) return;
       this.overlay = null;
+      this.content.visible = true;
+      this.back.visible = true;
       haptics.tap();
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));
@@ -266,11 +271,16 @@ export class JournalScene extends Scene {
     layer.addChild(dim, card, shut);
     this.addChild(layer);
     this.overlay = layer;
+    // The journal's own buttons stand where the card's buttons go: under the dim they showed through and mixed.
+    this.content.visible = false;
+    this.back.visible = false;
     void popIn(this.tweens, card, 0.35);
     haptics.tap();
     const close = () => {
       if (this.overlay !== layer) return;
       this.overlay = null;
+      this.content.visible = true;
+      this.back.visible = true;
       haptics.tap();
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));
