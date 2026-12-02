@@ -21,7 +21,8 @@ initSounds(game.sound);
 setButtonSound(() => sfx(game.sound).ui());
 
 // Ads first (the consent forms: GDPR, then tracking on iOS), then the leaderboards (Game Center / Play Games)
-// sign-in, so the system dialogs never overlap; boards without ids stay off.
+// sign-in, so the system dialogs never overlap on iOS (Play Games signs in by itself at process start, with a
+// small banner only); boards without ids stay off.
 void startAds(game).then(() => gameServices.init(GAME_SERVICES));
 
 // Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | credits | tutorial | offer (with ?fresh for a clean save).

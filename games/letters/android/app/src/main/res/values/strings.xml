@@ -4,4 +4,6 @@
     <string name="title_activity_main">Na Literę</string>
     <string name="package_name">com.mkdev.letters</string>
     <string name="custom_url_scheme">com.mkdev.letters</string>
+    <!-- Play Games services project id (Play Console, Play Games services, Configuration). Empty: the plugin answers "not signed in". -->
+    <string name="game_services_project_id" translatable="false">998253322098</string>
 </resources>

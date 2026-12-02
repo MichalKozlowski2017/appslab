@@ -10,6 +10,8 @@ import type { GameServicesConfig } from '@appslab/core';
  * switches the board off on that platform, so until the boards are created nothing is sent.
  */
 export const GAME_SERVICES: GameServicesConfig = {
-  ios: { weekly: '' },
-  android: { weekly: '' },
+  // Game Center: recurring board, 7 days from Sunday 2026-12-06 07:00 UTC (the first week starts then).
+  ios: { weekly: 'letters.school.weekly' },
+  // Play Games project 998253322098: the School weekly record board (weekly view).
+  android: { weekly: 'CgkI8r6j5IYdEAIQAA' },
 };
