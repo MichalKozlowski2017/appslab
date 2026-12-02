@@ -69,8 +69,8 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>GADApplicationIdentifier</key>
-	<!-- Google's test AdMob app id. Before release: the real app id from the owner's AdMob account (src/ads.ts). -->
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<!-- AdMob app id of this game (iOS), the owner's account (src/ads.ts). -->
+	<string>ca-app-pub-5398153083126511~3335932044</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Pozwala dopasować reklamy, dzięki którym gra jest darmowa. Bez tej zgody działa tak samo.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

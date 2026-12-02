@@ -4,14 +4,16 @@
  * rewarded. A bottom banner on the menu and the summaries only; a full-screen ad between School duels at most every
  * third duel and never right after a new weekly record.
  *
- * Until the owner's AdMob account exists the builds use Google's test units (TEST_AD_UNITS, `testing: true`); the
- * real ids go into ADS below, into Info.plist (GADApplicationIdentifier) and AndroidManifest (APPLICATION_ID).
+ * Real units of the owner's AdMob account (publisher pub-5398153083126511, the iOS and Android apps of this game,
+ * 2026-12-02); the app ids are in Info.plist (GADApplicationIdentifier) and AndroidManifest (APPLICATION_ID).
+ * Test ads (`testing`) in the dev server and in builds made with VITE_TEST_ADS=1 (our own phones: clicking a real ad
+ * of our own app counts as invalid traffic).
  *
  * Playtests: ?ads=preview shows grey placeholders of both kinds; ?banner=60 fakes a 60 pt banner in the browser;
  * ?noads fakes a bought "no ads"; ?iapmock makes the purchase succeed in the browser.
  */
 import { Container, Graphics } from 'pixi.js';
-import { ads, type AdsConfig, isNative, TEST_AD_UNITS } from '@appslab/core';
+import { ads, type AdsConfig, isNative } from '@appslab/core';
 import { buy, type BuyResult, getProduct, owns, restore } from '@appslab/core/purchases';
 import type { Game } from '@appslab/kit2d';
 import { params } from './data.ts';
@@ -22,9 +24,9 @@ import { funnel, track } from './stats.ts';
 export const ADS_ENABLED = true;
 
 export const ADS: AdsConfig = {
-  ios: TEST_AD_UNITS.ios,
-  android: TEST_AD_UNITS.android,
-  testing: true,
+  ios: { banner: 'ca-app-pub-5398153083126511/4992416618', interstitial: 'ca-app-pub-5398153083126511/3679334945' },
+  android: { banner: 'ca-app-pub-5398153083126511/6586193178', interstitial: 'ca-app-pub-5398153083126511/2646948163' },
+  testing: !!import.meta.env.DEV || import.meta.env.VITE_TEST_ADS === '1',
 };
 
 /** One-time product in App Store Connect and Google Play Console (non-consumable): no ads, forever. */
