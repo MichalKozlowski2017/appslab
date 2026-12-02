@@ -276,4 +276,27 @@ export const PL: Record<string, string> = {
   credits_font: 'Shantell Sans, Arrow Type. SIL Open Font License 1.1.',
   credits_sound_head: 'Dźwięki',
   credits_sound: 'Efekty z paczek Kenney (kenney.nl), CC0.',
+  privacyOpen: 'Prywatność',
+  privacyTitle: 'Prywatność',
+  privacy_intro_head: 'Polityka prywatności',
+  privacy_intro:
+    'Ostatnia aktualizacja: grudzień 2026.\n\nGra nie wymaga konta. Pokazuje reklamy poza rundami i oferuje jednorazowy zakup, który je wyłącza.\n\nKontakt w sprawach prywatności: mkdev.appslab@gmail.com\nPełna treść: mkdev.com.pl/privacy-letters',
+  privacy_device_head: 'Dane tylko na telefonie',
+  privacy_device:
+    'Postęp w grze (litery dnia i oceny, seria dni, klasa i pojedynki w Szkole, rekord tygodnia, słowa ze stemplami), ustawienia i informacja o zakupie „Usuń reklamy” są zapisane wyłącznie na urządzeniu. Znikają po odinstalowaniu gry.',
+  privacy_boards_head: 'Tablice wyników',
+  privacy_boards:
+    'Jeśli jesteś zalogowany w Game Center (iOS) albo Google Play Games (Android), gra wysyła tam Twój rekord tygodnia, żeby pokazać go na tablicy razem z Twoim pseudonimem z tej usługi. Te dane przetwarzają Apple albo Google według własnych zasad; my ich nie dostajemy.',
+  privacy_words_head: 'Nieznane słowa (można wyłączyć)',
+  privacy_words:
+    'Żeby uzupełniać słowniki, gra może wysyłać na nasz serwer słowa, których nie rozpoznała. Zgłoszenie zawiera tylko słowo, kategorię, literę rundy, wersję aplikacji i system. Nie zawiera żadnego identyfikatora i nie da się go powiązać z Tobą. Adres IP nie jest zapisywany. Zgłaszanie wyłączysz w Ustawieniach: „Zgłaszaj nieznane słowa”. Zgłoszenia przechowujemy u dostawców hostingu (Vercel i Neon, region UE) do czasu przeglądu, najwyżej 24 miesiące.',
+  privacy_stats_head: 'Anonimowe statystyki (można wyłączyć)',
+  privacy_stats:
+    'Żeby wiedzieć, jak się gra i co poprawić, gra wysyła na nasz serwer anonimowe zdarzenia: ukończone rundy (tryb, litera, kategorie, przyjęte słowa, wynik, ocena albo wynik pojedynku, liczniki pisania i czas), kroki w grze (pierwsze uruchomienie, karty z zasadami, wybory w menu, dziennik, oferta „Usuń reklamy” i to, czy zakup się udał), wyświetlone reklamy, udostępnienia, otwarcie tablicy wyników, zmianę ustawienia, długość wizyty i błędy aplikacji, a raz dziennie znacznik, że gra była używana. Do tego ogólny kontekst w przedziałach, wersja aplikacji, system, język i rodzaj urządzenia.\n\nZdarzenia nie zawierają identyfikatora instalacji, urządzenia, sesji ani reklamowego, konta, pseudonimu ani słów, których gra nie przyjęła. Adres IP nie jest zapisywany. Statystyki wyłączysz w Ustawieniach: „Anonimowe statystyki”; zdarzenia czekające na telefonie są wtedy usuwane. Przechowujemy je najwyżej 24 miesiące.',
+  privacy_ads_head: 'Reklamy i zakup',
+  privacy_ads:
+    'Gra pokazuje reklamy Google AdMob wyłącznie poza rundami. Tam, gdzie to wymagane, przed pierwszą reklamą prosi o zgodę (formularzem Google, a na iOS także systemowym pytaniem o śledzenie). W zależności od Twoich wyborów Google może używać identyfikatora reklamowego urządzenia i podobnych danych do wyświetlania i pomiaru reklam, a personalizuje je tylko za zgodą. Zgodę zmienisz w Ustawieniach: „Prywatność reklam”.\n\nZakup „Usuń reklamy” obsługuje App Store albo Google Play. Nie dostajemy danych płatności. Po zakupie reklamy znikają, a pakiet AdMob nie jest uruchamiany.',
+  privacy_rights_head: 'Twoje prawa',
+  privacy_rights:
+    'Nie sprzedajemy danych. Gra jest przeznaczona dla dorosłych i starszej młodzieży, nie dla dzieci poniżej 13 lat. Możesz mieć prawo dostępu do danych, ich poprawienia, usunięcia i wycofania zgody. Gra nie ma kont, a zgłoszenia i statystyki są anonimowe, więc większość danych istnieje tylko na Twoim urządzeniu. W razie pytań napisz: mkdev.appslab@gmail.com.',
 };

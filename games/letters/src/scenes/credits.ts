@@ -8,23 +8,29 @@ import { bannerHeight } from '../ads.ts';
 import { backButton } from './stats.ts';
 
 /** Sections of the screen: a heading and its body (paragraphs split on a blank line); small = the shouted disclaimer. */
-const SECTIONS: { head: string; body: string[]; small?: string }[] = [
+type Section = { head: string; body: string[]; small?: string };
+const CREDITS: Section[] = [
   { head: 'credits_dict_head', body: ['credits_dict'] },
   { head: 'credits_sgjp_head', body: ['credits_sgjp'], small: 'credits_sgjp_disclaimer' },
   { head: 'credits_freq_head', body: ['credits_freq'] },
   { head: 'credits_font_head', body: ['credits_font'] },
   { head: 'credits_sound_head', body: ['credits_sound'] },
 ];
+/** The privacy policy in short (the full text: mkdev.com.pl/privacy-letters); both stores want it inside the app. */
+const PRIVACY: Section[] = ['intro', 'device', 'boards', 'words', 'stats', 'ads', 'rights'].map((k) => ({ head: `privacy_${k}_head`, body: [`privacy_${k}`] }));
+/** Which text the screen shows: the licences or the privacy policy. */
+export type InfoPage = 'credits' | 'privacy';
 const WIDTH = 620;
 /** How fast a fling slows down (per second, as a fraction of the speed kept). */
 const FRICTION = 0.04;
 
 /**
- * Licences and sources: the notices the data licences ask the app to carry (SGJP under BSD, GeoNames under CC BY, wordfreq under CC BY-SA).
+ * Licences and sources, or the privacy policy (`page`).
+ * Licences: the notices the data licences ask the app to carry (SGJP under BSD, GeoNames under CC BY, wordfreq under CC BY-SA).
  * One Text per paragraph, not one tall text: a texture taller than the GPU limit comes out blank on an iPhone.
  */
 export class CreditsScene extends Scene {
-  readonly id = 'credits';
+  readonly id: InfoPage;
   /** The bottom ad banner may show here (src/ads.ts). */
   readonly bannerAllowed = true;
   private readonly paper = new Paper();
@@ -41,15 +47,22 @@ export class CreditsScene extends Scene {
   private speed = 0;
   private dragging = false;
   private top = 0;
+  private readonly page: InfoPage;
+
+  constructor(page: InfoPage = 'credits') {
+    super();
+    this.page = page;
+    this.id = page;
+  }
 
   override enter(): void {
     const res = this.game.pixelRatio;
     this.addChild(this.paper);
     this.back = backButton(res, () => void this.toSettings());
-    this.title = text(tr('creditsTitle'), 56, C.ink, res, { fontWeight: '800' });
+    this.title = text(tr(this.page === 'privacy' ? 'privacyTitle' : 'creditsTitle'), 56, C.ink, res, { fontWeight: '800' });
     this.title.anchor.set(0.5, 0);
     let y = 0;
-    for (const [i, s] of SECTIONS.entries()) {
+    for (const [i, s] of (this.page === 'privacy' ? PRIVACY : CREDITS).entries()) {
       if (i > 0) {
         this.content.addChild(sketchLine(new Graphics(), 40, y + 8, WIDTH - 40, y + 8, { seed: 300 + i, color: C.faint, width: 2, amp: 1.5 }));
         y += 40;
