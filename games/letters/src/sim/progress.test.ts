@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '@appslab/core';
-import { DAILY_LETTERS, DAILY_POOL, dailyLadder, dailyRound, dayKey, daysBetween, LADDER_HARD, nextDay, pickSchoolRound, specialFits, weekKey } from './calendar.ts';
+import { DAILY_CYCLES_FROM, DAILY_GAP, DAILY_LETTERS, DAILY_POOL, dailyLadder, dailyRound, dayKey, daysBetween, LADDER_HARD, nextDay, pickFresh, pickSchoolRound, specialFits, weekKey } from './calendar.ts';
 import { gradeOf, toNextGrade } from './grade.ts';
 import { ALL_CATEGORIES, CATEGORIES, type DictEntry, isSpecial, LetterIndex, playableLetters, SPECIAL_CATEGORIES } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
@@ -27,6 +27,31 @@ describe('calendar', () => {
     const week = Array.from({ length: 7 }, (_, i) => dailyRound(`2026-12-0${i + 1}`).letter);
     expect(new Set(week).size).toBeGreaterThan(2);
     expect(a.categories.length).toBe(4);
+  });
+
+  it('days before the cycles keep the letters they were played with', () => {
+    expect(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'].map((d) => dailyRound(d).letter)).toEqual(['L', 'A', 'D', 'D']);
+  });
+
+  it('from the cycles on a letter of the day comes back after DAILY_GAP + 1 days at the soonest (3 years)', () => {
+    const seen = new Map<string, number>();
+    let key = DAILY_CYCLES_FROM;
+    for (let [y, m, d] = [2026, 11, 3 - DAILY_GAP]; d < 3; d++) seen.set(dailyRound(dayKey(new Date(y, m, d))).letter, d - 3);
+    for (let i = 0; i < 365 * 3; i++) {
+      const letter = dailyRound(key).letter;
+      const last = seen.get(letter);
+      if (last !== undefined) expect(i - last, `${key} ${letter}`).toBeGreaterThan(DAILY_GAP);
+      seen.set(letter, i);
+      key = nextDay(key);
+    }
+  });
+
+  it('every letter once per cycle', () => {
+    const [y, m, d] = DAILY_CYCLES_FROM.split('-').map(Number) as [number, number, number];
+    for (let c = 0; c < 5; c++) {
+      const cycle = DAILY_LETTERS.map((_, i) => dailyRound(dayKey(new Date(y, m - 1, d + c * DAILY_LETTERS.length + i))).letter);
+      expect([...cycle].sort()).toEqual([...DAILY_LETTERS].sort());
+    }
   });
 
   it('golden days: the letter of a date never changes between versions', () => {
@@ -224,6 +249,27 @@ describe('column pool', () => {
             expect(playableLetters(DRUM_ALPHABET, dicts, cats).length, cats.join(',')).toBeGreaterThanOrEqual(14);
           }
   });
+});
+
+describe('fresh letters', () => {
+  it('a duel avoids the recent letters, fewer of them when the columns leave no other', () => {
+    const rng = new Rng(7);
+    for (let i = 0; i < 50; i++) expect(['A', 'B', 'C']).not.toContain(pickFresh(rng, ['A', 'B', 'C', 'D'], ['A', 'B', 'C']));
+    // Only A and B are playable and both are recent: the newest half (B) is avoided.
+    for (let i = 0; i < 50; i++) expect(pickFresh(rng, ['A', 'B'], ['A', 'B'])).toBe('A');
+    expect(pickFresh(rng, ['A'], ['A'])).toBe('A');
+  });
+
+  it('School rounds do not repeat a letter of the last eight duels', () => {
+    const rng = new Rng(11);
+    const recent: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const { letter } = pickSchoolRound(rng, DRUM_ALPHABET, dicts, undefined, undefined, recent);
+      expect(recent).not.toContain(letter);
+      recent.push(letter);
+      if (recent.length > 8) recent.shift();
+    }
+  }, 30_000);
 });
 
 describe('special column', () => {

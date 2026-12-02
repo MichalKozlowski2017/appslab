@@ -69,6 +69,7 @@ export function pickRound(
   alphabet: readonly string[],
   dicts: Partial<Record<CategoryId, readonly DictEntry[]>>,
   min = 3,
+  avoid: readonly string[] = [],
 ): RoundSetup {
   for (let attempt = 0; attempt < 20; attempt++) {
     const chosen = new Set<CategoryId>();
@@ -77,9 +78,22 @@ export function pickRound(
     const letters = alphabet.filter((letter) =>
       categories.every((c) => new LetterIndex(c, letter, dicts[c] ?? []).size >= min),
     );
-    if (letters.length) return { letter: rng.pick(letters), categories };
+    if (letters.length) return { letter: pickFresh(rng, letters, avoid), categories };
   }
   throw new Error('pickRound: no playable letter');
+}
+
+/**
+ * A letter not among the recent ones (`recent`, newest last). When the columns leave too few letters, only the newest
+ * half of the recent ones is avoided, then a quarter, down to the last letter alone.
+ */
+export function pickFresh(rng: Rng, letters: readonly string[], recent: readonly string[]): string {
+  for (let n = recent.length; n > 0; n = Math.floor(n / 2)) {
+    const avoid = recent.slice(-n);
+    const fresh = letters.filter((l) => !avoid.includes(l));
+    if (fresh.length) return rng.pick(fresh);
+  }
+  return rng.pick(letters);
 }
 
 /** How often a School round has a special column. */
@@ -108,13 +122,14 @@ export function pickSchoolRound(
   dicts: Partial<Record<CategoryId, readonly DictEntry[]>>,
   chance = SPECIAL_CHANCE,
   min = 3,
+  avoid: readonly string[] = [],
 ): RoundSetup {
-  if (chance <= 0 || !rng.chance(chance)) return pickRound(rng, CATEGORIES, alphabet, dicts, min);
+  if (chance <= 0 || !rng.chance(chance)) return pickRound(rng, CATEGORIES, alphabet, dicts, min, avoid);
   const special = rng.pick(SPECIAL_CATEGORIES);
   const fits = alphabet.filter((letter) => specialFits(new LetterIndex(special, letter, dicts[special] ?? [])));
-  if (!fits.length) return pickRound(rng, CATEGORIES, alphabet, dicts, min);
+  if (!fits.length) return pickRound(rng, CATEGORIES, alphabet, dicts, min, avoid);
   // Four ordinary columns that fit the letter, one of them (any) gives its place to the special one, which goes last.
-  const base = pickRound(rng, CATEGORIES, fits, dicts, min);
+  const base = pickRound(rng, CATEGORIES, fits, dicts, min, avoid);
   const drop = rng.int(0, base.categories.length - 1);
   return { letter: base.letter, categories: [...base.categories.filter((_, i) => i !== drop), special] };
 }
@@ -133,7 +148,36 @@ export function dailyRound(key: string): RoundSetup {
   const rng = new Rng(seedOf(`letters-daily-${key}`));
   const chosen = new Set<CategoryId>();
   while (chosen.size < COLUMNS) chosen.add(rng.pick(DAILY_POOL));
-  return { categories: DAILY_POOL.filter((c) => chosen.has(c)), letter: rng.pick(DAILY_LETTERS) };
+  const categories = DAILY_POOL.filter((c) => chosen.has(c));
+  // Before the cycles a day drew its letter on its own (two D days in a row on 2026-12-01/02); kept for those days.
+  const drawn = rng.pick(DAILY_LETTERS);
+  const n = daysBetween(DAILY_CYCLES_FROM, key);
+  return { categories, letter: n < 0 ? drawn : dailyCycle(Math.floor(n / DAILY_LETTERS.length))[n % DAILY_LETTERS.length]! };
+}
+
+/**
+ * From this day on the letters of the day go in cycles (owner, 2026-12-02: no letter twice in a row): every letter
+ * once per cycle of DAILY_LETTERS.length days in a seeded order, and a cycle does not open with a letter from the last
+ * DAILY_GAP days of the one before, so a letter comes back after DAILY_GAP + 1 days at the soonest.
+ */
+export const DAILY_CYCLES_FROM = '2026-12-03';
+export const DAILY_GAP = 6;
+const cycles: string[][] = [];
+
+function dailyCycle(c: number): readonly string[] {
+  for (let i = cycles.length; i <= c; i++) {
+    const tail = i === 0 ? legacyTail() : cycles[i - 1]!.slice(-DAILY_GAP);
+    const order = new Rng(seedOf(`letters-daily-cycle-${i}`)).shuffle([...DAILY_LETTERS]);
+    const head = order.filter((l) => !tail.includes(l)).slice(0, DAILY_GAP);
+    cycles.push([...head, ...order.filter((l) => !head.includes(l))]);
+  }
+  return cycles[c]!;
+}
+
+/** Letters of the last DAILY_GAP days before the cycles (drawn day by day), oldest first. */
+function legacyTail(): string[] {
+  const [y, m, d] = DAILY_CYCLES_FROM.split('-').map(Number) as [number, number, number];
+  return Array.from({ length: DAILY_GAP }, (_, i) => dailyRound(dayKey(new Date(y, m - 1, d - DAILY_GAP + i))).letter);
 }
 
 /**

@@ -23,7 +23,12 @@ export interface School {
   won: number;
   /** A duel started and not settled yet: an app killed mid-duel counts it as lost (no streak saved by quitting). */
   pending?: boolean;
+  /** Letters of the last duels, newest last: the next duel draws another one (calendar.ts, pickFresh). */
+  recent?: string[];
 }
+
+/** How many recent duel letters the next duel avoids. */
+export const RECENT_LETTERS = 8;
 
 export const freshSchool = (): School => ({ level: 1, wins: 0, streak: 0, bestStreak: 0, duels: 0, won: 0 });
 
@@ -51,8 +56,9 @@ export function recordDuel(s: School, outcome: DuelOutcome): { promoted: boolean
 }
 
 /** Starts a duel (saved at once): settled by recordDuel, or as a loss by settlePending after the app was killed. */
-export function startDuel(s: School): void {
+export function startDuel(s: School, letter?: string): void {
   s.pending = true;
+  if (letter) s.recent = [...(s.recent ?? []).filter((l) => l !== letter), letter].slice(-RECENT_LETTERS);
 }
 
 /** A duel left unsettled (app killed mid-round) counts as lost. True when one was settled. */

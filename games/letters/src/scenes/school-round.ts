@@ -141,7 +141,7 @@ export class SchoolRoundScene extends Scene {
     const asked = (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => ALL_CATEGORIES.includes(c as CategoryId));
     // ?special=1 forces a special column, ?special=0 turns it off (playtests).
     const special = params.get('special');
-    const setup = pickSchoolRound(this.game.rng, DRUM_ALPHABET, this.dicts, special === '1' ? 1 : special === '0' ? 0 : undefined);
+    const setup = pickSchoolRound(this.game.rng, DRUM_ALPHABET, this.dicts, special === '1' ? 1 : special === '0' ? 0 : undefined, undefined, progress.school.recent);
     const categories = asked.length === 4 ? asked : setup.categories;
     const playable = playableLetters(DRUM_ALPHABET, this.dicts, categories);
     this.letter = forced && playable.includes(forced) ? forced : asked.length === 4 ? this.game.rng.pick(playable) : setup.letter;
@@ -154,7 +154,7 @@ export class SchoolRoundScene extends Scene {
     this.ghost = plan.stamps;
     this.ghostSteps = plan.steps;
     // Saved before the round: a killed app settles this duel as lost next time (no streak kept by quitting).
-    startDuel(progress.school);
+    startDuel(progress.school, this.letter);
     persist();
 
     this.addChild(this.paper, this.notebook, this.header);

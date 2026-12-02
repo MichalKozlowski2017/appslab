@@ -153,6 +153,8 @@ Kategorie z marką, osobą publiczną albo tytułem (filmy, piosenkarze) odpadaj
 
 **Losowanie litery:** tylko litery, na które każda wylosowana rubryka ma co najmniej ok. 15 sensownych odpowiedzi. Ta sama kombinacja kategorii i litery wraca nie częściej niż co kilka miesięcy. Sprawdza to skrypt przy układaniu kalendarza. Ą, Ę, Ń, Y, Q, V i X odpadają z bębna, ale są na klawiaturze (Quito, Xalapa).
 
+**Litery bez powtórek (właściciel, 2026-12-02).** Od 3 grudnia 2026 litery dnia idą w cyklach po 16 dni: każda litera z `DAILY_LETTERS` raz na cykl, w kolejności z ziarna, a cykl nie zaczyna się literą z ostatnich 6 dni poprzedniego. Ta sama litera wraca więc najwcześniej po 7 dniach. Dni wcześniejsze zostały przy dawnym losowaniu (1 i 2 grudnia obie D), żeby zagrane dni się nie zmieniły. Pojedynek w Szkole nie losuje liter z ostatnich 8 pojedynków; gdy wylosowane rubryki zostawiają za mało liter, gra omija tylko najnowsze z nich (`calendar.ts`, `pickFresh`).
+
 ## Klawiatura
 
 - **Układ:** trzy rzędy QWERTY, rząd polskich liter, spacja, myślnik, Backspace i „gotowe”. Dodatkowo przytrzymanie „a” daje „ą”, jak na iPhonie.
