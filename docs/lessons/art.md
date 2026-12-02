@@ -21,6 +21,10 @@
 - `art-22` **Styl rysunkowy z kodu** (`games/letters/src/sketch.ts`): falujące kontury z deterministycznym szumem, wypełnienie przesunięte względem konturu, owale wokół słów. Tani, spójny w każdej scenie i bez Fluxa; właściciel wybrał go zamiast błyszczących elementów 3D w grze słownej dla dorosłych (2026-12-01).
 - `art-23` **Font z polskimi znakami wybieraj na zrzutach gry**, nie na arkuszu liter: Kalam odpadł, bo na klawiaturze „ą” wyglądało jak „q”, a „ł” jak „t”. Zostaje jeden plik w `public/fonts` (licencja OFL, wpis w `CREDITS.md`), reszta wypada z paczki (Na Literę, 2026-12-01).
 
+- `art-24` **Ikona z literą:** Flux 2 narysował „A” na żółtym kaflu poprawnie w 21 z 21 prób, więc litery nie trzeba dokładać fontem; „otwarty zeszyt” wychodzi z cieniem 3D i odpada. Warstwę pierwszego planu ikony adaptacyjnej wycina flood fill z rogów (`magick -fuzz 14%`), tło kratki rób proceduralnie (Na Literę, 2026-12-01).
+- `art-25` **`flux2-sprite` (BiRefNet) wycina biały papier** z kartek i kalendarzy: wnętrze dostaje dziurę. Po generacji flood fill alfy od rogu, resztę wypełnij kolorem papieru; sprite z papierem oglądaj na czerwonym tle (Na Literę, 2026-12-01).
+- `art-26` **„No letters” nie działa na kaflach i stemplach:** Flux dopisuje litery i pseudonapisy; wybieraj warianty z jedną czytelną literą albo opisuj pusty kafel. Tła sklepowe trwają 3–5 min na obraz, paczka 6 około 25 min (Na Literę, 2026-12-01).
+
 ## Pliki
 
 - `art-11` Nie usuwaj obecnych grafik, dopóki nowe nie zostały wybrane.

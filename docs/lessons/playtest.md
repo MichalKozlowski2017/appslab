@@ -17,7 +17,7 @@
 - `playtest-10` **Gesty systemowe iOS** przy krawędziach (Reachability, przesunięcie od dołu) przerywały grę. Gesty gry zaczynające się przy krawędzi ekranu są podejrzane.
 - `playtest-11` **Pola za małe dla palca:** w kolorowance części mniejsze od opuszki nie dawały się pokolorować. Dla małych dzieci pola powinny mieć co najmniej 2 × 2 cm.
 - `playtest-12` **Tablet:** iPadOS dawał czarne pasy przy zablokowanej orientacji; panel zaprojektowany na telefon był na tablecie za duży. Jeśli gra wspiera tablety, testuj osobny rozmiar.
-- `playtest-13` **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”. W grach z nauką liter oglądaj każdy znak z osobna. Powtórki w Na Literę (Kalam: ą jak q, ł jak t na klawiszach): punkt 7 w definicji `playtester`, a klawisze mają font systemowy (`KEY_FONT` w `games/letters/src/keyboard.ts`), nie font odręczny.
+- `playtest-13` **Czcionka:** w Baloo 2 litera „ł” wyglądała jak „t”, w Shantell Sans na przyciskach też (Abecadło, Szkoła; Na Literę 2026-12-01). W grach z nauką liter oglądaj każdy znak z osobna. Powtórki w Na Literę (Kalam: ą jak q, ł jak t na klawiszach): punkt 7 w definicji `playtester`, a klawisze mają font systemowy (`KEY_FONT` w `games/letters/src/keyboard.ts`), nie font odręczny.
 - `playtest-14` **Zapis przetrwał ponowną instalację:** stan z poprzedniej wersji (np. zakończona próba) zostaje na telefonie. Testuj także start ze starym zapisem, nie tylko czysty.
 
 - `playtest-15` **Zmienne napisy w najdłuższym wariancie.** Napis serii w menu Na Literę wyszedł poza ekran na telefonie właściciela, bo playtester i sesja główna oglądali menu tylko w stanie świeżym („Zagraj literę dnia…”), a nie „Jutro stempel w literze dnia zacznie serię”. Po zmianie fontu albo tekstów: każda scena w stanach zapisu (świeży, zagrany dziś bez stempla, seria, przerwana runda). Zapis wstrzykuj krokiem `eval:localStorage['<klucz>']=decodeURIComponent('<json>');location.reload()` (2026-12-01).
@@ -25,6 +25,11 @@
 
 - `playtest-17` **Zrzut końca rundy: każdy licznik w stanie końcowym.** Zegar Na Literę stał po końcu na „1” zamiast „0”, a było to widać na zrzutach playtestera i sesji głównej: oceniano wynik i przyciski, nie zegar (przeciek, 2026-12-01). Punkt 8 w definicji `playtester`.
 - `playtest-18` **Układ, który rośnie z grą** (lista słów, nowa sekcja statystyk, karta menu z przyciskiem w kilku stanach), oglądaj na najmniejszym ekranie z liczbą elementów dobrego gracza i w każdym stanie przycisku. W Na Literę słowa wchodziły pod klawiaturę, sekcja statystyk wypadła poza ekran bez przewijania, a linię pod przyciskiem zasłaniał przycisk; świeży zapis tego nie pokazywał (2026-12-01). Punkt 9 w definicji `playtester`.
+
+- `playtest-19` **iPad przy każdej zmianie układu.** Gra z `TARGETED_DEVICE_FAMILY` 1,2 ma widok 720×960 na iPadzie w pionie i 720×540 w poziomie: w Na Literę jednej nocy ucięło menu, dziennik, kartę zasad i arkusz nad klawiaturą, a każdy ekran sprawdzany tylko na telefonach był „w porządku”. Zrzut `--size 768x1024@2` dla każdego zmienionego ekranu i nakładki, także z `?banner=60` (2026-12-01).
+- `playtest-20` **Chwilowe notki** (kolumna specjalna, zadanie dnia, awans) łap zrzutem 1–3 s po starcie i po końcu rundy, razem z klawiaturą: zasłaniały aktywny wiersz, górny rząd klawiszy albo tytuł wyniku (Na Literę, 2026-12-01).
+- `playtest-21` **`pnpm shot` w Na Literę:** akcja klawiatury to `{kind:'char',ch}`; zegar przeglądarki bez ekranu biegnie wolniej niż ścienny (długie `wait` nie dają końca rundy, użyj `&time=N`); bęben ignoruje klawisze ok. 3 s; stan zapisu wpływający na scenę (klasa Szkoły) wstrzykuj przed jej zbudowaniem (`tools/store/letters-shots.sh`). Nowe linie w `--steps` działają teraz także przez `pnpm` (2026-12-01).
+- `playtest-22` **Dekoracja dostaje tylko nadmiar miejsca:** ilustracja w menu Na Literę zjadała odstępy, a ikona na przycisku zasłaniała najdłuższą etykietę („3. rok studiów”). Zrzut z najdłuższym tekstem z danych przy 1280, 1390 i 1560 wysokości (2026-12-01).
 
 ## Czego emulacja nie pokazała
 

@@ -97,3 +97,38 @@ xcodebuild -exportArchive -archivePath ../../release/glut/Glut.xcarchive \
 Przed każdą kolejną wersją podbij: `version` w `games/glut/package.json` (widać ją w ustawieniach), `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` w projekcie Xcode oraz `versionName` / `versionCode` w `android/app/build.gradle`.
 
 Zrzuty do sklepów: `tools/store/glut-shots.sh` (8 scen: rozgrywka, syrop, mroczny świat, fabryka, nowy rekord, wyzwanie dnia, szafa, osiągnięcia; iOS 6,9″ i 6,5″ oraz Android, PL i EN), potem `tools/store/glut-cards.sh` składa karty z tłami z Fluxa i podpisami do `games/glut/store/screens/`. Karta 5 (ranking) pokazuje ekran nowego rekordu; po uruchomieniu Game Center można ją podmienić na zrzut prawdziwej tablicy.
+
+## Kolejność i podział pracy
+
+Przeniesione z `docs/lessons/release.md` przy retro 2026-12-02 (to procedura, nie lekcja).
+
+### Kolejność, która działa
+
+1. **Dzień pierwszy gry:** nazwa sprawdzona w obu sklepach, bundle ID `com.mkdev.<slug>`, kategoria wiekowa. Zgłoś właścicielowi kroki, które trwają dni (niżej).
+2. **Rekordy aplikacji** w obu sklepach, zanim powstanie pierwszy build do testów.
+3. **Test wewnętrzny** (TestFlight, ścieżka `internal`) jak najwcześniej: produkty w aplikacji są widoczne dopiero, gdy jakiś build jest na ścieżce testów.
+4. **Strona i polityka prywatności** opublikowane (osobne repo mkdev, za zgodą właściciela): oba sklepy wymagają adresu przed recenzją.
+5. **Karta sklepu:** teksty w `games/<slug>/store/listing.md`, zrzuty i karty skryptami z `tools/store/`, grafiki sprawdzone na kadrach.
+6. **Deklaracje o danych** zgodne z kodem, manifest prywatności, kontrola zgodności.
+7. **Zakupy:** produkty, ceny, test na koncie sandbox i na koncie testera licencji.
+8. **Recenzja** po wyraźnym „tak” właściciela, wydanie ręczne.
+9. **Dzień premiery:** kroki zapisane wcześniej w notatkach wydania.
+
+### Co robi API, co przeglądarka, co właściciel
+
+| Czynność | Jak |
+|---|---|
+| Wysyłka buildów, grupy TestFlight, Beta App Review, stan wersji i recenzji, opinie | API (`asc.ts`, `play.ts`) |
+| Produkty w aplikacji i ceny | API (`asc.ts iap-set`, `play.ts product-set`), po zgodzie na cenę |
+| Dostępność w krajach (Apple) | API, po zgodzie |
+| Nowa aplikacja w Google Play | przeglądarka (konto Mkdev AppsLab jest pod Google `u/2`); potem API widzi aplikację i pierwszy AAB idzie przez `play.ts upload` |
+| Listy testerów z adresami, testowanie licencji (Google) | przeglądarka; listy są wspólne dla całego konta |
+| Deklaracje Google: treści, grupa docelowa, Data safety, ocena wiekowa | przeglądarka |
+| Dołączenie pierwszych zakupów do recenzji Apple | przeglądarka: „Add for Review” na stronie każdego produktu, potem na wersji, potem „Submit for Review”. API zwraca 409 |
+| Wysłanie produkcji nowej aplikacji w Google | API tworzy tylko szkic; wysyłka z listy oczekujących zmian w przeglądarce |
+| Odpowiedź recenzentowi Apple (Resolution Center), załączniki | przeglądarka |
+| Grafiki, których API nie przyjmuje (nagłówek App Store) | przeglądarka; PNG poniżej 10 MB |
+| Bundle ID z usługami (`POST /v1/bundleIds`), metadane wersji, kategoria, zrzuty (6,9″ to typ `APP_IPHONE_67`), karta Play (`edits/listings`) | API |
+| Nowy rekord aplikacji w App Store Connect (natywne listy: klik, tekst, Enter) | przeglądarka za zgodą właściciela |
+| Tester wewnętrzny w grupie TestFlight (API: 409) | przeglądarka: grupa, „+” przy Testers, konto właściciela |
+| Umowy, podatki, bank, podpisy, hasła, oświadczenia prawne | tylko właściciel |

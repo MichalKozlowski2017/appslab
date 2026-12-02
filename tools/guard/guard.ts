@@ -89,6 +89,13 @@ const rules: Rule[] = [
     },
   },
   {
+    id: 'game-min-height',
+    source: 'lesson code-05 (owner-25 repeated three times: screens cut on an iPad 720x960)',
+    fix: "a portrait game passes minHeight (e.g. 1280) to new Game({...}); a landscape one passes designHeight",
+    applies: (f) => inGame(f) && f.endsWith('/src/main.ts'),
+    file: (text) => /new Game\(/.test(text) && !/minHeight|designHeight/.test(text),
+  },
+  {
     id: 'package-imports-game',
     source: 'CLAUDE.md rule 2',
     fix: 'packages must not import from games or lab',

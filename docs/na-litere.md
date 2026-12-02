@@ -267,6 +267,12 @@ Razem ok. 3–4 tygodni do sklepu.
   - skrypt `games/letters/scripts/review-words.ts`;
   - przyjęte słowa trafiają do `data/extra-words.json`.
 
+## Decyzje z 2026-12-01 (wieczór i noc)
+
+- **Szkoła gra otwartą kartkę** (pomysł właściciela): 4 rubryki, w każdej dowolnie wiele słów przez 60 s; najwięcej daje komplet, reszta to premie. Właściciel wolał od razu zastąpić nią Szkołę niż testować w Treningu.
+- **Kategorie specjalne:** w ok. 1/4 pojedynków Szkoły ostatnia kolumna jest specjalna (marki aut, zawody, sport, potrawy), tylko na literach z kilkoma znanymi odpowiedziami, nigdy w literze dnia.
+- **Reklamy już w 1.0:** poza rundą, z zakupem „Usuń reklamy” (przy akceptacji zlecenia nocy).
+
 ## Otwarte pytania do właściciela
 
 1. **Dzika rubryka:** punkty za zgodność z tłumem („pomyśl jak wszyscy”, rekomendacja) czy za rzadkość? Może też poczekać na 2. etap prototypu.

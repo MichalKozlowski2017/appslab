@@ -18,6 +18,8 @@ Wzór: `games/glut/src/sim/bot.ts`, `games/glut/src/sim/balance.ts`, opis w `doc
 - `balance-09` **Zmiana trudności zmienia ekonomię.** Po każdym strojeniu sprawdź walutę na godzinę: jeśli się nie zmieniła, ceny zostają.
 - `balance-10` **Zasięg i ograniczenia nadają sens ustawieniu:** w Bramie leczenie tylko sąsiadów i krótkie zasięgi sprawiły, że pozycja zaczęła mieć znaczenie.
 
+- `balance-15` **Mechanika zależna od postępu gracza w trybie z tablicą** zmienia zasady wyniku: STOP ducha profesora kończył 86% rund Szkoły po ok. 17 s, ducha 1. klasy 17% rund po ok. 46 s, a wynik szedł na jedną tablicę tygodnia. Przed kodem zmierz botem wpływ na wynik wysyłany do tablicy i daj właścicielowi decyzję (osobna tablica, wynik bez tej mechaniki albo brak wysyłki) (Na Literę, 2026-12-01).
+
 ## Kalibracja na człowieku
 
 - `balance-11` Bot nie oddaje gry doświadczonego człowieka. Właściciel grał wyraźnie lepiej niż profil „wprawny” i dwa razy ocenił wynik strojenia jako „za łatwo”.

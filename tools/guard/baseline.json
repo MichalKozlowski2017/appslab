@@ -1,4 +1,7 @@
 {
+  "game-min-height games/glut/src/main.ts": 1,
+  "game-min-height games/ostatnia-brama/src/main.ts": 1,
+  "game-min-height games/pantry/src/main.ts": 1,
   "math-random games/glut/src/fx/score.ts": 1,
   "math-random games/glut/src/stats.ts": 1,
   "polish-in-code games/bystrzakowo/src/sim/catalog.ts": 1,
