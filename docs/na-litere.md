@@ -126,6 +126,7 @@ Noc 2026-11-30: tylko miejsca w układzie, flaga `ADS_ENABLED = false` w `games/
 - **Seria dni z rzędu** (jak w Glucie), z jednym darmowym dniem przerwy w tygodniu.
 - **„Statystyki dnia rosną”:** rano procenty opierają się na kilkudziesięciu graczach, a wieczorem na tysiącach. Druga wizyta w ciągu dnia nie wymaga drugiej rundy. Bez nachalnych powiadomień.
 - Kolekcja wpisanych słów („12 z 240 miast na K”).
+- **Zadania dnia:** trzy małe cele, te same dla wszystkich, bez nagród i bez wpływu na ranking (owner-14), znikają o północy bez komunikatu (owner-17). Pierwsze to zawsze litera dnia, dwa losują się z puli, najwyżej jedno w Szkole (`sim/tasks.ts`). Od 3 grudnia 2026 pula ma 15 zadań zamiast 9 (właściciel, 2026-12-02: więcej zadań): doszły komplet czterech rubryk, słowo z najwyżej 4 literami, nazwa z dwóch członów, podwójna litera, dwa złote stemple w rundzie i złoty stempel w Szkole. Dni wcześniejsze losują ze starej puli, żeby zadania z dnia, który już był, się nie zmieniły. Wykonalność sprawdzona na słownikach: przy każdej literze dnia są popularne słowa do każdego zadania (podwójna litera jest najrzadsza, na K i P to 1–2 słowa).
 
 ## Pula kategorii
 

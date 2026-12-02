@@ -281,9 +281,14 @@ export class MenuScene extends Scene {
       haptics.tap();
       void squash(this.tweens, c, 0.15);
       funnel('tasks');
-      this.closeTasks = showTasksCard(this);
+      this.closeTasks = showTasksCard(this, this.underCards());
     });
     return c;
+  }
+
+  /** Menu elements a card over the menu hides while it is open: they showed through the dim around its edges. */
+  private underCards(): Container[] {
+    return [this.title, this.date, this.streak, this.card, this.ranked, this.rankedHint, this.tasks, ...this.tiles];
   }
 
   /** A square tile: a pen frame, the Flux doodle icon and the label under it; squashes under the finger. */
@@ -340,12 +345,17 @@ export class MenuScene extends Scene {
     const intro = ({ daily: 'daily', ranked: 'school', list: 'list', training: 'training' } as const)[where as 'daily' | 'ranked' | 'list' | 'training'];
     if (this.introCard) return;
     if (intro && intro !== this.introPassed && !(where === 'daily' && progress.days[today()])) {
-      this.introCard = showIntro(this, intro, () => {
-        funnel('intro', { id: intro });
-        this.introCard = null;
-        this.introPassed = intro;
-        void this.go(where);
-      });
+      this.introCard = showIntro(
+        this,
+        intro,
+        () => {
+          funnel('intro', { id: intro });
+          this.introCard = null;
+          this.introPassed = intro;
+          void this.go(where);
+        },
+        this.underCards(),
+      );
       if (this.introCard) return;
     }
     funnel('menu', { to: where });

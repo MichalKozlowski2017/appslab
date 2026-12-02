@@ -32,9 +32,10 @@ export interface IntroCard {
 /**
  * Shows the card of `id` over the scene (a dim layer takes every tap; a tap outside the card is a "go" too, so the
  * card can never trap the player) and calls `onGo` when the player is ready. Returns null when the card was seen
- * already: then `onGo` is not called and the caller goes on itself.
+ * already: then `onGo` is not called and the caller goes on itself. `under`: the scene's own elements behind the card,
+ * hidden while it is open (they showed through the dim around its edges).
  */
-export function showIntro(scene: Scene, id: IntroId, onGo: () => void): IntroCard | null {
+export function showIntro(scene: Scene, id: IntroId, onGo: () => void, under: readonly Container[] = []): IntroCard | null {
   if (introSeen(id)) return null;
   const res = scene.game.pixelRatio;
   const vars = introVars();
@@ -84,6 +85,8 @@ export function showIntro(scene: Scene, id: IntroId, onGo: () => void): IntroCar
     card.position.set(view.width / 2, Math.max(view.safe.top + 20, (view.height - cardH * scale) / 2));
   };
   layout(scene.game.view);
+  const hidden = under.filter((c) => c.visible);
+  for (const c of hidden) c.visible = false;
   void popIn(scene.tweens, card, 0.4);
   haptics.tap();
 
@@ -91,6 +94,7 @@ export function showIntro(scene: Scene, id: IntroId, onGo: () => void): IntroCar
   function close(): void {
     if (closed) return;
     closed = true;
+    for (const c of hidden) if (!c.destroyed) c.visible = true;
     markIntro(id);
     haptics.tap();
     scene.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
