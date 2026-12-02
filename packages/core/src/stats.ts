@@ -7,6 +7,10 @@
  * The queue lives in localStorage (survives closing the app) and goes out when the app goes to the background,
  * every two minutes and 10 s after the start. Offline it waits. Switching statistics off clears it.
  * In the browser (playtests, dev) nothing is sent unless the URL has `?stats`.
+ *
+ * Active players without an id: with `today`, the queue sends one `active` event on the first event of each day
+ * (flags `w` and `mo`: also the first of its week and month). Counting them gives daily, weekly and monthly active
+ * players exactly, and with the `day` of the context (days since install), returns after 1, 7 or 30 days.
  * First used by Na Literę (2026-12-02); Bystrzakowo has its own older copy of the same queue.
  */
 import { isNative, platformName, systemInfo } from './platform.ts';
@@ -35,6 +39,10 @@ export interface StatsOptions {
   maxQueue?: number;
   /** Largest `d` (JSON characters) the service keeps; bigger events are trimmed by the caller or dropped here. */
   maxData?: number;
+  /** The local date (YYYY-MM-DD) of the game; turns on the daily `active` event. */
+  today?: () => string;
+  /** Extra fields of the `active` event only (e.g. the exact day since install on the days returns are counted for). */
+  activeData?: () => Record<string, unknown>;
 }
 
 const BATCH = 100;
@@ -62,6 +70,25 @@ export function osVersion(): string {
   return 'other';
 }
 
+/** Monday of the week of a YYYY-MM-DD date (weeks as in ISO 8601). */
+function weekStart(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Whether `today` starts a new day of activity after `last` (the date of the previous `active` event), and with it
+ * a new week or month. null: the player was already counted today.
+ */
+export function activity(last: string | undefined, today: string): { w: boolean; mo: boolean } | null {
+  if (last === today) return null;
+  if (!last) return { w: true, mo: true };
+  // A date from the future (the clock was set forward, then back): the day counts, its week and month did already.
+  if (last > today) return { w: false, mo: false };
+  return { w: weekStart(last) !== weekStart(today), mo: last.slice(0, 7) !== today.slice(0, 7) };
+}
+
 const deviceClass = (): 'phone' | 'tablet' => (Math.min(screen.width, screen.height) >= 600 ? 'tablet' : 'phone');
 
 /**
@@ -86,6 +113,8 @@ export class Stats {
   private visibleSince = 0;
   private visitRounds = 0;
   private readonly allowed: boolean;
+  /** Date of the last `active` event; null until read from storage. Kept here too, so a full storage cannot repeat it. */
+  private lastActive: string | undefined | null = null;
 
   constructor(opts: StatsOptions) {
     this.opts = opts;
@@ -95,6 +124,7 @@ export class Stats {
   /** Records an event with the context. Does nothing when statistics are off or not allowed here. */
   track(name: string, data: Record<string, unknown> = {}): void {
     if (!this.allowed || !this.opts.on()) return;
+    if (name !== 'active') this.markActive();
     if (name === 'round') this.visitRounds++;
     const d = { ...this.opts.context(), ...data };
     if (JSON.stringify(d).length > (this.opts.maxData ?? 4000)) return;
@@ -108,6 +138,14 @@ export class Stats {
   cleared(): void {
     this.queue = [];
     this.save();
+    // Today's `active` went with the queue: switched on again, the player counts again (if this week's mark was
+    // already sent, the week and month count them twice: rare, accepted).
+    this.lastActive = undefined;
+    try {
+      localStorage.removeItem(`${this.opts.queueKey}.active`);
+    } catch {
+      /* no storage */
+    }
   }
 
   /** Events waiting to be sent (playtests, ?diag). */
@@ -133,7 +171,10 @@ export class Stats {
       if (document.visibilityState === 'hidden') {
         this.endVisit();
         void this.flush(true);
-      } else this.visibleSince = performance.now();
+      } else {
+        this.visibleSince = performance.now();
+        if (this.opts.on()) this.markActive();
+      }
     });
     window.addEventListener('error', (e) => this.error(String(e.message)));
     window.addEventListener('unhandledrejection', (e) => this.error(String(e.reason)));
@@ -179,6 +220,29 @@ export class Stats {
     } finally {
       this.sending = false;
     }
+  }
+
+  /** The first event of a day is preceded by `active` (once per day, see the header). */
+  private markActive(): void {
+    if (!this.opts.today) return;
+    const key = `${this.opts.queueKey}.active`;
+    const today = this.opts.today();
+    if (this.lastActive === null) {
+      try {
+        this.lastActive = localStorage.getItem(key) ?? undefined;
+      } catch {
+        this.lastActive = undefined; // no storage: counted again on the next launch
+      }
+    }
+    const flags = activity(this.lastActive, today);
+    if (!flags) return;
+    this.lastActive = today;
+    try {
+      localStorage.setItem(key, today);
+    } catch {
+      /* see above */
+    }
+    this.track('active', { ...this.opts.activeData?.(), ...(flags.w ? { w: true } : {}), ...(flags.mo ? { mo: true } : {}) });
   }
 
   private save(): void {

@@ -1,11 +1,14 @@
 /**
  * Anonymous statistics of the game (owner, 2026-12-02: variant A as in Bystrzakowo, "as much as we can").
  * No install, session or device id. The context is coarse on purpose: exact counters (rounds 41, 42, 43...) would
- * chain the events of one player like an id, so rounds and the streak go in ranges and days stop at 365.
+ * chain the events of one player like an id, so days since install, rounds and the streak go in ranges.
+ * An exact day would give the install date (event date minus day), and with few installs a day that is one player
+ * (owner, 2026-12-02, after the review): only the `active` event has it, and only on the days returns are counted for.
  * Context: days since the first launch, rounds so far, the streak, the School class, whether ads were removed.
  *
  * Events (service letters-stats, /api/events):
- * - launch, visit, error: from the shared queue (@appslab/core Stats);
+ * - launch, visit, error, active: from the shared queue (@appslab/core Stats); active is once a day per player
+ *   (with week and month flags), so the summary counts active players and returns without an id;
  * - round: every finished round of every mode, with the stamped words, their rarity and typo stamps, typing
  *   counters and the result (grade, duel outcome); also rounds settled in the menu after a killed app (killed);
  * - funnel: first steps, intro cards, menu choices, grade book, the "no ads" offer and purchase;
@@ -23,7 +26,11 @@ import { persist, progress, today } from './state.ts';
 
 const ROUND_RANGES = [0, 1, 4, 9, 29, 99];
 const STREAK_RANGES = [0, 1, 3, 6, 13, 29];
-export const MAX_DAY = 365;
+const DAY_RANGES = [0, 1, 3, 6, 13, 29, 89, 179];
+/** Days after install the summary counts returns for: the only exact days ever sent. */
+export const RETURN_DAYS = [1, 3, 7, 14, 30];
+
+const daysSinceInstall = (): number => (progress.firstDay ? Math.max(0, daysBetween(progress.firstDay, today())) : 0);
 
 export const STATS_URL = 'https://letters-stats.vercel.app/api/events';
 
@@ -33,13 +40,15 @@ const stats = new Stats({
   build: import.meta.env.VITE_APP_VERSION ?? 'dev',
   on: () => progress.settings.stats,
   context: () => ({
-    day: progress.firstDay ? Math.min(MAX_DAY, Math.max(0, daysBetween(progress.firstDay, today()))) : 0,
+    days: range(daysSinceInstall(), DAY_RANGES),
     rounds: range(progress.rounds, ROUND_RANGES),
     streak: range(progress.streak.count, STREAK_RANGES),
     lvl: progress.school.level,
     ...(progress.noAds ? { noAds: true } : {}),
   }),
   lang: () => 'pl',
+  today,
+  activeData: () => (RETURN_DAYS.includes(daysSinceInstall()) ? { day: daysSinceInstall() } : {}),
   dev: !!import.meta.env.DEV,
 });
 
