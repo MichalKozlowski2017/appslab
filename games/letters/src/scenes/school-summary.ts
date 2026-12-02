@@ -27,6 +27,8 @@ export interface SheetDuelResult {
 interface Card {
   view: Container;
   height: number;
+  /** Entry pop, multiplied by the layout scale so a resize mid-animation (the ad banner loading) keeps every card equal. */
+  pop: number;
 }
 
 const CARD_W = 640;
@@ -155,7 +157,7 @@ export class SchoolSummaryScene extends Scene {
       const height = y + ghostText.height + 18;
       view.addChildAt(sketchRect(new Graphics(), 0, 0, CARD_W, height, { seed: 110 + i, r: 22, width: 3, alpha: 0.6, amp: 2.5 }), 0);
       this.addChild(view);
-      return { view, height };
+      return { view, height, pop: 0.85 };
     });
 
     const toMenu = async () => {
@@ -189,8 +191,8 @@ export class SchoolSummaryScene extends Scene {
       card.view.alpha = 0;
       this.timers.after(0.15 + i * 0.18, () => {
         card.view.alpha = 1;
-        card.view.scale.set(0.85 * this.cardScale);
-        this.tweens.to(card.view.scale, { x: this.cardScale, y: this.cardScale }, { duration: 0.3, ease: 'backOut' });
+        card.view.scale.set(card.pop * this.cardScale);
+        this.tweens.to(card, { pop: 1 }, { duration: 0.3, ease: 'backOut', onUpdate: () => card.view.scale.set(card.pop * this.cardScale) });
         s.key(0.8 + i * 0.1);
         haptics.tap();
       });
@@ -281,7 +283,7 @@ export class SchoolSummaryScene extends Scene {
     this.cardScale = Math.max(0.55, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
     for (const card of this.cards) {
       card.view.position.set((w - CARD_W * this.cardScale) / 2, y);
-      if (card.view.alpha === 1) card.view.scale.set(this.cardScale);
+      card.view.scale.set(card.pop * this.cardScale);
       y += (card.height + 14) * this.cardScale;
     }
     let by = Math.min(bottom - 50 - (this.buttons.length - 1) * 116, y + 66);

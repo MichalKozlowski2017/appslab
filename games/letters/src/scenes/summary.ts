@@ -21,6 +21,8 @@ import { artSprite, Paper } from '../art.ts';
 interface Card {
   view: Container;
   height: number;
+  /** Entry pop, multiplied by the layout scale so a resize mid-animation (the ad banner loading) keeps every card equal. */
+  pop: number;
 }
 
 /** After the round: answers card by card with points and estimated rarity, then the next letter. */
@@ -149,7 +151,7 @@ export class SummaryScene extends Scene {
       const plate = sketchRect(new Graphics(), 0, 0, 684, height, { seed: 110 + slotIndex, r: 22, width: 3, alpha: 0.6, amp: 2.5 });
       view.addChildAt(plate, 0);
       this.addChild(view);
-      return { view, height };
+      return { view, height, pop: 0.85 };
     });
 
     const toMenu = async () => {
@@ -238,8 +240,8 @@ export class SummaryScene extends Scene {
       card.view.alpha = 0;
       this.timers.after(0.15 + i * 0.18, () => {
         card.view.alpha = 1;
-        card.view.scale.set(0.85 * this.cardScale);
-        this.tweens.to(card.view.scale, { x: this.cardScale, y: this.cardScale }, { duration: 0.3, ease: 'backOut' });
+        card.view.scale.set(card.pop * this.cardScale);
+        this.tweens.to(card, { pop: 1 }, { duration: 0.3, ease: 'backOut', onUpdate: () => card.view.scale.set(card.pop * this.cardScale) });
         s.key(0.8 + i * 0.1);
         haptics.tap();
       });
@@ -267,7 +269,7 @@ export class SummaryScene extends Scene {
     this.cardScale = Math.max(0.6, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
     for (const card of this.cards) {
       card.view.position.set((w - 684 * this.cardScale) / 2, y);
-      if (card.view.alpha === 1) card.view.scale.set(this.cardScale);
+      card.view.scale.set(card.pop * this.cardScale);
       y += (card.height + 16) * this.cardScale;
     }
     if (this.saved) {
