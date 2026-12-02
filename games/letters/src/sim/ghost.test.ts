@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '@appslab/core';
 import { type DictEntry, LetterIndex } from './dictionary.ts';
-import { ghostSheetAt, makeSheetGhost } from './ghost.ts';
+import { ghostActivityAt, ghostSheetAt, makeSheetGhost, planSheetGhost } from './ghost.ts';
 
 const CITIES: DictEntry[] = [
   { n: 'Kraków', p: 370 },
@@ -30,3 +30,36 @@ describe('ghost', () => {
   });
 });
 
+
+describe('ghost activity', () => {
+  const indexes = [0, 1].map(() => new LetterIndex('city', 'K', CITIES));
+  const profile = { knows: 0.7, breadth: 4, think: [1, 3] as [number, number], speed: 4 };
+
+  it('the plan gives the same stamps as makeSheetGhost, and its goes follow each other without gaps', () => {
+    const { stamps, steps } = planSheetGhost(indexes, new Rng(9), profile, 30);
+    // Pinned from the version before the plan existed: the same seed must give the same opponent (?seed= replays).
+    expect(makeSheetGhost(indexes, new Rng(9), profile, 30).map((s) => `${s.column} ${s.answer.name} ${s.at.toFixed(3)}`)).toEqual([
+      '0 Kraków 6.379',
+      '1 Kalisz 10.468',
+      '0 Kalisz 14.713',
+      '1 Kutno 19.307',
+      '0 Kutno 23.733',
+    ]);
+    expect(stamps).toEqual(makeSheetGhost(indexes, new Rng(9), profile, 30));
+    expect(steps[0]!.from).toBe(0);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!.from).toBeCloseTo(steps[i - 1]!.to);
+    expect(steps.filter((s) => s.stamped)).toHaveLength(stamps.length);
+    for (const s of steps.filter((x) => x.stamped)) expect(stamps.some((t) => t.at === s.to && t.answer === s.answer)).toBe(true);
+  });
+
+  it('thinks, then types letter by letter (the round letter first), and is idle after its last go', () => {
+    const { steps } = planSheetGhost(indexes, new Rng(9), profile, 30);
+    const typed = steps.find((s) => s.typeFrom !== null)!;
+    expect(ghostActivityAt(steps, typed.from + 0.001)).toEqual({ kind: 'think', column: typed.column, since: typed.from });
+    const start = ghostActivityAt(steps, typed.typeFrom! + 0.001);
+    expect(start).toMatchObject({ kind: 'type', column: typed.column, typed: 1, letters: typed.answer!.name.length });
+    const end = ghostActivityAt(steps, typed.to - 0.001);
+    expect(end.kind === 'type' && end.typed).toBe(typed.answer!.name.length - 1);
+    expect(ghostActivityAt(steps, steps.at(-1)!.to + 1)).toEqual({ kind: 'idle' });
+  });
+});

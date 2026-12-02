@@ -8,12 +8,13 @@ import { ALL_CATEGORIES, type CategoryId, isSpecial, LetterIndex, playableLetter
 import { tr } from '../sim/i18n.ts';
 import { DRUM_ALPHABET } from '../sim/locales/keyboard-pl.ts';
 import { type SheetEvent, SheetRound, sheetScore } from '../sim/sheet.ts';
-import { ghostSheetAt, makeSheetGhost, type SheetGhostStamp } from '../sim/ghost.ts';
+import { ghostActivityAt, ghostSheetAt, type GhostStep, planSheetGhost, type SheetGhostStamp } from '../sim/ghost.ts';
 import { duelOutcome, ghostProfileOf, recordDuel, startDuel } from '../sim/school.ts';
 import { type Sfx, sfx } from '../sfx.ts';
 import { persist, progress, saveSheet } from '../state.ts';
 import { art, Paper } from '../art.ts';
 import { introSeen, markIntro } from '../intro.ts';
+import { RivalBubble, type RivalMood } from '../rival-ui.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
 
@@ -59,6 +60,8 @@ const WORD_SIZE = 38;
 const EXTRA_SIZE = 31;
 const FIELD_SIZE = 46;
 const WORD_GAP = 20;
+/** Room for the opponent's points between its face and the Finish button. */
+const GHOST_LABEL_W = 250;
 /** Marker colour under the name of a special column. */
 const SPECIAL_MARKER = 0xffd84a;
 
@@ -98,6 +101,19 @@ export class SchoolRoundScene extends Scene {
   private ghost: SheetGhostStamp[] = [];
   /** Opponent stamps already shown (they come in time order). */
   private ghostShown = 0;
+  /** The opponent's points on screen now. */
+  private ghostScoreShown = 0;
+  /** Every go of the opponent (blanks too), for its face and thought bubble. */
+  private ghostSteps: GhostStep[] = [];
+  private stepsDone = 0;
+  private bubble!: RivalBubble;
+  /** Column the bubble stands over (-1: hidden). */
+  private bubbleColumn = -1;
+  private bubbleKey = '';
+  /** A face pulled at an event (a word, a blank, your gold stamp) holds until this time, then the activity shows. */
+  private moodUntil = 0;
+  private sceneTime = 0;
+  private ghostLeads = false;
   /** After Finish: the opponent's clock runs fast to the end of its minute, then `done`. */
   private playout: { at: number; speed: number; done: () => void } | null = null;
   private playoutLeft: number | null = null;
@@ -131,7 +147,9 @@ export class SchoolRoundScene extends Scene {
     this.sheet = new SheetRound(this.letter, indexes, seconds ? { seconds } : {});
     // The opponent of the player's class, from its own RNG (one draw from game.rng).
     const ghostRng = new Rng(this.game.rng.int(1, 2 ** 31 - 1));
-    this.ghost = makeSheetGhost(indexes, ghostRng, ghostProfileOf(progress.school.level), this.sheet.rules.seconds);
+    const plan = planSheetGhost(indexes, ghostRng, ghostProfileOf(progress.school.level), this.sheet.rules.seconds);
+    this.ghost = plan.stamps;
+    this.ghostSteps = plan.steps;
     // Saved before the round: a killed app settles this duel as lost next time (no streak kept by quitting).
     startDuel(progress.school);
     persist();
@@ -139,6 +157,9 @@ export class SchoolRoundScene extends Scene {
     this.addChild(this.paper, this.notebook, this.header);
     this.buildHeader(res);
     this.rows = categories.map((c, i) => this.buildRow(i, tr(`cat_${c}`), res, isSpecial(c)));
+    this.bubble = new RivalBubble(res);
+    this.bubble.visible = false;
+    this.notebook.addChild(this.bubble);
     this.keyboard = new Keyboard(this.tweens, this.timers, res);
     this.keyboard.onKey = (action) => this.onKey(action);
     this.addChild(this.keyboard);
@@ -201,6 +222,12 @@ export class SchoolRoundScene extends Scene {
       row.line.y = rowH * 0.62;
       this.refreshRow(i);
     });
+    // The robot stays with its column when the rows move (rotation, a late safe area).
+    if (this.bubbleColumn >= 0) {
+      this.tweens.killOf(this.bubble);
+      this.bubble.position.copyFrom(this.bubbleSpot(this.bubbleColumn));
+      this.bubble.alpha = 1;
+    }
     this.banner.position.set(w / 2, (rowsTop + rowsBottom) / 2);
     this.diag?.position.set(48, view.height - view.safe.bottom - this.keyboard.totalHeight - 34);
   }
@@ -229,7 +256,8 @@ export class SchoolRoundScene extends Scene {
     this.timerText.anchor.set(1, 0);
     this.scoreText = text(tr('score', { v: 0 }), 40, C.muted, res, { fontWeight: '700' });
     this.ghostLabel = text(tr('ghostPoints', { v: 0 }), 28, C.muted, res, { fontWeight: '800' });
-    fitText(this.ghostLabel, 250);
+    fitText(this.ghostLabel, GHOST_LABEL_W);
+
     this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.ghostLabel, this.finishBtn);
   }
@@ -383,6 +411,7 @@ export class SchoolRoundScene extends Scene {
   private refreshAll(): void {
     this.rows.forEach((_, i) => this.refreshRow(i));
     this.scoreText.text = tr('score', { v: this.sheet.score });
+    this.refreshRace();
   }
 
   // Drum and start
@@ -537,6 +566,8 @@ export class SchoolRoundScene extends Scene {
     this.tweens.killOf(this.scoreText.scale);
     this.scoreText.scale.set(1.2);
     this.tweens.to(this.scoreText.scale, { x: 1, y: 1 }, { duration: 0.25, ease: 'backOut' });
+    // A rare word of yours: the robot gapes.
+    if (level === 2) this.react('shock', 1.1);
   }
 
   /** All the points of a column: what its big stamp shows. */
@@ -648,14 +679,15 @@ export class SchoolRoundScene extends Scene {
       const before = this.ghostLabel.text;
       this.ghostLabel.text = tr('finishGhostNote');
       this.ghostLabel.style.fill = C.accent;
-      fitText(this.ghostLabel, 260);
+      fitText(this.ghostLabel, GHOST_LABEL_W);
+      this.refreshRace();
       this.timers.after(2.5, () => {
         this.finishArmed = false;
         if (!this.finishBtn.destroyed) this.finishBtn.setLabel(tr('finish'));
         if (this.sheet.running && this.ghostLabel.text === tr('finishGhostNote')) {
           this.ghostLabel.text = before;
-          this.ghostLabel.style.fill = C.muted;
-          fitText(this.ghostLabel, 250);
+          fitText(this.ghostLabel, GHOST_LABEL_W);
+          this.refreshRace();
         }
       });
       return;
@@ -677,6 +709,10 @@ export class SchoolRoundScene extends Scene {
       this.ghostShown++;
       changed = true;
       const row = this.rows[s.column]!;
+      // Points of each word over its own column (several can come in one frame: playout, back from the background).
+      const after = sheetScore(this.sheet.rules, this.ghostWordsAt(s.at));
+      this.floatGhostPoints(s.column, after - this.ghostScoreShown);
+      this.ghostScoreShown = after;
       const count = this.ghost.slice(0, this.ghostShown).filter((g) => g.column === s.column).length;
       row.ghostCount.text = count > 1 ? `×${count}` : '';
       row.ghostMark.visible = true;
@@ -687,9 +723,94 @@ export class SchoolRoundScene extends Scene {
     if (!changed) return;
     this.sfx.key(1.5);
     const score = sheetScore(this.sheet.rules, this.ghostWordsAt(at));
+    this.ghostScoreShown = score;
     this.ghostLabel.text = tr(this.playout ? 'ghostPlaysOnPts' : 'ghostPoints', { v: score });
-    this.ghostLabel.style.fill = this.playout ? C.accent : C.muted;
-    fitText(this.ghostLabel, this.playout ? 440 : 250);
+    fitText(this.ghostLabel, this.playout ? 420 : GHOST_LABEL_W);
+    this.react('happy', 1.0);
+    this.refreshRace();
+  }
+
+  /** The opponent's points rise from its mark by the column's name, in pencil grey. */
+  private floatGhostPoints(column: number, points: number): void {
+    if (points <= 0) return;
+    const row = this.rows[column]!;
+    const note = text(`+${points}`, 24, C.muted, this.game.pixelRatio, { fontWeight: '800' });
+    note.anchor.set(0.5);
+    note.position.set(row.ghostMark.x, row.view.y + row.ghostMark.y - 6);
+    this.notebook.addChild(note);
+    this.tweens.to(note, { y: note.y - 46, alpha: 0 }, { duration: 0.9, ease: 'quadOut' }).done.then(() => note.destroy());
+  }
+
+  /** Who leads: the opponent's points turn red while it is ahead, and the label jumps when the lead changes. */
+  private refreshRace(): void {
+    const leads = this.ghostScoreShown > this.sheet.score;
+    const fill = this.playout || this.ghostLabel.text === tr('finishGhostNote') ? C.accent : leads ? C.danger : C.muted;
+    this.ghostLabel.style.fill = fill;
+    if (leads === this.ghostLeads) return;
+    this.ghostLeads = leads;
+    if (!this.sheet.running && !this.playout) return;
+    this.tweens.killOf(this.ghostLabel.scale);
+    this.ghostLabel.scale.set(1.1);
+    this.tweens.to(this.ghostLabel.scale, { x: 1, y: 1 }, { duration: 0.35, ease: 'backOut' });
+    // Overtaken: the robot is pleased with itself; caught up by you: it frowns.
+    // Your rare word that also takes the lead keeps the robot's gape (it came first, in onStamp).
+    if (this.bubble.face.current === 'shock' && this.sceneTime < this.moodUntil) return;
+    this.react(leads ? 'happy' : 'sad', 1.2);
+  }
+
+  /** Pulls a face for a moment (a word, a blank, a lead change), then the face follows what it does again. */
+  private react(mood: RivalMood, seconds: number): void {
+    const face = this.bubble.face;
+    face.setMood(mood);
+    this.moodUntil = this.sceneTime + seconds;
+    this.tweens.killOf(face.scale);
+    this.bubble.bounce();
+    const k = this.bubble.faceScale;
+    this.tweens.to(face.scale, { x: k, y: k }, { duration: 0.35, ease: 'backOut' });
+  }
+
+  /** The opponent at `at`: the face shows thinking or typing, the bubble stands over its column; blanks sadden it. */
+  private showActivity(at: number): void {
+    while (this.stepsDone < this.ghostSteps.length && this.ghostSteps[this.stepsDone]!.to <= at) {
+      const step = this.ghostSteps[this.stepsDone]!;
+      this.stepsDone++;
+      if (!step.answer) this.react('sad', 0.9);
+    }
+    const now = ghostActivityAt(this.ghostSteps, at);
+    if (this.sceneTime >= this.moodUntil) this.bubble.face.setMood(now.kind === 'idle' ? 'idle' : now.kind);
+    if (now.kind === 'idle') {
+      // Out of ideas for good: only the face stays where it was.
+      this.bubble.faceOnly();
+      return;
+    }
+    if (now.kind === 'think') this.bubble.think();
+    else this.bubble.type(this.letter, now.typed);
+    this.moveBubble(now.column);
+  }
+
+  private moveBubble(column: number): void {
+    // Moves when the column changes, or when a new mark of the opponent pushes it right in the same column.
+    const key = `${column}:${this.ghostShown}`;
+    if (key === this.bubbleKey) return;
+    this.bubbleKey = key;
+    const target = this.bubbleSpot(column);
+    const first = this.bubbleColumn < 0;
+    this.bubbleColumn = column;
+    this.bubble.visible = true;
+    this.tweens.killOf(this.bubble);
+    if (first) {
+      this.bubble.position.copyFrom(target);
+      this.bubble.alpha = 0;
+      this.tweens.to(this.bubble, { alpha: 1 }, { duration: 0.2 });
+    } else this.tweens.to(this.bubble, { x: target.x, y: target.y, alpha: 1 }, { duration: 0.28, ease: 'quadOut' });
+  }
+
+  /** Right of the column's name and the opponent's mark there, kept clear of your big stamp at the right edge. */
+  private bubbleSpot(column: number): { x: number; y: number } {
+    const row = this.rows[column]!;
+    const mark = row.ghostMark.visible ? row.ghostMark.x + 34 + (row.ghostCount.text ? row.ghostCount.width : 0) : row.label.x + row.label.width + 30;
+    const w = this.view?.width ?? 720;
+    return { x: Math.min(mark, w - 380), y: row.view.y + row.label.y + 27 };
   }
 
   private onEnd(reason: 'time' | 'quit'): void {
@@ -699,6 +820,7 @@ export class SchoolRoundScene extends Scene {
     const ghostWords = this.ghostWordsAt(seconds);
     const rival = sheetScore(this.sheet.rules, ghostWords);
     const outcome = duelOutcome(this.sheet.score, rival);
+
     const duel = { outcome, ...recordDuel(progress.school, outcome) };
     const saved = saveSheet(this.sheet);
     this.sfx.end();
@@ -717,10 +839,15 @@ export class SchoolRoundScene extends Scene {
         this.finishBtn.visible = false;
         this.ghostLabel.style.fill = C.accent;
         this.ghostLabel.text = tr('ghostPlaysOnPts', { v: sheetScore(this.sheet.rules, this.ghostWordsAt(elapsed)) });
-        fitText(this.ghostLabel, 440);
+        fitText(this.ghostLabel, 420);
       });
       return;
     }
+    // Back from the background after the minute: its last words and points first, then the face of the result.
+    this.showGhost(seconds);
+    this.bubble.faceOnly();
+    // Your win saddens the robot, its win pleases it; it holds that face to the summary.
+    this.react(rival > this.sheet.score ? 'happy' : rival < this.sheet.score ? 'sad' : 'shock', 99);
     this.showBanner(tr('timeUp'), 1.0);
     this.timers.after(1.3, toSummary);
   }
@@ -733,11 +860,15 @@ export class SchoolRoundScene extends Scene {
     this.playoutLeft = seconds - p.at;
     this.drawTimer();
     this.showGhost(p.at);
+    this.showActivity(p.at);
     if (p.at < seconds) return;
+    this.bubble.faceOnly();
     this.playout = null;
-    this.ghostLabel.style.fill = C.muted;
     this.ghostLabel.text = tr('ghostPoints', { v: sheetScore(this.sheet.rules, this.ghostWordsAt(seconds)) });
-    fitText(this.ghostLabel, 250);
+    fitText(this.ghostLabel, GHOST_LABEL_W);
+    this.refreshRace();
+    const final = sheetScore(this.sheet.rules, this.ghostWordsAt(seconds));
+    this.react(final > this.sheet.score ? 'happy' : final < this.sheet.score ? 'sad' : 'shock', 99);
     this.timers.after(1.1, p.done);
   }
 
@@ -752,9 +883,12 @@ export class SchoolRoundScene extends Scene {
       row.caret.alpha = blink ? 1 : 0.15;
       if (row.dots.visible) row.dots.alpha = 0.4 + 0.6 * Math.abs(Math.sin(this.caretTime * 6));
     }
+    this.sceneTime += dt;
+    this.bubble.tick(dt);
     this.updatePlayout(dt);
     if (this.sheet.running) {
       this.showGhost(this.sheet.elapsed);
+      this.showActivity(this.sheet.elapsed);
       this.drawTimer();
       const second = Math.ceil(this.sheet.timeLeft);
       if (second !== this.lastSecond) {
