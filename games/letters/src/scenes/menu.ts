@@ -16,6 +16,7 @@ import { artSprite, Paper, type SketchArt } from '../art.ts';
 import { type IntroCard, type IntroId, showIntro } from '../intro.ts';
 import { showTasksCard, tasksLine } from '../tasks-ui.ts';
 import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
+import { funnel, trackSettledDaily, trackSettledDuel, trackSettledList } from '../stats.ts';
 
 const CARD_W = 640;
 /** The red pen teachers grade tests with. */
@@ -60,11 +61,25 @@ export class MenuScene extends Scene {
     const day = today();
     this.day = day;
     // A letter of the day interrupted by closing the app: over time it counts with its stamps.
-    if (finalizeExpiredDaily(progress, day, Date.now())) persist();
+    if (finalizeExpiredDaily(progress, day, Date.now())) {
+      trackSettledDaily(day, progress.days[day]!);
+      persist();
+    }
     // A School duel left open by a killed app counts as lost.
-    if (settlePending(progress.school)) persist();
+    const level = progress.school.level;
+    if (settlePending(progress.school)) {
+      trackSettledDuel(level);
+      persist();
+    }
     // So does a list card of the day ladder.
-    if (finalizeExpiredLists(progress, Date.now(), gradeOf)) persist();
+    const open = Object.entries(progress.days).flatMap(([date, d]) => (d.lists ?? []).flatMap((card, i) => (card.done ? [] : [{ date, i, card }])));
+    if (finalizeExpiredLists(progress, Date.now(), gradeOf)) {
+      for (const o of open) {
+        const card = progress.days[o.date]?.lists?.[o.i];
+        if (card?.done) trackSettledList(o.date, o.i, card, o.i === 1 ? progress.days[o.date]?.grade : undefined);
+      }
+      persist();
+    }
     const interrupted = progress.days[day] && !progress.days[day]!.done ? progress.days[day]! : null;
     this.addChild(this.paper);
 
@@ -265,6 +280,7 @@ export class MenuScene extends Scene {
       sfx(this.game.sound).ui();
       haptics.tap();
       void squash(this.tweens, c, 0.15);
+      funnel('tasks');
       this.closeTasks = showTasksCard(this);
     });
     return c;
@@ -325,12 +341,14 @@ export class MenuScene extends Scene {
     if (this.introCard) return;
     if (intro && intro !== this.introPassed && !(where === 'daily' && progress.days[today()])) {
       this.introCard = showIntro(this, intro, () => {
+        funnel('intro', { id: intro });
         this.introCard = null;
         this.introPassed = intro;
         void this.go(where);
       });
       if (this.introCard) return;
     }
+    funnel('menu', { to: where });
     const fade = { fade: 0.2, color: 0xfffdf7 };
     if (where === 'daily') {
       const d = progress.days[today()];

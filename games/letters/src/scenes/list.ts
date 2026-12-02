@@ -16,6 +16,7 @@ import { listTasks, persist, progress } from '../state.ts';
 import { artSprite, Paper } from '../art.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
+import { track, trackList } from '../stats.ts';
 
 /** Where the sheet starts and what it plays: a fixed letter and column, or a random pick. */
 export interface ListOptions {
@@ -503,6 +504,12 @@ export class ListScene extends Scene {
     const d = this.opts.daily;
     if (d) finishList(progress, d.day, d.index, this.names(), this.round.score, gradeOf);
     const tasks = listTasks(this.round.words.map((w) => ({ name: w.answer.name, rarity: w.answer.rarity })), d?.day);
+    const grade = d ? progress.days[d.day]?.grade : undefined;
+    trackList(this.round, this.round.index.category, {
+      ...(d ? { card: d.index + 2, ...(grade ? { grade } : {}) } : {}),
+      quit: this.quitting,
+      ...(tasks.length ? { tasks } : {}),
+    });
     persist();
     this.timers.after(1.2, () => this.showResult());
     showTaskNote(this, tasks, 2);
@@ -579,6 +586,7 @@ export class ListScene extends Scene {
       this.sfx.share();
       // The streak counts only with a stamp on card 1, as on the card 1 summary.
       const streak = result.levels.some((l) => l >= 0) ? currentStreak(progress, d.day) : 0;
+      track('share', { w: 'day', from: 'list' });
       void shareResult(this.game, result, d.day, streak).catch(() => undefined);
       return;
     }

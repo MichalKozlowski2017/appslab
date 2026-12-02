@@ -71,7 +71,9 @@ export interface Progress {
   /** Letters of the last training rounds, newest last: the next one draws another (calendar.ts, pickFresh). */
   trainingRecent?: string[];
   /** reportWords: send words the game did not know (anonymously) for the dictionary review. */
-  settings: { sound: boolean; haptics: boolean; keyHaptics: boolean; reportWords: boolean };
+  settings: { sound: boolean; haptics: boolean; keyHaptics: boolean; reportWords: boolean; stats: boolean };
+  /** Day of the first launch with statistics: their events carry the days since it (no install id). */
+  firstDay?: string;
 }
 
 export const freshProgress = (): Progress => ({
@@ -88,7 +90,7 @@ export const freshProgress = (): Progress => ({
   tasks: { day: '', done: [] },
   listBest: 0,
   school: freshSchool(),
-  settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true },
+  settings: { sound: true, haptics: true, keyHaptics: true, reportWords: true, stats: true },
 });
 
 /** Fills fields missing in an older save (code-11: every shape change needs a migration). */

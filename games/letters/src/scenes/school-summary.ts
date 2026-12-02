@@ -16,6 +16,7 @@ import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitia
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
+import { track } from '../stats.ts';
 
 export interface SheetDuelResult {
   ghost: SheetGhostStamp[];
@@ -179,7 +180,10 @@ export class SchoolSummaryScene extends Scene {
       void this.game.scenes.go(new SchoolRoundScene(), { fade: 0.2, color: 0xfffdf7 });
     };
     this.buttons = [button(tr('nextDuel'), res, () => void next(), { color: '#24324a', width: 560, height: 104 })];
-    if (gameServices.available) this.buttons.push(button(tr('leaderboard'), res, () => void gameServices.show('weekly'), { width: 560, height: 92, color: '#e8742c', fontSize: 36 }));
+    if (gameServices.available) this.buttons.push(button(tr('leaderboard'), res, () => {
+      track('social', { w: 'leaderboard' });
+      void gameServices.show('weekly');
+    }, { width: 560, height: 92, color: '#e8742c', fontSize: 36 }));
     this.buttons.push(button(tr('menu'), res, () => void toMenu(), { width: 560, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }));
     this.addChild(...this.buttons);
     if (adsPreview()) {

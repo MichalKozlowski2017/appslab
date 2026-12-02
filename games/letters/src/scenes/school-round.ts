@@ -17,6 +17,7 @@ import { introSeen, markIntro } from '../intro.ts';
 import { RivalBubble, type RivalMood } from '../rival-ui.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
+import { trackSheet } from '../stats.ts';
 
 /**
  * The School on the open sheet (owner, 2026-12-01): four columns on one letter, as many words in each as you know,
@@ -824,8 +825,10 @@ export class SchoolRoundScene extends Scene {
     const rival = sheetScore(this.sheet.rules, ghostWords);
     const outcome = duelOutcome(this.sheet.score, rival);
 
+    const level = progress.school.level;
     const duel = { outcome, ...recordDuel(progress.school, outcome) };
     const saved = saveSheet(this.sheet);
+    trackSheet(this.sheet, { out: outcome, ghost: rival, promoted: duel.promoted, quit: reason === 'quit', lvl: level, ...(saved.tasks.length ? { tasks: saved.tasks } : {}) });
     this.sfx.end();
     haptics.heavy();
     const result = { ghost: this.ghost, score: rival, ...duel };

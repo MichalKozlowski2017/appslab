@@ -11,6 +11,7 @@ import { gameServices } from '@appslab/core';
 import type { Round } from './sim/round.ts';
 import type { SheetRound } from './sim/sheet.ts';
 import type { RoundMode } from './scenes/round.ts';
+import { trackRound } from './stats.ts';
 
 const store = new SaveStore<Partial<Progress>>('letters.progress', {});
 
@@ -80,6 +81,7 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
       ? recordTaskRound(progress, today(), { mode: mode.kind, words: stamped, full: stamped.length === round.slots.length }, mode.kind === 'daily' ? mode.day : today())
       : [];
   reportWords(round);
+  trackRound(round, mode.kind, { ...(mode.kind === 'daily' ? { date: mode.day } : {}), ...(tasks.length ? { tasks } : {}) });
   persist();
   return { newBest, newWeekly: false, tasks };
 }

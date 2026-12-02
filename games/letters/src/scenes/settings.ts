@@ -11,13 +11,15 @@ import { sketchEllipse, sketchEllipseFill, sketchFill, sketchLine, sketchRect } 
 import { backButton } from './stats.ts';
 import { ads, isNative } from '@appslab/core';
 import { adsFree, bannerHeight, buyNoAds, noAdsPrice, restoreNoAds } from '../ads.ts';
+import { funnel, setStatsOn, track } from '../stats.ts';
 
-type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords';
+type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords' | 'stats';
 const SWITCHES: [Switch, string][] = [
   ['sound', 'setSound'],
   ['haptics', 'setHaptics'],
   ['keyHaptics', 'setKeyHaptics'],
   ['reportWords', 'setReportWords'],
+  ['stats', 'setStats'],
 ];
 
 const CARD_W = 640;
@@ -114,6 +116,9 @@ export class SettingsScene extends Scene {
 
   private toggle(key: Switch): void {
     progress.settings[key] = !progress.settings[key];
+    // Switching statistics off sends nothing more, not even this change.
+    if (key === 'stats' && !progress.settings.stats) setStatsOn(false);
+    else track('setting', { k: key, on: progress.settings[key] });
     applySettings(this.game.sound);
     persist();
     const row = this.rows.find((r) => r.key === key)!;
@@ -133,6 +138,7 @@ export class SettingsScene extends Scene {
       this.shop.addChild(this.shopNote);
       return;
     }
+    funnel('offer');
     this.buyBtn = button(tr('noAdsBuy'), res, () => void this.onBuy(), { width: 560, height: 96, color: '#e8742c', fontSize: 34 });
     this.buyBtn.y = 48;
     y = 110;
@@ -191,7 +197,8 @@ export class SettingsScene extends Scene {
     this.disarm?.();
     // Settings survive a progress reset.
     const settings = { ...progress.settings };
-    setProgress({ ...freshProgress(), settings, tutorialDone: true, noAds: progress.noAds, intro: progress.intro });
+    // The first day stays: statistics count days since the install, not since the reset.
+    setProgress({ ...freshProgress(), settings, tutorialDone: true, noAds: progress.noAds, intro: progress.intro, ...(progress.firstDay ? { firstDay: progress.firstDay } : {}) });
     persist();
     this.armed = false;
     this.reset.setLabel(tr('resetDone'));

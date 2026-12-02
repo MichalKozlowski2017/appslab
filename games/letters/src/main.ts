@@ -9,11 +9,13 @@ import { initSounds, sfx } from './sfx.ts';
 import { playedToday } from './sim/progress.ts';
 import { applySettings, loadProgress, progress, today } from './state.ts';
 import { loadFont, setButtonSound } from './ui.ts';
+import { startStats } from './stats.ts';
 
 // At least 1280 units tall: an iPad (4:3) gets a wider view instead of a squeezed one (the keyboard and the sheet fit).
 const game = await new Game({ background: '#fffdf7', minHeight: 1280 }).start();
 await Promise.all([loadFont(), loadDicts(), loadProgress(), loadArt(), loadWordReports()]);
 void flushWordReports();
+startStats();
 applySettings(game.sound);
 initSounds(game.sound);
 setButtonSound(() => sfx(game.sound).ui());

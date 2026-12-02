@@ -12,3 +12,4 @@ export * from './ads.ts';
 export * from './game-services.ts';
 export * from './touch.ts';
 export * from './sound-bank.ts';
+export * from './stats.ts';

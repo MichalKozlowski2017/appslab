@@ -27,6 +27,8 @@ export interface Slot {
   idle: number;
   /** The stamp came after a prefix pause (used to count wrong early stamps). */
   waitedStamp: boolean;
+  /** Stamped by the typo tolerance (one edit away from the answer): counted by the statistics. */
+  typo?: boolean;
 }
 
 /** What a column shows: the stamped answer's proper spelling, otherwise what was typed. */
@@ -116,6 +118,8 @@ export class Round {
   timeLeft: number;
   running = false;
   ended = false;
+  /** Restored after the app was closed: the typing counters cover only the part after it (statistics). */
+  resumed = false;
   private filledFor = -1;
   /** Seconds left when every column had its stamp (the latest time all of them were stamped). */
   private filledAt = 0;
@@ -149,6 +153,7 @@ export class Round {
    * time left. Used when the letter of the day resumes after the app was closed.
    */
   restore(typed: readonly string[], timeLeft: number): void {
+    this.resumed = true;
     this.slots.forEach((slot, i) => {
       const t = typed[i];
       if (!t || !t.startsWith(this.letter)) return;
@@ -444,6 +449,8 @@ export class Round {
     slot.status = 'stamped';
     slot.answer = answer;
     slot.waitedStamp = waited;
+    // Stamped by the typo tolerance: after a pause, or on Done / the end when only closest() knew the word.
+    slot.typo = source === 'typo' || ((source === 'done' || source === 'settle') && !slot.index.lookup(slot.typed));
     slot.idle = 0;
     this.pausedStamp = waited ? i : null;
     this.spelled = { slot: i, typed: slot.typed, held: '', source, since: 0 };

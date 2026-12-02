@@ -18,3 +18,22 @@ CREATE TABLE IF NOT EXISTS word_reviews (
   ts timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (category, word)
 );
+-- Anonymous gameplay events (POST /api/events). Deliberately without any install, session or device id, no IP.
+CREATE TABLE IF NOT EXISTS events (
+  id          bigserial PRIMARY KEY,
+  received_at timestamptz NOT NULL DEFAULT now(),
+  ts          timestamptz NOT NULL,
+  name        text        NOT NULL,
+  build       text,
+  platform    text,
+  os          text,
+  lang        text,
+  device      text,
+  dev         boolean     NOT NULL DEFAULT false,
+  data        jsonb       NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX IF NOT EXISTS events_ts ON events (ts);
+CREATE INDEX IF NOT EXISTS events_name_ts ON events (name, ts);
+-- A random number of each event (not of the player): a batch resent after a lost answer is stored once.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS uid text;
+CREATE UNIQUE INDEX IF NOT EXISTS events_uid ON events (uid);

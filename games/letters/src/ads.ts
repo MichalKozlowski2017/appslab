@@ -17,6 +17,7 @@ import type { Game } from '@appslab/kit2d';
 import { params } from './data.ts';
 import { persist, progress } from './state.ts';
 import { C, text } from './ui.ts';
+import { funnel, track } from './stats.ts';
 
 export const ADS_ENABLED = true;
 
@@ -60,12 +61,21 @@ export function bannerHeight(): number {
  * a round: on the very first launch the warm-up round comes first (simulator, 2026-12-01). Resolves when the consent
  * is settled, so sign-in dialogs (Game Center) come after it, also outside a round.
  */
+/** The first banner of a launch is counted once (statistics). */
+let bannerCounted = false;
+
 export function startAds(game: Game): Promise<void> {
   ads.disabled = !ADS_ENABLED || adsFree();
   const simulated = Number(params.get('banner'));
   if (simulated > 0 && !ads.disabled) ads.simulateBanner(simulated);
   // Every banner change lays the scene out again (through the scene manager), so no button sits under the banner.
-  ads.onBanner(() => game.scenes.resize(game.view));
+  ads.onBanner((height) => {
+    if (height > 0 && !bannerCounted) {
+      bannerCounted = true;
+      track('ad', { k: 'banner' });
+    }
+    game.scenes.resize(game.view);
+  });
   let started: Promise<void> | null = null;
   // A purchase made on another device or before a reinstall is checked first: a buyer never sees the consent forms.
   const begin = () =>
@@ -114,7 +124,9 @@ export function interstitialDue(record = false): boolean {
 /** Shows the full-screen ad if one is ready (resolves when it is closed; false when nothing showed). */
 export async function showInterstitial(): Promise<boolean> {
   if (adsFree()) return false;
-  return ads.showInterstitial();
+  const shown = await ads.showInterstitial();
+  track('ad', { k: 'interstitial', ok: shown });
+  return shown;
 }
 
 // The purchase
@@ -145,7 +157,9 @@ export async function syncNoAds(): Promise<void> {
 
 /** Buys "no ads": 'pending' (Ask to Buy, cash payment) unlocks later, at the next start. */
 export async function buyNoAds(): Promise<BuyResult> {
+  funnel('buy_tap');
   const r = params.has('iapmock') ? 'bought' : await buy(NO_ADS_ID);
+  funnel('buy', { r });
   if (r === 'bought') unlock();
   return r;
 }
@@ -153,6 +167,7 @@ export async function buyNoAds(): Promise<BuyResult> {
 /** Restores the purchase (required by Apple); true when it is owned. */
 export async function restoreNoAds(): Promise<boolean> {
   const ok = params.has('iapmock') || (await restore(NO_ADS_ID));
+  funnel('restore', { ok });
   if (ok) unlock();
   return ok;
 }

@@ -17,6 +17,7 @@ import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitia
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
+import { track } from '../stats.ts';
 
 interface Card {
   view: Container;
@@ -197,6 +198,7 @@ export class SummaryScene extends Scene {
         if (!result) return;
         sfx(this.game.sound).share();
         const streakNow = result.levels.some((l) => l >= 0) ? currentStreak(progress, day) : 0;
+        track('share', { w: 'day', from: 'summary' });
         void shareResult(this.game, result, day, streakNow).catch(() => undefined);
       }, { color: '#e8742c' });
       // Day ladder (analysis 2026-12-01): card 2 is a minute of listing on the same letter, then card 3.
