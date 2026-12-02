@@ -13,7 +13,8 @@ import { showTaskNote } from '../tasks-ui.ts';
 import type { TaskId } from '../sim/tasks.ts';
 import { progress, type SaveResult } from '../state.ts';
 import { dailyLadder } from '../sim/calendar.ts';
-import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitial as showAd } from '../ads.ts';
+import { adsPreview, bannerHeight, fullAdSeen, interstitialDue, placeholder, showInterstitial as showAd } from '../ads.ts';
+import { type NoAdsOffer, showNoAdsOffer } from '../noads-offer.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
@@ -50,6 +51,8 @@ export class SummaryScene extends Scene {
   private readonly newWeekly: boolean;
   private banner: Container | null = null;
   private cardScale = 1;
+  /** The one-time "no ads" card while it is open (laid out again on resize). */
+  private offer: NoAdsOffer | null = null;
 
   /** Placeholder of a full-screen ad with a close button (only reachable with ?ads=preview). */
   private showInterstitial(done: () => void): void {
@@ -155,11 +158,14 @@ export class SummaryScene extends Scene {
       return { view, height, pop: 0.85 };
     });
 
+    let leaving = false;
     const toMenu = async () => {
+      // The same guard as the next round: one tap leaves, also while a card or an ad is closing.
+      if (leaving) return;
+      leaving = true;
       const { MenuScene } = await import('./menu.ts');
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
-    let leaving = false;
     const nextLetter = async () => {
       // One tap leaves: a second one while the ad shows must not start a second round.
       if (leaving) return;
@@ -167,11 +173,17 @@ export class SummaryScene extends Scene {
       // A full-screen ad may sit between rounds, at most every third, never right after a weekly record.
       if (interstitialDue(this.newWeekly)) {
         if (adsPreview()) {
-          this.showInterstitial(() => void nextLetter2());
+          this.showInterstitial(() => void afterAd(true));
           return;
         }
-        await showAd();
+        await afterAd(await showAd());
+        return;
       }
+      await nextLetter2();
+    };
+    // After the third full-screen ad the player saw: the one-time "no ads" card, then the next round.
+    const afterAd = async (shown: boolean) => {
+      if (shown && fullAdSeen()) await this.showOffer();
       await nextLetter2();
     };
     const nextLetter2 = async () => {
@@ -253,7 +265,15 @@ export class SummaryScene extends Scene {
     this.game.markReady();
   }
 
+  /** The one-time "no ads" card over the summary; resolves when the player bought or said "not now". */
+  private async showOffer(): Promise<void> {
+    this.offer = showNoAdsOffer(this, [...this.cards.map((c) => c.view), ...this.buttons]);
+    await this.offer.finished;
+    this.offer = null;
+  }
+
   override resize(view: View): void {
+    this.offer?.layout(view);
     const w = view.width;
     this.bg.layout(w, view.height);
     let y = view.safe.top + 30;

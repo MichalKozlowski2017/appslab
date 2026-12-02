@@ -6,7 +6,7 @@ import { DAILY_CYCLES_FROM, DAILY_GAP, DAILY_LETTERS, DAILY_POOL, dailyLadder, d
 import { gradeOf, toNextGrade } from './grade.ts';
 import { ALL_CATEGORIES, CATEGORIES, type DictEntry, isSpecial, LetterIndex, playableLetters, SPECIAL_CATEGORIES } from './dictionary.ts';
 import { DRUM_ALPHABET } from './locales/keyboard-pl.ts';
-import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, finishDaily, finishList, ladderStage, listTimeLeft, snapshotList, startList, freshProgress, migrate, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
+import { averageDaily, currentStreak, dailyTimeLeft, type DayResult, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, finishDaily, finishList, ladderStage, listTimeLeft, snapshotList, startList, freshProgress, migrate, NO_ADS_OFFER_ID, noteFullAd, recordDaily, recordRanked, recordRound, snapshotDaily, startDaily, usedThisWeek, weeklyBest } from './progress.ts';
 
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
@@ -394,5 +394,22 @@ describe('school in the save', () => {
   it('an old save gets a fresh school', () => {
     expect(migrate({ version: 2 } as never).school).toMatchObject({ level: 1, wins: 0, streak: 0 });
     expect(migrate({ version: 2, school: { level: 4 } } as never).school).toMatchObject({ level: 4, wins: 0 });
+  });
+});
+
+describe('no ads offer', () => {
+  it('comes once, after the third full-screen ad, and never to a buyer', () => {
+    const p = freshProgress();
+    expect([noteFullAd(p), noteFullAd(p), noteFullAd(p)]).toEqual([false, false, true]);
+    p.intro.push(NO_ADS_OFFER_ID);
+    expect(noteFullAd(p)).toBe(false);
+    const buyer = { ...freshProgress(), noAds: true, fullAds: 5 };
+    expect(noteFullAd(buyer)).toBe(false);
+  });
+
+  it('an older save starts the count at zero, a broken one too', () => {
+    expect(migrate({ bestScore: 10 } as never).fullAds).toBe(0);
+    expect(migrate({ ...freshProgress(), fullAds: -2 }).fullAds).toBe(0);
+    expect(migrate({ ...freshProgress(), fullAds: 4 }).fullAds).toBe(4);
   });
 });

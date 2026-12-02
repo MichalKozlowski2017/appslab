@@ -24,7 +24,7 @@ setButtonSound(() => sfx(game.sound).ui());
 // sign-in, so the system dialogs never overlap; boards without ids stay off.
 void startAds(game).then(() => gameServices.init(GAME_SERVICES));
 
-// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | credits | tutorial (with ?fresh for a clean save).
+// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | credits | tutorial | offer (with ?fresh for a clean save).
 const scene = params.get('scene');
 if (scene === 'card') {
   // The share card of the last played letter of the day (or a sample when nothing was played).
@@ -49,4 +49,9 @@ else if (scene === 'round' || (scene === 'daily' && !playedToday(progress, today
         ? ({ kind: 'training' } as const)
         : ({ kind: 'tutorial' } as const);
   await game.scenes.go(new RoundScene(mode), { fade: 0 });
+} else if (scene === 'offer') {
+  // The one-time "no ads" card over the menu (playtests: it otherwise comes after the third full-screen ad).
+  const menu = new (await import('./scenes/menu.ts')).MenuScene();
+  await game.scenes.go(menu, { fade: 0 });
+  (await import('./noads-offer.ts')).showNoAdsOffer(menu);
 } else await game.scenes.go(new (await import('./scenes/menu.ts')).MenuScene(), { fade: 0 });

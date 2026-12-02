@@ -62,6 +62,8 @@ export interface Progress {
   intro: string[];
   /** The one-time purchase that removes the ads (kept through a progress reset). */
   noAds: boolean;
+  /** Full-screen ads the player has seen: after the third the game offers the purchase once (noAdsOfferDue). */
+  fullAds: number;
   /** Tasks of the day met so far (sim/tasks.ts); another day's list starts empty. */
   tasks: { day: string; done: string[] };
   /** List sheet prototype: most words on one sheet. */
@@ -87,6 +89,7 @@ export const freshProgress = (): Progress => ({
   tutorialDone: false,
   intro: [],
   noAds: false,
+  fullAds: 0,
   tasks: { day: '', done: [] },
   listBest: 0,
   school: freshSchool(),
@@ -118,6 +121,7 @@ export function migrate(raw: Partial<Progress> | null | undefined): Progress {
     words: raw.words ?? {},
     intro: Array.isArray(raw.intro) ? raw.intro : [],
     noAds: raw.noAds === true,
+    fullAds: typeof raw.fullAds === 'number' && raw.fullAds >= 0 ? Math.floor(raw.fullAds) : 0,
     tasks: raw.tasks && Array.isArray(raw.tasks.done) ? raw.tasks : { day: '', done: [] },
   };
 }
@@ -300,4 +304,15 @@ export function finalizeExpiredLists(p: Progress, now: number, grade?: (total: n
     });
   }
   return changed;
+}
+
+/** Full-screen ads after which the game offers "no ads" once (owner, 2026-12-02). */
+export const NO_ADS_OFFER_AFTER = 3;
+/** Id of the one-time offer card in `intro` (seen cards survive a progress reset, like the purchase). */
+export const NO_ADS_OFFER_ID = 'noAdsOffer';
+
+/** Counts a full-screen ad the player saw; true when the one-time "no ads" offer is due now. */
+export function noteFullAd(p: Progress): boolean {
+  p.fullAds++;
+  return p.fullAds >= NO_ADS_OFFER_AFTER && !p.noAds && !p.intro.includes(NO_ADS_OFFER_ID);
 }

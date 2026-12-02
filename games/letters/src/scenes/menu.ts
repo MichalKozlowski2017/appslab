@@ -10,7 +10,7 @@ import { dailyLadder } from '../sim/calendar.ts';
 import { locale, tr } from '../sim/i18n.ts';
 import { sfx } from '../sfx.ts';
 import { persist, progress, today } from '../state.ts';
-import { adsPreview, bannerHeight, placeholder } from '../ads.ts';
+import { adsFree, adsPreview, bannerHeight, buyNoAds, noAdsPrice, noAdsPriceNow, placeholder } from '../ads.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { artSprite, Paper, type SketchArt } from '../art.ts';
 import { type IntroCard, type IntroId, showIntro } from '../intro.ts';
@@ -21,6 +21,13 @@ import { funnel, trackSettledDaily, trackSettledDuel, trackSettledList } from '.
 const CARD_W = 640;
 /** The red pen teachers grade tests with. */
 const TEACHER_RED = 0xd7302a;
+/** Height the menu blocks need without gaps (title down to the tiles). */
+const MENU_MIN_H = 1160;
+/** Row of the "no ads" line over the banner: a full touch target (88). */
+const NO_ADS_LINK_H = 88;
+/** Room between that touch target and the banner, so a thumb on the line does not land on the ad. */
+const NO_ADS_LINK_GAP = 20;
+
 /** Side of a menu tile (training, list, stats, settings). */
 const TILE = 146;
 
@@ -50,6 +57,10 @@ export class MenuScene extends Scene {
   private nextText: Text | null = null;
   private clock = 0;
   private banner: Container | null = null;
+  /** "Remove ads · price" right over the banner, shown while a banner is (owner, 2026-12-02). */
+  private noAdsLink: Container | null = null;
+  private buying = false;
+  private offerCounted = false;
   /** A first-time card on screen (it takes every tap until it is closed). */
   private introCard: IntroCard | null = null;
   /** The card the player just closed: its own go() goes on without it. */
@@ -257,6 +268,10 @@ export class MenuScene extends Scene {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
       this.addChild(this.banner);
     }
+    if (!adsFree()) {
+      this.noAdsLink = this.noAdsButton();
+      this.addChild(this.noAdsLink);
+    }
 
     popIn(this.tweens, this.card, 0.45, 0.05);
     popIn(this.tweens, this.streak, 0.35, 0.2);
@@ -286,9 +301,49 @@ export class MenuScene extends Scene {
     return c;
   }
 
+  /** The line over the banner: the price in orange pen, a tap buys (the store's sheet confirms it). */
+  private noAdsButton(): Container {
+    const res = this.game.pixelRatio;
+    const c = new Container();
+    const t = text(tr('noAdsBuyPrice', { price: noAdsPriceNow() }), 28, 0xc85f1c, res, { fontWeight: '800' });
+    t.anchor.set(0.5);
+    const line = new Graphics();
+    const underline = () => {
+      line.clear();
+      sketchLine(line, -t.width / 2, t.height / 2 + 2, t.width / 2, t.height / 2 + 2, { seed: 680, color: 0xe8742c, width: 3, amp: 1.5 });
+    };
+    underline();
+    c.addChild(line, t);
+    c.eventMode = 'static';
+    c.cursor = 'pointer';
+    c.hitArea = new Rectangle(-260, -NO_ADS_LINK_H / 2, 520, NO_ADS_LINK_H);
+    void noAdsPrice().then((price) => {
+      if (!price || t.destroyed) return;
+      t.text = tr('noAdsBuyPrice', { price });
+      underline();
+    });
+    c.on('pointertap', () => {
+      if (this.buying) return;
+      sfx(this.game.sound).ui();
+      haptics.tap();
+      void squash(this.tweens, c, 0.15);
+      this.buying = true;
+      void buyNoAds('menu').then((r) => {
+        this.buying = false;
+        if (r !== 'bought' || this.destroyed) return;
+        sfx(this.game.sound).key(1.4);
+        haptics.success();
+        this.noAdsLink?.destroy({ children: true });
+        this.noAdsLink = null;
+        this.resize(this.game.view);
+      });
+    });
+    return c;
+  }
+
   /** Menu elements a card over the menu hides while it is open: they showed through the dim around its edges. */
   private underCards(): Container[] {
-    return [this.title, this.date, this.streak, this.card, this.ranked, this.rankedHint, this.tasks, ...this.tiles];
+    return [this.title, this.date, this.streak, this.card, this.ranked, this.rankedHint, this.tasks, ...this.tiles, ...(this.noAdsLink ? [this.noAdsLink] : [])];
   }
 
   /** A square tile: a pen frame, the Flux doodle icon and the label under it; squashes under the finger. */
@@ -421,17 +476,31 @@ export class MenuScene extends Scene {
     this.closeTasks?.();
     this.closeTasks = null;
     const top = view.safe.top;
-    const bottom = view.height - view.safe.bottom - bannerHeight();
+    let bottom = view.height - view.safe.bottom - bannerHeight();
     this.banner?.position.set(0, bottom);
+    // The "no ads" line takes a row over the banner, only while a banner shows and the menu still fits above it.
+    if (this.noAdsLink) {
+      const row = NO_ADS_LINK_H + NO_ADS_LINK_GAP;
+      const show = bannerHeight() > 0 && !adsFree() && bottom - row - view.safe.top >= MENU_MIN_H;
+      // Not over an open rules card: the line would show through its dim.
+      this.noAdsLink.visible = show && !this.introCard;
+      if (show) {
+        // Counted once per menu, when the player can actually see it.
+        if (!this.offerCounted) funnel('offer', { at: 'menu' });
+        this.offerCounted = true;
+        this.noAdsLink.position.set(w / 2, bottom - NO_ADS_LINK_GAP - NO_ADS_LINK_H / 2);
+        bottom -= row;
+      }
+    }
     // Spread the blocks over the available height (phones are 1200..1560 units tall); a tall screen first gives
     // room to the desk doodle under the tiles, then spreads what is left.
     const free = bottom - top;
     // The blocks keep a small gap first; the doodle only takes what is left over (up to 420), the rest spreads.
     const minGap = 24;
-    const extra = free - 1160 - 6 * minGap;
+    const extra = free - MENU_MIN_H - 6 * minGap;
     const showHero = !!this.hero && extra >= 150;
     const heroH = showHero ? Math.min(420, extra) : 0;
-    const gap = showHero ? minGap + (extra - heroH) / 6 : Math.max(0, (free - 1160) / 6);
+    const gap = showHero ? minGap + (extra - heroH) / 6 : Math.max(0, (free - MENU_MIN_H) / 6);
     let y = top + 24 + gap;
     this.title.position.set(w / 2, y);
     y += Math.max(110, this.title.height + 6);

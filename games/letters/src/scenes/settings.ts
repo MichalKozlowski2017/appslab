@@ -10,7 +10,7 @@ import { Paper } from '../art.ts';
 import { sketchEllipse, sketchEllipseFill, sketchFill, sketchLine, sketchRect } from '../sketch.ts';
 import { backButton } from './stats.ts';
 import { ads, isNative } from '@appslab/core';
-import { adsFree, bannerHeight, buyNoAds, noAdsPrice, restoreNoAds } from '../ads.ts';
+import { adsFree, bannerHeight, buyNoAds, noAdsPrice, noAdsPriceNow, restoreNoAds } from '../ads.ts';
 import { funnel, setStatsOn, track } from '../stats.ts';
 
 type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords' | 'stats';
@@ -138,8 +138,8 @@ export class SettingsScene extends Scene {
       this.shop.addChild(this.shopNote);
       return;
     }
-    funnel('offer');
-    this.buyBtn = button(tr('noAdsBuy'), res, () => void this.onBuy(), { width: 560, height: 96, color: '#e8742c', fontSize: 34 });
+    funnel('offer', { at: 'settings' });
+    this.buyBtn = button(tr('noAdsBuyPrice', { price: noAdsPriceNow() }), res, () => void this.onBuy(), { width: 560, height: 96, color: '#e8742c', fontSize: 34 });
     this.buyBtn.y = 48;
     y = 110;
     this.shopNote = text(tr('noAdsNote'), 24, C.muted, res, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: CARD_W - 40 });
@@ -152,7 +152,7 @@ export class SettingsScene extends Scene {
     this.shop.addChild(this.buyBtn, this.shopNote, restore);
     if (isNative()) this.shop.addChild(privacy);
     else restore.x = 0;
-    // The price comes from the store (a TestFlight build without the product set up shows no price).
+    // The store's own price replaces the fixed one once it answers.
     void noAdsPrice().then((price) => {
       if (price && this.buyBtn && !this.buyBtn.destroyed) this.buyBtn.setLabel(tr('noAdsBuyPrice', { price }));
     });
@@ -161,7 +161,7 @@ export class SettingsScene extends Scene {
   private async onBuy(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    const r = await buyNoAds();
+    const r = await buyNoAds('settings');
     this.busy = false;
     if (this.destroyed) return;
     if (r === 'bought') {

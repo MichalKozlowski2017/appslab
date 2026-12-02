@@ -10,13 +10,15 @@
  * of our own app counts as invalid traffic).
  *
  * Playtests: ?ads=preview shows grey placeholders of both kinds; ?banner=60 fakes a 60 pt banner in the browser;
- * ?noads fakes a bought "no ads"; ?iapmock makes the purchase succeed in the browser.
+ * ?noads fakes a bought "no ads"; ?iapmock gives the store price and makes the purchase succeed in the browser.
  */
 import { Container, Graphics } from 'pixi.js';
 import { ads, type AdsConfig, isNative } from '@appslab/core';
 import { buy, type BuyResult, getProduct, owns, restore } from '@appslab/core/purchases';
 import type { Game } from '@appslab/kit2d';
 import { params } from './data.ts';
+import { tr } from './sim/i18n.ts';
+import { noteFullAd } from './sim/progress.ts';
 import { persist, progress } from './state.ts';
 import { C, text } from './ui.ts';
 import { funnel, track } from './stats.ts';
@@ -81,7 +83,11 @@ export function startAds(game: Game): Promise<void> {
   let started: Promise<void> | null = null;
   // A purchase made on another device or before a reinstall is checked first: a buyer never sees the consent forms.
   const begin = () =>
-    (started ??= syncNoAds().then(() => (!ads.disabled && isNative() ? ads.init(ADS, () => import('@appslab/core/admob')) : undefined)));
+    (started ??= syncNoAds().then(() => {
+      // The store price early, so every offer shows the store's own (localized) price.
+      if (!adsFree()) void noAdsPrice();
+      return !ads.disabled && isNative() ? ads.init(ADS, () => import('@appslab/core/admob')) : undefined;
+    }));
   return new Promise((settled) => {
     let shownScene: unknown = null;
     const apply = () => {
@@ -131,18 +137,37 @@ export async function showInterstitial(): Promise<boolean> {
   return shown;
 }
 
+/**
+ * The player has just seen a full-screen ad (a real one or the ?ads=preview placeholder). True once, after the third:
+ * the caller then shows the "no ads" card (noads-offer.ts) before going on.
+ */
+export function fullAdSeen(): boolean {
+  const due = noteFullAd(progress);
+  persist();
+  return due;
+}
+
 // The purchase
 
 let priceCache: Promise<string | null> | null = null;
+let storePrice: string | null = null;
 /** Localized price of "no ads" from the store, or null (no store: the browser, or the product not set up yet). */
 export function noAdsPrice(): Promise<string | null> {
-  // No price (offline, store not ready) is not remembered: the next visit to the settings asks again.
+  if (params.has('iapmock')) return Promise.resolve(tr('noAdsPriceFallback'));
+  // No price (offline, store not ready) is not remembered: the next offer asks again.
   priceCache ??= getProduct(NO_ADS_ID).then((p) => {
     if (!p) priceCache = null;
+    storePrice = p?.price ?? storePrice;
     return p?.price ?? null;
   });
   return priceCache;
 }
+
+/**
+ * The price every offer shows (owner, 2026-12-02: always with the price): the store's once known, until then the
+ * fixed price of the product. The game is sold only in Poland, at one price (docs/na-litere-sklep.md).
+ */
+export const noAdsPriceNow = (): string => storePrice ?? tr('noAdsPriceFallback');
 
 function unlock(): void {
   progress.noAds = true;
@@ -157,11 +182,14 @@ export async function syncNoAds(): Promise<void> {
   if (await owns(NO_ADS_ID)) unlock();
 }
 
+/** Where the player tapped the offer (statistics): the settings, the line over the menu banner, the one-time card. */
+export type OfferPlace = 'settings' | 'menu' | 'card';
+
 /** Buys "no ads": 'pending' (Ask to Buy, cash payment) unlocks later, at the next start. */
-export async function buyNoAds(): Promise<BuyResult> {
-  funnel('buy_tap');
+export async function buyNoAds(where: OfferPlace): Promise<BuyResult> {
+  funnel('buy_tap', { at: where });
   const r = params.has('iapmock') ? 'bought' : await buy(NO_ADS_ID);
-  funnel('buy', { r });
+  funnel('buy', { r, at: where });
   if (r === 'bought') unlock();
   return r;
 }

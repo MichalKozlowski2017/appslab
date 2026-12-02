@@ -12,7 +12,8 @@ import { type DuelOutcome, TOP_LEVEL, WINS_TO_PROMOTE } from '../sim/school.ts';
 import { levelName } from '../school-names.ts';
 import { sfx } from '../sfx.ts';
 import { progress, type SaveResult } from '../state.ts';
-import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitial } from '../ads.ts';
+import { adsPreview, bannerHeight, fullAdSeen, interstitialDue, placeholder, showInterstitial } from '../ads.ts';
+import { type NoAdsOffer, showNoAdsOffer } from '../noads-offer.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
@@ -52,6 +53,8 @@ export class SchoolSummaryScene extends Scene {
   private buttons: Button[] = [];
   private banner: Container | null = null;
   private cardScale = 1;
+  /** The one-time "no ads" card while it is open (laid out again on resize). */
+  private offer: NoAdsOffer | null = null;
 
   constructor(sheet: SheetRound, duel: SheetDuelResult, saved: SaveResult) {
     super();
@@ -161,11 +164,14 @@ export class SchoolSummaryScene extends Scene {
       return { view, height, pop: 0.85 };
     });
 
+    let leaving = false;
     const toMenu = async () => {
+      // The same guard as the next round: one tap leaves, also while a card or an ad is closing.
+      if (leaving) return;
+      leaving = true;
       const { MenuScene } = await import('./menu.ts');
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
-    let leaving = false;
     const next = async () => {
       // One tap leaves: a second one while the ad shows must not start a second duel.
       if (leaving) return;
@@ -173,8 +179,11 @@ export class SchoolSummaryScene extends Scene {
       // A full-screen ad may come before every third duel (it ends before the duel starts), never right after a
       // weekly record (owner-15).
       if (interstitialDue(this.saved.newWeekly)) {
+        let shown = true;
         if (adsPreview()) await this.previewInterstitial();
-        else await showInterstitial();
+        else shown = await showInterstitial();
+        // After the third full-screen ad the player saw: the one-time "no ads" card, then the duel.
+        if (shown && fullAdSeen()) await this.showOffer();
       }
       const { SchoolRoundScene } = await import('./school-round.ts');
       void this.game.scenes.go(new SchoolRoundScene(), { fade: 0.2, color: 0xfffdf7 });
@@ -268,7 +277,15 @@ export class SchoolSummaryScene extends Scene {
     });
   }
 
+  /** The one-time "no ads" card over the summary; resolves when the player bought or said "not now". */
+  private async showOffer(): Promise<void> {
+    this.offer = showNoAdsOffer(this, [...this.cards.map((c) => c.view), ...this.buttons]);
+    await this.offer.finished;
+    this.offer = null;
+  }
+
   override resize(view: View): void {
+    this.offer?.layout(view);
     const w = view.width;
     this.bg.layout(w, view.height);
     let y = view.safe.top + 30;
