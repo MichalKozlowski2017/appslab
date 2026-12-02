@@ -62,6 +62,9 @@ const FIELD_SIZE = 46;
 const WORD_GAP = 20;
 /** Room for the opponent's points between its face and the Finish button. */
 const GHOST_LABEL_W = 250;
+/** A small Finish button with air above (the timer) and below (the first row); its touch area still reaches 88 (sketch.ts adds 10 each way). */
+const FINISH_W = 168;
+const FINISH_H = 68;
 /** Marker colour under the name of a special column. */
 const SPECIAL_MARKER = 0xffd84a;
 
@@ -205,7 +208,7 @@ export class SchoolRoundScene extends Scene {
     this.timerText.position.set(w - 32, 8);
     this.scoreText.position.set(220, 96);
     this.ghostLabel.position.set(222, 140);
-    this.finishBtn.position.set(w - 132, 124);
+    this.finishBtn.position.set(w - 32 - FINISH_W / 2, 124);
     this.drawTimer();
     const rowsTop = top + 176;
     const rowsBottom = this.keyboard.y - 12;
@@ -258,7 +261,7 @@ export class SchoolRoundScene extends Scene {
     this.ghostLabel = text(tr('ghostPoints', { v: 0 }), 28, C.muted, res, { fontWeight: '800' });
     fitText(this.ghostLabel, GHOST_LABEL_W);
 
-    this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
+    this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: FINISH_W, height: FINISH_H, color: '#e4e8ef', textColor: '#24324a', fontSize: 27 });
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.ghostLabel, this.finishBtn);
   }
 
