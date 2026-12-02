@@ -21,8 +21,10 @@ import { funnel, trackSettledDaily, trackSettledDuel, trackSettledList } from '.
 const CARD_W = 640;
 /** The red pen teachers grade tests with. */
 const TEACHER_RED = 0xd7302a;
-/** Height the menu blocks need without gaps (title down to the tiles). */
-const MENU_MIN_H = 1160;
+/** Gaps the free height is spread over: above the title, then between the date, streak, card, School and tiles. */
+const MENU_GAPS = 5;
+/** Room kept under the tiles when nothing (the doodle) stands there. */
+const MENU_FOOT = 24;
 /** Row of the "no ads" line over the banner: a full touch target (88). */
 const NO_ADS_LINK_H = 88;
 /** Room between that touch target and the banner, so a thumb on the line does not land on the ad. */
@@ -476,12 +478,16 @@ export class MenuScene extends Scene {
     this.closeTasks?.();
     this.closeTasks = null;
     const top = view.safe.top;
+    // What the blocks take without gaps, from the top margin down to the bottom of the tiles (the letter card's height
+    // changes with the day's state, so it is measured, not assumed).
+    const titleH = Math.max(110, this.title.height + 6);
+    const need = 24 + titleH + 70 + 50 + this.cardHeight + 70 + 180 + TILE + MENU_FOOT;
     let bottom = view.height - view.safe.bottom - bannerHeight();
     this.banner?.position.set(0, bottom);
     // The "no ads" line takes a row over the banner, only while a banner shows and the menu still fits above it.
     if (this.noAdsLink) {
       const row = NO_ADS_LINK_H + NO_ADS_LINK_GAP;
-      const show = bannerHeight() > 0 && !adsFree() && bottom - row - view.safe.top >= MENU_MIN_H;
+      const show = bannerHeight() > 0 && !adsFree() && bottom - row - top >= need;
       // Not over an open rules card: the line would show through its dim.
       this.noAdsLink.visible = show && !this.introCard;
       if (show) {
@@ -493,17 +499,18 @@ export class MenuScene extends Scene {
       }
     }
     // Spread the blocks over the available height (phones are 1200..1560 units tall); a tall screen first gives
-    // room to the desk doodle under the tiles, then spreads what is left.
+    // room to the desk doodle under the tiles, then spreads what is left. All the room goes into the gaps between
+    // the blocks, none piles up under the tiles (owner, 2026-12-02: a big empty strip over the banner).
     const free = bottom - top;
     // The blocks keep a small gap first; the doodle only takes what is left over (up to 420), the rest spreads.
     const minGap = 24;
-    const extra = free - MENU_MIN_H - 6 * minGap;
+    const extra = free - need - MENU_GAPS * minGap;
     const showHero = !!this.hero && extra >= 150;
     const heroH = showHero ? Math.min(420, extra) : 0;
-    const gap = showHero ? minGap + (extra - heroH) / 6 : Math.max(0, (free - MENU_MIN_H) / 6);
+    const gap = showHero ? minGap + (extra - heroH) / MENU_GAPS : Math.max(0, (free - need) / MENU_GAPS);
     let y = top + 24 + gap;
     this.title.position.set(w / 2, y);
-    y += Math.max(110, this.title.height + 6);
+    y += titleH;
     this.date.position.set(w / 2, y);
     y += 70 + gap;
     this.streak.position.set(w / 2, y);
