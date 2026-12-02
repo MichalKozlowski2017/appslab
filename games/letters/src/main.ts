@@ -22,7 +22,7 @@ setButtonSound(() => sfx(game.sound).ui());
 // sign-in, so the system dialogs never overlap; boards without ids stay off.
 void startAds(game).then(() => gameServices.init(GAME_SERVICES));
 
-// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | tutorial (with ?fresh for a clean save).
+// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | credits | tutorial (with ?fresh for a clean save).
 const scene = params.get('scene');
 if (scene === 'card') {
   // The share card of the last played letter of the day (or a sample when nothing was played).
@@ -34,6 +34,7 @@ if (scene === 'card') {
 } else if (scene === 'stats') await game.scenes.go(new (await import('./scenes/stats.ts')).StatsScene(), { fade: 0 });
 else if (scene === 'journal') await game.scenes.go(new (await import('./scenes/journal.ts')).JournalScene(), { fade: 0 });
 else if (scene === 'settings') await game.scenes.go(new (await import('./scenes/settings.ts')).SettingsScene(), { fade: 0 });
+else if (scene === 'credits') await game.scenes.go(new (await import('./scenes/credits.ts')).CreditsScene(), { fade: 0 });
 else if (scene === 'list') await game.scenes.go(new (await import('./scenes/list.ts')).ListScene(), { fade: 0 });
 // The School plays the open sheet (2026-12-01): ?scene=ranked and ?scene=school open it.
 else if (scene === 'ranked' || scene === 'school') await game.scenes.go(new (await import('./scenes/school-round.ts')).SchoolRoundScene(), { fade: 0 });

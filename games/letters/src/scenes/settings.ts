@@ -30,7 +30,7 @@ interface Row {
   key: Switch;
 }
 
-/** Sound, vibration, key vibration, word reports (drawn switches on a card) and resetting the progress (two taps). */
+/** Sound, vibration, key vibration, word reports (drawn switches on a card), resetting the progress (two taps), licences. */
 export class SettingsScene extends Scene {
   readonly id = 'settings';
   /** The bottom ad banner may show here (src/ads.ts). */
@@ -43,6 +43,8 @@ export class SettingsScene extends Scene {
   private readonly body = new Container();
   private rows: Row[] = [];
   private reset!: Button;
+  /** Licences and sources (src/scenes/credits.ts): the notices the dictionary data asks the app to carry. */
+  private credits!: Button;
   private armed = false;
   private note!: Text;
   private disarm: (() => void) | null = null;
@@ -84,7 +86,8 @@ export class SettingsScene extends Scene {
     this.note = text(tr('reportWordsNote'), 24, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: CARD_W - 40, align: 'center' });
     this.note.anchor.set(0.5, 0);
     this.reset = button(tr('reset'), res, () => this.onReset(), { width: 560, height: 96, color: '#e2473b', fontSize: 34 });
-    this.body.addChild(this.note, this.reset, this.shop);
+    this.credits = button(tr('creditsOpen'), res, () => void this.toCredits(), { width: 360, height: 80, color: '#e4e8ef', textColor: '#24324a', fontSize: 28 });
+    this.body.addChild(this.note, this.reset, this.shop, this.credits);
     this.buildShop();
     this.game.markReady();
   }
@@ -199,6 +202,11 @@ export class SettingsScene extends Scene {
     await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
   }
 
+  private async toCredits(): Promise<void> {
+    const { CreditsScene } = await import('./credits.ts');
+    await this.game.scenes.go(new CreditsScene(), { fade: 0.2, color: 0xfffdf7 });
+  }
+
   private view: View | null = null;
 
   override resize(view: View): void {
@@ -214,7 +222,8 @@ export class SettingsScene extends Scene {
     this.shop.position.set(0, below + this.note.height + 60);
     // The reset at the very end, away from the switches and the purchase.
     this.reset.position.set(0, this.shop.y + this.shop.height + 110);
-    const needed = this.reset.y + 60;
+    this.credits.position.set(0, this.reset.y + 116);
+    const needed = this.credits.y + 50;
     const startY = top + 240;
     const room = view.height - view.safe.bottom - bannerHeight() - 16 - startY;
     const k = Math.min(1, room / needed);

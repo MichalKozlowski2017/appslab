@@ -243,4 +243,18 @@ export const PL: Record<string, string> = {
   reset: 'Wyzeruj postęp',
   resetConfirm: 'Na pewno? Stuknij jeszcze raz',
   resetDone: 'Postęp wyzerowany',
+  creditsOpen: 'Licencje i źródła',
+  creditsTitle: 'Licencje i źródła',
+  credits_dict_head: 'Słowniki',
+  credits_dict:
+    'Państwa i miasta: Wikidata (CC0) oraz GeoNames, geonames.org (licencja CC BY 4.0). Polskie nazwy miast świata pochodzą z Wikidaty.\n\nImiona: rejestr PESEL, stan na 2019 rok, dane.gov.pl (CC0).\n\nPozostałe kategorie: listy ułożone przez autorów gry, uzupełniane o słowa zgłaszane przez graczy.',
+  credits_sgjp_head: 'Odmiana słów: Morfeusz 2 i SGJP',
+  credits_sgjp:
+    'Liczba mnoga zwierząt, roślin, owoców i warzyw została wygenerowana programem Morfeusz 2 z danymi fleksyjnymi SGJP (morfeusz.sgjp.pl).\n\nWłaścicielem praw autorskich programu Morfeusz 2 jest Instytut Podstaw Informatyki PAN. Autorami i właścicielami praw autorskich danych fleksyjnych SGJP są Zygmunt Saloni, Włodzimierz Gruszczyński, Marcin Woliński, Robert Wołosz i Danuta Skowrońska.\n\nProgram i zawarte w nim dane fleksyjne zostają nieodpłatnie udostępnione na tzw. dwuklauzulowej licencji BSD:\n\nWszelkie prawa zastrzeżone.\n\nRedystrybucja i używanie, czy to w formie kodu źródłowego, czy w formie kodu wykonawczego, są dozwolone pod warunkiem spełnienia poniższych warunków:\n\n1. Redystrybucja kodu źródłowego musi zawierać powyższą notę copyrightową, niniejszą listę warunków oraz poniższe oświadczenie o wyłączeniu odpowiedzialności.\n\n2. Redystrybucja kodu wykonawczego musi zawierać powyższą notę copyrightową, niniejszą listę warunków oraz poniższe oświadczenie o wyłączeniu odpowiedzialności w dokumentacji i/lub w innych materiałach dostarczanych wraz z kopią oprogramowania.',
+  credits_sgjp_disclaimer:
+    'NINIEJSZE OPROGRAMOWANIE JEST DOSTARCZONE PRZEZ WŁAŚCICIELI PRAW AUTORSKICH „TAKIM, JAKIE JEST”. KAŻDA, DOROZUMIANA LUB BEZPOŚREDNIO WYRAŻONA GWARANCJA, NIE WYŁĄCZAJĄC DOROZUMIANEJ GWARANCJI PRZYDATNOŚCI HANDLOWEJ I PRZYDATNOŚCI DO OKREŚLONEGO ZASTOSOWANIA, JEST WYŁĄCZONA. W ŻADNYM WYPADKU WŁAŚCICIELE PRAW AUTORSKICH NIE MOGĄ BYĆ ODPOWIEDZIALNI ZA JAKIEKOLWIEK BEZPOŚREDNIE, POŚREDNIE, INCYDENTALNE, SPECJALNE, UBOCZNE I WTÓRNE SZKODY (NIE WYŁĄCZAJĄC OBOWIĄZKU DOSTARCZENIA PRODUKTU ZASTĘPCZEGO LUB SERWISU, ODPOWIEDZIALNOŚCI Z TYTUŁU UTRATY WALORÓW UŻYTKOWYCH, UTRATY DANYCH LUB KORZYŚCI, A TAKŻE PRZERW W PRACY PRZEDSIĘBIORSTWA) SPOWODOWANE W JAKIKOLWIEK SPOSÓB I NA PODSTAWIE ISTNIEJĄCEJ W TEORII ODPOWIEDZIALNOŚCI KONTRAKTOWEJ, CAŁKOWITEJ LUB DELIKTOWEJ (WYNIKŁEJ ZARÓWNO Z NIEDBALSTWA JAK INNYCH POSTACI WINY), POWSTAŁE W JAKIKOLWIEK SPOSÓB W WYNIKU UŻYWANIA LUB MAJĄCE ZWIĄZEK Z UŻYWANIEM OPROGRAMOWANIA, NAWET JEŚLI O MOŻLIWOŚCI POWSTANIA TAKICH SZKÓD OSTRZEŻONO.',
+  credits_font_head: 'Krój pisma',
+  credits_font: 'Shantell Sans, Arrow Type. SIL Open Font License 1.1.',
+  credits_sound_head: 'Dźwięki',
+  credits_sound: 'Efekty z paczek Kenney (kenney.nl), CC0.',
 };
