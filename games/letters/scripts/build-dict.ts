@@ -1,13 +1,17 @@
 /**
  * Builds the prototype dictionaries in public/dict/<category>.json.
  *
- *   node games/letters/scripts/build-dict.ts [--refresh]
+ *   node games/letters/scripts/build-dict.ts [--refresh] [--only name,animal]
+ *
+ * --only rebuilds the listed categories and keeps the others as they are in public/dict (Wikidata changes over time,
+ * so a full rebuild also moves countries and cities).
  *
  * Sources (raw downloads cached in assets-raw/letters/, licences in CREDITS.md):
  * - country: Wikidata sovereign states (CC0), Polish labels and aliases, popularity = sitelinks.
  * - city: Wikidata Polish towns (CC0) + GeoNames world cities >= 30k (CC BY 4.0) named in Polish by Wikidata,
  *   popularity = sitelinks (Polish towns x3, capped by population).
- * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 5, popularity = count.
+ * - name: PESEL first names 2019 from dane.gov.pl (CC0), count >= 5, popularity = count. Diminutives from the hand-made
+ *   data/name-diminutives.json: aliases of the full name on its letter (one answer), own entries on another letter.
  * - animal, plant, fruitveg: hand-made lists in data/ (animals, plants, fruit-veg), popularity = tier, plurals accepted.
  * - carbrand, job, sport, dish (special columns): hand-made lists in data/ (car-brands, jobs, sports, dishes),
  *   popularity = tier, no automatic plurals (the lists carry the forms players type).
@@ -18,12 +22,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { answerKey, normalizeRest } from '../src/sim/dictionary.ts';
+import { answerKey, letterKey, normalizeRest } from '../src/sim/dictionary.ts';
 
 const GAME = resolve(import.meta.dirname, '..');
 const CACHE = resolve(GAME, '../../assets-raw/letters');
 const OUT = resolve(GAME, 'public/dict');
 const refresh = process.argv.includes('--refresh');
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt >= 0 ? (process.argv[onlyAt + 1] ?? '').split(',') : null;
 const UA = 'appslab-dict-builder/0.1';
 
 interface Entry {
@@ -326,7 +332,44 @@ async function names(): Promise<Entry[]> {
     const prev = map.get(n);
     map.set(n, { n, p: (prev?.p ?? 0) + p });
   }
+  await addDiminutives(map);
   return finish(map);
+}
+
+/**
+ * "Darek" is "Dariusz": a diminutive on the full name's letter becomes its alias, so typing both counts as a repeat; a
+ * diminutive registered as a name of its own ("Darek", 134 people) merges into the full name with its count.
+ * Diminutives on another letter ("Kuba" for Jakub, "Gosia" for Małgorzata) never meet their full name in a round:
+ * they form an entry of their own (same-letter forms as aliases: "Kubuś"), a tenth as popular as the full name, so
+ * "Gosia" does not become the most common name on G and push the real ones there into rarer, richer points.
+ */
+async function addDiminutives(map: Map<string, Entry>): Promise<void> {
+  const forms = JSON.parse(await readFile(resolve(GAME, 'data/name-diminutives.json'), 'utf8')) as Record<string, string[]>;
+  const first = (s: string) => letterKey(s.charAt(0));
+  const take = (d: string): number => {
+    const own = map.get(d);
+    if (!own) return 0;
+    map.delete(d);
+    return own.p;
+  };
+  for (const [full, list] of Object.entries(forms)) {
+    const e = map.get(full);
+    if (!e) throw new Error(`name-diminutives.json: "${full}" is not a registered name`);
+    const fullP = e.p;
+    const byLetter = new Map<string, string[]>();
+    for (const d of list) byLetter.set(first(d), [...(byLetter.get(first(d)) ?? []), d]);
+    for (const [letter, group] of byLetter) {
+      const own = group.reduce((sum, d) => sum + take(d), 0);
+      if (own > fullP / 4) console.warn(`name-diminutives.json: ${group.join('/')} (${own}) is a common name of its own next to ${full} (${fullP})`);
+      if (letter === first(full)) {
+        e.p += own;
+        e.a = [...new Set([...(e.a ?? []), ...group])];
+      } else {
+        const [n, ...a] = group as [string, ...string[]];
+        map.set(n, { n, ...(a.length ? { a } : {}), p: Math.max(own, Math.round(fullP / 10)) });
+      }
+    }
+  }
 }
 
 /** A rough Polish plural of the last word (good enough as an extra accepted spelling). */
@@ -386,18 +429,24 @@ async function addExtraWords(all: Record<string, Entry[]>): Promise<void> {
 
 await mkdir(CACHE, { recursive: true });
 await mkdir(OUT, { recursive: true });
-const all: Record<string, Entry[]> = {
-  country: await countries(),
-  city: await cities(),
-  name: await names(),
-  animal: await handList('animals.json'),
-  plant: await handList('plants.json'),
-  fruitveg: await handList('fruit-veg.json'),
-  carbrand: await handList('car-brands.json', false),
-  job: await handList('jobs.json', false),
-  sport: await handList('sports.json', false),
-  dish: await handList('dishes.json', false),
+const builders: Record<string, () => Promise<Entry[]>> = {
+  country: countries,
+  city: cities,
+  name: names,
+  animal: () => handList('animals.json'),
+  plant: () => handList('plants.json'),
+  fruitveg: () => handList('fruit-veg.json'),
+  carbrand: () => handList('car-brands.json', false),
+  job: () => handList('jobs.json', false),
+  sport: () => handList('sports.json', false),
+  dish: () => handList('dishes.json', false),
 };
+const unknown = only?.filter((id) => !builders[id]) ?? [];
+if (unknown.length) throw new Error(`--only: unknown categories ${unknown.join(', ')}`);
+const all: Record<string, Entry[]> = {};
+for (const [id, build] of Object.entries(builders)) {
+  all[id] = !only || only.includes(id) ? await build() : (JSON.parse(await readFile(resolve(OUT, `${id}.json`), 'utf8')) as Entry[]);
+}
 await addExtraWords(all);
 for (const [id, entries] of Object.entries(all)) {
   await writeFile(resolve(OUT, `${id}.json`), JSON.stringify(entries));

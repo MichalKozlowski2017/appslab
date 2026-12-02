@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_CATEGORIES, type DictEntry, plainKey } from './dictionary.ts';
 
 const root = join(import.meta.dirname, '../..');
-const HAND_LISTS = ['animal', 'plant', 'fruitveg', 'carbrand', 'job', 'sport', 'dish'] as const;
+const HAND_LISTS = ['name', 'animal', 'plant', 'fruitveg', 'carbrand', 'job', 'sport', 'dish'] as const;
 
 describe('data guards', () => {
   it('no hand-made alias is its shown name cut by 1-2 letters (Pieróg for Pierogi ate the next word: Pieróg + Piotr -> Potr)', () => {
@@ -24,6 +24,13 @@ describe('data guards', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('a diminutive belongs to one full name and is not a full name itself (Darek is Dariusz only)', () => {
+    const forms = JSON.parse(readFileSync(join(root, 'data/name-diminutives.json'), 'utf8')) as Record<string, string[]>;
+    const all = Object.values(forms).flat();
+    expect(all.filter((d, i) => all.indexOf(d) !== i)).toEqual([]);
+    expect(all.filter((d) => d in forms)).toEqual([]);
   });
 
   it('every category of the game is known to the word-report service and the words page (a new one was silently dropped)', () => {

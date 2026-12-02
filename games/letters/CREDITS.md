@@ -4,8 +4,9 @@
 - **Styl rysunkowy** (ramki, przyciski, stemple z tuszu, klawiatura): rysowane w kodzie (`src/sketch.ts`).
 - **Państwa i miasta**: Wikidata (CC0 1.0), polskie nazwy i aliasy; popularność z liczby wersji językowych artykułu. Poprawki nazw w `data/fixes.json`.
 - **Miasta świata**: GeoNames (https://www.geonames.org, CC BY 4.0), lista miast od 30 tys. mieszkańców; polskie nazwy z Wikidaty.
-- **Imiona**: lista imion w rejestrze PESEL, stan 2019, dane.gov.pl (CC0 1.0).
-- **Owoce i warzywa**: lista ułożona ręcznie (`data/fruit-veg.json`).
+- **Imiona**: lista imion w rejestrze PESEL, stan 2019, dane.gov.pl (CC0 1.0). Zdrobnienia (Darek = Dariusz) ułożone ręcznie (`data/name-diminutives.json`).
+- **Zwierzęta, rośliny, owoce i warzywa**: listy ułożone ręcznie (`data/animals.json`, `data/plants.json`, `data/fruit-veg.json`).
+- **Kolumny specjalne** (marki samochodów, zawody, sporty, potrawy): listy ułożone ręcznie (`data/car-brands.json`, `data/jobs.json`, `data/sports.json`, `data/dishes.json`).
 - **Dźwięki (prototyp)**: syntezowane w kodzie (`src/sfx.ts`).
 - **Efekty dźwiękowe** (`public/audio/*.m4a`): paczki Kenney (https://kenney.nl, CC0 1.0), pobrane z kopii w repozytoriach GitHub `Calinou/kenney-interface-sounds` i `Boyquotes/kenney-impact-sounds-for-godot`. Przycięte do mono, filtrowane, wyrównane głośnością, AAC m4a. Źródło każdego pliku:
   - `key-1..4`: Interface Sounds `click_002..005`

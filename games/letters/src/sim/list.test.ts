@@ -190,4 +190,26 @@ describe('list sheet: the seam between two words on the real dictionaries (retro
       expect(r.words.map((w) => w.answer.name)).toEqual(['Tulipan', 'Tatarak']);
     }
   });
+
+  it('a diminutive is the same name as the full one (Darek is Dariusz: the second one is a repeat, in either order)', () => {
+    for (const [first, second] of [['arek', 'ariusz'], ['ariusz', 'arek']]) {
+      const r = real('name', 'D');
+      typeFast(r, first!);
+      r.tick(0.7);
+      typeFast(r, second!);
+      r.tick(1);
+      expect(r.words.map((w) => w.answer.name)).toEqual(['Dariusz']);
+      expect(r.stats.duplicates).toBe(1);
+    }
+  });
+
+  it('a diminutive on another letter than its full name is a name there (Kuba on K), Kasia and Kaśka are Katarzyna', () => {
+    const r = real('name', 'K');
+    for (const word of ['uba', 'asia', 'aśka']) {
+      typeFast(r, word);
+      r.tick(1);
+    }
+    expect(r.words.map((w) => w.answer.name)).toEqual(['Kuba', 'Katarzyna']);
+    expect(r.stats.duplicates).toBe(1);
+  });
 });

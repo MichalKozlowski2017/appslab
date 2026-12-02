@@ -21,3 +21,4 @@ pnpm lessons repeat code-07 --game pantry "co się powtórzyło mimo lekcji"
 Format wiersza: data | typ | rola | gra | od kogo | treść.
 
 ## Wpisy
+- 2026-12-02 | owner | owner | letters | main | 2026-12-02: zdrobnienie to to samo imię (Darek = Dariusz): po jednym drugie liczy się jako powtórka. Zrobione aliasami z data/name-diminutives.json; zdrobnienie na inną literę (Kuba, Gosia) jest osobnym wpisem z 1/10 popularności pełnego imienia.

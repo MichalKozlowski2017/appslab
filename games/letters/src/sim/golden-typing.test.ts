@@ -162,7 +162,7 @@ describe('must-know answers on the real dictionaries', () => {
       'city: Kair + Krzysztof -> Kai | Krzysztof',
       'city: Milano + Maria -> Mila | Mnoaria',
       'name: Anna + Anna -> Ann | Anna',
-      'name: Lena + Leszek -> Leen | Leszek',
+      'name: Lena + Lech -> Leen | Laech',
       'name: Igor + Irena -> Igo | Irena',
       'animal: Kangur + Krzysztof -> Kangurrzysztof | K',
       'fruitveg: Śliwka + Światosław -> Śliwkawiatosław | Ś',
