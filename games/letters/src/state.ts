@@ -5,7 +5,7 @@ import { noteTrainingRound } from './ads.ts';
 import { recordTaskRound, type TaskId } from './sim/tasks.ts';
 import { reportSheetWords, reportWords } from './word-reports.ts';
 import { stampLevel } from './sim/dictionary.ts';
-import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound } from './sim/progress.ts';
+import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound, weeklyBest } from './sim/progress.ts';
 import { weekKey } from './sim/calendar.ts';
 import { gameServices } from '@appslab/core';
 import type { Round } from './sim/round.ts';
@@ -104,6 +104,12 @@ export function saveSheet(sheet: SheetRound): SaveResult {
   reportSheetWords(sheet);
   persist();
   return { newBest: false, newWeekly, tasks };
+}
+
+/** The record of this week once more after signing in: a duel played signed out never reached the board. */
+export function resubmitWeekly(): void {
+  const best = weeklyBest(progress, weekKey(new Date()));
+  if (best > 0) void gameServices.submit('weekly', best);
 }
 
 /** A finished list (training or a card of the day): the tasks it met just now. Saved by the caller. */

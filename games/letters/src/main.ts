@@ -7,7 +7,7 @@ import { flushWordReports, loadWordReports } from './word-reports.ts';
 import { loadDicts, params } from './data.ts';
 import { initSounds, sfx } from './sfx.ts';
 import { playedToday } from './sim/progress.ts';
-import { applySettings, loadProgress, progress, today } from './state.ts';
+import { applySettings, loadProgress, progress, resubmitWeekly, today } from './state.ts';
 import { loadFont, setButtonSound } from './ui.ts';
 import { startStats } from './stats.ts';
 
@@ -23,9 +23,9 @@ setButtonSound(() => sfx(game.sound).ui());
 // Ads first (the consent forms: GDPR, then tracking on iOS), then the leaderboards (Game Center / Play Games)
 // sign-in, so the system dialogs never overlap on iOS (Play Games signs in by itself at process start, with a
 // small banner only); boards without ids stay off.
-void startAds(game).then(() => gameServices.init(GAME_SERVICES));
+void startAds(game).then(() => gameServices.init(GAME_SERVICES)).then(resubmitWeekly);
 
-// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | credits | privacy | tutorial | offer (with ?fresh for a clean save).
+// Playtests can jump to a screen: ?scene=menu | round | daily | ranked | list | stats | journal | settings | credits | privacy | welcome | tutorial | offer (with ?fresh for a clean save).
 const scene = params.get('scene');
 if (scene === 'card') {
   // The share card of the last played letter of the day (or a sample when nothing was played).
@@ -42,7 +42,9 @@ else if (scene === 'privacy') await game.scenes.go(new (await import('./scenes/c
 else if (scene === 'list') await game.scenes.go(new (await import('./scenes/list.ts')).ListScene(), { fade: 0 });
 // The School plays the open sheet (2026-12-01): ?scene=ranked and ?scene=school open it.
 else if (scene === 'ranked' || scene === 'school') await game.scenes.go(new (await import('./scenes/school-round.ts')).SchoolRoundScene(), { fade: 0 });
-else if (scene === 'round' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial' || (!scene && !progress.tutorialDone)) {
+// The very first launch: a welcome screen, then the warm-up round.
+else if (scene === 'welcome' || (!scene && !progress.tutorialDone)) await game.scenes.go(new (await import('./scenes/welcome.ts')).WelcomeScene(), { fade: 0 });
+else if (scene === 'round' || (scene === 'daily' && !playedToday(progress, today())) || scene === 'tutorial') {
   const { RoundScene } = await import('./scenes/round.ts');
   const mode =
     scene === 'daily'

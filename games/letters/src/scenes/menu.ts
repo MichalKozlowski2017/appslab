@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type Sprite, type Text } from 'pixi.js';
-import { haptics } from '@appslab/core';
+import { gameServices, haptics, platformName } from '@appslab/core';
 import { idleBreath, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { currentStreak, dailyTimeLeft, dayTotal, finalizeExpiredDaily, finalizeExpiredLists, ladderStage, listTimeLeft, playedToday } from '../sim/progress.ts';
 import { gradeOf, toNextGrade } from '../sim/grade.ts';
@@ -16,7 +16,7 @@ import { artSprite, Paper, type SketchArt } from '../art.ts';
 import { type IntroCard, type IntroId, showIntro } from '../intro.ts';
 import { showTasksCard, tasksLine } from '../tasks-ui.ts';
 import { sketchEllipse, sketchFill, sketchLine, sketchRect, sketchTile } from '../sketch.ts';
-import { funnel, trackSettledDaily, trackSettledDuel, trackSettledList } from '../stats.ts';
+import { funnel, track, trackSettledDaily, trackSettledDuel, trackSettledList } from '../stats.ts';
 
 const CARD_W = 640;
 /** The red pen teachers grade tests with. */
@@ -32,6 +32,10 @@ const NO_ADS_LINK_GAP = 20;
 
 /** Side of a menu tile (training, list, stats, settings). */
 const TILE = 146;
+/** The School button and the leaderboard tile right of it, as one row. */
+const SCHOOL_W = 476;
+const BOARD = 116;
+const SCHOOL_GAP = 20;
 
 /** Start screen: the letter of the day, ranked play, training, streak, stats and settings. */
 export class MenuScene extends Scene {
@@ -46,6 +50,9 @@ export class MenuScene extends Scene {
   private cardHeight = 0;
   private ranked!: Button;
   private rankedHint!: Text;
+  /** Opens the weekly leaderboard (Game Center / Play Games); it used to be only on the summary of a duel. */
+  private board!: Container;
+  private boardNote = false;
   /** "Zadania dnia 1/3 ›": opens the card with today's three tasks. */
   private tasks!: Container;
   /** Closes the tasks card when it is open (a rotation closes it: it was laid out for the old view). */
@@ -238,7 +245,7 @@ export class MenuScene extends Scene {
     // Ranked play: random letter, 60 s, the record of the week goes to the leaderboard.
     // The School: duels with the ghost of your class (owner, 2026-12-01).
     const school = progress.school;
-    this.ranked = button(tr('school', { level: levelName(school.level) }), res, () => void this.go('ranked'), { color: '#24324a', width: 600, height: 104 });
+    this.ranked = button(tr('school', { level: levelName(school.level) }), res, () => void this.go('ranked'), { color: '#24324a', width: SCHOOL_W, height: 104 });
     const hint = school.level >= TOP_LEVEL
       ? tr('schoolTop', { streak: school.streak })
       : school.streak > 1
@@ -251,6 +258,7 @@ export class MenuScene extends Scene {
     if (bag) this.ranked.setIcon(bag, 62);
     this.rankedHint.anchor.set(0.5, 0);
     fitText(this.rankedHint, 620);
+    this.board = this.tile(tr('leaderboardMenu'), 'promotion-rosette', 4, () => void this.showBoard(), BOARD);
     this.tiles = [
       this.tile(tr('training'), 'icon-training', 0, () => void this.go('training')),
       this.tile(tr('listMenu'), 'icon-list', 1, () => void this.go('list')),
@@ -264,7 +272,7 @@ export class MenuScene extends Scene {
       this.addChildAt(this.hero, 1);
     }
     this.tasks = this.tasksButton();
-    this.addChild(this.ranked, this.rankedHint, this.tasks, ...this.tiles);
+    this.addChild(this.ranked, this.board, this.rankedHint, this.tasks, ...this.tiles);
 
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
@@ -345,23 +353,22 @@ export class MenuScene extends Scene {
 
   /** Menu elements a card over the menu hides while it is open: they showed through the dim around its edges. */
   private underCards(): Container[] {
-    return [this.title, this.date, this.streak, this.card, this.ranked, this.rankedHint, this.tasks, ...this.tiles, ...(this.noAdsLink ? [this.noAdsLink] : [])];
+    return [this.title, this.date, this.streak, this.card, this.ranked, this.board, this.rankedHint, this.tasks, ...this.tiles, ...(this.noAdsLink ? [this.noAdsLink] : [])];
   }
 
   /** A square tile: a pen frame, the Flux doodle icon and the label under it; squashes under the finger. */
-  private tile(label: string, icon: SketchArt, i: number, onTap: () => void): Container {
+  private tile(label: string, icon: SketchArt, i: number, onTap: () => void, w = TILE): Container {
     const res = this.game.pixelRatio;
-    const w = TILE;
     const c = new Container();
     c.addChild(sketchRect(new Graphics(), -w / 2, -w / 2, w, w, { seed: 70 + i * 3, r: 24, width: 3.5, amp: 2.2 }));
-    const sprite = artSprite(icon, 76);
+    const sprite = artSprite(icon, w * 0.52);
     if (sprite) {
-      sprite.y = -20;
+      sprite.y = -w * 0.137;
       c.addChild(sprite);
     }
     const t = text(label, 21, C.ink, res, { fontWeight: '700' });
     t.anchor.set(0.5);
-    t.y = sprite ? 44 : 0;
+    t.y = sprite ? w * 0.3 : 0;
     fitText(t, w - 28);
     c.addChild(t);
     c.eventMode = 'static';
@@ -383,6 +390,24 @@ export class MenuScene extends Scene {
       onTap();
     });
     return c;
+  }
+
+  /** The system leaderboard; a player who is not signed in gets a note in the line under the School button instead. */
+  private async showBoard(): Promise<void> {
+    track('social', { w: 'leaderboard' });
+    if ((await gameServices.show('weekly')) || this.destroyed || this.boardNote) return;
+    this.boardNote = true;
+    const hint = this.rankedHint;
+    const before = hint.text;
+    const say = (value: string) => {
+      hint.text = value;
+      fitText(hint, 620);
+    };
+    say(tr(platformName() === 'android' ? 'leaderboardOffAndroid' : 'leaderboardOffIos'));
+    this.timers.after(4, () => {
+      say(before);
+      this.boardNote = false;
+    });
   }
 
   private async goList(index: 0 | 1): Promise<void> {
@@ -517,7 +542,9 @@ export class MenuScene extends Scene {
     y += 50 + gap;
     this.card.position.set(w / 2, y);
     y += this.cardHeight + 70 + gap;
-    this.ranked.position.set(w / 2, y);
+    const row = SCHOOL_W + SCHOOL_GAP + BOARD;
+    this.ranked.position.set((w - row + SCHOOL_W) / 2, y);
+    this.board.position.set((w + row - BOARD) / 2, y);
     this.rankedHint.position.set(w / 2, y + 60);
     this.tasks.position.set(w / 2, y + 128);
     y += 180 + gap + TILE / 2;

@@ -88,7 +88,7 @@ Niżej pierwotna wersja z koncepcji (skala 5 + 0–5):
 | Tryb | Co | Za darmo |
 |---|---|---|
 | **Litera dnia** | jedna runda dziennie, zestaw wspólny dla wszystkich, ranking dnia, statystyki, seria dni | tak, zawsze |
-| **Runda treningowa** | przy pierwszym uruchomieniu, poza rankingiem; zegar startuje od pierwszego naciśnięcia | tak |
+| **Runda treningowa** | przy pierwszym uruchomieniu, po ekranie powitalnym (od 2026-12-03), poza rankingiem; zegar startuje od pierwszego naciśnięcia | tak |
 | **Wyzwanie** | link „pobij mój wynik na K”: znajomy gra tę samą literę dnia i widzi porównanie | tak |
 | **Archiwum** | wszystkie dawne litery dnia z prawdziwymi statystykami z tamtego dnia (jak archiwum Wordle) | jednorazowy zakup |
 | Na głos | tryb imprezowy z rozpoznawaniem mowy | później |
@@ -178,6 +178,7 @@ Używamy tego samego serwera co statystyki Gluta (Vercel + Neon).
 - **Do statystyk trafiają tylko odpowiedzi przyjęte przez słownik**, z limitem zapytań na adres IP. Utrudnia to podbijanie liczników skryptem.
 - **Kolejka „to powinno się liczyć”:** odpowiedzi spoza słownika, przeglądane raz w tygodniu. Słowa z listy zakazanych odpadają automatycznie. Przegląd to stała praca właściciela; trzeba ją ułatwić skryptem (grupowanie, liczba zgłoszeń).
 - **Ranking dnia liczy nasz serwer:** percentyl dnia („lepiej niż 82% graczy dziś”), wspólny dla iOS i Androida, bez nicków i bez treści od graczy. Dzień w grze i dzień w rankingu jest ten sam.
+- **Wejście do rankingu tygodnia (od 2026-12-03):** kafelek „Ranking” obok przycisku Szkoły w menu oraz „Tablica wyników” po pojedynku. Bez zalogowania kafelek pokazuje krótką podpowiedź.
 - **Game Center i Play Games tylko na rekordy i serię dni.** Ich dzienne tablice mają własne godziny resetu: Play Games UTC-7, czyli 8:00 albo 9:00 w Polsce, a Game Center 00:00 UTC (`release-15`). Do rankingu dnia się nie nadają.
 - **Gra działa bez internetu.** Rundę zagraną offline gra zapisuje i liczy z tabeli dnia, gdy sieć wróci. Do rankingu trafia tylko wynik liczony z tabeli dnia. Funkcje zależne od daty muszą znieść cofnięcie zegara (`code-12`).
 - **Wyzwania przez link** wymagają universal links i app links (plik na domenie mkdev.com.pl). Gdy aplikacji nie ma, link prowadzi do sklepu, a wyzwanie czeka po instalacji (odroczony link) albo zostaje strona z wynikiem nadawcy.

@@ -21,3 +21,4 @@ pnpm lessons repeat code-07 --game pantry "co się powtórzyło mimo lekcji"
 Format wiersza: data | typ | rola | gra | od kogo | treść.
 
 ## Wpisy
+- 2026-12-03 | proposal | release | letters | main | Wersja debug na Androidzie loguje się do Gier Play tylko wtedy, gdy SHA-1 klucza debug ma własnego klienta OAuth (Android) w projekcie Google Cloud gry i pozycję w danych logowania usług gier w Play Console. Objaw w logcat: DEVELOPER_ERROR z pakietem i odciskiem do wpisania.
