@@ -25,6 +25,9 @@ const query = typeof location !== 'undefined' ? new URLSearchParams(location.sea
 const PREVIEW_FREE = query.has('free') || import.meta.env.VITE_PREVIEW === 'free';
 const PREVIEW_FULL = query.has('full') || import.meta.env.VITE_PREVIEW === 'full';
 
+/** Starting the trial opens Apple's purchase sheet (iOS): the parent is told about it first. Playtests: `?applesheet`, and `?applesheet=cancel` as if the parent closed the sheet. */
+export const trialAsksStore = (): boolean => platformName() === 'ios' || query.has('applesheet');
+
 /** Trial save (in the `?free` preview: trial used up). */
 function save(): TrialSave {
   if (PREVIEW_FULL) return { full: true };
@@ -64,14 +67,21 @@ export async function syncPurchase(): Promise<void> {
   }
 }
 
+/** Buys in the store. `logged`: the result for the statistics, which also tell a closed store window from a store error. */
+async function buyLogged(id: string): Promise<{ r: BuyResult; logged: BuyResult | 'cancelled' }> {
+  let cancelled = false;
+  const r = await buy(id, () => (cancelled = true));
+  return { r, logged: r === 'failed' && cancelled ? 'cancelled' : r };
+}
+
 /** The parent starts the trial (call after the adult gate). iOS: through the free "3-day Trial" product. */
 export async function startTrial(): Promise<BuyResult> {
   if (trial().started) return 'bought';
   // iOS: through the free product; when the store doesn't know it (not set up yet, e.g. a TestFlight build before
   // the product exists) the trial starts locally, as on Android.
-  const viaStore = platformName() === 'ios' && (await getProduct(TRIAL_ID)) !== null;
-  const r = viaStore ? await buy(TRIAL_ID) : 'bought';
-  track('funnel', { step: 'trial_start', result: r });
+  const viaStore = query.get('applesheet') === 'cancel' || (platformName() === 'ios' && (await getProduct(TRIAL_ID)) !== null);
+  const { r, logged } = viaStore ? await buyLogged(TRIAL_ID) : ({ r: 'bought', logged: 'bought' } as const);
+  track('funnel', { step: 'trial_start', result: logged });
   if (r === 'bought') {
     startTrialSave(state.progress, today());
     await saveState();
@@ -94,8 +104,8 @@ async function unlock(ok: boolean): Promise<boolean> {
 /** Purchase: 'pending' (Ask to Buy, cash payment) unlocks later, at the next start (syncPurchase). */
 export const purchase = async (): Promise<BuyResult> => {
   track('funnel', { step: 'buy_tap' });
-  const r = await buy(PRODUCT_ID);
-  track('funnel', { step: 'buy', result: r });
+  const { r, logged } = await buyLogged(PRODUCT_ID);
+  track('funnel', { step: 'buy', result: logged });
   if (r === 'bought') await unlock(true);
   return r;
 };

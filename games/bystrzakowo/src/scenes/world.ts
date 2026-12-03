@@ -6,8 +6,8 @@ import { playable, type PuzzleKind } from '../sim/puzzles.ts';
 import { ACTIVITY_NAMES, isPuzzle, realmOf, REALMS, type Activity } from '../sim/realms.ts';
 import { saveState, state } from '../state.ts';
 import { COLORS, cover, FONT, label, sfx } from '../ui.ts';
-import { AdultCheck, ParentGate, ParentPanel } from '../parent.ts';
-import { activityIsOpen, isBought, trial } from '../premium.ts';
+import { AdultCheck, type NoteCard, ParentGate, ParentPanel, trialNote } from '../parent.ts';
+import { activityIsOpen, isBought, trial, trialAsksStore } from '../premium.ts';
 import { lang } from '../sim/lang.ts';
 import { journal, today } from '../log.ts';
 import { addTask, addTempo, addTime, noteFact, playDaysAfter, shiftDay } from '../sim/journal.ts';
@@ -667,7 +667,7 @@ export class WorldScene extends Scene {
     });
   }
 
-  private adultCheck: AdultCheck | null = null;
+  private adultCheck: AdultCheck | NoteCard | null = null;
 
   /** Question for an adult before the parent zone (and before waking up after the time limit). */
   private askAdult(then: () => void): void {
@@ -684,6 +684,18 @@ export class WorldScene extends Scene {
       },
       close,
     );
+    this.addChild(this.adultCheck);
+  }
+
+  /** iOS: what Apple's purchase sheet for the trial is about, before it opens. */
+  private explainTrial(then: () => void): void {
+    if (!trialAsksStore()) return then();
+    if (this.adultCheck) return;
+    const close = () => {
+      this.adultCheck?.destroy({ children: true });
+      this.adultCheck = null;
+    };
+    this.adultCheck = trialNote(this.game, () => (close(), then()), close);
     this.addChild(this.adultCheck);
   }
 
@@ -705,6 +717,7 @@ export class WorldScene extends Scene {
       },
       () => (this.applyLocks(), this.updateUnlock()),
       trusted ? (then) => then() : (then) => this.askAdult(then),
+      (then) => this.explainTrial(then),
     );
     this.parentPanel.layout(this.game.view);
     this.addChild(this.parentPanel);

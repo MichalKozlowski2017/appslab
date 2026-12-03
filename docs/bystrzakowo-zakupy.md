@@ -36,6 +36,7 @@ Identyfikator produktu w obu sklepach: **`bystrzakowo.full`**. Tylko na iOS drug
    Produkt jest widoczny w aplikacji dopiero, gdy jakikolwiek build jest na ścieżce testów (test wewnętrzny).
 
 ## Zachowanie w grze
+- Start próby na iOS: po pytaniu dla dorosłego gra mówi „To tylko próba, nic nie płacisz” i uprzedza o okienku Apple, które wygląda jak płatność (od 2026-12-03). Po rezygnacji: „Próba się nie włączyła. Jest darmowa i możesz ją włączyć w każdej chwili.” (bez „nic nie zapłacono”: sugeruje, że próba kosztuje; uwaga właściciela). Statystyki `trial_start`: `bought`, `closed` (zamknięte nasze wyjaśnienie), `cancelled` (zamknięte okienko sklepu), `failed` (błąd sklepu). Podgląd w przeglądarce: `?applesheet` i `?applesheet=cancel`.
 - Próba trwa 3 dni kalendarzowe po dniu rozpoczęcia (start 27-go: dostęp do końca 30-go). Od 2026-11-27, wcześniej liczyły się dni zabawy (zmiana dla prostszej recenzji Apple, wytyczna 3.1.1). Cofnięcie zegara nie przywraca próby. Po ponownej instalacji na iOS próba liczy się od daty pobrania produktu „3-day Trial”.
 - Po próbie płatne zabawy „śpią” (księżyc, Zzz; `FREE_ACTIVITIES` w `src/sim/trial.ts`); dotknięcie: na Polanie Lusia „Ta zabawa jeszcze śpi. Wybierzmy inną.”, w innych krainach „Ta kraina jeszcze śpi. Pobawmy się na Polanie Zagadek.” (neutralnie: bez namawiania dziecka, by poprosiło dorosłego o zakup; dyrektywa UE o nieuczciwych praktykach, zał. I pkt 28; zmiana 2026-11-24).
 - Zakup i „Przywróć zakup” tylko w strefie rodzica (za bramką): zakładki Postępy i Ustawienia.

@@ -3,8 +3,8 @@ import { haptics } from '@appslab/core';
 import { Button, idleBreath, popIn, Scene, squash, type View } from '@appslab/kit2d';
 import { loadArt, type Art } from '../assets.ts';
 import { HAND_TIP } from '../hand.ts';
-import { AdultCheck } from '../parent.ts';
-import { price, startTrial, trial } from '../premium.ts';
+import { AdultCheck, NoteCard, trialNote } from '../parent.ts';
+import { price, startTrial, trial, trialAsksStore } from '../premium.ts';
 import { tr } from '../sim/i18n.ts';
 import { AGES, applyAge } from '../sim/onboarding.ts';
 import { TRIAL_DAYS } from '../sim/trial.ts';
@@ -146,21 +146,29 @@ export class WelcomeScene extends Scene {
     if (page === 'trial' && !trial().started) {
       // The parent can start the free trial right away (behind the adult question; on iOS the free "3-day Trial" product).
       const w = Math.min(400, next.x - 125 - 30 - (b.x + b.w * 0.41));
-      const start = this.button(tr('startTrialButton', { n }), w, '#4fae5f', () => this.askAdult(() => void this.beginTrial()), 88, w < 360 ? 24 : 28);
+      const start = this.button(tr('startTrialButton', { n }), w, '#4fae5f', () => this.askAdult(() => this.explainTrial()), 88, w < 360 ? 24 : 28);
       start.position.set(next.x - 125 - 24 - w / 2, next.y);
     }
   }
 
-  private check: AdultCheck | null = null;
+  private check: AdultCheck | NoteCard | null = null;
+
+  private readonly closeCheck = (): void => {
+    this.check?.destroy({ children: true });
+    this.check = null;
+  };
 
   /** Question for an adult (the same as before a purchase in the parent zone). */
   private askAdult(then: () => void): void {
     if (this.check) return;
-    const close = () => {
-      this.check?.destroy({ children: true });
-      this.check = null;
-    };
-    this.check = new AdultCheck(this.game, () => (close(), then()), close);
+    this.check = new AdultCheck(this.game, () => (this.closeCheck(), then()), this.closeCheck);
+    this.addChild(this.check);
+  }
+
+  /** iOS: what Apple's purchase sheet is about, before it opens. */
+  private explainTrial(): void {
+    if (!trialAsksStore()) return void this.beginTrial();
+    this.check = trialNote(this.game, () => (this.closeCheck(), void this.beginTrial()), this.closeCheck);
     this.addChild(this.check);
   }
 
@@ -171,6 +179,10 @@ export class WelcomeScene extends Scene {
       haptics.success();
       sfx.pop(this.game.sound, 1.3);
       this.go(this.page + 1);
+    } else if (r === 'failed' && !this.check) {
+      const note = { title: tr('trialNotStarted'), body: tr('trialNotStartedBody'), button: tr('close') };
+      this.check = new NoteCard(this.game, note, this.closeCheck, this.closeCheck);
+      this.addChild(this.check);
     }
   }
 

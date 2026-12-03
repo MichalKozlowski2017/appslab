@@ -138,6 +138,47 @@ export class AdultCheck extends Container {
   }
 }
 
+/** Short message for the parent with one button, over the whole screen. */
+export class NoteCard extends Container {
+  private readonly ok: Button;
+
+  constructor(game: Game, note: { title: string; body: string; button: string }, onOk: () => void, onClose: () => void) {
+    super();
+    const { width: w, height: h } = game.view;
+    const dim = new Graphics().rect(0, 0, w, h).fill({ color: num(PT.dim), alpha: 0.6 });
+    dim.eventMode = 'static';
+    dim.on('pointertap', onClose);
+    const cw = Math.min(700, w - 40);
+    const text = (s: string, size: number, color: string, weight: '700' | '900') =>
+      new Text({ text: s, style: { fontFamily: GAME_FONT, fontSize: size, fill: color, fontWeight: weight, align: 'center', lineHeight: size * 1.35, wordWrap: true, wordWrapWidth: cw - 90 }, resolution: game.pixelRatio, anchor: { x: 0.5, y: 0 } });
+    const title = text(note.title, 38, PT.ink, '900');
+    const body = text(note.body, 27, PT.soft, '700');
+    const ch = 40 + title.height + 14 + body.height + 28 + 92 + 40;
+    title.y = -ch / 2 + 40;
+    body.y = title.y + title.height + 14;
+    this.ok = new Button({ label: note.button, width: 360, height: 92, color: PT.good, fontFamily: GAME_FONT, fontSize: 32, flat: true, resolution: game.pixelRatio, onTap: onOk });
+    this.ok.position.set(0, ch / 2 - 40 - 46);
+    const card = new Graphics().roundRect(-cw / 2, -ch / 2, cw, ch, 36).fill({ color: num(PT.sheet) }).stroke({ color: num(PT.sheetStroke), width: 5 });
+    card.position.set(w / 2, h / 2);
+    card.eventMode = 'static';
+    card.addChild(title, body, this.ok);
+    this.addChild(dim, card);
+  }
+
+  tick(dt: number): void {
+    this.ok.tick(dt);
+  }
+}
+
+/** Right before Apple's purchase sheet for the free trial: the sheet looks like a payment, so say first that it isn't. */
+export function trialNote(game: Game, onStart: () => void, onClose: () => void): NoteCard {
+  const note = { title: tr('trialNoteTitle'), body: tr('trialNoteBody', { n: TRIAL_DAYS }), button: tr('trialNoteStart') };
+  return new NoteCard(game, note, onStart, () => {
+    track('funnel', { step: 'trial_start', result: 'closed' });
+    onClose();
+  });
+}
+
 export class ParentGate extends Container {
   private readonly ring = new Graphics();
   /** "Something new for the parent" dot (after a few play days since the last visit). */
@@ -267,6 +308,8 @@ export class ParentPanel extends Container {
   private readonly onUnlock: () => void;
   /** Adult gate (multiplication) before a purchase and before sending anything outside the app (a Kids category requirement). */
   private readonly askAdult: (then: () => void) => void;
+  /** Says what the store's window is about before the trial starts (iOS), then continues. */
+  private readonly explainTrial: (then: () => void) => void;
   private storePrice: string | null = null;
   private shopNote = '';
   private buying = false;
@@ -300,11 +343,12 @@ export class ParentPanel extends Container {
   private confirmReset = false;
   private version = 0;
 
-  constructor(game: Game, onClose: () => void, onUnlock: () => void = () => {}, askAdult: (then: () => void) => void = (then) => then()) {
+  constructor(game: Game, onClose: () => void, onUnlock: () => void = () => {}, askAdult: (then: () => void) => void = (then) => then(), explainTrial: (then: () => void) => void = (then) => then()) {
     super();
     this.game = game;
     this.onClose = onClose;
     this.askAdult = askAdult;
+    this.explainTrial = explainTrial;
     this.onUnlock = onUnlock;
     void price().then((p) => {
       this.storePrice = p;
@@ -508,7 +552,7 @@ export class ParentPanel extends Container {
       }
       if (!t.started) {
         const sw = Math.min(440, iw);
-        const st = this.button(tr('startTrialButton', { n: TRIAL_DAYS }), sw, PT.good, () => this.askAdult(() => void this.doStartTrial()), 80, 27);
+        const st = this.button(tr('startTrialButton', { n: TRIAL_DAYS }), sw, PT.good, () => this.askAdult(() => this.explainTrial(() => void this.doStartTrial())), 80, 27);
         st.position.set(sw / 2, h + 40);
         c.addChild(st);
         h += 100;
@@ -638,7 +682,7 @@ export class ParentPanel extends Container {
     if (result === 'bought') {
       haptics.success();
       this.onUnlock();
-    } else this.shopNote = result === 'pending' ? tr('purchasePending') : this.storePrice ? tr('purchaseWasNotCompleted') : tr('storeUnavailableNoInternet');
+    } else this.shopNote = result === 'pending' ? tr('purchasePending') : `${tr('trialNotStarted')}. ${tr('trialNotStartedBody')}`;
     this.render();
   }
 

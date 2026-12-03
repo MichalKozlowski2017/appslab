@@ -56,14 +56,24 @@ export async function ownedSince(id: string): Promise<string | null> {
 /** Wynik zakupu: kupione, czeka (zgoda rodzica „Poproś o zakup”, płatność gotówką) albo nie doszło do skutku. */
 export type BuyResult = 'bought' | 'pending' | 'failed';
 
-/** Zakup; „pending” rozstrzyga się później (sprawdza to `owns` przy starcie gry). */
-export async function buy(id: string): Promise<BuyResult> {
+/** Did the buyer close the store's window (and not a store error)? iOS: "User cancelled", Android: code USER_CANCELED. */
+export function isCancelled(e: unknown): boolean {
+  const { code, message } = (e ?? {}) as { code?: string; message?: string };
+  return /user[ _]cancell?ed/i.test(`${code ?? ''} ${message ?? ''}`);
+}
+
+/**
+ * Zakup; „pending” rozstrzyga się później (sprawdza to `owns` przy starcie gry).
+ * `onCancel`: called before 'failed' when the buyer closed the store's window.
+ */
+export async function buy(id: string, onCancel?: () => void): Promise<BuyResult> {
   if (!isNative()) return 'failed';
   try {
     const t = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP, quantity: 1 });
     if (platformName() !== 'ios' && t?.purchaseState === '0') return 'pending';
     return (await owns(id)) ? 'bought' : 'failed';
   } catch (e) {
+    if (isCancelled(e)) onCancel?.();
     return /pending|deferred/i.test(String((e as { message?: string })?.message ?? e)) ? 'pending' : 'failed';
   }
 }
