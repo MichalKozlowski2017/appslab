@@ -22,6 +22,12 @@ def bed_model(name, wood, cover, cover_dark, sheet, pillow):
     p.add(place(board), wood)
     p.add(badge(rect(1.02, 0.42, 0.1, 4)(0, 0), 0.09, 0.04, n_in=2, back=True).turn(y=90).move(w / 2 - 0.09, 0.3, 0), wood)
     p.add(box(w - 0.14, 0.17, d - 0.07, 0.05, 2, (2, 1, 1)).move(0, 0.1, 0), wood)
+    bedding(p, w, d, top, cover, cover_dark, sheet, pillow)
+    return p
+
+
+def bedding(p, w, d, top, cover, cover_dark, sheet, pillow):
+    """Mattress, patchwork quilt and a pillow with ears. The kitten lies at y = top."""
     p.add(box(w - 0.18, 0.215, d - 0.07, 0.07, 2, (3, 1, 2)).move(-0.005, 0.232, 0), sheet)
     # Quilt hanging over both long sides.
     hz = d / 2 - 0.012
@@ -42,7 +48,6 @@ def bed_model(name, wood, cover, cover_dark, sheet, pillow):
     p.add(pil, pillow)
     for z in (-0.24, 0.24):
         p.add(egg(0.05, 0.1, 0.075, 8, 6, 0.4).turn(z=38).move(-0.735, top + 0.17, z), pillow, crease=180)
-    return p
 
 
 def wardrobe():

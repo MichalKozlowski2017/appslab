@@ -19,10 +19,11 @@ import play  # noqa: E402
 import extra  # noqa: E402
 import wear  # noqa: E402
 import balcony  # noqa: E402
+import luxury  # noqa: E402
 
 only = open(os.path.join(work, "only.txt")).read().split()
 failed = 0
-for module in (kitchen, bathroom, living, bedroom, care, play, extra, wear, balcony):
+for module in (kitchen, bathroom, living, bedroom, care, play, extra, wear, balcony, luxury):
     for name, make in module.PROPS.items():
         if only and name not in only and module.__name__ not in only:
             continue

@@ -272,6 +272,11 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   ...(['living', 'kitchen', 'bath', 'bedroom'] as const).flatMap((room) =>
     (['peach', 'mint', 'sky', 'lilac', 'honey', 'rose'] as const).filter((w) => !(room === 'living' && w === 'sky') && w !== { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' }[room])
       .map((w) => ({ slot: `wall-${room}`, piece: w, price: WALL_PRICE }))),
+  // What is left to save up for when everything else is there.
+  { slot: 'sofa', piece: 'sofa-rainbow', price: FURNITURE['sofa-rainbow'].price },
+  { slot: 'bathtub', piece: 'bathtub-shell', price: FURNITURE['bathtub-shell'].price },
+  { slot: 'bed', piece: 'bed-royal', price: FURNITURE['bed-royal'].price },
+  { slot: 'cat-tree', piece: 'cat-tree-blossom', price: FURNITURE['cat-tree-blossom'].price },
   { slot: 'pet-bed', piece: 'pet-bed-mint', price: 0 },
 ].filter((w) => w.price > 0);
 export const SHOP_TOTAL = WISHES.reduce((sum, w) => sum + w.price, 0);

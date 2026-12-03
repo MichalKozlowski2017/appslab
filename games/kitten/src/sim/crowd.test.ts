@@ -92,9 +92,9 @@ describe('who plays', () => {
     }
   });
 
-  it('the whole shop takes 6 to 9 weeks to the ordinary player and the two-minute player is not far behind', () => {
-    for (const [name, lo, hi] of [['regular', 40, 66], ['two minutes', 49, 80]] as const) {
-      const done = runs(name, 110).map((r) => r.bought.at(-1)!.day);
+  it('the whole shop takes 9 to 13 weeks to the ordinary player and the two-minute player is not far behind', () => {
+    for (const [name, lo, hi] of [['regular', 63, 91], ['two minutes', 75, 112]] as const) {
+      const done = runs(name, 130).map((r) => r.bought.at(-1)!.day);
       expect(mean(done), name).toBeGreaterThan(lo);
       expect(mean(done), name).toBeLessThan(hi);
     }

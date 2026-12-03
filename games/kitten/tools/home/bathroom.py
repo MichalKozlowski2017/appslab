@@ -97,8 +97,8 @@ def washer():
     return p
 
 
-def bathtub():
-    p = Prop("bathtub")
+def bathtub(name="bathtub", light=SKY, deep=SKY_DEEP, mark=MILK):
+    p = Prop(name)
     w, d, h = 1.5, 0.75, 0.55
     out = rect(w, d, 0.35, 6, 2)
     prof = curve([(0.3, 0.085), (0.17, 0.085, 0.08), (0.075, 0.3, 0.2), (0.05, 0.47, 0.02), (0.0, 0.485, 0.03), (0.0, 0.55, 0.03), (0.07, 0.55, 0.03), (0.105, 0.4, 0.1), (0.17, 0.14, 0.09), (0.3, 0.14)], 2)
@@ -108,7 +108,7 @@ def bathtub():
     row = np.repeat(np.arange(len(prof) - 1), n)
     row = np.concatenate([row, [-1] * n, [99] * n])
     lip = next(i for i, q in enumerate(prof) if q[1] > 0.46)
-    p.add(tub, faces(lambda v: pick(row > lip, MILK, rgb(SKY_DEEP) * (1 - v[:, 1:2]) + rgb(SKY) * v[:, 1:2])), True, ao=0.75)
+    p.add(tub, faces(lambda v: pick(row > lip, MILK, rgb(deep) * (1 - v[:, 1:2]) + rgb(light) * v[:, 1:2])), True, ao=0.75)
     # Paw-shaped feet.
     for x in (-0.46, 0.46):
         for z in (-0.17, 0.2):
@@ -117,7 +117,7 @@ def bathtub():
             if z > 0:
                 for t in (-0.042, 0, 0.042):
                     p.add(egg(0.026, 0.026, 0.026, 7, 4).move(x + t, 0.03, z + 0.078), "#ffd98f", True)
-    p.add(stick(badge(heart(0.15), 0.012, n_in=2).move(0, 0.31), tub), MILK)
+    p.add(stick(badge(heart(0.15), 0.012, n_in=2).move(0, 0.31), tub), mark)
     # Foam: soft mound with bubbles.
     rng = random.Random(2)
     p.pivot("foam", 0, 0.4, 0)

@@ -199,9 +199,10 @@ export const pl = {
     'bed-mint': 'Miętowe łóżko', 'bed-honey': 'Miodowe łóżko', 'pet-bed-mint': 'Miętowe legowisko', lamp: 'Lampa', fountain: 'Fontanna', tunnel: 'Tunel', aquarium: 'Akwarium',
     lantern: 'Lampa księżyc', 'xmas-tree': 'Choinka', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'window-seat': 'Siedzisko przy oknie', 'rug-cat': 'Koci dywanik',
     garland: 'Światełka', feeder: 'Podajnik karmy', hammock: 'Hamak na balkon',
+    'sofa-rainbow': 'Tęczowa kanapa', 'bathtub-shell': 'Wanna muszla', 'bed-royal': 'Królewskie łóżko', 'cat-tree-blossom': 'Kwitnąca wiśnia',
   } satisfies Record<FurnitureId, string>,
   /** What was there before the shop. */
-  standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', carton: 'Karton' } as Partial<Record<PropId, string>>,
+  standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', bathtub: 'Niebieska wanna', carton: 'Karton' } as Partial<Record<PropId, string>>,
   collars: { teal: 'Sama obroża', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
   insteadOf: (name: string) => `zamiast: ${name}`,
   shopHats: 'Na głowę',

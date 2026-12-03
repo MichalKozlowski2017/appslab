@@ -117,23 +117,23 @@ describe('balance goals', () => {
     expect(chores(life).total).toBeGreaterThanOrEqual(3);
   });
 
-  it('buttons: 3 to 10 in the morning, the first piece or collar in the first two days, the whole shop in seven to nine weeks', () => {
-    const runs = seeds.map((seed) => play(PLAYERS.regular, 90, seed));
+  it('buttons: 3 to 10 in the morning, the first piece or collar in the first two days, the whole shop in nine to thirteen weeks', () => {
+    const runs = seeds.map((seed) => play(PLAYERS.regular, 91, seed));
     for (const run of runs) {
       expect(Math.min(...run.pays)).toBeGreaterThanOrEqual(3);
       expect(Math.max(...run.pays)).toBeLessThanOrEqual(10);
       expect(run.bought[0]!.day).toBeLessThanOrEqual(2);
       expect(run.bought.length).toBeGreaterThan(30);
       const done = run.bought.at(-1)!.day;
-      expect(done).toBeGreaterThanOrEqual(40);
-      expect(done).toBeLessThanOrEqual(66);
+      expect(done).toBeGreaterThanOrEqual(63);
+      expect(done).toBeLessThanOrEqual(91);
       // Medicine comes from what is left over, so it does not hold the shop back by more than a few days.
       expect(run.medicine / 90).toBeLessThan(1);
     }
     const income = mean(runs.map((run) => run.earned / 90));
     expect(income).toBeGreaterThan(10);
     expect(income).toBeLessThan(16);
-    expect(SHOP_TOTAL / income).toBeLessThan(66);
+    expect(SHOP_TOTAL / income).toBeLessThan(91);
   });
 
   it('nobody is ever beyond help: dry food and the home remedy cost nothing', () => {
