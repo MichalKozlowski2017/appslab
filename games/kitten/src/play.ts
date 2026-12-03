@@ -476,6 +476,7 @@ export class Play {
     const skill = life.tricks[trick] ?? 0;
     if (skill < 3 && !life.stock.treat) return this.tell(pl.noTreats);
     if (skill < 3 && !willEat(life)) return this.tell(pl.fullBelly);
+    if (mind.gift && mind.mouth === mind.gift) return this.hud.remind();
     if (!mind.perform(trick)) return mind.mood === 'happy' || mind.mood === 'content' ? this.tell(pl.occupied) : this.tellMood();
     this.voice.trill();
     haptics.success();

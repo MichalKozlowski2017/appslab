@@ -29,6 +29,8 @@ const REMEDY_ICONS: Record<Remedy, string> = {
   charcoal: 'pill-jar', massage: 'paw', shampoo: 'shampoo', ointment: 'ointment', paste: 'paste', drops: 'drops', warmth: 'blanket',
 };
 const PAID = (Object.keys(REMEDIES) as Remedy[]).filter((r) => REMEDIES[r].price > 0);
+/** Furniture to save up for has its own shelf. */
+const DREAM_PRICE = 50;
 const EXAM_SECONDS = 1.5;
 const CURE_SECONDS = 2.2;
 
@@ -111,7 +113,7 @@ export class Menus {
         },
       };
     });
-    showSheet(pl.sheets.clinic, [{ label: news, cards: instruments }, { label: pl.thenCure, cards: remedies }]);
+    showSheet(pl.sheets.clinic, [{ label: news, cards: instruments }, ...(clues.size ? [{ label: pl.thenCure, cards: remedies }] : [])]);
   }
 
   shop(again = false): void {
@@ -131,7 +133,8 @@ export class Menus {
     };
     const here = this.actions.room();
     const standard = (id: FurnitureId) => FURNITURE[id].slot;
-    const pieces = Object.keys(FURNITURE) as FurnitureId[];
+    const pieces = (Object.keys(FURNITURE) as FurnitureId[]).sort((a, b) => FURNITURE[a].price - FURNITURE[b].price);
+    const furniture = (ids: FurnitureId[]) => ids.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price));
     showSheet(pl.sheets.shop(life.buttons), [
       {
         label: pl.shopHats, icon: 'shop/hat-bow',
@@ -144,10 +147,11 @@ export class Menus {
       {
         label: pl.shopFurniture, icon: 'sofa',
         cards: [
-          ...pieces.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price)),
+          ...furniture(pieces.filter((id) => FURNITURE[id].price < DREAM_PRICE)),
           ...[...new Set(pieces.map(standard))].filter((slot) => pl.standard[slot] && life.decor[slot] && life.decor[slot] !== slot).map((slot) => decor(slot, slot, pl.standard[slot]!, { icon: `shop/${slot}` }, 0)),
         ],
       },
+      { label: pl.shopDreams, icon: 'star', cards: furniture(pieces.filter((id) => FURNITURE[id].price >= DREAM_PRICE)) },
       { label: pl.shopCollars, icon: 'collar', cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { tint: [COLLARS[id], COLLARS[id]] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
       ...(here === 'balcony' ? [] : [{
         label: pl.shopWalls(pl.rooms[here]), icon: 'wallpaper',

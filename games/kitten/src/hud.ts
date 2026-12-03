@@ -248,6 +248,13 @@ export class Hud {
     return this.asked !== null && this.shrinkIn > 0;
   }
 
+  /** The kitten waits for an answer before anything else. */
+  remind(): void {
+    if (!this.asked) return;
+    this.ask(...this.asked);
+    this.note.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], 320);
+  }
+
   /** The question has its answer. */
   settle(): void {
     this.asked = null;

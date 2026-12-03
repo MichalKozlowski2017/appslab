@@ -165,7 +165,7 @@ export class Flat {
     const { turn = placed.turn, scale = 1, x = 0, z = 0, thin = false } = FIT[file] ?? {};
     model.traverse((o) => {
       if ((o as Mesh).isMesh) {
-        o.castShadow = !CEILING[placed.id];
+        o.castShadow = !CEILING[placed.id] && file !== 'garland';
         o.receiveShadow = true;
       }
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });

@@ -17,7 +17,7 @@ const turned = (x: number, y: number, z: number) => new Quaternion().setFromEule
 /** How each thing sits in the mouth. */
 const GRIP: Record<ThingId, { x: number; y: number; z: number; turn: Quaternion }> = {
   sock: { x: -0.05, y: -0.045, z: 0.02, turn: turned(0, 0, -Math.PI / 2 - 0.12) },
-  duck: { x: 0, y: -0.045, z: 0.05, turn: turned(0, Math.PI / 2, 0) },
+  duck: { x: 0, y: -0.085, z: 0.05, turn: turned(0, Math.PI / 2, 0) },
   hat: { x: 0, y: -0.1, z: 0.05, turn: turned(0.2, 0, 0.12) },
   bell: { x: 0, y: -0.085, z: 0.045, turn: turned(0, 0.4, 0) },
   key: { x: 0.02, y: -0.012, z: 0.03, turn: turned(0, 0, 1.35) },

@@ -382,14 +382,14 @@ def garland(name="garland", spans=4, bulb=0.036):
     p = Prop(name, floor=False)
     half = spans * 0.4125
     height = lambda x: 0.34 - 0.26 * abs(math.sin((x + half) / 0.825 * math.pi)) ** 0.75
-    p.add(tube([(x, height(x), 0.03) for x in np.linspace(-half, half, spans * 16 + 1)], 0.007, 5), "#8a7f6a", ao=0)
+    p.add(tube([(x, height(x), 0.03) for x in np.linspace(-half, half, spans * 10 + 1)], 0.007, 4), "#8a7f6a", ao=0)
     p.pivot("glow", 0, 0.2, 0)
     colors = ["#ffd76a", "#ff9f8d", "#fff1c4", "#a9dccb", "#cdb9ea"]
     for i in range(spans * 5):
         x = -half + 0.825 * (i + 0.5) / 5
         y = height(x)
-        p.add(tube([(x, y, 0.03), (x, y - 0.03, 0.03)], bulb * 0.4, 7), "#8a7f6a", True, ao=0)
-        p.add(egg(bulb, bulb * 1.35, bulb, 12, 8).move(x, y - 0.03 - bulb, 0.03), colors[i % 5], True, "glow", ao=0)
+        p.add(tube([(x, y, 0.03), (x, y - 0.03, 0.03)], bulb * 0.4, 5), "#8a7f6a", True, ao=0)
+        p.add(egg(bulb, bulb * 1.35, bulb, 10, 6).move(x, y - 0.03 - bulb, 0.03), colors[i % 5], True, "glow", ao=0)
     for i in range(1, spans):
         p.add(badge(star(0.13), 0.024, 0.014, back=True).move(-half + i * 0.825, 0.35, 0.03), HONEY, True)
     return p

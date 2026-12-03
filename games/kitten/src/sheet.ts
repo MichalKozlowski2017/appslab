@@ -37,6 +37,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   panel.append(shut, element('strong', '', title));
   const jumps = element('div', 'jumps');
   if (groups.some((g) => g.icon)) panel.append(jumps);
+  const shelves: [HTMLElement, HTMLElement][] = [];
   for (const { label, icon: sign, cards } of groups) {
     const heading = element('p', '', label ?? '');
     if (label) panel.append(heading);
@@ -44,6 +45,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
       const jump = element('button', '', icon(sign, label));
       jump.addEventListener('click', () => panel.scrollTo({ top: heading.offsetTop - jumps.offsetHeight - 4, behavior: 'smooth' }));
       jumps.append(jump);
+      shelves.push([heading, jump]);
     }
     const grid = element('div', 'cards');
     for (const card of cards) {
@@ -71,6 +73,12 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
     }
     panel.append(grid);
   }
+  const mark = () => {
+    const line = panel.scrollTop + jumps.offsetHeight + 60;
+    const at = panel.scrollTop + panel.clientHeight > panel.scrollHeight - 4 ? shelves.length - 1 : shelves.filter(([heading]) => heading.offsetTop < line).length - 1;
+    shelves.forEach(([, jump], i) => jump.classList.toggle('on', i === Math.max(0, at)));
+  };
+  panel.addEventListener('scroll', mark);
   const sheet = element('div', 'sheet', panel);
   sheet.addEventListener('click', (e) => {
     if (e.target === sheet) close();
@@ -81,6 +89,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   sheet.getBoundingClientRect();
   sheet.classList.add('shown');
   if (again) panel.scrollTop = scrolled;
+  mark();
 }
 
 /** The part of the screen it covers, 0..1. */

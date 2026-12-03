@@ -76,12 +76,12 @@ def awning():
 def plant_bench():
     p = Prop("plant-bench")
     for z in (-0.1, 0.1):
-        p.add(slab(1.62, 0.045, 0.18, 0.05, 0.015, 4, 2).move(0, 0.4, z), WOOD)
+        p.add(slab(1.62, 0.045, 0.18, 0.05, 0.015, 4, 2).move(0, 0.55, z), WOOD)
     for x in (-0.66, 0.66):
         for z in (-0.12, 0.12):
-            p.add(tube([(x, 0.4, z), (x * 1.06, 0.0, z * 1.2)], 0.026, 9), WOOD_DEEP)
-        p.add(box(0.05, 0.05, 0.28, 0.015, 1).move(x, 0.34, 0), WOOD_DEEP)
-    p.add(box(1.3, 0.04, 0.05, 0.015, 1).move(0, 0.2, 0), WOOD_DEEP)
+            p.add(tube([(x, 0.55, z), (x * 1.06, 0.0, z * 1.2)], 0.026, 9), WOOD_DEEP)
+        p.add(box(0.05, 0.05, 0.28, 0.015, 1).move(x, 0.49, 0), WOOD_DEEP)
+    p.add(box(1.3, 0.04, 0.05, 0.015, 1).move(0, 0.27, 0), WOOD_DEEP)
     # A crate with bulbs and little tools below.
     p.add(slab(0.4, 0.15, 0.24, 0.03, 0.012, 3, 1).move(-0.34, 0.0, 0.02), HONEY_LIGHT)
     for i in range(5):

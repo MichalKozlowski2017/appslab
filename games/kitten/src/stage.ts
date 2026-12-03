@@ -1,5 +1,6 @@
 import { Loop, Rng } from '@appslab/core';
 import { Color, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
+import { Quality } from './sim/quality.ts';
 
 export interface View {
   width: number;
@@ -66,8 +67,12 @@ export class Stage {
 
   start(): void {
     let last = performance.now();
+    const quality = new Quality(this.renderer.getPixelRatio());
     this.renderer.setAnimationLoop((now: number) => {
-      this.loop.tick(Math.max(0, now - last) / 1000);
+      const dt = Math.max(0, now - last) / 1000;
+      this.loop.tick(dt);
+      // Pictures taken by a test stay sharp, however slow its computer is.
+      if (!navigator.webdriver && this.hook.ready && quality.frame(dt)) this.renderer.setPixelRatio(quality.ratio);
       last = now;
       this.hook.frames++;
     });
