@@ -5,9 +5,13 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>pl</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pl</string>
+	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Saves your result card to Photos when you choose Save Image.</string>
+	<string>Pozwala zapisać kartę z wynikiem w Zdjęciach.</string>
 	<key>CFBundleDisplayName</key>
         <string>Na Literę</string>
 	<key>CFBundleExecutable</key>

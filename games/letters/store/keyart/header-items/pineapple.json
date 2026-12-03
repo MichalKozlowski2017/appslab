@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-sprite.json",
+  "IMAGE": "",
+  "PROMPT": "one whole pineapple with green leaves, upright, hand drawn marker and ballpoint illustration, thick navy blue ballpoint pen outlines (#24304a), slightly wobbly lines, bold marker colouring, flat colors, no gradients, no gloss, no text, no letters, no words, no logos, no labels, no writing, centered, single object, plain light gray background",
+  "NEGATIVE": "",
+  "SEED": 500,
+  "WIDTH": 1024,
+  "HEIGHT": 1024,
+  "PREFIX": "pineapple",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T09:09:45.168Z"
+}
