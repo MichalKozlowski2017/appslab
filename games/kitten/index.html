@@ -53,7 +53,6 @@
       .seeking .tools { transform: translateY(170px); opacity: 0; }
       .seeking .finish button { width: auto; height: 44px; padding: 0 22px; font-size: 17px; }
       .busy .tools, .busy .rooms { transform: translateY(170px); opacity: 0; }
-      .busy .bubble { opacity: 0; }
       .busy .status, .busy .purse { opacity: 0; pointer-events: none; }
       .bubble { position: fixed; left: 6px; top: -96px; width: 74px; height: 70px; display: grid; place-items: center; border-radius: 50%; background: #fffdf8; box-shadow: 0 6px 14px rgb(94 48 20 / 0.2); opacity: 0; scale: 0.5; transition: opacity 0.2s, scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); pointer-events: none; }
       .bubble::before, .bubble::after { content: ''; position: absolute; border-radius: 50%; background: #fffdf8; }
@@ -61,6 +60,7 @@
       .bubble::after { width: 8px; height: 8px; left: -5px; bottom: -18px; }
       .bubble img { width: 44px; height: 44px; }
       .bubble.shown { opacity: 1; scale: 1; }
+      .busy .bubble { opacity: 0; scale: 0.5; }
       .in-hand { --fill: 0%; position: fixed; left: -42px; top: -78px; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(#ff8473 var(--fill), transparent 0); opacity: 0; pointer-events: none; }
       .in-hand::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: rgb(255 250 242 / 0.85); }
       .in-hand img { position: relative; width: 58px; height: 58px; }
@@ -114,6 +114,10 @@
       .ghost.shown { opacity: 1; }
       .ghost svg { display: block; filter: drop-shadow(0 4px 5px rgb(94 48 20 / 0.35)); animation: pull 2.2s ease-in-out infinite; }
       @keyframes pull { 0% { transform: none; opacity: 0; } 15% { transform: none; opacity: 1; } 30% { transform: scale(0.88); } 70% { transform: translate(90px, -50px) scale(0.88); opacity: 1; } 85%, 100% { transform: translate(100px, -60px); opacity: 0; } }
+      .card { z-index: 2; top: calc(env(safe-area-inset-top) + 34px); box-shadow: 0 5px 0 #e6c8a8, 0 0 0 100vmax rgb(94 48 20 / 0.22); }
+      body:has(.card) :is(.status, .purse, .tools, .rooms) { opacity: 0; pointer-events: none; }
+      .card .portrait { display: block; width: calc(100% + 36px); aspect-ratio: 16 / 10; margin: -13px -18px 12px; object-fit: cover; border-radius: 24px 24px 0 0; background: #ffd9bd; }
+      @media (max-height: 900px) { .card.typing .portrait { aspect-ratio: auto; height: 84px; } }
       .card input { width: 100%; box-sizing: border-box; margin: 12px 0 10px; height: 52px; border: 2px solid #f0cfb0; border-radius: 16px; background: #fff; color: #6b3520; font: 600 21px ui-rounded, system-ui, sans-serif; text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
       .card input:focus { border-color: #ff9f8d; }
       .card input::placeholder { color: #dcc0aa; }

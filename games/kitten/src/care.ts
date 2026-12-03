@@ -48,6 +48,8 @@ export class Care {
   private readonly messes: Messes;
   private tick = 0;
   private thinkIn = 4;
+  /** First things first: the morning gift comes before wishes. */
+  private dreamIn = 15;
   private holding = 0;
   private gone = false;
   private warned = false;
@@ -95,6 +97,7 @@ export class Care {
     const eaten = foodBefore - mind.food;
     if (eaten > 0 && mind.activity !== 'walk') bite(life, mind.food === 0 ? life.bowl.amount : eaten);
     this.tick += dt;
+    this.dreamIn -= dt;
     if (this.tick > 1) {
       this.tick = 0;
       pass(life, Date.now(), false);
@@ -224,7 +227,7 @@ export class Care {
   /** Something new it would like to do. */
   private dream(busy: boolean): void {
     const { life, hud, mind, name, stage } = this.world;
-    if (busy || mind.gift || mind.asleep || !hud.quiet) return;
+    if (this.dreamIn > 0 || busy || mind.gift || mind.asleep || !hud.quiet) return;
     const wish = dream(life, Date.now(), stage.rng);
     if (!wish) return;
     hud.say(pl.dreams(name), pl.wishes[wish], 6);

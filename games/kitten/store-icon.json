@@ -1,0 +1,18 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "ref-head.png",
+  "PROMPT": "Front view close-up of the same orange tabby kitten as in the reference image: huge glossy amber eyes, three orange stripes on the forehead, pink blush cheeks, small pink nose, soft rounded toy-like 3D render. Teal sea-green collar with a small golden bell. The head is large and fills almost the whole square frame. Solid flat saturated teal-mint background color #58b0a5 (plain, uniform, edge to edge, no vignette, no frame, no rounded corners, no border), no text.",
+  "NEGATIVE": "",
+  "SEED": 401,
+  "WIDTH": 1024,
+  "HEIGHT": 1024,
+  "PREFIX": "teal",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T21:41:54.991Z",
+  "EDITED": "Background recoloured to a soft teal gradient by hand after generation"
+}

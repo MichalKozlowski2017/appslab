@@ -283,6 +283,7 @@ export function askName(): Promise<string> {
   const card = element('form', 'card');
   const input = document.createElement('input');
   Object.assign(input, { maxLength: 12, autocomplete: 'off', spellcheck: false, ariaLabel: pl.nameLabel, placeholder: pl.names[0], enterKeyHint: 'done' });
+  input.addEventListener('focus', () => card.classList.add('typing'));
   const ideas = element('div', 'ideas');
   for (const name of pl.names) {
     const idea = element('button', '', name);
@@ -291,7 +292,9 @@ export function askName(): Promise<string> {
   }
   const done = element('button', 'done', pl.done);
   done.type = 'submit';
-  card.append(element('strong', '', pl.askName), input, ideas, done);
+  const portrait = element('img', 'portrait');
+  Object.assign(portrait, { src: 'art/welcome.webp', alt: '' });
+  card.append(portrait, element('strong', '', pl.askName), input, ideas, done);
   document.body.append(card);
   return new Promise((resolve) => {
     card.addEventListener('submit', (e) => {

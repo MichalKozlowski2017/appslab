@@ -80,6 +80,11 @@ export class Resident extends Mind {
     this.base = roomX(room);
     this.goal = null;
     if (this.errand?.kind === 'use' && !this.asleep) this.leave();
+    // No audience, no prank.
+    if (this.errand?.kind === 'push' && this.activity !== 'leap') {
+      this.errand = null;
+      if (this.ground > 0) return this.hop(this.foot, 0);
+    }
     if (this.mood === 'offended' || this.asleep || this.errand || this.food > 0 || this.activity === 'leap') return;
     this.goTo(this.base + (this.pos.x > this.base ? 0.35 : -0.35), 0.1);
   }

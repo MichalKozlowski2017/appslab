@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { roomX, STATIONS } from './home.ts';
 import type { MindEvent, Senses } from './mind.ts';
 import { Resident } from './resident.ts';
+import { MUG_HOME, type Thing } from './things.ts';
 
 const nothing: Senses = { touch: null, stroke: 0, toy: null };
 
@@ -47,6 +48,17 @@ describe('kitten at home', () => {
     kitten.follow('bath');
     run(8);
     expect(Math.abs(kitten.pos.x - roomX('bath'))).toBeLessThan(1.7);
+  });
+
+  it('gives up a prank when the player leaves the room', () => {
+    const { kitten, run } = home(3);
+    kitten.wild = 0.9;
+    kitten.things = [{ ...MUG_HOME, id: 'mug', place: 'table', y: 0.7, vx: 0, vy: 0, vz: 0 } as Thing];
+    for (let i = 0; i < 60 * 90 && kitten.activity !== 'push'; i++) kitten.update(1 / 60, nothing);
+    expect(kitten.activity).toBe('push');
+    kitten.follow('kitchen');
+    run(6);
+    expect(kitten.room).toBe('kitchen');
   });
 
   it.each(['tree-top', 'sofa', 'table'] as const)('never flies through the flat on its way from %s', (from) => {

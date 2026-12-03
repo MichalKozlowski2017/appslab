@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "ref-head.png",
+  "PROMPT": "Cozy living room in peach and coral pastel colors, soft toy-like 3D render. The same orange tabby kitten as in the reference image (huge glossy amber eyes, three forehead stripes, pink blush cheeks, teal collar with golden bell) peeks out of a cardboard box with one little paw resting on the box rim, looking at the viewer. Warm lamp light, a coral sofa and a window in the soft-focus background, wide landscape composition, no text, no letters.",
+  "NEGATIVE": "",
+  "SEED": 500,
+  "WIDTH": 960,
+  "HEIGHT": 640,
+  "PREFIX": "welcome",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T21:45:54.036Z"
+}
