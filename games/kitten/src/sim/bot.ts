@@ -4,6 +4,7 @@ import {
 } from './life.ts';
 import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
+import { dream, fulfil, WISH_PAY } from './wishes.ts';
 
 const HOUR = 3_600_000;
 
@@ -187,6 +188,9 @@ export interface Run {
   found: number;
 }
 
+/** Part of the kitten's wishes that a player makes come true. */
+const WISHES_GRANTED = 0.7;
+
 /** In the order a person would want them: cheap and visible first. */
 const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'collar', piece: 'coral', price: COLLAR_PRICE },
@@ -323,6 +327,10 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
     run.earned++;
     run.found++;
   }
+  // Its own dice, so the rest of the visit stays the same with and without wishes.
+  const dice = new Rng(Math.floor(clock / 1000));
+  dream(life, clock, dice);
+  if (length > 0 && p.cleans && life.wish.id && dice.chance(WISHES_GRANTED) && fulfil(life, life.wish.id, clock)) run.earned += WISH_PAY;
   if (life.bladder >= 1) relieve(life);
   return { day, chores: arrival.total, messes: arrival.messes, ill: arrival.ill, minutes };
 }

@@ -4,6 +4,7 @@ import type { PropId, RoomId } from '../sim/home.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
 import type { TrickId } from '../sim/resident.ts';
 import type { Reaction } from '../sim/story.ts';
+import type { WishId } from '../sim/wishes.ts';
 import type { GiftId } from '../sim/things.ts';
 import type { ToolId } from '../hud.ts';
 
@@ -49,6 +50,14 @@ export const pl = {
     hint: { left: ['Miau!', 'Słychać z lewej strony.'], right: ['Miau!', 'Słychać z prawej strony.'] },
   } as Hide,
   giveUp: 'Poddaję się',
+  dreams: (name: string) => `${name} ma ochotę na coś miłego`,
+  wishes: {
+    wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma',
+    sofa: 'Odpoczynek na kanapie', 'tree-top': 'Szczyt drapaka', carton: 'Karton', bed: 'Wielkie łóżko', 'washer-top': 'Widok z pralki', fridge: 'Widok z lodówki', wardrobe: 'Szafa',
+    piano: 'Koncert na pianinie', aquarium: 'Oglądanie rybek', tunnel: 'Tunel', 'cat-shelf': 'Półka wysoko na ścianie',
+  } satisfies Record<WishId, string>,
+  dreamCame: 'O to chodziło!',
+  dreamPay: (buttons: number) => `Guziki dla Ciebie: ${buttons}`,
   clean: 'Czyściutko!',
   combed: 'Futro lśni!',
   done: 'Gotowe',

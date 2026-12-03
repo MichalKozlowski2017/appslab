@@ -12,6 +12,7 @@ import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
 import { Robot } from './robot.ts';
+import { fulfil, WISH_PAY, type WishId } from './sim/wishes.ts';
 import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
 import { cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
@@ -37,6 +38,8 @@ const VISITOR_EVERY = 70;
 const LIFT_AFTER = 0.55;
 /** Let go closer than this to where it was picked up, it lands on the floor. */
 const CARRIED = 60;
+/** Jumps that make a game. */
+const POUNCES = 3;
 const CARRY_PLANE = new Plane(new Vector3(0, 0, 1), -0.2);
 const DAWN_CHECK_SECONDS = 20;
 const SAVE_SECONDS = 15;
@@ -78,6 +81,11 @@ export class Play {
   private readonly butterfly: Butterfly;
   private visitorIn = VISITOR_EVERY;
   private pressed = 0;
+  private using: ToolId | null = null;
+  /** Jumps at the toy since it came out. */
+  private pounces = 0;
+  /** Where the player sent it. */
+  private sent: StationId | null = null;
   private carrying = false;
   /** Where the finger was when it picked the kitten up. */
   private lifted: Pointer | null = null;
@@ -135,7 +143,6 @@ export class Play {
       // The tabs come back under the finger that has just pressed the button.
       go: (room) => this.time > this.freeAt && this.go(room),
       needs: () => {
-        this.hud.showNeeds(6);
         this.menus.profile(story);
       },
       shop: () => this.menus.shop(),
@@ -172,6 +179,7 @@ export class Play {
       served: (food) => this.feed(food),
       trick: (trick) => this.teach(trick),
       room: () => this.room,
+      go: (room) => this.go(room),
     });
     stage.onPointer = (kind, pointer) => this.point(kind, pointer);
     stage.onUpdate = (dt) => this.update(dt);
@@ -300,6 +308,8 @@ export class Play {
   use(id: ToolId): void {
     const { world, mind } = this;
     haptics.tap();
+    this.using = id;
+    this.pounces = 0;
     if (this.care.away && id !== 'scoop' && id !== 'lamp') return this.tellMood();
     if (mind.mood === 'sick' && PLAY.has(id)) return this.tellMood();
     switch (id) {
@@ -364,6 +374,7 @@ export class Play {
     this.chewIn = 0.7;
     this.voice.meow();
     this.hearts.spawn(this.kitten.headPoint());
+    this.grant('treat');
     this.save();
   }
 
@@ -383,6 +394,7 @@ export class Play {
       if (skill === 2) this.tell(pl.trickLearned(pl.trickNames[trick]));
     }
     exercise(life, EFFORT.trick);
+    this.grant('trick');
     this.save();
   }
 
@@ -390,6 +402,18 @@ export class Play {
     if (this.mind.mood === 'sick' || this.mind.mood === 'offended') return this.tellMood();
     this.toybox.letGo();
     this.seek.start();
+  }
+
+  /** The player did something the kitten may have dreamed of. */
+  private grant(id: WishId): void {
+    const { world } = this;
+    if (!fulfil(world.life, id, Date.now())) return;
+    this.hud.say(pl.dreamCame, pl.dreamPay(WISH_PAY), 4);
+    this.puffs.spawn(this.kitten.headPoint(), { color: '#ffd76a', count: 22, size: 0.022, up: 1.4, speed: 0.8, lasts: 1.2 });
+    for (let i = 0; i < 3; i++) this.hearts.spawn(this.kitten.headPoint());
+    this.voice.jingle();
+    haptics.success();
+    this.save();
   }
 
   private switchLamp(): void {
@@ -503,12 +527,17 @@ export class Play {
     if (Math.hypot(dx, pointer.y - start.y) > 30) return;
     const { ray } = this.stage.raycaster;
     const prop = this.flat.under(ray);
-    if (this.seek.on) return this.seek.look(prop, this.kitten.hit(ray) !== null);
+    if (this.seek.on) {
+      if (this.seek.look(prop, this.kitten.hit(ray) !== null)) this.grant('hide');
+      return;
+    }
     if (prop === 'litter-box') return this.use('scoop');
     if (prop === 'bathtub') return this.use('wash');
     const station = this.stationAt(prop);
     if (station && !mind.busy && mind.mood !== 'offended') {
       this.voice.pop();
+      this.sent = station;
+      if (mind.station === station) this.grant(station as WishId);
       return mind.goUse(station);
     }
     if (!ray.intersectPlane(FLOOR_PLANE, this.spot)) return;
@@ -608,7 +637,10 @@ export class Play {
       case 'land':
         this.kitten.bounce(1.6);
         this.voice.thud();
-        if (this.tool) exercise(world.life, EFFORT.land);
+        if (this.tool) {
+          exercise(world.life, EFFORT.land);
+          if (++this.pounces === POUNCES) this.grant(this.using as WishId);
+        }
         return haptics.hit();
       case 'catch':
         this.voice.jingle();
@@ -621,6 +653,7 @@ export class Play {
       case 'fetched':
         this.hearts.spawn(this.kitten.headPoint());
         exercise(world.life, EFFORT.fetched);
+        if (mind.mouth?.id === 'ball') this.grant('ball');
         if (this.isGift(mind.mouth)) this.answer('play');
         return haptics.success();
       case 'pick':
@@ -655,6 +688,8 @@ export class Play {
         return haptics.hit();
       case 'use':
         if (mind.wrecking) this.tell(pl.wrecking);
+        if (this.sent && mind.station === this.sent) this.grant(this.sent as WishId);
+        this.sent = null;
         return;
       case 'left':
         return mind.done ? this.care.left(mind.done) : undefined;
@@ -679,6 +714,7 @@ export class Play {
       case 'annoyed':
         this.kitten.meow();
         this.voice.meow();
+        if (event === 'finished-food' && world.life.bowl.kind === 'wet') this.grant('wet');
         if (event === 'finished-food') for (let i = 0; i < 3; i++) this.hearts.spawn(this.kitten.headPoint());
         return;
     }
@@ -764,7 +800,8 @@ export class Play {
     this.carrying = false;
     this.pressed = 0;
     const prop = onto ? this.flat.under(this.stage.raycaster.ray) : null;
-    mind.put(prop === 'bathtub' ? 'tub' : this.stationAt(prop));
+    this.sent = prop === 'bathtub' ? 'tub' : this.stationAt(prop);
+    mind.put(this.sent);
     if (prop === 'bathtub') this.begin(new Bathing(this.world));
   }
 
@@ -779,6 +816,7 @@ export class Play {
     if (!tool.done) return;
     this.begin(null);
     if (tool instanceof Bathing || tool instanceof Brushing) this.cheer();
+    if (tool instanceof Brushing) this.grant('brush');
   }
 
   /** Freshly combed, washed or treated: pleased with itself. */

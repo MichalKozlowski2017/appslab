@@ -54,17 +54,21 @@ export class HideAndSeek {
     hud.say(...pl.hide.count, 3);
   }
 
-  /** The player looks behind something, or sees the kitten itself. */
-  look(prop: PropId | null, seen: boolean): void {
+  /** The player looks behind something, or sees the kitten itself. True when it is found. */
+  look(prop: PropId | null, seen: boolean): boolean {
     const { spot, world } = this;
-    if (!spot || this.dark > 0) return;
-    if (seen) return this.end(true);
-    if (!prop || !HIDEOUTS.some((h) => h.prop === prop)) return;
+    if (!spot || this.dark > 0) return false;
+    if (seen || prop === spot.prop) {
+      if (prop) world.flat.shake(prop);
+      this.end(true);
+      return true;
+    }
+    if (!prop || !HIDEOUTS.some((h) => h.prop === prop)) return false;
     world.flat.shake(prop);
     haptics.hit();
     world.voice.thud();
-    if (prop === spot.prop) this.end(true);
-    else world.hud.say(...pl.hide.wrong(++this.looked), 2.5);
+    world.hud.say(...pl.hide.wrong(++this.looked), 2.5);
+    return false;
   }
 
   end(found: boolean): void {

@@ -2,6 +2,8 @@ import { clamp, haptics } from '@appslab/core';
 import { NEED_ICONS } from './hud.ts';
 import type { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
+import { WISH_ICONS } from './menus.ts';
+import { dream } from './sim/wishes.ts';
 import type { Messes } from './messes.ts';
 import { COLLARS, type CollarId, type HatId } from './sim/decor.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
@@ -99,6 +101,7 @@ export class Care {
       if (mind.asleep) life.tired = Math.max(0, life.tired - 1 / 90);
       this.show();
       if (!busy) this.toilet();
+      this.dream(busy);
     }
     this.look(dt);
     this.think(dt, busy);
@@ -173,6 +176,7 @@ export class Care {
     hud.setNeed('fun', life.fun);
     hud.setNeed('love', life.love);
     hud.setCoins(life.buttons);
+    hud.setWish(life.wish.id && !this.away ? WISH_ICONS[life.wish.id] : null);
     this.announce();
     const calls: Record<RoomId, boolean> = {
       kitchen: (life.food < 0.3 && life.bowl.amount < 0.05) || this.stale,
@@ -217,13 +221,24 @@ export class Care {
     });
   }
 
+  /** Something new it would like to do. */
+  private dream(busy: boolean): void {
+    const { life, hud, mind, name, stage } = this.world;
+    if (busy || mind.gift || mind.asleep || !hud.quiet) return;
+    const wish = dream(life, Date.now(), stage.rng);
+    if (!wish) return;
+    hud.say(pl.dreams(name), pl.wishes[wish], 6);
+    hud.think(WISH_ICONS[wish], 6);
+  }
+
   /** Now and then it thinks of what it misses. */
   private think(dt: number, busy: boolean): void {
     const { hud, mind } = this.world;
     this.thinkIn -= dt;
     if (this.thinkIn > 0) return;
     this.thinkIn = THINK_EVERY;
-    const thought = THOUGHTS[mind.mood];
+    const { id } = this.world.life.wish;
+    const thought = THOUGHTS[mind.mood] ?? (id && WISH_ICONS[id]);
     if (!thought || busy || mind.asleep || mind.gift) return;
     hud.think(thought);
     haptics.tap();

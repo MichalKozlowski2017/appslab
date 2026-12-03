@@ -6,10 +6,17 @@ import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
 import type { RoomId } from './sim/home.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
+import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
 import type { Story } from './sim/story.ts';
 import { Treating } from './tools/care-tools.ts';
 import type { Tool, World } from './tools/tool.ts';
+
+export const WISH_ICONS: Record<WishId, string> = {
+  wand: 'wand', laser: 'laser', ball: 'ball', mouse: 'mouse', hide: 'carton', brush: 'brush', trick: 'paw', treat: 'treats', wet: 'can',
+  sofa: 'sofa', 'tree-top': 'cat-tree', carton: 'carton', bed: 'bed', 'washer-top': 'washer', fridge: 'fridge', wardrobe: 'wardrobe',
+  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf',
+};
 
 export const INSTRUMENTS = ['magnifier', 'thermometer', 'stethoscope'] as const;
 export type Instrument = (typeof INSTRUMENTS)[number];
@@ -26,6 +33,7 @@ export interface MenuActions {
   work(tool: Tool): void;
   served(food: Food): void;
   trick(trick: TrickId): void;
+  go(room: RoomId): void;
   /** The room the player looks at. */
   room(): RoomId;
 }
@@ -159,7 +167,9 @@ export class Menus {
     });
     const [mood, advice] = pl.moods[mind.mood](name);
     const days = Math.floor(age(life)) + 1;
-    showSheet(name, [{
+    const { id } = life.wish;
+    const wish: Card[] = id ? [{ icon: WISH_ICONS[id], title: pl.wishes[id], text: pl.rooms[wishRoom(id)], badge: `+${WISH_PAY}`, coin: true, pick: () => this.actions.go(wishRoom(id)) }] : [];
+    showSheet(name, [...(id ? [{ label: pl.dreams(name), cards: wish }] : []), {
       label: `${mood}. ${advice}`,
       cards: [
         { icon: NEED_ICONS.food, title: pl.needs.food, meter: Math.min(1, life.food) },

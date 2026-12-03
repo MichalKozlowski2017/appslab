@@ -52,6 +52,7 @@ export class Hud {
   private readonly status = element('button', 'status');
   private readonly purse = element('button', 'purse');
   private readonly coins = element('b', '');
+  private readonly wish = element('i', 'wish');
   private readonly note = element('div', 'note');
   private readonly ghost = element('div', 'ghost');
   private readonly bubble = element('div', 'bubble');
@@ -88,7 +89,7 @@ export class Hud {
       this.status.append(ring);
     }
     const face = element('i', 'face', icon('paw', pl.allNeeds));
-    this.status.prepend(face);
+    this.status.prepend(face, this.wish);
     this.status.addEventListener('click', actions.needs);
     this.purse.append(icon('button-coin', pl.shop), this.coins);
     this.purse.addEventListener('click', actions.shop);
@@ -150,6 +151,14 @@ export class Hud {
     ring.style.setProperty('--fill', percent);
     ring.style.setProperty('--tint', value < LOW ? '#f2604f' : value < 0.6 ? '#f5a93b' : '#58b48a');
     ring.classList.toggle('low', value < LOW);
+  }
+
+  /** What the kitten dreams of, beside its paw. */
+  setWish(name: string | null): void {
+    if (this.wish.dataset.icon === (name ?? '')) return;
+    this.wish.dataset.icon = name ?? '';
+    this.wish.replaceChildren(...(name ? [icon(name)] : []));
+    this.wish.classList.toggle('low', name !== null);
   }
 
   showNeeds(seconds = 5): void {

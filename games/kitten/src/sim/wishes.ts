@@ -1,0 +1,48 @@
+import type { Rng } from '@appslab/core';
+import { type RoomId, stationOf, type StationId } from './home.ts';
+import { build, type Life } from './life.ts';
+
+type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet';
+type Seat = Extract<StationId, 'sofa' | 'tree-top' | 'carton' | 'bed' | 'washer-top' | 'fridge' | 'wardrobe' | 'piano' | 'aquarium' | 'tunnel' | 'cat-shelf'>;
+export type WishId = Play | Seat;
+
+const PLAYS: Record<Play, RoomId> = { wand: 'living', laser: 'living', ball: 'living', mouse: 'bedroom', hide: 'bedroom', brush: 'bath', trick: 'kitchen', treat: 'kitchen', wet: 'kitchen' };
+const SEATS: readonly Seat[] = ['sofa', 'tree-top', 'carton', 'bed', 'washer-top', 'fridge', 'wardrobe', 'piano', 'aquarium', 'tunnel', 'cat-shelf'];
+export const WISH_PAY = 2;
+/** The first visit of the day has two wishes, a later one has the third. */
+const NEXT_AFTER = [4 * 60_000, 3 * 3_600_000, 12 * 3_600_000] as const;
+
+export const wishRoom = (id: WishId): RoomId => (id in PLAYS ? PLAYS[id as Play] : stationOf(id as Seat).room);
+
+/** Things it could ask for with what there is in the flat. */
+export function choices(life: Life): WishId[] {
+  const heavy = build(life) === 'fat';
+  const up = Object.values(life.decor);
+  return [
+    ...(Object.keys(PLAYS) as Play[]).filter((id) => (id !== 'treat' && id !== 'wet') || (life.stock[id] && life.food < 0.9 && !heavy)),
+    ...SEATS.filter((id) => {
+      const { needs, y, tight } = stationOf(id);
+      return (!needs || up.includes(needs)) && !(heavy && (y > 0.6 || tight));
+    }),
+  ];
+}
+
+/** Comes up with a wish when it is time. Never the same one twice in a row. */
+export function dream(life: Life, now: number, rng: Rng): WishId | null {
+  const { wish } = life;
+  if (wish.next > now + NEXT_AFTER[2]) wish.next = now;
+  if (wish.id || now < wish.next || life.ill || life.vetUntil > now) return null;
+  wish.id = rng.pick(choices(life).filter((id) => id !== wish.last));
+  return wish.id;
+}
+
+/** The player did it. True when that was the wish. */
+export function fulfil(life: Life, id: WishId, now: number): boolean {
+  const { wish } = life;
+  if (wish.id !== id) return false;
+  const gap = NEXT_AFTER[wish.done % NEXT_AFTER.length]!;
+  life.wish = { id: null, last: id, done: wish.done + 1, next: now + gap };
+  life.buttons += WISH_PAY;
+  life.love = Math.min(1, life.love + 0.06);
+  return true;
+}
