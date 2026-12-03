@@ -3,6 +3,7 @@ import type { CollarId, FurnitureId, HatId, WallId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
 import type { TrickId } from '../sim/resident.ts';
+import type { StickerId } from '../sim/stickers.ts';
 import type { Reaction } from '../sim/story.ts';
 import type { WishId } from '../sim/wishes.ts';
 import type { GiftId } from '../sim/things.ts';
@@ -61,6 +62,31 @@ export const pl = {
   dreamPay: (buttons: number) => `Guziki dla Ciebie: ${buttons}`,
   photo: 'Zdjęcie',
   album: 'Album',
+  newPhoto: 'Nowe zdjęcie',
+  photos: (count: number) => (count ? `Zdjęcia: ${count}` : 'Zrób pierwsze zdjęcie'),
+  keepsakes: 'Pamiątki',
+  stickers: 'Naklejki',
+  outOf: (count: number, all: number) => `${count} z ${all}`,
+  stickersHint: 'Za każdą naklejkę są guziki',
+  newSticker: (title: string) => `Naklejka: ${title}`,
+  sticker: {
+    gift: ['Pierwszy podarunek', 'Odpowiedz na prezent kotka'],
+    bath: ['Pierwsza kąpiel', 'Wykąp kotka'],
+    photo: ['Sesja zdjęciowa', 'Zrób 3 zdjęcia'],
+    hide: ['Dobry nos', 'Znajdź kotka 5 razy'],
+    catch: ['Wielkie łowy', '30 złapanych zabawek'],
+    scoop: ['Czysta kuweta', 'Wybierz 25 grudek'],
+    week: ['Tydzień razem', 'Bądźcie razem 7 dni'],
+    brush: ['Lśniące futro', 'Wyczesz kotka 10 razy'],
+    tricks: ['Cyrkowe popisy', 'Naucz wszystkich sztuczek'],
+    cure: ['Zdrowy brzuszek', 'Wylecz kotka'],
+    wish: ['Spełnione marzenia', 'Spełnij 20 życzeń'],
+    tidy: ['Lśniący dom', 'Posprzątaj 10 razy'],
+    treasures: ['Skarby z podłogi', 'Odpowiedz na 14 prezentów'],
+    hats: ['Garderoba', 'Kup 4 czapeczki'],
+    month: ['Miesiąc razem', 'Bądźcie razem 30 dni'],
+    home: ['Dom jak z bajki', '12 zakupów do mieszkania'],
+  } satisfies Record<StickerId, Pair>,
   send: 'Wyślij',
   remove: 'Usuń',
   dayNumber: (day: number) => `Dzień ${day}`,
@@ -179,7 +205,7 @@ export const pl = {
   stuck: ['Utknęło!', 'Za dużo brzuszka. Pociągnij kotka.'] as Pair,
   heavy: ['Za wysoko', 'Z takim brzuszkiem ani rusz.'] as Pair,
   brings: (name: string, gift: GiftId) => `${name} przynosi ${{ sock: 'skarpetkę', duck: 'kaczuszkę', hat: 'czapeczkę', bell: 'dzwoneczek', key: 'czyjś klucz' }[gift]}`,
-  choices: { cuddle: 'Głaszcz po głowie', play: 'Wyciągnij i rzuć', take: 'Schowaj do koszyka' } satisfies Record<Reaction, string>,
+  choices: { cuddle: 'Przytul', play: 'Rzuć', take: 'Do koszyka' } satisfies Record<Reaction, string>,
   firstGift: 'Od Ciebie zależy, jaki kotek z tego wyrośnie.',
   stolenBack: 'Prosto z koszyka!',
   remembers: {

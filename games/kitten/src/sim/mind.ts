@@ -372,7 +372,7 @@ export class Mind extends Walker {
           this.errand = null;
           return;
         }
-        if (!this.moveTo(dt, this.here(FRONT), this.pace(true), 0.06)) return this.trot();
+        if (!this.moveTo(dt, this.front, this.pace(true), 0.06)) return this.trot();
         // A cuddler kneads the rug while it waits.
         this.rest(dt, this.wild < 0.35 && errand.time % 8 > 4 ? 'knead' : 'offer');
         if (errand.step++ === 0) this.emit('offer');
@@ -402,6 +402,11 @@ export class Mind extends Walker {
   /** Keeps x inside the room. */
   protected inside(x: number, slack = 0): number {
     return clamp(x, this.base - ROOM.x - slack, this.base + ROOM.x + slack);
+  }
+
+  /** Where it shows things to the player. */
+  protected get front(): Spot {
+    return this.here(FRONT);
   }
 
   protected here({ x, z }: Spot): Spot {

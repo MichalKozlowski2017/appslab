@@ -1,8 +1,10 @@
 import { angleDelta, clamp, damp, type Rng, Spring } from '@appslab/core';
 import {
-  Euler, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, type Ray, type SkinnedMesh, SphereGeometry, TorusGeometry, Vector3,
+  Euler, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, QuadraticBezierCurve3, Quaternion, type Ray, type SkinnedMesh,
+  SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Activity, Mind, Touch } from '../sim/mind.ts';
 import { discard } from '../discard.ts';
 import type { HatId } from '../sim/decor.ts';
@@ -96,7 +98,7 @@ export class Kitten {
     cone.visible = false;
     this.cone = cone;
     this.hat.position.copy(this.crown.position);
-    this.body.bones.head.add(this.mouth, this.crown, cone, this.hat);
+    this.body.bones.head.add(this.mouth, this.crown, cone, this.hat, whiskers());
     model.position.y = 0.5;
     this.rig.add(model);
     this.group.add(this.rig, this.shade);
@@ -402,6 +404,16 @@ export class Kitten {
 }
 
 /** Soft dark spot under the body: grounds the kitten better than the sun's shadow alone. */
+/** Three on each cheek, in the space of the head bone. */
+function whiskers(): Mesh {
+  const hairs = [-1, 1].flatMap((side) => [0.055, 0.004, -0.045].map((lift, i) => new TubeGeometry(new QuadraticBezierCurve3(
+    new Vector3(side * 0.205, 0.112 - i * 0.015, 0.232),
+    new Vector3(side * 0.31, 0.122 - i * 0.018 + lift * 0.6, 0.23),
+    new Vector3(side * 0.43, 0.1 + lift, 0.17),
+  ), 10, 0.0026, 5)));
+  return new Mesh(mergeGeometries(hairs), new MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff3e0', emissiveIntensity: 0.25, roughness: 0.6 }));
+}
+
 function contactShadow(): Mesh<PlaneGeometry, MeshBasicMaterial> {
   const map = paintTexture(64, (ctx) => {
     const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);

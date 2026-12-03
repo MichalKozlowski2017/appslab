@@ -9,6 +9,7 @@ import type { RoomId } from './sim/home.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
+import { count, progress, STICKER_IDS, STICKER_PAY, STICKERS } from './sim/stickers.ts';
 import type { Story } from './sim/story.ts';
 import { Treating } from './tools/care-tools.ts';
 import type { Tool, World } from './tools/tool.ts';
@@ -36,6 +37,7 @@ export interface MenuActions {
   trick(trick: TrickId): void;
   go(room: RoomId): void;
   photo(photo: Photo): void;
+  camera(): void;
   /** The room the player looks at. */
   room(): RoomId;
 }
@@ -173,9 +175,8 @@ export class Menus {
     const days = Math.floor(age(life)) + 1;
     const { id } = life.wish;
     const wish: Card[] = id ? [{ icon: WISH_ICONS[id], title: pl.wishes[id], text: pl.rooms[wishRoom(id)], badge: `+${WISH_PAY}`, coin: true, pick: () => this.actions.go(wishRoom(id)) }] : [];
-    const photos = this.album.photos.map((photo): Card => ({ photo: photo.src, title: pl.dayNumber(photo.day), pick: () => this.actions.photo(photo) })).reverse();
     showSheet(name, [...(id ? [{ label: pl.dreams(name), cards: wish }] : []), {
-      label: `${mood}. ${advice}`,
+      label: `${mood}${/\p{L}$/u.test(mood) ? '.' : ''} ${advice}`,
       cards: [
         { icon: NEED_ICONS.food, title: pl.needs.food, meter: Math.min(1, life.food) },
         { icon: NEED_ICONS.litter, title: pl.needs.litter, meter: 1 - life.litter / LITTER_FULL },
@@ -183,11 +184,39 @@ export class Menus {
         { icon: NEED_ICONS.love, title: pl.needs.love, meter: life.love },
         { icon: 'brush', title: pl.coat, meter: Math.min(life.coat, 1 - life.dirt) },
         { icon: 'moon', title: pl.rested, meter: 1 - life.tired },
+      ],
+    }, {
+      label: pl.keepsakes,
+      cards: [
+        { icon: 'trophy', title: pl.stickers, text: pl.outOf(life.stickers.length, STICKER_IDS.length), pick: () => this.stickers() },
+        { ...(this.album.latest ? { photo: this.album.latest.src } : { icon: 'camera' }), title: pl.album, text: pl.photos(this.album.photos.length), pick: () => this.gallery() },
         { icon: 'star', title: pl.ageTitle, text: pl.days(days) },
         { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
+        { icon: 'hoop', title: pl.tools.tricks, text: pl.outOf(Object.values(life.tricks).filter((skill) => skill === 3).length, 3) },
         { icon: 'paw', title: pl.character, text: wild > 0.65 ? pl.test.rascal : wild < 0.35 ? pl.test.cuddler : pl.undecided },
       ],
-    }, ...(photos.length ? [{ label: pl.album, cards: photos }] : []), { label: pl.settings, cards: [toggle('music', 'note'), toggle('sounds', 'bell')] }], again);
+    }, {
+      label: pl.settings,
+      cards: [toggle('music', 'note'), toggle('sounds', 'bell')],
+    }], again);
+  }
+
+  /** Long goals and how far they are. */
+  stickers(): void {
+    const { life } = this.world;
+    showSheet(pl.stickers, [{
+      label: pl.stickersHint,
+      cards: STICKER_IDS.map((id): Card => {
+        const has = life.stickers.includes(id);
+        const [title, text] = pl.sticker[id];
+        return { icon: STICKERS[id].icon, title, text, chosen: has, ...(has ? { badge: '✓' } : { badge: String(STICKER_PAY), coin: true, meter: progress(life, id) }) };
+      }),
+    }]);
+  }
+
+  private gallery(): void {
+    const photos = this.album.photos.map((photo): Card => ({ photo: photo.src, title: pl.dayNumber(photo.day), pick: () => this.actions.photo(photo) })).reverse();
+    showSheet(pl.album, [{ cards: [{ icon: 'camera', title: pl.newPhoto, pick: this.actions.camera }, ...photos] }]);
   }
 
   private examined(id: Instrument): void {
@@ -205,6 +234,7 @@ export class Menus {
     const result = medicate(life, id);
     const [title, text] = pl.treated[result](name);
     hud.say(title, text, 5);
+    if (result === 'cured') count(life, 'cure');
     if (result === 'cured' || result === 'better') {
       for (let i = 0; i < (result === 'cured' ? 6 : 2); i++) hearts.spawn(kitten.headPoint());
       voice.meow();

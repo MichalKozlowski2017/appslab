@@ -93,7 +93,10 @@ const COLOR = /* glsl */ `
 float eyeLight = 0.0;
 float eyeMask = 0.0;
 float spots = noise(vRest * 11.0) * 0.7 + noise(vRest * 27.0) * 0.3;
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.11, 0.06), uDirt * 0.75 * smoothstep(0.62 - uDirt * 0.2, 0.7, spots));
+// Dust all over and soft smudges, mostly on the legs, the belly and the chin.
+float low = smoothstep(0.1, -0.45, vRest.y) * 0.16;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.68, 0.64), uDirt * 0.6);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.19, 0.12), uDirt * 0.5 * smoothstep(0.5, 0.86, spots + low));
 float sore = max(1.0 - length((vRest - vec3(0.25, 0.27, 0.22)) / vec3(0.085, 0.07, 0.14)), 1.0 - length((vRest - vec3(-0.17, -0.25, 0.0)) / vec3(0.1, 0.09, 0.1)));
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.85, 0.2, 0.17), vec3(1.0, 0.62, 0.55), smoothstep(0.1, 0.4, sore)), uBald * smoothstep(0.0, 0.12, sore + (spots - 0.5) * 0.5));
 vec2 snout = (vRest.xy - vec2(0.0, 0.02)) / vec2(0.2, 0.11);
@@ -109,6 +112,16 @@ if (vRest.z > 0.2) {
   vec4 eye = drawEye((vRest.xy - vec2(mix(-0.166, 0.166, side), 0.114)) / vec2(0.08, 0.077), mix(uOpen.x, uOpen.y, side), mix(-1.0, 1.0, side), light);
   vec2 cheek = (vec2(abs(vRest.x), vRest.y) - vec2(0.215, 0.012)) / vec2(0.062, 0.05);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.22, 0.24), uBlush * 0.55 * exp(-dot(cheek, cheek)));
+  // The closed mouth: two small arcs under the nose, corners down when it is sad or cross.
+  vec2 lip = vec2(abs(vRest.x), vRest.y - 0.02);
+  float part = clamp(lip.x / 0.04, 0.0, 1.0);
+  float down = clamp(abs(uSad), 0.0, 1.0);
+  float curve = mix(-0.0135 * sin(part * 2.75) + 0.002 * part, -0.016 * part * part - 0.004, down);
+  float slope = mix(-0.93 * cos(part * 2.75), -0.8 * part, down);
+  float line = max(
+    min(0.0034 - abs(lip.y - curve) / sqrt(1.0 + slope * slope), 0.041 - lip.x),
+    min(0.003 - lip.x, min(lip.y - curve, 0.014 - lip.y)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.05, 0.035), 0.85 * cover(line) * (1.0 - smoothstep(0.02, 0.08, uMouth)));
   vec2 m = (vRest.xy - vec2(0.0, 0.014 - 0.03 * uMouth)) / vec2(0.02 + 0.016 * uMouth, 0.001 + 0.034 * uMouth);
   float mouth = cover(1.0 - length(m)) * step(0.04, uMouth) * step(vRest.y, 0.032);
   vec3 throat = mix(vec3(0.2, 0.02, 0.025), vec3(0.9, 0.22, 0.24), disc(m, vec2(0.0, -0.75), vec2(0.8, 0.7)));

@@ -1,4 +1,5 @@
 import { approach, clamp } from '@appslab/core';
+import type { Deed, StickerId } from './stickers.ts';
 import type { WishId } from './wishes.ts';
 import { type Ailing, type IllnessId, type Remedy, REMEDIES, sicken, suffer, treat } from './health.ts';
 
@@ -65,6 +66,9 @@ export interface Life {
   tricks: Partial<Record<string, number>>;
   /** What it dreams of, how many dreams came true, and when the next one may come, ms. See `wishes.ts`. */
   wish: { id: WishId | null; last: WishId | null; done: number; next: number };
+  /** What the player has done so far, and the stickers for it. See `stickers.ts`. */
+  deeds: Partial<Record<Deed, number>>;
+  stickers: StickerId[];
 }
 
 export interface Dish { fill: number; fat: number; joy: number; waste: number; spoils: number; price: number }
@@ -103,7 +107,7 @@ export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
     bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
-    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now },
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, stickers: [],
   };
 }
 

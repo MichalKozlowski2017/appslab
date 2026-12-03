@@ -5,6 +5,7 @@ import {
 import { discard } from './discard.ts';
 import type { Flat } from './flat.ts';
 import { matte, part } from './furniture.ts';
+import { pl } from './locales/pl.ts';
 import { type RoomId, roomAt, roomX } from './sim/home.ts';
 import type { Mess } from './sim/life.ts';
 import { paintTexture } from './textures.ts';
@@ -36,6 +37,13 @@ export class Messes {
   constructor(flat: Flat, rng: Rng) {
     this.flat = flat;
     this.rng = rng;
+  }
+
+  /** What happened, and where when that is another room. */
+  news(mess: Mess, viewed: RoomId): [string, string] {
+    const [title, text] = pl.messes[mess];
+    const { room } = PLACES[mess];
+    return [title, room === viewed ? text : `${pl.rooms[room]}. ${text}`];
   }
 
   under(ray: Ray): Item | null {

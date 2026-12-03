@@ -303,10 +303,10 @@ export class Flat {
   private shine(): void {
     const { day, dim } = this;
     const mix = (night: string, light: string) => new Color(night).lerp(new Color(light), day);
-    this.sun.color.copy(mix('#ffd39a', '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
+    this.sun.color.copy(mix('#ffdfb4', '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
     this.sun.intensity = (1.35 + 1.15 * day) * dim;
-    this.sky.color.copy(mix('#ffe6d0', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
-    this.sky.intensity = (1 + 0.05 * day) * (0.35 + 0.65 * dim);
+    this.sky.color.copy(mix('#fdf0e8', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
+    this.sky.intensity = (1.06 - 0.01 * day) * (0.35 + 0.65 * dim);
     this.scene.environmentIntensity = (0.24 + 0.14 * day) * dim;
     this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.42;
     for (const { group } of this.sunlight) group.visible = day > 0.5 && this.view === 'garden';

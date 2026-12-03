@@ -40,7 +40,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   return el;
 }
 
-export interface HudActions { use(tool: ToolId): void; go(room: RoomId): void; needs(): void; shop(): void; finish(): void; camera(): void; snap(): void }
+export interface HudActions { use(tool: ToolId): void; go(room: RoomId): void; needs(): void; shop(): void; finish(): void; camera(): void; snap(): void; answer(reaction: Reaction): void }
 
 /** Buttons of the room at the bottom, needs and the purse at the top, messages below them. Petting needs no button. */
 export class Hud {
@@ -71,7 +71,10 @@ export class Hud {
   /** The room on the screen. */
   viewed: RoomId = 'living';
 
+  private readonly answer: HudActions['answer'];
+
   constructor(actions: HudActions) {
+    this.answer = actions.answer;
     for (const [room, tools] of Object.entries(TOOLS) as [RoomId, readonly ToolId[]][]) {
       const tab = element('button', '', icon(ROOM_ICONS[room]), element('span', '', pl.rooms[room]));
       tab.addEventListener('click', () => actions.go(room));
@@ -193,8 +196,8 @@ export class Hud {
   }
 
   /** A short message. Time passes in `update`, so it waits while the game is paused. */
-  say(title: string, text = '', seconds = 5): void {
-    this.note.replaceChildren(element('strong', '', title), element('p', '', text));
+  say(title: string, text = '', seconds = 5, picture?: string): void {
+    this.note.replaceChildren(...(picture ? [icon(picture)] : []), element('strong', '', title), element('p', '', text));
     this.note.classList.add('shown');
     this.note.classList.remove('small');
     this.shrinkIn = 0;
@@ -213,12 +216,18 @@ export class Hud {
     this.say(title, text, Infinity);
     const row = element('div', 'choices');
     for (const reaction of ['cuddle', 'play', 'take'] as const) {
-      const choice = element('span', '', icon(CHOICES[reaction]), pl.choices[reaction]);
+      const choice = element('button', '', icon(CHOICES[reaction]), pl.choices[reaction]);
+      choice.addEventListener('click', () => this.answer(reaction));
       row.append(choice);
       if (reaction === 'cuddle') this.cuddle = choice;
     }
     this.note.append(row);
     this.shrinkIn = READ_SECONDS;
+  }
+
+  /** The player reads about the gift. */
+  get asking(): boolean {
+    return this.asked !== null && this.shrinkIn > 0;
   }
 
   /** The question has its answer. */
@@ -247,6 +256,23 @@ export class Hud {
 
   placeBubble({ x, y }: Point): void {
     if (this.hideBubble > 0) this.bubble.style.translate = `${Math.min(Math.max(x, 10), innerWidth - 90)}px ${Math.max(y, 100)}px`;
+  }
+
+  /** Something flies from its button to the kitten. */
+  toss(tool: ToolId, { x, y }: Point): void {
+    const from = this.tools.get(tool)!.getBoundingClientRect();
+    const flying = icon(ICONS[tool]);
+    flying.className = 'tossed';
+    document.body.append(flying);
+    const start = `${from.left + from.width / 2}px ${from.top + 20}px`;
+    flying.animate(
+      [{ translate: start, scale: 0.9 }, { translate: `${(from.left + x) / 2}px ${Math.min(y, from.top) - 70}px`, scale: 1.15, rotate: '160deg', easing: 'ease-in' }, { translate: `${x}px ${y}px`, scale: 0.35, rotate: '330deg' }],
+      { duration: 620, easing: 'ease-out' },
+    ).onfinish = () => flying.remove();
+  }
+
+  setStock(tool: ToolId, count: number): void {
+    this.tools.get(tool)!.dataset.count = String(count);
   }
 
   /** The thing the player works with follows the finger, with a ring that fills up. */

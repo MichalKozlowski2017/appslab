@@ -270,6 +270,10 @@ export class Resident extends Mind {
     super.update(...args);
   }
 
+  protected override get front(): Spot {
+    return this.attend ?? super.front;
+  }
+
   protected override relax(dt: number): void {
     if (this.attend) {
       if (!this.moveTo(dt, this.attend, RUN, 0.06)) return this.trot();

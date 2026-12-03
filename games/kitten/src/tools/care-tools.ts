@@ -1,6 +1,7 @@
 import { clamp, haptics } from '@appslab/core';
 import { pl } from '../locales/pl.ts';
 import { roomX } from '../sim/home.ts';
+import { count } from '../sim/stickers.ts';
 import { brush, dry, scoop, wash } from '../sim/life.ts';
 import type { Litter } from '../litter.ts';
 import type { Pointer } from '../stage.ts';
@@ -35,6 +36,7 @@ export class Scooping implements Tool {
     if (!at) return;
     const { life, puffs, voice } = this.world;
     scoop(life);
+    count(life, 'scoop');
     puffs.spawn(at, { color: '#efe2c8', count: 8, size: 0.013, up: 0.7 });
     voice.swish();
     haptics.hit();

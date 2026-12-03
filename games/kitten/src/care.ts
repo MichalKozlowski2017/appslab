@@ -186,6 +186,7 @@ export class Care {
     hud.setNeed('fun', life.fun);
     hud.setNeed('love', life.love);
     hud.setCoins(life.buttons);
+    hud.setStock('treat', life.stock.treat ?? 0);
     hud.setWish(life.wish.id && !this.away ? WISH_ICONS[life.wish.id] : null);
     this.announce();
     const calls: Record<RoomId, boolean> = {
