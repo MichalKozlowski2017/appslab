@@ -80,7 +80,7 @@ export class Menus {
     const { life } = this.world;
     const cards = (['paw', 'spin', 'jump'] as const).map((id): Card => {
       const skill = life.tricks[id] ?? 0;
-      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'wand' : 'hoop', title: pl.trickNames[id], text: '★'.repeat(skill) + '☆'.repeat(3 - skill), pick: () => this.actions.trick(id) };
+      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'spin' : 'hoop', title: pl.trickNames[id], text: '★'.repeat(skill) + '☆'.repeat(3 - skill), pick: () => this.actions.trick(id) };
     });
     showSheet(pl.sheets.tricks, [{ label: pl.tricksHint(life.stock.treat ?? 0), cards }]);
   }
@@ -89,7 +89,8 @@ export class Menus {
     showSheet(pl.sheets.seeds, [{ cards: PLANT_IDS.map((id) => ({ icon: id, title: pl.plants[id][0], text: `${pl.plants[id][1]}. ${pl.ripens(PLANTS[id])}`, pick: () => this.actions.sow(id) })) }]);
   }
 
-  clinic(): void {
+  /** `news` says why it is open again. */
+  clinic(news = pl.examFirst): void {
     const { life } = this.world;
     const ill = life.ill?.id ?? null;
     if (this.found.of !== ill) this.found = { of: ill, clues: new Map() };
@@ -110,7 +111,7 @@ export class Menus {
         },
       };
     });
-    showSheet(pl.sheets.clinic, [{ label: pl.examFirst, cards: instruments }, { label: pl.thenCure, cards: remedies }]);
+    showSheet(pl.sheets.clinic, [{ label: news, cards: instruments }, { label: pl.thenCure, cards: remedies }]);
   }
 
   shop(again = false): void {
@@ -250,6 +251,9 @@ export class Menus {
       for (let i = 0; i < (result === 'cured' ? 6 : 2); i++) hearts.spawn(kitten.headPoint());
       voice.meow();
       haptics.success();
-    } else haptics.hit();
+    } else {
+      haptics.hit();
+      if (result === 'wrong') this.clinic(`${title}. ${text}`);
+    }
   }
 }

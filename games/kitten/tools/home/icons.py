@@ -12,8 +12,8 @@ work = sys.argv[-1]
 SIZE = 384
 # Extra turn in the picture plane (degrees): long tools lie diagonally and fill the square.
 ROLL = {"scoop": -38, "brush": -32, "thermometer": -40, "magnifier": 35, "laser": -40, "ointment": -18, "paste": 18, "mouse": 0}
-YAW = {"wall-clock": 12, "rug-cat": 12, "mouse": -38, "bed": 28, "sofa": 22, "fish": 14, "stethoscope": 0, "button-coin": 14, "hoop": 28, "icon-heart": 0, "icon-star": 10, "icon-moon": 0, "icon-collar": 12, "icon-wallpaper": 18, "icon-trophy": 8, "icon-shower": 12, "icon-lamp": 10, "icon-paw": 10, "icon-wand": 8, "magnifier": 10}
-PITCH = {"rug-cat": 48, "pouf": 26, "piano": 24, "wall-clock": 8, "icon-heart": 0, "icon-star": 4, "icon-moon": 0, "icon-shower": 4, "icon-trophy": 14, "icon-collar": 16, "icon-paw": 4, "stethoscope": 4, "button-coin": 8, "thermometer": 8, "icon-wand": 4, "magnifier": 8, "scoop": 10, "brush": 8, "mouse": 24, "litter-box": 34, "carton": 28, "bathtub": 28, "icon-bowl": 30}
+YAW = {"icon-spin": 10, "wall-clock": 12, "rug-cat": 12, "mouse": -38, "bed": 28, "sofa": 22, "fish": 14, "stethoscope": 0, "button-coin": 14, "hoop": 28, "icon-heart": 0, "icon-star": 10, "icon-moon": 0, "icon-collar": 12, "icon-wallpaper": 18, "icon-trophy": 8, "icon-shower": 12, "icon-lamp": 10, "icon-paw": 10, "icon-wand": 8, "magnifier": 10}
+PITCH = {"icon-spin": 6, "rug-cat": 48, "pouf": 26, "piano": 24, "wall-clock": 8, "icon-heart": 0, "icon-star": 4, "icon-moon": 0, "icon-shower": 4, "icon-trophy": 14, "icon-collar": 16, "icon-paw": 4, "stethoscope": 4, "button-coin": 8, "thermometer": 8, "icon-wand": 4, "magnifier": 8, "scoop": 10, "brush": 8, "mouse": 24, "litter-box": 34, "carton": 28, "bathtub": 28, "icon-bowl": 30}
 
 
 def material(name, roughness):

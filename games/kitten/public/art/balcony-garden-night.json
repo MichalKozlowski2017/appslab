@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "v-garden-60.png",
+  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, but late at night: dark indigo blue sky full of small stars and a big glowing full moon, the trees and hills are dark blue and violet in the moonlight, a few warm fireflies. Smooth stylized 3D animated movie background, soft colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "NEGATIVE": "",
+  "SEED": 71,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "w-garden-night",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T23:21:33.516Z"
+}

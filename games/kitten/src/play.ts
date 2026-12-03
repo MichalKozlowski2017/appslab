@@ -647,8 +647,11 @@ export class Play {
   private emptyBasket(): void {
     const { basket } = this.story.save;
     if (basket.length === 0) return this.tell(pl.emptyBasket);
+    const { base, pos } = this.mind;
     basket.splice(0).forEach((id, i) => {
-      Object.assign(this.toybox.get(id), { place: 'floor', x: this.mind.base - 0.4 + (i % 5) * 0.2, y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
+      // On both sides of the kitten, not on its head.
+      const x = pos.x + (i % 2 ? 1 : -1) * (0.36 + ((i >> 1) % 4) * 0.2);
+      Object.assign(this.toybox.get(id), { place: 'floor', x: Math.min(base + 1.2, Math.max(base - 1.2, x)), y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
     });
     this.voice.pop();
     this.refreshBasket();
@@ -686,7 +689,10 @@ export class Play {
       if (hit) {
         this.touch = { kind: hit.touch, point: hit.point };
         this.kitten.bounce(0.35);
-        if (this.mind.stuck) this.mind.leave();
+        if (this.mind.stuck) {
+          this.mind.leave();
+          this.hud.hush();
+        }
         return haptics.tap();
       }
       this.wiping = tool ? null : this.messes.under(ray.ray);

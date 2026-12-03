@@ -185,6 +185,18 @@ def icon_wand():
     return p
 
 
+def icon_spin():
+    """Two arrows chasing each other."""
+    p = Prop("icon-spin", floor=False)
+    for start, color in ((20, CORAL), (200, TEAL)):
+        a = [math.radians(start + 125 * k / 14) for k in range(15)]
+        p.add(tube([(0.15 * math.cos(t), 0.15 * math.sin(t), 0) for t in a], 0.034, 12), color, True, crease=180)
+        end = math.radians(start + 128)
+        tip = lathe([(0, 0), (0.078, 0, 0.012), (0.008, 0.105, 0.008), (0, 0.105)], 18, 2).turn(z=start + 134)
+        p.add(tip.move(0.15 * math.cos(end), 0.15 * math.sin(end), 0), color, True)
+    return p
+
+
 def icon_lamp():
     p = Prop("icon-lamp")
     p.add(lathe([(0, 0), (0.12, 0, 0.016), (0.09, 0.05, 0.03), (0.035, 0.09, 0.03), (0.03, 0.22), (0, 0.22)], 26, 3), CORAL, True)
@@ -365,5 +377,5 @@ PROPS = {
     "icon-note": icon_note, "icon-bell": icon_bell,
     "can": can, "fish": fish, "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
     "poop": poop, "kibble-box": kibble_box, "icon-heart": icon_heart, "icon-paw": icon_paw, "icon-star": icon_star, "icon-gift": icon_gift, "icon-moon": icon_moon,
-    "icon-collar": icon_collar, "icon-wallpaper": icon_wallpaper, "icon-trophy": icon_trophy, "icon-shower": icon_shower, "icon-lamp": icon_lamp, "icon-bowl": icon_bowl, "icon-wand": icon_wand, "icon-bag": icon_bag, "icon-basket": icon_basket,
+    "icon-collar": icon_collar, "icon-wallpaper": icon_wallpaper, "icon-trophy": icon_trophy, "icon-shower": icon_shower, "icon-lamp": icon_lamp, "icon-bowl": icon_bowl, "icon-spin": icon_spin, "icon-wand": icon_wand, "icon-bag": icon_bag, "icon-basket": icon_basket,
 }

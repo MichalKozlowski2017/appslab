@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "v-garden-60.png",
+  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, but on a cloudy winter day with snowfall: pale grey blue sky, the trees and the ground are covered with thick smooth white snow, no flowers, no grass. Smooth stylized 3D animated movie background, soft colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "NEGATIVE": "",
+  "SEED": 71,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "w-garden-snow",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T23:30:14.638Z"
+}
