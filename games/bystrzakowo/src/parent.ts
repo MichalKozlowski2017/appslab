@@ -52,7 +52,10 @@ export class AdultCheck extends Container {
     const { width: w, height: h } = this.game.view;
     const dim = new Graphics().rect(0, 0, w, h).fill({ color: num(PT.dim), alpha: 0.6 });
     dim.eventMode = 'static';
-    dim.on('pointertap', onClose);
+    dim.on('pointertap', () => {
+      this.log('closed');
+      onClose();
+    });
     this.cw = Math.min(560, w - 40);
     const { cw, ch } = this;
     this.card = new Graphics().roundRect(-cw / 2, -ch / 2, cw, ch, 36).fill({ color: num(PT.sheet) }).stroke({ color: num(PT.sheetStroke), width: 5 });
@@ -60,8 +63,14 @@ export class AdultCheck extends Container {
     this.card.eventMode = 'static';
     this.card.addChild(this.body);
     this.addChild(dim, this.card);
+    this.log('shown');
     if (performance.now() < ParentGate.lockedUntil) this.showWait();
     else this.showQuestion();
+  }
+
+  /** Statistics: do parents give up at the question? (shown once per opening, also when it opens during a lockout) */
+  private log(result: 'shown' | 'passed' | 'wrong' | 'closed'): void {
+    track('funnel', { step: 'gate', result });
   }
 
   private clear(): void {
@@ -94,11 +103,13 @@ export class AdultCheck extends Container {
   }
 
   private pass(): void {
+    this.log('passed');
     ParentGate.passed();
     this.onPass();
   }
 
   private fail(): void {
+    this.log('wrong');
     ParentGate.lock();
     haptics.hit();
     this.showWait();
