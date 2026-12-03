@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "ref-silver.png",
+  "PROMPT": "Cozy living room in peach and coral pastel colors, soft toy-like 3D render, smooth vinyl toy surface without real fur. The same silver grey tabby kitten (huge glossy green eyes, dark grey forehead stripes, white muzzle, pink blush cheeks) as in the reference image peeks out of a cardboard box with one little paw resting on the box rim, looking at the viewer, teal collar with golden bell. Warm lamp light, a coral sofa and a window in the soft-focus background, wide landscape composition, no text, no letters.",
+  "NEGATIVE": "",
+  "SEED": 500,
+  "WIDTH": 960,
+  "HEIGHT": 640,
+  "PREFIX": "w-silver",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T22:48:57.312Z"
+}

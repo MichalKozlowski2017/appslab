@@ -10,7 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { discard } from './discard.ts';
 import { matte, table } from './furniture.ts';
 import { Precipitation } from './falling.ts';
-import { Gadgets } from './gadgets.ts';
+import { CEILING, Gadgets } from './gadgets.ts';
 import { Garland } from './garland.ts';
 import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
@@ -142,7 +142,10 @@ export class Flat {
     if ((this.worn.get(placed.id) ?? placed.id) !== file) return discard(model);
     const { turn = placed.turn, scale = 1, x = 0, z = 0, thin = false } = FIT[file] ?? {};
     model.traverse((o) => {
-      if ((o as Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+      if ((o as Mesh).isMesh) {
+        o.castShadow = !CEILING[placed.id];
+        o.receiveShadow = true;
+      }
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });
     });
     const box = new Box3().setFromObject(model);

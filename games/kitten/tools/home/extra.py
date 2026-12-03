@@ -531,6 +531,33 @@ def window_seat():
     return p
 
 
+def pendant():
+    """Kitchen lamp on a cord: a shade with cat ears. y = 0 is its lower edge, the cord leaves the picture."""
+    p = Prop("pendant", floor=False)
+    p.add(tube([(0, 0.3, 0), (0, 1.5, 0)], 0.011, 7), WOOD_DEEP, ao=0)
+    shade = lathe([(0.26, 0.012), (0.285, 0.0, 0.012), (0.25, 0.13, 0.07), (0.14, 0.25, 0.06), (0.035, 0.275, 0.02), (0.03, 0.33, 0.012), (0, 0.335)], 32, 4)
+    p.add(shade, (CORAL, CORAL_LIGHT), ao=0.3)
+    p.add(lathe([(0.262, 0.014), (0.268, -0.006, 0.006), (0.29, -0.006, 0.006), (0.292, 0.016, 0.006), (0.27, 0.02)], 32, 2), MILK, ao=0)
+    for side in (-1, 1):
+        p.add(egg(0.06, 0.1, 0.04, 10, 7, 0.3).turn(z=-side * 30).move(side * 0.155, 0.235, 0.02), CORAL, ao=0.2, crease=180)
+        p.add(egg(0.034, 0.06, 0.02, 9, 6, 0.3).turn(z=-side * 30).move(side * 0.155, 0.235, 0.052), PINK, ao=0)
+    p.pivot("glow", 0, 0.02, 0)
+    p.add(lathe([(0, 0.02), (0.255, 0.02), (0, 0.02)], 28, 1), "#fff3cf", node="glow", ao=0)
+    p.add(egg(0.085, 0.08, 0.085, 14, 10).move(0, 0.0, 0), "#fff6da", True, "glow", ao=0)
+    return p
+
+
+def bubbles():
+    """Bathroom lamp: frosted soap bubbles that hang from a cloud's height, each on its own cord."""
+    p = Prop("bubbles", floor=False)
+    p.pivot("glow", 0, 0.3, 0)
+    for x, y, z, r in ((-0.2, 0.3, 0.0, 0.1), (0.03, 0.14, 0.06, 0.135), (0.24, 0.4, -0.02, 0.085)):
+        p.add(tube([(x, y + r * 0.9, z), (x, 1.6, z)], 0.008, 6), "#8fb9d6", ao=0)
+        p.add(lathe([(0, 0), (r * 0.42, 0, 0.01), (r * 0.3, 0.05, 0.012), (0, 0.055)], 16, 2).move(x, y + r * 0.88, z), "#7fb6da", ao=0)
+        p.add(egg(r, r, r, 22, 16).move(x, y, z), ("#eaf6ff", "#ffffff"), True, "glow", ao=0)
+    return p
+
+
 def wall_clock():
     """Cat clock: hands turn around z, the tail swings."""
     p = Prop("wall-clock", wall=True)
@@ -574,7 +601,7 @@ def rug_cat():
 
 
 PROPS = {
-    "garland": garland, "feeder": feeder,
+    "garland": garland, "feeder": feeder, "pendant": pendant, "bubbles": bubbles,
     "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "window-seat": window_seat, "wall-clock": wall_clock, "rug-cat": rug_cat,
     "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern, "xmas-tree": xmas_tree,
     "food-dry": food_dry, "food-wet": food_wet, "food-fish": food_fish, "food-spoiled": food_spoiled,

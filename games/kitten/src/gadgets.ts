@@ -6,6 +6,8 @@ interface Moving { name: string; part: Object3D; home: Vector3; phase: number }
 const TURN = Math.PI * 2;
 const LAMPS: ReadonlySet<string> = new Set(['shade', 'glow']);
 const MOVING: ReadonlySet<string> = new Set(['drum', 'pompom', 'fish1', 'fish2', 'hour', 'minute', 'tail', 'stream', 'flies']);
+/** These hang from the ceiling and only glow: the room has its light from them anyway. */
+export const CEILING: Readonly<Record<string, string>> = { pendant: '#b39a58', bubbles: '#93a4b0' };
 const LAMP_LIGHT = 0.8;
 
 /** Parts of the furniture that move by themselves: fish, clock hands, the drum of the washer, lamps at dusk. */
@@ -57,14 +59,14 @@ export class Gadgets {
       key.part.rotation.x = key.down * 0.16;
     }
     let nearest = Infinity;
-    for (const lamp of this.lamps.values()) {
+    for (const [id, lamp] of this.lamps) {
       let shown = true;
       lamp.traverseAncestors((o) => (shown &&= o.visible));
       lamp.traverse((o) => {
         const mesh = o as Mesh;
-        if (mesh.isMesh) (mesh.material as MeshStandardMaterial).emissive.set('#ffa74a').multiplyScalar(night * 0.3);
+        if (mesh.isMesh) (mesh.material as MeshStandardMaterial).emissive.set(CEILING[id] ?? '#ffa74a').multiplyScalar(night * (CEILING[id] ? 1 : 0.3));
       });
-      if (!shown) continue;
+      if (!shown || CEILING[id]) continue;
       lamp.getWorldPosition(at);
       if (Math.abs(at.x - x) >= nearest) continue;
       nearest = Math.abs(at.x - x);
