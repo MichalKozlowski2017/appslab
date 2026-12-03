@@ -1,0 +1,387 @@
+import { approach, clamp } from '@appslab/core';
+import { type Ailing, type IllnessId, type Remedy, REMEDIES, sicken, suffer, treat } from './health.ts';
+
+/**
+ * What the kitten needs and what becomes of it. Real time, no rendering and no randomness, so whole months can be
+ * simulated in a test. Every way to help has a side effect: balance is the game.
+ */
+export type Food = 'dry' | 'wet' | 'fish' | 'treat';
+
+/** Traces of a kitten that missed something. Each one tells the player what it was. */
+export const MESSES = ['spilled-bowl', 'torn-bag', 'rug-poop', 'plant-poop', 'scratched-sofa', 'paper', 'books', 'vomit'] as const;
+export type Mess = (typeof MESSES)[number];
+
+export type Need = 'food' | 'litter' | 'fun' | 'love';
+export type Mood = 'away' | 'sick' | 'offended' | 'hungry' | 'dirty' | 'bored' | 'lonely' | 'sleepy' | 'happy' | 'content';
+
+export interface Life {
+  /** Last simulated moment, ms. */
+  at: number;
+  born: number;
+  /** 0 starving, 1 full, above 1 stuffed. */
+  food: number;
+  fun: number;
+  love: number;
+  /** 0 fresh, 1 falls asleep. */
+  tired: number;
+  /** -2 skinny, 0 just right, 2 fat. */
+  weight: number;
+  /** Combed fur, 0..1. */
+  coat: number;
+  dirt: number;
+  wet: number;
+  /** Grows with every meal. At 1 it has to go. */
+  bladder: number;
+  /** Clumps in the litter box. */
+  litter: number;
+  bowl: { kind: Food; amount: number; age: number };
+  messes: Mess[];
+  /** Hours until it may get up to something again. */
+  calm: number;
+  /** How much it got used to treats: a spoiled kitten begs when it is full. */
+  spoiled: number;
+  risk: Partial<Record<IllnessId, number>>;
+  ill: Ailing | null;
+  /** At the vet until then, ms. */
+  vetUntil: number;
+  buttons: number;
+  /** Hours of the last day in which nothing was missing. */
+  good: number;
+  /** Buttons it found in the flat today. */
+  found: number;
+  /** Calendar day (yyyymmdd) of the last morning pay: the same day never pays twice. */
+  paid: number;
+  /** Medicine and better food at home. */
+  stock: Partial<Record<Remedy | Food, number>>;
+  /** Furniture, collars and wallpapers it has, as "slot:piece", and what is up in each slot. */
+  owned: string[];
+  decor: Partial<Record<string, string>>;
+  /** It wears a collar from the vet until then, ms. */
+  cone: number;
+  /** Rooms and things the player has been told about. */
+  tips: string[];
+  /** Lessons taken per trick, 3 = knows it. */
+  tricks: Partial<Record<string, number>>;
+}
+
+export interface Dish { fill: number; fat: number; joy: number; waste: number; spoils: number; price: number }
+
+/** Numbers for a full portion. Dry food costs nothing, so nobody runs out of food. */
+export const FOODS: Record<Food, Dish> = {
+  dry: { fill: 0.5, fat: 0.4, joy: 0, waste: 1, spoils: 72, price: 0 },
+  wet: { fill: 0.55, fat: 0.38, joy: 0.25, waste: 1.5, spoils: 14, price: 2 },
+  fish: { fill: 0.6, fat: 0.22, joy: 0.18, waste: 0.9, spoils: 10, price: 4 },
+  treat: { fill: 0.05, fat: 0.12, joy: 0.3, waste: 0.1, spoils: 72, price: 1 },
+};
+
+/** Per waking hour. Asleep everything runs at a third of the pace. */
+const HUNGER = 1 / 14;
+const BOREDOM = 1 / 32;
+const LONELINESS = 1 / 32;
+const FAT_PER_DAY = 0.9;
+const WEIGHT_PER_FAT = 0.32;
+const STUFFED = 1.45;
+export const LITTER_FULL = 4;
+const MAX_MESSES = 3;
+const MAX_FOUND = 5;
+const STEP = 0.25;
+/** A longer absence than this changes nothing more: nobody should be afraid to come back. */
+const MAX_HOURS = 60;
+const HOUR = 3_600_000;
+/** Hours (5 minutes) before the kitten counts as left alone. */
+const ALONE_AFTER = 5 / 60;
+/** A belly this full takes no more from the bowl. */
+const FULL_BELLY = 1.3;
+const DAY = 24 * HOUR;
+
+export function newLife(now: number): Life {
+  return {
+    at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
+    bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0,
+  };
+}
+
+/** A save from an older version gets the fields it does not have yet. */
+export function reviveLife(saved: Partial<Life> | null | undefined, now: number): Life {
+  const life = { ...newLife(now), ...saved };
+  if (!Number.isFinite(life.at) || life.at > now) life.at = now;
+  if (life.vetUntil > now + DAY) life.vetUntil = 0;
+  return life;
+}
+
+export const isNight = (time: number): boolean => {
+  const hour = new Date(time).getHours();
+  return hour >= 22 || hour < 7;
+};
+
+/** Lets time pass, also the time when the game was closed. Returns what happened meanwhile. */
+export function pass(life: Life, now: number, alone = true): Mess[] {
+  const gap = (now - life.at) / HOUR;
+  // A clock set back: start counting from here.
+  if (gap <= 0) {
+    life.at = Math.min(life.at, now);
+    mendDates(life, now);
+    return [];
+  }
+  const hours = Math.min(gap, MAX_HOURS);
+  // Being alone means the player really left: a few seconds in the background change nothing.
+  alone &&= gap >= ALONE_AFTER;
+  let time = now - hours * HOUR;
+  const before = life.messes.length;
+  for (let left = hours; left > 0; left -= STEP) {
+    const h = Math.min(STEP, left);
+    time += h * HOUR;
+    hour(life, time, h, alone);
+  }
+  life.at = now;
+  return life.messes.slice(before);
+}
+
+/** A clock set back leaves dates in the future: bring them back so medicine and the vet keep working. */
+function mendDates(life: Life, now: number): void {
+  if (life.ill && life.ill.dosed > now) life.ill.dosed = 0;
+  if (life.vetUntil > now + 20 * HOUR) life.vetUntil = now + 20 * HOUR;
+  if (life.cone > now + DAY) life.cone = now + DAY;
+}
+
+function hour(life: Life, time: number, h: number, alone: boolean): void {
+  if (life.vetUntil > time) return;
+  if (life.vetUntil > 0) home(life);
+  const pace = isNight(time) ? 1 / 3 : 1;
+  // A stuffed belly works faster, so the kitten soon looks hungry again.
+  life.food = Math.max(0, life.food - HUNGER * pace * h * (life.food > 1 ? 2.2 : 1));
+  life.fun = Math.max(0, life.fun - BOREDOM * pace * h);
+  life.love = Math.max(0, life.love - LONELINESS * pace * h);
+  life.tired = approach(life.tired, isNight(time) ? 0.5 : 0, 0.3 * h);
+  life.weight = clamp(life.weight - (FAT_PER_DAY / 24) * WEIGHT_PER_FAT * (1 + 0.18 * life.weight) * h, -2, 2);
+  life.coat = Math.max(0, life.coat - h / 130);
+  life.dirt = Math.min(1, life.dirt + h / (life.litter >= LITTER_FULL ? 60 : 200));
+  life.spoiled = Math.max(0, life.spoiled - h / 100);
+  if (life.bowl.amount > 0) life.bowl.age += h;
+  if (alone) {
+    if (life.food < 0.6 && life.bowl.amount > 0) bite(life, life.bowl.amount);
+    if (life.bladder >= 1) relieve(life);
+    misbehave(life, h);
+  }
+  if (life.wet > 0) {
+    life.wet = Math.max(0, life.wet - h / 1.5);
+    sicken(life.risk, 'cold', h * 0.9);
+  }
+  if (life.dirt > 0.6) sicken(life.risk, 'fleas', h / 40);
+  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', h / 44);
+  if (life.coat < 0.3) sicken(life.risk, 'hairball', h / 40);
+  const fine = wants(life).length === 0 && !life.ill && life.messes.length === 0;
+  life.good = clamp(life.good + (fine ? h : -h), 0, 24);
+  if (suffer(life, h)) {
+    life.vetUntil = time + 20 * HOUR;
+    life.ill = null;
+  }
+}
+
+/** Back from the vet: clean, fed and a little offended. */
+function home(life: Life): void {
+  life.cone = life.vetUntil + DAY;
+  Object.assign(life, { vetUntil: 0, food: 0.6, dirt: 0, wet: 0, coat: 0.8, risk: {}, ill: null });
+  life.love = Math.max(0.25, life.love);
+}
+
+/** It eats from the bowl. `share` is a part of a full portion. */
+export function bite(life: Life, share: number): void {
+  const dish = FOODS[life.bowl.kind];
+  // A full belly eats no more, however much is in the bowl.
+  const part = Math.min(share, life.bowl.amount, Math.max(0, (FULL_BELLY - life.food) / dish.fill));
+  if (part <= 0) return;
+  life.bowl.amount = Math.max(0, life.bowl.amount - part);
+  if (life.bowl.age > dish.spoils) sicken(life.risk, 'poison', part * 1.1);
+  swallow(life, dish, part);
+  if (life.bowl.amount < 0.01) life.bowl = { kind: life.bowl.kind, amount: 0, age: 0 };
+}
+
+function swallow(life: Life, dish: Dish, part: number): void {
+  life.food = Math.min(STUFFED, life.food + dish.fill * part);
+  life.weight = clamp(life.weight + dish.fat * WEIGHT_PER_FAT * part, -2, 2);
+  life.fun = Math.min(1, life.fun + dish.joy * part * 0.5);
+  life.love = Math.min(1, life.love + dish.joy * part * 0.4);
+  life.bladder += dish.waste * part;
+  if (life.food > 1.2) sicken(life.risk, 'bellyache', part * 0.26);
+}
+
+/** A fresh portion replaces whatever was left. False when it is not in stock. */
+export function serve(life: Life, kind: Food): boolean {
+  if (FOODS[kind].price > 0 && !use(life, kind)) return false;
+  life.bowl = { kind, amount: 1, age: 0 };
+  return true;
+}
+
+/** A treat from the hand: forgiveness and appetite for more. */
+export function giveTreat(life: Life): boolean {
+  if (life.food >= STUFFED || !use(life, 'treat')) return false;
+  swallow(life, FOODS.treat, 1);
+  life.spoiled = Math.min(1, life.spoiled + 0.14);
+  return true;
+}
+
+function use(life: Life, item: Remedy | Food): boolean {
+  const left = life.stock[item] ?? 0;
+  if (left <= 0) return false;
+  life.stock[item] = left - 1;
+  return true;
+}
+
+/** Eats anything offered unless it would burst. Being full is no reason to stop begging. */
+export const willEat = (life: Life): boolean => life.food < 1.15;
+
+/** How hard the kitten works, per event. A lively minute with the wand has about ten leaps and catches. */
+export const EFFORT = { land: 0.05, catch: 0.1, fetched: 0.12, trick: 0.08, hide: 0.6 };
+/** Love per second under the finger, and how much more when it purrs. */
+export const PETTING = { touch: 0.006, bliss: 0.014 };
+
+/** Play burns fat, wakes the appetite and wears out. Effort 1 is a good chase. */
+export function exercise(life: Life, raw: number): void {
+  // A tired kitten gives less: a long session cannot do the work of days.
+  const effort = raw * clamp(1 - life.tired, 0.05, 1);
+  life.fun = Math.min(1, life.fun + effort * 0.45);
+  life.love = Math.min(1, life.love + effort * 0.06);
+  life.food = Math.max(0, life.food - effort * 0.05);
+  life.weight = clamp(life.weight - effort * 0.1 * WEIGHT_PER_FAT * (1 + Math.max(0, life.weight) * 0.8), -2, 2);
+  life.tired = Math.min(1, life.tired + effort * 0.22);
+}
+
+export function cuddle(life: Life, amount: number): void {
+  life.love = clamp(life.love + amount, 0, 1);
+}
+
+export function relieve(life: Life): void {
+  life.bladder = Math.max(0, life.bladder - 1);
+  if (life.litter < LITTER_FULL) life.litter++;
+  // Too dirty to step in.
+  else soil(life, life.messes.includes('plant-poop') ? 'rug-poop' : 'plant-poop');
+}
+
+export function scoop(life: Life): void {
+  life.litter = Math.max(0, life.litter - 1);
+}
+
+export function soil(life: Life, mess: Mess): boolean {
+  if (life.messes.includes(mess) || life.messes.length >= MAX_MESSES) return false;
+  life.messes.push(mess);
+  return true;
+}
+
+export function tidy(life: Life, mess: Mess): void {
+  life.messes = life.messes.filter((m) => m !== mess);
+}
+
+/** Something it does instead of asking again. */
+function misbehave(life: Life, h: number): void {
+  life.calm = Math.max(0, life.calm - h);
+  if (life.food <= 0.01) {
+    // It feeds itself rather than starve, and far too much.
+    if (soil(life, 'torn-bag')) swallow(life, { ...FOODS.dry, fill: 1.1, fat: 0.8 }, 1);
+    else life.food = 0.2;
+    return;
+  }
+  if (life.calm > 0) return;
+  const trick: Mess | null = life.food < 0.12 ? 'spilled-bowl'
+    : life.fun < 0.14 ? (['paper', 'scratched-sofa', 'books'] as const).find((m) => !life.messes.includes(m)) ?? null : null;
+  if (trick && soil(life, trick)) life.calm = 8;
+}
+
+export function brush(life: Life, amount: number): void {
+  life.coat = Math.min(1, life.coat + amount);
+  life.love = Math.min(1, life.love + amount * 0.1);
+}
+
+export function wash(life: Life, amount: number): void {
+  life.dirt = Math.max(0, life.dirt - amount);
+  life.wet = 1;
+}
+
+export function dry(life: Life, amount: number): void {
+  life.wet = Math.max(0, life.wet - amount);
+  if (life.wet === 0) life.risk.cold = 0;
+}
+
+export type Cure = 'cured' | 'better' | 'wrong' | 'too-soon' | 'healthy' | 'none';
+
+export function medicate(life: Life, remedy: Remedy): Cure {
+  if (!life.ill) return 'healthy';
+  if (REMEDIES[remedy].price > 0 && (life.stock[remedy] ?? 0) <= 0) return 'none';
+  const result = treat(life.ill, remedy, life.at);
+  if (result === 'too-soon') return result;
+  if (REMEDIES[remedy].price > 0) use(life, remedy);
+  if (result === 'cured') {
+    life.risk[life.ill.id] = 0;
+    life.ill = null;
+    life.love = Math.min(1, life.love + 0.15);
+  }
+  return result;
+}
+
+export function buy(life: Life, item: Remedy | Food): boolean {
+  const price = item in FOODS ? FOODS[item as Food].price : REMEDIES[item as Remedy].price;
+  if (life.buttons < price) return false;
+  life.buttons -= price;
+  life.stock[item] = (life.stock[item] ?? 0) + 1;
+  return true;
+}
+
+/** Needs that are not met, the most urgent first. */
+export function wants(life: Life): Need[] {
+  const lack: [Need, number][] = [
+    ['food', 0.3 - life.food],
+    ['litter', (life.litter - LITTER_FULL + 1) * 0.3],
+    ['fun', 0.28 - life.fun],
+    ['love', 0.25 - life.love],
+  ];
+  return lack.filter(([, by]) => by > 0).sort((a, b) => b[1] - a[1]).map(([need]) => need);
+}
+
+export function mood(life: Life, now = life.at): Mood {
+  if (life.vetUntil > now) return 'away';
+  if (life.ill) return 'sick';
+  if (life.love < 0.1) return 'offended';
+  const [first] = wants(life);
+  if (first === 'food') return 'hungry';
+  if (first === 'litter') return 'dirty';
+  if (first === 'fun') return 'bored';
+  if (first === 'love') return 'lonely';
+  if (life.tired > 0.8) return 'sleepy';
+  return life.fun > 0.6 && life.love > 0.6 ? 'happy' : 'content';
+}
+
+export type Build = 'skinny' | 'slim' | 'fit' | 'chubby' | 'fat';
+export const build = ({ weight }: Life): Build => (weight < -1.2 ? 'skinny' : weight < -0.5 ? 'slim' : weight < 0.5 ? 'fit' : weight < 1.2 ? 'chubby' : 'fat');
+
+/** Days of age. It grows up over the first weeks. */
+export const age = (life: Life): number => Math.max(0, (life.at - life.born) / DAY);
+export const grown = (life: Life): number => clamp(age(life) / 28, 0, 1);
+
+/** Test builds only: as if the player came back some hours later. */
+export function rewind(life: Life, hours: number): void {
+  life.at -= hours * HOUR;
+  life.born -= hours * HOUR;
+  if (life.vetUntil > 0) life.vetUntil -= hours * HOUR;
+  if (life.ill) life.ill.dosed -= hours * HOUR;
+}
+
+/** It finds a button now and then, a few a day. */
+export function find(life: Life): boolean {
+  if (life.found >= MAX_FOUND) return false;
+  life.found++;
+  life.buttons++;
+  return true;
+}
+
+/** Morning: buttons for a day in balance. */
+export function payday(life: Life, now: number = Date.now()): number {
+  const d = new Date(now);
+  const day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  if (day <= life.paid) return 0;
+  life.paid = day;
+  life.found = 0;
+  const pay = 3 + Math.round((life.good / 24) * 7);
+  life.buttons += pay;
+  return pay;
+}

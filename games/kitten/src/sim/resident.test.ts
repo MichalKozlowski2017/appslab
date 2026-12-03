@@ -1,0 +1,114 @@
+import { Rng } from '@appslab/core';
+import { describe, expect, it } from 'vitest';
+import { roomX, STATIONS } from './home.ts';
+import type { MindEvent, Senses } from './mind.ts';
+import { Resident } from './resident.ts';
+
+const nothing: Senses = { touch: null, stroke: 0, toy: null };
+
+function home(seed = 1) {
+  const events: MindEvent[] = [];
+  const kitten = new Resident(new Rng(seed), (e) => events.push(e));
+  const run = (seconds: number, senses = nothing) => {
+    for (let i = 0; i < seconds * 60; i++) kitten.update(1 / 60, senses);
+  };
+  return { kitten, events, run };
+}
+
+describe('kitten at home', () => {
+  it.each(STATIONS.map((s) => s.id))('gets to %s and back to the floor', (id) => {
+    const { kitten, run } = home();
+    const station = STATIONS.find((s) => s.id === id)!;
+    kitten.follow(station.room);
+    run(4);
+    kitten.goUse(id, 3);
+    let used = false;
+    for (let i = 0; i < 60 * 25 && !(used && kitten.ground === 0 && kitten.station === null); i++) {
+      kitten.update(1 / 60, nothing);
+      used ||= kitten.station === id;
+    }
+    expect(used).toBe(true);
+    expect(kitten.ground).toBe(0);
+    expect(kitten.done).toBe(id);
+  });
+
+  it('follows the player to another room', () => {
+    const { kitten, run } = home();
+    kitten.follow('bath');
+    run(8);
+    expect(Math.abs(kitten.pos.x - roomX('bath'))).toBeLessThan(1.7);
+  });
+
+  it.each(['tree-top', 'sofa', 'table'] as const)('never flies through the flat on its way from %s', (from) => {
+    const { kitten, run } = home();
+    kitten.goUse(from, 60);
+    run(14);
+    expect(kitten.ground).toBeGreaterThan(0);
+    const reach = (seconds: number, senses = nothing) => {
+      let longest = 0;
+      for (let i = 0; i < seconds * 60; i++) {
+        const { x, z } = kitten.pos;
+        kitten.update(1 / 60, senses);
+        longest = Math.max(longest, Math.hypot(kitten.pos.x - x, kitten.pos.z - z));
+      }
+      return longest;
+    };
+    kitten.goUse('litter');
+    expect(reach(12)).toBeLessThan(0.08);
+    expect(Math.abs(kitten.pos.x - roomX('bath'))).toBeLessThan(1.7);
+    // The wand comes out in the living room meanwhile.
+    expect(reach(10, { touch: null, stroke: 0, toy: { x: 0.2, y: 0.6, z: 0.6, speed: 0.2 } })).toBeLessThan(0.08);
+    expect(Math.abs(kitten.pos.x)).toBeLessThan(1);
+  });
+
+  it('a fat, sleepy kitten sleeps on the floor instead of jumping at the washer', () => {
+    const { kitten, events, run } = home();
+    kitten.follow('bath');
+    run(6);
+    Object.assign(kitten, { heavy: true, mood: 'sleepy' });
+    run(10);
+    expect(kitten.asleep).toBe(true);
+    expect(events).not.toContain('refuse');
+  });
+
+  it('does nothing bad when the player stops it', () => {
+    const { kitten, events, run } = home();
+    kitten.goUse('sofa-side', 20);
+    run(5);
+    expect(kitten.wrecking).toBe(true);
+    run(0.2, { touch: 'head', stroke: 0.2, toy: null });
+    expect(events).toContain('stopped');
+    expect(events).not.toContain('left');
+  });
+
+  it('gets stuck only when it is fat, until somebody helps', () => {
+    const { kitten, run } = home();
+    kitten.heavy = true;
+    kitten.goUse('carton', 3);
+    run(20);
+    expect(kitten.stuck).toBe(true);
+    kitten.leave();
+    run(3);
+    expect(kitten.stuck).toBe(false);
+  });
+
+  it('is too fat for high places', () => {
+    const { kitten, events, run } = home();
+    kitten.heavy = true;
+    kitten.goUse('table', 3);
+    run(6);
+    expect(events).not.toContain('refuse');
+    kitten.goUse('counter', 3);
+    run(8);
+    expect(events).toContain('refuse');
+    expect(kitten.ground).toBe(0);
+  });
+
+  it('turns its back when offended', () => {
+    const { kitten, run } = home();
+    kitten.mood = 'offended';
+    run(8);
+    expect(kitten.activity).toBe('sulk');
+    expect(Math.abs(kitten.heading)).toBeGreaterThan(2);
+  });
+});

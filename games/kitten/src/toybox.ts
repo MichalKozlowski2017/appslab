@@ -21,10 +21,11 @@ const GRIP: Record<ThingId, { x: number; y: number; z: number; turn: Quaternion 
   hat: { x: 0, y: -0.1, z: 0.05, turn: turned(0.2, 0, 0.12) },
   bell: { x: 0, y: -0.085, z: 0.045, turn: turned(0, 0.4, 0) },
   key: { x: 0.02, y: -0.012, z: 0.03, turn: turned(0, 0, 1.35) },
+  ball: { x: 0, y: -0.09, z: 0.05, turn: turned(0, 0, 0) },
   mug: { x: 0, y: -0.06, z: 0.06, turn: turned(0, 0, 0) },
 };
 /** Height of the middle of a thing above what it stands on, when it is worn on the head. */
-const WORN: Record<ThingId, number> = { sock: 0.02, duck: 0.055, hat: 0, bell: 0.05, key: 0, mug: 0.06 };
+const WORN: Record<ThingId, number> = { sock: 0.02, duck: 0.055, hat: 0, bell: 0.05, key: 0, ball: 0.07, mug: 0.06 };
 const LIES: Partial<Record<ThingId, Quaternion>> = {
   sock: turned(-Math.PI / 2, 0, 0.5), key: turned(-Math.PI / 2, 0, 0.9), mug: turned(Math.PI / 2, 0, 0.6),
 };
@@ -41,6 +42,8 @@ export class Toybox {
   readonly group = new Group();
   readonly things: Thing[] = [];
   held: Thing | null = null;
+  /** Middle of the room the player looks at. */
+  base = 0;
   /** Where the finger holds it. */
   readonly hand = new Vector3();
   onHit: (thing: Thing, strength: number) => void = () => {};
@@ -103,7 +106,7 @@ export class Toybox {
     if (!ray.intersectPlane(HAND_PLANE, this.hand)) return;
     if (this.hand.y < 0.1) ray.intersectPlane(FLOOR_PLANE, this.hand);
     this.travelled += Math.hypot(this.hand.x - x, this.hand.y - y);
-    this.hand.x = clamp(this.hand.x, -1, 1);
+    this.hand.x = clamp(this.hand.x, this.base - 1, this.base + 1);
     this.hand.y = Math.min(this.hand.y, 1.7);
   }
 
@@ -208,11 +211,12 @@ export class Toybox {
           squash.kick(-hit * 1.2);
         }
         const path = Math.hypot(thing.x - x, thing.z - z);
-        if (thing.id === 'bell' && path > 1e-5) {
+        const round = thing.id === 'bell' || thing.id === 'ball';
+        if (round && path > 1e-5) {
           spin.setFromAxisAngle(axis.set((thing.z - z) / path, 0, -(thing.x - x) / path), path / 0.075);
           model.quaternion.premultiply(spin);
           this.settle(dt, model, thing, null);
-        } else this.settle(dt, model, thing, thing.id === 'bell' ? null : LIES[thing.id] ?? UPRIGHT);
+        } else this.settle(dt, model, thing, round ? null : LIES[thing.id] ?? UPRIGHT);
         break;
       }
     }

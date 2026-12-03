@@ -8,10 +8,24 @@ import { paintTexture } from './textures.ts';
 const lathe = (points: [number, number][], segments = 40) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), segments);
 
 /** Every thing is centred on its middle, so it can hang from the mouth, roll and lie on the floor. */
-const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, mug };
+const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, ball, mug };
 
 export function buildThing(id: ThingId): Group {
   return BUILD[id]();
+}
+
+function ball(): Group {
+  const group = new Group();
+  const wool = paintTexture(128, (ctx) => {
+    ctx.fillStyle = '#7fc4e8';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#fff6ea';
+    ctx.fillRect(0, 50, 128, 26);
+    ctx.fillStyle = '#ff8473';
+    ctx.fillRect(0, 58, 128, 10);
+  });
+  part(group, new SphereGeometry(0.085, 32, 24), new MeshStandardMaterial({ map: wool, roughness: 0.5 }));
+  return wrap(group);
 }
 
 function sock(): Group {

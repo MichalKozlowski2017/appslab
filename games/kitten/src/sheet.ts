@@ -1,0 +1,78 @@
+import { element, icon } from './hud.ts';
+
+export interface Card {
+  /** Without an icon it shows a colour swatch. */
+  icon?: string;
+  title: string;
+  text?: string;
+  /** In the corner: how many are left, or the price. */
+  badge?: string;
+  coin?: boolean;
+  off?: boolean;
+  chosen?: boolean;
+  /** Two colours of the swatch. */
+  tint?: readonly [string, string];
+  /** A bar instead of a button, 0..1. */
+  meter?: number;
+  pick?(): void;
+}
+
+let open: HTMLElement | null = null;
+let scrolled = 0;
+
+/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet. `again` opens it where the last one was scrolled to. */
+export function showSheet(title: string, groups: { label?: string; cards: Card[] }[], again = false): void {
+  open?.remove();
+  const close = () => {
+    scrolled = panel.scrollTop;
+    sheet.classList.remove('shown');
+    sheet.addEventListener('transitionend', () => sheet.remove(), { once: true });
+    if (open === sheet) open = null;
+  };
+  const panel = element('div', 'panel');
+  const shut = element('button', 'shut', '×');
+  shut.addEventListener('click', close);
+  panel.append(shut, element('strong', '', title));
+  for (const { label, cards } of groups) {
+    if (label) panel.append(element('p', '', label));
+    const grid = element('div', 'cards');
+    for (const card of cards) {
+      const swatch = element('i', '');
+      swatch.style.background = card.tint ? `repeating-linear-gradient(90deg, ${card.tint[0]} 0 12px, ${card.tint[1]} 12px 24px)` : '';
+      const button = element('button', card.chosen ? 'chosen' : '', card.icon ? icon(card.icon) : swatch, element('b', '', card.title));
+      if (card.meter !== undefined) {
+        const bar = element('u', '');
+        bar.style.setProperty('--fill', `${Math.round(card.meter * 100)}%`);
+        bar.style.setProperty('--bar', card.meter < 0.34 ? '#f2604f' : card.meter < 0.6 ? '#f5a93b' : '#58b48a');
+        button.append(bar);
+      }
+      if (card.text) button.append(element('small', '', card.text));
+      if (card.badge) button.append(element('em', '', ...(card.coin ? [icon('button-coin')] : []), card.badge));
+      button.disabled = card.off ?? false;
+      const { pick } = card;
+      if (pick) {
+        button.addEventListener('click', () => {
+          close();
+          pick();
+        });
+      } else button.classList.add('fact');
+      grid.append(button);
+    }
+    panel.append(grid);
+  }
+  const sheet = element('div', 'sheet', panel);
+  sheet.addEventListener('click', (e) => {
+    if (e.target === sheet) close();
+  });
+  open = sheet;
+  document.body.append(sheet);
+  // Two styles in a row, so the panel slides in.
+  sheet.getBoundingClientRect();
+  sheet.classList.add('shown');
+  if (again) panel.scrollTop = scrolled;
+}
+
+export function hideSheet(): void {
+  open?.remove();
+  open = null;
+}

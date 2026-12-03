@@ -1,0 +1,363 @@
+import { Rng } from '@appslab/core';
+import {
+  bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wash, willEat,
+} from './life.ts';
+import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, WALL_PRICE } from './decor.ts';
+import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
+
+const HOUR = 3_600_000;
+
+export interface Keeper {
+  /** Hours of the day at which it looks in. */
+  visits: number[];
+  /** Looks in every this many days. */
+  every: number;
+  food: 'dry' | 'wet';
+  treats: number;
+  play: number;
+  pets: boolean;
+  cleans: boolean;
+  heals: boolean;
+  /** Leaves a portion in the bowl for later. */
+  stocks: boolean;
+}
+
+export const KEEPERS = {
+  careful: { visits: [8, 14, 20], every: 1, food: 'dry', treats: 0, play: 0.45, pets: true, cleans: true, heals: true, stocks: false },
+  busy: { visits: [8, 19], every: 1, food: 'dry', treats: 0, play: 0.6, pets: true, cleans: true, heals: true, stocks: true },
+  spoiling: { visits: [8, 11, 14, 17, 20], every: 1, food: 'wet', treats: 1, play: 0, pets: true, cleans: true, heals: true, stocks: false },
+  careless: { visits: [19], every: 2, food: 'dry', treats: 0, play: 0.2, pets: false, cleans: false, heals: false, stocks: false },
+} satisfies Record<string, Keeper>;
+
+export interface Diary { day: number; build: string; weight: number; mood: string; messes: number; ill: string; buttons: number; vet: boolean }
+
+/** Plays through `days` the way this keeper would. Used to tune the numbers and to test that every mess can be mended. */
+export function keep(keeper: Keeper, days: number, start = new Date(2026, 0, 5, 7).getTime(), each?: (life: Life, time: number) => void): { life: Life; diary: Diary[] } {
+  const life = newLife(start);
+  const diary: Diary[] = [];
+  for (let day = 0; day < days; day++) {
+    let messes = 0;
+    let ill = '';
+    let vet = false;
+    if (day % keeper.every === 0) {
+      for (const hour of keeper.visits) {
+        const now = start + (day * 24 + hour - 7) * HOUR;
+        messes += pass(life, now).length;
+        vet ||= life.vetUntil > now;
+        ill ||= life.ill?.id ?? '';
+        if (life.vetUntil <= now) visit(life, keeper, day);
+        each?.(life, now);
+      }
+    }
+    const pay = life.buttons;
+    payday(life, start + day * 24 * HOUR);
+    diary.push({ day, build: build(life), weight: +life.weight.toFixed(2), mood: mood(life), messes, ill, buttons: life.buttons - pay, vet });
+  }
+  return { life, diary };
+}
+
+function visit(life: Life, keeper: Keeper, day: number): void {
+  if (keeper.cleans) {
+    while (life.litter > 0) scoop(life);
+    for (const mess of [...life.messes]) tidy(life, mess);
+    if (day % 2 === 0) brush(life, 1);
+    if (life.dirt > 0.5) {
+      wash(life, 1);
+      dry(life, 1);
+    }
+  }
+  if (keeper.heals && life.ill) heal(life);
+  if (willEat(life) && (keeper.food === 'wet' || life.food < 0.75)) {
+    if (keeper.food === 'wet') {
+      life.stock.wet = 1;
+      serve(life, 'wet');
+    } else serve(life, 'dry');
+    bite(life, 1);
+  }
+  if (keeper.stocks && life.bowl.amount === 0) serve(life, 'dry');
+  for (let i = 0; i < keeper.treats; i++) {
+    life.stock.treat = 1;
+    giveTreat(life);
+  }
+  if (keeper.play) exercise(life, keeper.play);
+  if (keeper.pets) cuddle(life, 0.35);
+  if (life.bladder >= 1) relieve(life);
+}
+
+function heal(life: Life): void {
+  const remedy = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
+  if (REMEDIES[remedy].price > 0 && !life.stock[remedy] && !buy(life, remedy)) medicate(life, 'warmth');
+  else medicate(life, remedy);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Visit bot: plays by the events the game really produces (leaps, catches, fetches, petting seconds), not by one number.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Events per minute of each toy, as measured on the phone. */
+const PER_MINUTE = {
+  wand: { land: 10, catch: 6 },
+  ball: { fetched: 5 },
+  hide: { hide: 1 },
+} as const;
+/** Petting is mostly purring after a few seconds. */
+const BLISS = 0.8;
+
+export type Toy = 'wand' | 'ball' | 'hide';
+
+export interface Player {
+  name: string;
+  /** Hours of the day (with a fraction) at which it looks in, and the chance that it really does. */
+  visits: { at: number; chance: number }[];
+  /** Plays only every this many days. */
+  every: number;
+  /** Minutes of play per visit, a range. */
+  minutes: [number, number];
+  toys: Toy[];
+  /** Seconds of petting per visit. */
+  petting: number;
+  food: 'dry' | 'wet';
+  /** Meals per visit when it also leaves food out. */
+  treats: number;
+  /** Offers food only when the kitten is this hungry (or always when 9). */
+  feedBelow: number;
+  cleans: boolean;
+  /** Chance per visit to brush when the coat is rough, and to bathe when it is grubby. */
+  grooms: number;
+  /** It spends buttons in the shop. */
+  shops: boolean;
+  heals: boolean;
+  /** Tries to find buttons (seeks around the flat) this many times per visit. */
+  seeks: number;
+  /** Leaves a portion of dry food in the bowl. */
+  stocks: boolean;
+}
+
+export const PLAYERS = {
+  regular: {
+    name: 'regular', visits: [{ at: 8, chance: 1 }, { at: 13, chance: 0.55 }, { at: 19.5, chance: 1 }], every: 1, minutes: [1, 2], toys: ['wand', 'ball', 'wand', 'hide'], petting: 20,
+    food: 'dry', treats: 0, feedBelow: 0.7, cleans: true, grooms: 0.12, shops: true, heals: true, seeks: 1.5, stocks: true,
+  },
+  spoiling: {
+    name: 'spoiling', visits: [8, 11, 14, 17, 20].map((at) => ({ at, chance: 1 })), every: 1, minutes: [0, 0], toys: [], petting: 30,
+    food: 'wet', treats: 1, feedBelow: 9, cleans: true, grooms: 0.12, shops: false, heals: true, seeks: 1, stocks: false,
+  },
+  careless: {
+    name: 'careless', visits: [{ at: 19, chance: 1 }], every: 2, minutes: [0.5, 1], toys: ['wand'], petting: 0, food: 'dry', treats: 0, feedBelow: 0.7,
+    cleans: false, grooms: 0, shops: false, heals: true, seeks: 0, stocks: false,
+  },
+} satisfies Record<string, Player>;
+
+/** What is waiting for the player when it opens the game: things to do, as the kitten shows them. */
+export function chores(life: Life): { food: boolean; litter: boolean; fun: boolean; love: boolean; messes: number; ill: boolean; total: number } {
+  const food = life.food < 0.6 || life.bowl.amount === 0;
+  const litter = life.litter >= 1;
+  const fun = life.fun < 0.65;
+  const love = life.love < 0.65;
+  // A rough coat and a grubby kitten are visible too.
+  const grooming = +(life.coat < 0.4 || life.dirt > 0.6);
+  const total = +food + +litter + +fun + +love + grooming + life.messes.length + +(life.ill !== null);
+  return { food, litter, fun, love, messes: life.messes.length, ill: life.ill !== null, total };
+}
+
+export interface Visit {
+  day: number;
+  /** Chores found on arrival. */
+  chores: number;
+  messes: number;
+  ill: boolean;
+  /** Minutes spent. */
+  minutes: number;
+}
+
+export interface Run {
+  life: Life;
+  visits: Visit[];
+  days: { day: number; weight: number; build: string; mood: string; buttons: number; income: number; ill: string; messes: number; vet: boolean }[];
+  /** Day of each shop purchase and its price. */
+  bought: { day: number; item: string; price: number }[];
+  /** Days on which an illness broke out. */
+  sick: number[];
+  earned: number;
+  /** Buttons spent on medicine. */
+  medicine: number;
+  /** The morning pay of each day. */
+  pays: number[];
+  /** Buttons found in the flat. */
+  found: number;
+}
+
+/** In the order a person would want them: cheap and visible first. */
+const WISHES: { slot: string; piece: string; price: number }[] = [
+  { slot: 'collar', piece: 'coral', price: COLLAR_PRICE },
+  { slot: 'pet-bed', piece: 'pet-bed-mint', price: FURNITURE['pet-bed-mint'].price },
+  { slot: 'lamp', piece: 'lamp', price: FURNITURE.lamp.price },
+  { slot: 'sofa', piece: 'sofa-teal', price: FURNITURE['sofa-teal'].price },
+  { slot: 'collar', piece: 'sun', price: COLLAR_PRICE },
+  { slot: 'cat-tree', piece: 'cat-tree-mint', price: FURNITURE['cat-tree-mint'].price },
+  { slot: 'wall-living', piece: 'sky', price: WALL_PRICE },
+  { slot: 'bed', piece: 'bed-mint', price: FURNITURE['bed-mint'].price },
+  { slot: 'tunnel', piece: 'tunnel', price: FURNITURE.tunnel.price },
+  { slot: 'bowl-water', piece: 'fountain', price: FURNITURE.fountain.price },
+  { slot: 'aquarium', piece: 'aquarium', price: FURNITURE.aquarium.price },
+  { slot: 'rug-cat', piece: 'rug-cat', price: FURNITURE['rug-cat'].price },
+  { slot: 'lamp', piece: 'lantern', price: FURNITURE.lantern.price },
+  { slot: 'cat-shelf', piece: 'cat-shelf', price: FURNITURE['cat-shelf'].price },
+  { slot: 'pet-bed', piece: 'mushroom-house', price: FURNITURE['mushroom-house'].price },
+  { slot: 'aquarium', piece: 'piano', price: FURNITURE.piano.price },
+  { slot: 'cat-tree', piece: 'cat-tree-castle', price: FURNITURE['cat-tree-castle'].price },
+  { slot: 'sofa', piece: 'sofa-honey', price: FURNITURE['sofa-honey'].price },
+  { slot: 'bed', piece: 'bed-honey', price: FURNITURE['bed-honey'].price },
+  ...(Object.keys(COLLARS) as (keyof typeof COLLARS)[]).filter((c) => !['teal', 'coral', 'sun'].includes(c)).map((c) => ({ slot: 'collar', piece: c, price: COLLAR_PRICE })),
+  ...(['living', 'kitchen', 'bath', 'bedroom'] as const).flatMap((room) =>
+    (['peach', 'mint', 'sky', 'lilac', 'honey', 'rose'] as const).filter((w) => !(room === 'living' && w === 'sky') && w !== { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' }[room])
+      .map((w) => ({ slot: `wall-${room}`, piece: w, price: WALL_PRICE }))),
+  { slot: 'pet-bed', piece: 'pet-bed-mint', price: 0 },
+].filter((w) => w.price > 0);
+export const SHOP_TOTAL = WISHES.reduce((sum, w) => sum + w.price, 0);
+
+/** Plays `days` days the way this player would, at the event level. */
+export function play(who: Player | ((day: number, life: Life) => Player), days: number, seed = 1, start = new Date(2026, 0, 5, 7).getTime(), from?: Life): Run {
+  const rng = new Rng(seed);
+  const life = from ?? newLife(start);
+  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0 };
+  let wish = 0;
+  for (let day = 0; day < days; day++) {
+    const player = typeof who === 'function' ? who(day, life) : who;
+    const before = run.earned;
+    let messes = 0;
+    let vet = false;
+    let ill = '';
+    if (day % player.every === 0) {
+      for (const v of player.visits) {
+        if (!rng.chance(v.chance)) continue;
+        const now = start + (day * 24 + v.at - 7 + rng.range(-0.4, 0.4)) * HOUR;
+        if (now <= life.at) continue;
+        const had = life.ill;
+        const fresh = pass(life, now);
+        messes += fresh.length;
+        if (life.ill && life.ill !== had) run.sick.push(day);
+        vet ||= life.vetUntil > now;
+        ill ||= life.ill?.id ?? '';
+        if (life.vetUntil > now) continue;
+        run.visits.push(visit2(life, player, rng, day, now, run));
+        if (player.shops) wish = shop(life, wish, day, run);
+      }
+    }
+    const pay = payday(life, start + day * 24 * HOUR);
+    run.pays.push(pay);
+    run.earned += pay;
+    run.days.push({
+      day, weight: +life.weight.toFixed(2), build: build(life), mood: mood(life), buttons: life.buttons, income: run.earned - before, ill, messes, vet,
+    });
+  }
+  return run;
+}
+
+/** Time during the visit: the kitten lives on while the player plays. Returns the time at the end. */
+function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: Run): Visit {
+  const arrival = chores(life);
+  let clock = now;
+  const advance = (seconds: number): void => {
+    clock += seconds * 1000;
+    pass(life, clock, false);
+  };
+  let minutes = 0.5;
+  advance(20);
+  if (p.cleans) {
+    for (const mess of [...life.messes]) {
+      tidy(life, mess);
+      life.buttons++;
+      run.earned++;
+      advance(10);
+    }
+    while (life.litter > 0) scoop(life);
+    advance(10);
+  }
+  if (p.heals && life.ill) healPlayer(life, run);
+  if (willEat(life) && life.food < p.feedBelow) {
+    if (p.food === 'wet') {
+      life.stock.wet = Math.max(life.stock.wet ?? 0, 1);
+      serve(life, 'wet');
+      bite(life, 1);
+    } else {
+      serve(life, 'dry');
+      bite(life, 1);
+      // Dry food costs nothing: a portion is left in the bowl for later.
+      if (p.stocks) serve(life, 'dry');
+    }
+    advance(20);
+    minutes += 0.3;
+  }
+  if (p.stocks && life.bowl.amount === 0) serve(life, 'dry');
+  for (let i = 0; i < p.treats; i++) {
+    life.stock.treat = Math.max(life.stock.treat ?? 0, 1);
+    giveTreat(life);
+  }
+  const length = p.minutes[0] === p.minutes[1] ? p.minutes[0] : rng.range(p.minutes[0], p.minutes[1]);
+  if (length > 0) playFor(life, (p.toys[rng.int(0, p.toys.length - 1)] ?? 'wand'), length, advance);
+  minutes += length;
+  if (p.petting > 0) {
+    for (let s = 0; s < p.petting; s++) cuddle(life, PETTING.touch + BLISS * PETTING.bliss);
+    advance(p.petting);
+    minutes += p.petting / 60;
+  }
+  if (p.grooms > 0) {
+    // The first sign (scratching, coughing) is noticed more often than a rough coat alone.
+    const warning = sign(life.risk);
+    if ((life.coat < 0.4 || warning === 'hairball') && rng.chance(warning === 'hairball' ? 0.6 : p.grooms)) {
+      brush(life, 1);
+      minutes += 0.3;
+    }
+    if ((life.dirt > 0.6 || warning === 'fleas') && rng.chance(warning === 'fleas' ? 0.6 : p.grooms * 0.8)) {
+      wash(life, 1);
+      life.dirt = 0;
+      if (rng.chance(0.8)) dry(life, 1);
+      minutes += 1;
+    }
+  }
+  for (let i = 0; i < p.seeks; i++) if (rng.chance(0.45) && find(life)) {
+    run.earned++;
+    run.found++;
+  }
+  if (life.bladder >= 1) relieve(life);
+  return { day, chores: arrival.total, messes: arrival.messes, ill: arrival.ill, minutes };
+}
+
+/** Events of one toy, minute by minute. */
+function playFor(life: Life, toy: Toy, minutes: number, advance: (s: number) => void): void {
+  for (let left = minutes; left > 0; left -= 0.5) {
+    const part = Math.min(0.5, left);
+    const per = PER_MINUTE[toy] as Record<string, number>;
+    for (const [event, count] of Object.entries(per)) {
+      const n = count * part;
+      for (let i = 0; i < n; i++) exercise(life, EFFORT[event as keyof typeof EFFORT]);
+    }
+    advance(Math.min(0.5, left) * 60);
+  }
+}
+
+function healPlayer(life: Life, run: Run): void {
+  const remedy = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
+  const price = REMEDIES[remedy].price;
+  // Medicine is bought only from what is left over, never at the cost of a shop wish; with nothing to spare, the home remedy.
+  if (price > 0 && !life.stock[remedy] && life.buttons >= price + 4 && buy(life, remedy)) run.medicine += price;
+  medicate(life, (life.stock[remedy] ?? 0) > 0 || price === 0 ? remedy : 'warmth');
+}
+
+function shop(life: Life, wish: number, day: number, run: Run): number {
+  while (wish < WISHES.length) {
+    const item = WISHES[wish]!;
+    if (life.buttons < item.price) break;
+    furnish(life, item.slot, item.piece, item.price);
+    run.bought.push({ day, item: `${item.slot}:${item.piece}`, price: item.price });
+    wish++;
+  }
+  return wish;
+}
+
+export const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+export const quantile = (xs: number[], q: number): number => {
+  const sorted = [...xs].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+};

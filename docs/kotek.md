@@ -4,28 +4,93 @@ Stan: propozycja z 2026-12-03 po niezależnej krytyce, właściciel przyjął pr
 
 ## W jednym zdaniu
 
-Jak **My Cat**, czyli kotek 3D, którego głaszczesz i karmisz, ale **codziennie rano coś przynosi, a Ty decydujesz, na jakiego kota wyrośnie**. Bez abonamentu.
+**Tamagotchi w prawdziwym 3D:** opiekujesz się kotkiem w całym mieszkaniu i pilnujesz równowagi, bo zaniedbany albo rozpieszczony kotek rozrabia. Bez reklam i abonamentu.
 
-## Pętla
+## Ekosystem kotka (plan z 2026-12-03)
 
-1. **Rano kotek wita Cię z czymś w pyszczku**: skarpetką, dzwonkiem, kluczem sąsiada. Kładzie to pod nogi i patrzy, co zrobisz.
-2. **Wybierasz reakcję palcem, nie w menu:** bawisz się z nim rzeczą, zabierasz ją albo głaszczesz go z nią w pyszczku. Następnego dnia zachowuje się inaczej.
-3. **Rzecz zostaje w pokoju jako zabawka.** Jedne się toczą, inne szeleszczą, w jednych kotek siada, inne nosi na głowie.
-4. W ciągu dnia wpadasz na chwilę: karmienie, głaskanie, wędka. To przyjemność i nastrój kotka, nie obowiązek. Kotek nie choruje i nie umiera.
+Właściciel: najpierw cały ekosystem (kuweta, karma, tycie, złość z głodu, zabawy, większe mieszkanie). Kotek wychowywany we dwoje i album psot jako następny krok odrzucone. Liczby są startowe, do strojenia botem.
 
-**Charakter** bierze się z codziennych reakcji, nie z liczby karmień. Cztery potrzeby do zaspokojenia zrobiłyby z każdego kota tego samego kota.
+### Potrzeby
 
-| Dzień | Co nowego |
+Stan widać po kotku i po mieszkaniu. Pasków na ekranie nie ma na stałe; pokazują się po dotknięciu ikony.
+
+| Potrzeba | Jak ją widać | Gdy ją zaniedbasz |
+|---|---|---|
+| Jedzenie | brzuszek, pusta miska, miauczenie przy kuchni | przewraca miskę, kradnie ze stołu, na końcu rozrywa worek karmy i sam się przejada |
+| Kuweta | grudki w żwirku, muszki | załatwia się w doniczce albo na dywanie |
+| Zabawa | gania, zaczepia, ziewa z nudów | drapie kanapę, wisi na zasłonie, zrzuca rzeczy |
+| Czułość | łasi się albo odwraca tyłem | obraża się i trzeba go przeprosić |
+
+Każda psota mówi, czego kotkowi brakuje. Charakter (łobuz, pieszczoch) decyduje, jak mocno psoci.
+
+### Balans: każda pomoc ma skutek uboczny
+
+| Co robisz | Pomaga | Skutek uboczny |
+|---|---|---|
+| Karmisz | syty, spokojny | tyje, szybciej brudzi kuwetę |
+| Dajesz przysmak | od razu się godzi, uczy się sztuczek | tyje najszybciej i zaczyna żebrać |
+| Bawisz się | chudnie, cieszy się | głodnieje i męczy się |
+| Głaszczesz | ufa Ci | przegłaskany łapie zębami za palec |
+
+Kotek żebrze także wtedy, gdy jest najedzony. Gracz uczy się odróżniać głód od udawania.
+
+**Waga ma pięć stopni:** chudy, szczupły, w sam raz, puszysty, gruby. Gruby kotek kołysze się, nie wskoczy na parapet i klinuje się w kartonie. Trzy posiłki i jedna zabawa dziennie trzymają wagę; pięć posiłków bez zabawy daje puszystego po 2 dniach i grubego po 4.
+
+| Karma | Działanie |
 |---|---|
-| 1 | imię, umaszczenie, pierwsza rzecz |
-| 2 | kotek pamięta Twoją wczorajszą reakcję |
-| 3 | pierwsza cecha charakteru widoczna w ruchu; możliwy drugi kotek |
-| 4–30 | krótkie wątki na 3–5 dni (czyj to klucz, skąd ta wstążka), nowe sztuczki, kotek podrasta |
-| po 30 | relacja dwóch kotów (psoty we dwoje, zazdrość, spanie razem), pory roku, nowe wątki |
+| Sucha | zawsze za darmo, zwykła |
+| Mokra | duża radość, bardziej brudzi kuwetę |
+| Ryba | syci i prawie nie tuczy, najdroższa |
+| Przysmak | do sztuczek i na zgodę, tuczy |
 
-Treść na 60 dni: 60 rzeczy opartych na 6 sposobach zabawy, 8 wątków, 4 charaktery. Jeden szkielet kotka służy wszystkim umaszczeniom i ubrankom.
+**Czas:** prawdziwy, 2–3 wizyty dziennie po kilka minut. Kotek choruje, ale nie umiera. Po długiej nieobecności czekają najwyżej trzy rzeczy do naprawienia i obrażony kotek.
 
-Skąd gracz wie, że kotek wrócił: najwyżej jedno lokalne powiadomienie dziennie, za zgodą. Później widżet na ekranie telefonu z tym, co kotek właśnie robi.
+### Zdrowie i nastrój
+
+Choroba prawie zawsze ma przyczynę w opiece i dzień wcześniej daje znak. Naraz jest jedna.
+
+| Choroba | Skąd | Co widać | Leczenie |
+|---|---|---|---|
+| Zatrucie | zepsute jedzenie w misce, kradzież ze stołu, pogryziona roślina | zielonkawy pyszczek, wymioty, leży | wyrzucić zepsute, węgiel, dzień lekkiej diety |
+| Ból brzucha | przejedzenie | twardy brzuszek, marudzi | masaż brzuszka palcem, bez przysmaków |
+| Pchły | brudne legowisko | drapie się, skaczące kropki na futrze | kąpiel w pianie i wyczesanie |
+| Grzybica skóry | brudna kuweta, mokre futro | łysy placek na futrze | maść wcierana przez 3 dni |
+| Kłaczek | brak szczotkowania | kaszle | pasta i szczotkowanie |
+| Przeziębienie | niewysuszony po kąpieli, otwarte okno | kicha, szkliste oczy | krople, koc i spokój |
+
+- **Badanie:** gracz ogląda kotka lupą, termometrem i stetoskopem, a potem sam wybiera lek. Zły lek nie szkodzi, tylko nie działa.
+- **Apteczka:** leki kupuje się za guziki. Darmowy domowy sposób działa zawsze, tylko wolniej, więc brak guzików nie blokuje leczenia. Leków nigdy nie sprzedajemy za prawdziwe pieniądze.
+- **Nieleczony kotek** po kilku dniach jedzie na dobę do weterynarza i wraca w kołnierzu.
+- **Smutek** to nie choroba i nie ma na niego leku: kotek siedzi w kącie, ma klapnięte uszy, nie chce jeść. Przyczyny: samotność, nuda, choroba. Pomaga czas razem i ulubiona zabawka.
+
+### Mieszkanie
+
+Cztery połączone pomieszczenia. Przesuwasz palcem po tle, żeby się rozejrzeć; kotek chodzi sam wszędzie.
+
+| Pomieszczenie | Przedmioty i co kotek z nimi robi |
+|---|---|
+| Salon | drapak z półkami (wspina się), kanapa (śpi albo drapie), parapet (ogląda ptaki), karton (chowa się), doniczka (kopie) |
+| Kuchnia | miski, szafka z karmą (próbuje otworzyć), blat (kradnie jedzenie), zlew (pije kapiącą wodę) |
+| Łazienka | kuweta, pralka (patrzy, jak się kręci), papier toaletowy (rozwija) |
+| Sypialnia | łóżko (śpi na Twojej poduszce), szafa (wchodzi do środka), robot sprzątający (jeździ na nim) |
+
+### Zabawy
+
+Wędka (jest), laser, aportowanie piłki, chowany w kartonie, mysz pod kołdrą, sztuczki za przysmaki (łapa, obrót, skok przez obręcz). Różnią się tym, ile spalają i jak bardzo męczą.
+
+### Postęp
+
+- **Guziki** zamiast monet: kotek znajduje je w mieszkaniu i przynosi w pyszczku, więcej po dniu w równowadze. Kupujesz za nie lepszą karmę, meble i zabawki. Guzików nie sprzedajemy za pieniądze.
+- Kotek rośnie: po kilku tygodniach z malucha robi się młody kot. Poranna rzecz w pyszczku zostaje.
+
+### Etapy (każdy kończy się wersją na iPhonie)
+
+1. **Opieka:** salon, kuchnia i łazienka, cztery potrzeby, kuweta ze sprzątaniem, cztery karmy, waga widoczna na kotku, psoty z głodu, nudy i brudu, smutek.
+2. **Zdrowie:** sześć chorób, badanie, apteczka, kąpiel i szczotkowanie, guziki na leki i karmę.
+3. **Życie w mieszkaniu:** sypialnia, pozostałe przedmioty i zabawy, sztuczki.
+4. **Postęp:** sklep z meblami, dorastanie.
+
+Najtrudniejsze: tycie na modelu 3D i animacje kotka z przedmiotami. Przed etapem 1 sprawdzić tycie na samym modelu i równowagę botem.
 
 ## Rynek (sprawdzone 2026-12-03)
 
@@ -41,8 +106,8 @@ Ostrzeżenie: w próbce z polskiego App Store żadna z 21 podobnych gier wydanyc
 
 ## Zarabianie
 
-- **Za darmo na zawsze:** pierwszy kotek, jego charakter i codzienne rzeczy.
-- **Od 3. dnia jednorazowo „Koci dom”, 29,99 zł:** drugi kotek od razu oraz wypisana lista pokoi i umaszczeń. Później jednorazowe pakiety po 9,99–14,99 zł. Bez abonamentu i bez reklam.
+- **Za darmo na zawsze:** pierwszy kotek, całe mieszkanie z opieką i zabawami oraz codzienne rzeczy.
+- **Od 3. dnia jednorazowo „Koci dom”, 29,99 zł:** drugi kotek, balkon z ogródkiem i umaszczenia. Później jednorazowe pakiety po 9,99–14,99 zł. Bez abonamentu i bez reklam.
 - Oferta w 30. dniu nie miałaby komu się pokazać: mediana gier ma po 28 dniach 0,85% graczy (GameAnalytics, I kw. 2024).
 - Założenie do sprawdzenia: przy 1% kupujących z 10 000 pobrań zostaje ok. 2000 zł. Płatna reklama się nie zwróci, więc gra musi roznosić się sama (nagrania kotka do wysłania znajomym).
 
@@ -50,7 +115,7 @@ Ostrzeżenie: w próbce z polskiego App Store żadna z 21 podobnych gier wydanyc
 
 Dla nastolatków i dorosłych, kategoria Symulacja, nie dziecięca. Uroczy kotek przyciąga jednak dzieci (wydawca KleptoCats zapłacił w USA 150 tys. $ za dane zbierane od dzieci), więc budujemy grę tak, żeby przeszła też jako dziecięca: bez reklam i identyfikatorów, z bramką rodzica przed zakupem, a kotek nigdy nie prosi o zakup.
 
-## Następny prototyp (1–2 dni)
+## Pierwszy prototyp (gotowy, sprzed planu ekosystemu)
 
 Pytanie: **czy rano ktoś sam otworzy grę, żeby sprawdzić, co kotek przyniósł?**
 

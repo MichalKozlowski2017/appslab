@@ -1,15 +1,158 @@
+import type { IllnessId, Remedy } from '../sim/health.ts';
+import type { CollarId, FurnitureId, WallId } from '../sim/decor.ts';
+import type { PropId, RoomId } from '../sim/home.ts';
+import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
+import type { TrickId } from '../sim/resident.ts';
 import type { Reaction } from '../sim/story.ts';
 import type { GiftId } from '../sim/things.ts';
+import type { ToolId } from '../hud.ts';
+
+type Pair = [string, string];
+type Exam = Record<'magnifier' | 'thermometer' | 'stethoscope', string>;
+
+interface Hide { count: Pair; seek: Pair; found: Pair; wrong(tries: number): Pair; hint: { left: Pair; right: Pair } }
 
 /** Present tense everywhere: the name may be of any gender. */
 export const pl = {
-  feed: 'Nakarm kotka',
-  play: 'Baw się wędką',
-  basket: 'Koszyk na rzeczy',
+  tools: {
+    wand: 'Wędka', laser: 'Laser', ball: 'Piłka', basket: 'Koszyk', feed: 'Karma', treat: 'Przysmak', tricks: 'Sztuczki',
+    scoop: 'Kuweta', wash: 'Kąpiel', brush: 'Szczotka', heal: 'Zdrowie', mouse: 'Mysz', hide: 'Chowany', lamp: 'Lampa',
+  } satisfies Record<ToolId, string>,
+  rooms: { bath: 'Łazienka', kitchen: 'Kuchnia', living: 'Salon', bedroom: 'Sypialnia' } satisfies Record<RoomId, string>,
+  needs: { food: 'Jedzenie', litter: 'Kuweta', fun: 'Zabawa', love: 'Czułość' } satisfies Record<Need, string>,
+  allNeeds: 'Czego potrzebuje kotek',
+  shop: 'Sklep za guziki',
+  hints: {
+    wand: 'Machaj piórkami nad kotkiem',
+    laser: 'Prowadź kropkę po podłodze',
+    mouse: 'Przesuwaj myszkę pod kocem',
+    scoop: 'Wybierz grudki ze żwirku',
+    brush: 'Czesz futro palcem',
+    wait: 'Kotek idzie do wanny…',
+    soap: 'Namydl futro',
+    rinse: 'Spłucz pianę',
+    towel: 'Wytrzyj do sucha',
+  },
+  tips: {
+    living: ['Salon', 'Dotknij mebla, a kotek tam pójdzie.'],
+    kitchen: ['Kuchnia', 'Za mało karmy złości, za dużo tuczy.'],
+    bath: ['Łazienka', 'Kuweta, kąpiel i apteczka. Sprzątaj, zanim kotek poszuka doniczki.'],
+    bedroom: ['Sypialnia', 'Zgaś lampę, gdy oczy same się zamykają.'],
+  } satisfies Record<RoomId, Pair>,
+  hide: {
+    count: ['Raz, dwa, trzy…', 'Kotek się chowa.'],
+    seek: ['Szukam!', 'Zajrzyj za meble. Widać czasem uszy.'],
+    found: ['Mam Cię!', 'Kotek skacze z radości.'],
+    wrong: (tries) => [tries > 2 ? 'Znowu pudło' : 'Nie tutaj', 'Nasłuchuj miauczenia.'],
+    hint: { left: ['Miau!', 'Słychać z lewej strony.'], right: ['Miau!', 'Słychać z prawej strony.'] },
+  } as Hide,
+  clean: 'Czyściutko!',
+  combed: 'Futro lśni!',
+  done: 'Gotowe',
   askName: 'Jak ma na imię Twój kotek?',
   names: ['Mruczek', 'Luna', 'Pączek', 'Figa'],
   nameLabel: 'Imię kotka',
-  done: 'Gotowe',
+  sheets: {
+    food: 'Co do miski?', tricks: 'Jaka sztuczka?', clinic: 'Gabinet', shop: (buttons: number) => `Sklep · masz guzików: ${buttons}`,
+  },
+  foods: {
+    dry: ['Sucha karma', 'Zwykła, zawsze za darmo'],
+    wet: ['Mokra karma', 'Cieszy, ale częściej do kuwety'],
+    fish: ['Ryba', 'Syci i prawie nie tuczy'],
+    treat: ['Przysmak', 'Na zgodę i do sztuczek, tuczy'],
+  } satisfies Record<Food, Pair>,
+  noAppetite: ['Nie ma apetytu', 'Najpierw zdrowie. Karma poczeka w misce.'] as Pair,
+  fullBelly: ['Brzuszek pełny', 'Karma poczeka w misce.'] as Pair,
+  noTreats: ['Nie ma przysmaków', 'Kupisz je w sklepie za guziki.'] as Pair,
+  trickNames: { paw: 'Daj łapę', spin: 'Obrót', jump: 'Hop!' } satisfies Record<TrickId, string>,
+  tricksHint: (treats: number) => `Nauka kosztuje jeden przysmak. Masz: ${treats}`,
+  trickLearned: (trick: string): Pair => [trick, 'Ta sztuczka jest już opanowana!'],
+  instruments: { magnifier: 'Lupa', thermometer: 'Termometr', stethoscope: 'Stetoskop' } satisfies Exam,
+  notChecked: 'jeszcze nie sprawdzone',
+  examFirst: 'Najpierw zbadaj',
+  thenCure: 'Potem wybierz lek',
+  free: 'zawsze',
+  examine: (tool: string) => `${tool}: trzymaj na kotku, aż kółko się wypełni`,
+  apply: (remedy: string) => `${remedy}: trzymaj na kotku, aż kółko się wypełni`,
+  remedies: {
+    charcoal: ['Węgiel', 'czyści brzuszek'], massage: ['Masaż', 'rozluźnia brzuszek'], shampoo: ['Szampon', 'myje do samej skóry'], ointment: ['Maść', 'goi skórę'],
+    paste: ['Pasta', 'przepycha włosy'], drops: ['Krople', 'odtykają nosek'], warmth: ['Ciepły koc', 'na wszystko, powoli'],
+  } satisfies Record<Remedy, Pair>,
+  clues: {
+    poison: { magnifier: 'zielonkawy pyszczek', thermometer: 'lekka gorączka', stethoscope: 'w brzuszku bulgocze' },
+    bellyache: { magnifier: 'futro w porządku', thermometer: 'temperatura w normie', stethoscope: 'brzuszek twardy jak piłka' },
+    fleas: { magnifier: 'coś skacze w futrze!', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' },
+    ringworm: { magnifier: 'łysy, swędzący placek', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' },
+    hairball: { magnifier: 'skołtunione futro', thermometer: 'temperatura w normie', stethoscope: 'kaszel: coś drapie w gardle' },
+    cold: { magnifier: 'mokry nosek', thermometer: 'gorączka', stethoscope: 'świszczy w nosku' },
+  } satisfies Record<IllnessId, Exam>,
+  healthy: { magnifier: 'futro czyste', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' } satisfies Exam,
+  warnings: {
+    poison: 'lekko zielony pyszczek: sprawdź, czy karma jest świeża', bellyache: 'pękaty brzuszek: zrób przerwę w jedzeniu', fleas: 'brudne futro: przyda się kąpiel',
+    ringworm: 'zaczerwieniona skóra: posprzątaj kuwetę', hairball: 'kołtuny: wyczesz futro', cold: 'wilgotne futro: wytrzyj do sucha',
+  } satisfies Record<IllnessId, string>,
+  treated: {
+    cured: (name) => [`${name} już zdrowieje!`, 'Choroba minęła.'],
+    better: () => ['Pomaga!', 'Następna dawka za kilka godzin.'],
+    wrong: () => ['To nie ten lek', 'Nie szkodzi, ale i nie pomaga. Zbadaj jeszcze raz.'],
+    'too-soon': () => ['Jeszcze za wcześnie', 'Poprzednia dawka wciąż działa.'],
+    healthy: () => ['Kotek jest w formie', 'Żaden lek nie jest potrzebny.'],
+    none: () => ['Brak leku', 'Kupisz go w sklepie za guziki.'],
+  } satisfies Record<Cure, (name: string) => Pair>,
+  coat: 'Futro',
+  rested: 'Wypoczynek',
+  ageTitle: 'Wiek',
+  days: (days: number) => (days === 1 ? '1 dzień' : `${days} dni`),
+  weight: 'Waga',
+  character: 'Charakter',
+  undecided: 'jeszcze nie wiadomo',
+  found: ['Znalezisko!', 'W zakamarku leżał guzik.'] as Pair,
+  owns: 'masz',
+  shopFurniture: 'Meble',
+  shopCollars: 'Obroże',
+  shopWalls: (room: string) => `Tapety: ${room.toLowerCase()}`,
+  furniture: {
+    'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
+    'bed-mint': 'Miętowe łóżko', 'bed-honey': 'Miodowe łóżko', 'pet-bed-mint': 'Miętowe legowisko', lamp: 'Lampa', fountain: 'Fontanna', tunnel: 'Tunel', aquarium: 'Akwarium',
+    lantern: 'Lampa księżyc', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'rug-cat': 'Koci dywanik',
+  } satisfies Record<FurnitureId, string>,
+  /** What was there before the shop. */
+  standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', carton: 'Karton' } as Partial<Record<PropId, string>>,
+  collars: { teal: 'Morska', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
+  walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Bez', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,
+  shopFood: 'Jedzenie',
+  shopCare: 'Apteczka',
+  owned: (count: number) => `w domu: ${count}`,
+  moods: {
+    away: (name) => [`${name} jest u weterynarza`, 'Wraca jutro, cały i zdrowy brzuszek.'],
+    sick: () => ['Coś dolega', 'Zbadaj kotka w łazience.'],
+    offended: () => ['Foch!', 'Głaszcz albo daj przysmak na zgodę.'],
+    hungry: () => ['Pusty brzuszek', 'Nasyp karmy w kuchni.'],
+    dirty: () => ['Kuweta jest pełna', 'Posprzątaj ją w łazience.'],
+    bored: () => ['Nuda…', 'Weź wędkę, laser albo piłkę.'],
+    lonely: () => ['Tęskni za Tobą', 'Potrzebuje głaskania.'],
+    sleepy: () => ['Oczy same się zamykają', 'Zgaś lampę w sypialni.'],
+    happy: () => ['Szczęśliwy brzuszek', 'Niczego nie brakuje.'],
+    content: () => ['Wszystko w porządku', 'Przyda się chwila zabawy.'],
+  } satisfies Record<Mood, (name: string) => Pair>,
+  builds: { skinny: 'chudy brzuszek', slim: 'szczupła sylwetka', fit: 'waga w sam raz', chubby: 'lekka nadwaga', fat: 'nadwaga: mniej jedzenia, więcej zabawy' },
+  messes: {
+    'spilled-bowl': ['Miska przewrócona', 'To z głodu. Zetrzyj palcem.'],
+    'torn-bag': ['Worek rozerwany!', 'Głód wygrał. Zetrzyj palcem.'],
+    'rug-poop': ['Ups, na dywanie', 'Kuweta była pełna. Zetrzyj palcem.'],
+    'plant-poop': ['Ups, w doniczce', 'Kuweta była pełna. Zetrzyj palcem.'],
+    'scratched-sofa': ['Kanapa podrapana', 'To z nudów. Pozbieraj kłaczki palcem.'],
+    paper: ['Papier rozwinięty', 'To z nudów. Pozbieraj palcem.'],
+    books: ['Książki na podłodze', 'To z nudów. Pozbieraj palcem.'],
+    vomit: ['Brzuszek nie dał rady', 'Zetrzyj palcem.'],
+  } satisfies Record<Mess, Pair>,
+  atVet: (name: string, hours: number): Pair => [`${name} jest u weterynarza`, `Powrót za ${hours} godz. Kotek zdrowieje.`],
+  backHome: (name: string): Pair => [`${name} już w domu!`, 'Zdrowie wróciło. Teraz odpoczynek i czułość.'],
+  stale: ['Karma się zepsuła', 'Nasyp świeżej, zanim zaboli brzuszek.'] as Pair,
+  wrecking: ['Pazury w ruchu!', 'Dotknij kotka, żeby przestał.'] as Pair,
+  occupied: ['Teraz nie', 'Kotek jest czymś zajęty. Stuknij w podłogę, żeby przyszedł.'] as Pair,
+  stuck: ['Utknęło!', 'Za dużo brzuszka. Pociągnij kotka.'] as Pair,
+  heavy: ['Za wysoko', 'Z takim brzuszkiem ani rusz.'] as Pair,
   brings: (name: string, gift: GiftId) => `${name} przynosi ${{ sock: 'skarpetkę', duck: 'kaczuszkę', hat: 'czapeczkę', bell: 'dzwoneczek', key: 'czyjś klucz' }[gift]}`,
   choices: { cuddle: 'Głaszcz po głowie', play: 'Wyciągnij i rzuć', take: 'Schowaj do koszyka' } satisfies Record<Reaction, string>,
   firstGift: 'Od Ciebie zależy, jaki kotek z tego wyrośnie.',
@@ -30,8 +173,9 @@ export const pl = {
     stopped: ['Nic z tego!', ''],
     caught: ['Mam Cię!', ''],
     escaped: ['Łup zdobyty!', ''],
-  } satisfies Record<string, [string, string]>,
+  } satisfies Record<string, Pair>,
   test: {
     open: 'Panel testowy', morning: 'Następny ranek', rascal: 'Łobuz', cuddler: 'Pieszczoch', reset: 'Zacznij od nowa', opened: 'Otwarcia gry',
+    hours: '+6 godzin', sick: 'Następna choroba', fat: 'Gruby / chudy', rich: '+20 guzików',
   },
 };

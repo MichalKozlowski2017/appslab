@@ -20,6 +20,8 @@ export class Walker {
     const dz = spot.z - this.pos.z;
     const gap = Math.hypot(dx, dz);
     if (gap < near) return true;
+    // On the way to another room it runs.
+    if (gap > 1.3) pace = Math.max(pace, 2.4);
     const off = this.turn(dt, Math.atan2(dx, dz), 8);
     this.speed = damp(this.speed, Math.min(pace, gap * 5 + 0.08) * clamp(1.2 - off, 0.1, 1), 9, dt);
     const step = Math.min(gap, this.speed * dt);

@@ -1,5 +1,6 @@
 import { approach, clamp, damp, type Rng } from '@appslab/core';
-import { MUG_HOME, TABLE, type Thing } from './things.ts';
+import { TABLE } from './home.ts';
+import { MUG_HOME, type Thing } from './things.ts';
 import { type Spot, Walker } from './walker.ts';
 
 /** Where the finger touches the kitten. */
@@ -9,14 +10,16 @@ export type Activity =
   | 'sit' | 'walk' | 'loaf' | 'sleep' | 'stretch'
   | 'enjoy' | 'eat' | 'lick'
   | 'stalk' | 'wiggle' | 'leap' | 'catch'
-  | 'offer' | 'grab' | 'push' | 'knead';
+  | 'offer' | 'grab' | 'push' | 'knead'
+  | 'scratch' | 'dig' | 'squat' | 'watch' | 'drink' | 'sulk' | 'mope' | 'itch' | 'beg' | 'trick' | 'dangle';
 
 export type MindEvent = 'munch' | 'leap' | 'land' | 'catch' | 'miss' | 'finished-food' | 'greet' | 'wake' | 'boop' | 'annoyed'
+  | 'ask' | 'sneeze' | 'use' | 'left' | 'stuck' | 'refuse'
   | 'offer' | 'pick' | 'fetched' | 'drop' | 'steal' | 'dodge' | 'caught' | 'escaped' | 'shove' | 'topple' | 'stopped';
 
 /** Something the kitten does with a thing, in steps. */
-interface Errand {
-  kind: 'offer' | 'fetch' | 'flee' | 'push';
+export interface Errand {
+  kind: 'offer' | 'fetch' | 'flee' | 'push' | 'use';
   thing: Thing | null;
   step: number;
   /** Seconds spent on it. */
@@ -26,7 +29,12 @@ interface Errand {
 }
 
 /** The toy hangs in the air in front of the kitten. */
-export interface ToySense extends Spot { y: number; speed: number }
+export interface ToySense extends Spot {
+  y: number;
+  speed: number;
+  /** It runs over the floor, so the kitten runs after it instead of waiting below. */
+  floor?: boolean;
+}
 
 export interface Senses {
   touch: Touch | null;
@@ -37,10 +45,11 @@ export interface Senses {
 
 /** The kitten stands here to reach the bowl, with the bowl between it and the player. */
 export const BOWL: Spot = { x: 0, z: 0.64 };
-const EAT_SPOT: Spot = { x: 0, z: 0.06 };
-const ROOM = { x: 0.55, back: -0.45, front: 0.25 };
-const WALK = 0.5;
-const RUN = 1.15;
+/** Distance from the bowl at which the mouth is above it. */
+const TO_BOWL = 0.58;
+export const ROOM = { x: 0.62, back: -0.45, front: 0.25 };
+export const WALK = 0.5;
+export const RUN = 1.15;
 const EAT_SECONDS = 7;
 /** The kitten watches the kibble pour before it runs, or the food would land on its head. */
 const POUR_SECONDS = 1.15;
@@ -64,13 +73,17 @@ const TABLE_SEAT: Spot = { x: 0.74, z: -0.98 };
 const SHOVES = [1.5, 3.1, 4.6];
 
 /**
- * What the kitten wants and where it is. Plain logic without rendering, so it can be tested and tuned in Node.
- * It is never ill, sad or angry at the player: the worst mood is a tail that wants to be left alone.
+ * What the kitten does on a carpet with a player in front of it. Plain logic without rendering, so it can be tested
+ * and tuned in Node. `Resident` adds the flat, needs and moods.
  */
 export class Mind extends Walker {
   activity: Activity = 'sit';
   /** Seconds in the current activity. */
   time = 0;
+  /** Middle of the room the player looks at. The kitten keeps to it. */
+  base = 0;
+  /** The bowl it eats from. */
+  dish: Spot = BOWL;
   /** Character: 0 a cuddler, 1 a rascal. */
   wild = 0.5;
   /** What it carries. */
@@ -89,22 +102,24 @@ export class Mind extends Walker {
   flopped = false;
   private bellyRub = 0;
   /** Time of the last attention from the player, in seconds of kitten life. */
-  private lastCare = 0;
-  private now = 0;
-  private plan = 3;
-  private goal: Spot | null = null;
+  protected lastCare = 0;
+  protected now = 0;
+  protected plan = 3;
+  protected goal: Spot | null = null;
   private munchIn = 0;
   private pouring = 0;
   private wiggleFor = 0;
-  private errand: Errand | null = null;
-  private prankIn = 8;
+  protected errand: Errand | null = null;
+  protected prankIn = 8;
   private askIn = 0;
   private slipping = 0;
   private dodges = 0;
+  /** Where it lands when it comes down from furniture. */
+  protected foot: Spot = TABLE_FOOT;
   /** A jump at the toy, not onto furniture. */
   private pounce = false;
-  private readonly rng: Rng;
-  private readonly emit: (event: MindEvent) => void;
+  protected readonly rng: Rng;
+  protected readonly emit: (event: MindEvent) => void;
 
   constructor(rng: Rng, emit: (event: MindEvent) => void = () => {}) {
     super();
@@ -115,7 +130,7 @@ export class Mind extends Walker {
   /** A new day: runs in from outside the room with something for the player. Nothing of the last evening may remain. */
   arrive(thing: Thing): void {
     this.drop();
-    Object.assign(this.pos, { x: -1.5, y: 0, z: -0.25 });
+    Object.assign(this.pos, { x: this.base - 1.5, y: 0, z: -0.25 });
     Object.assign(this, { heading: 1.4, speed: 0, ground: 0, food: 0, holding: false, bliss: 0, flopped: false, goal: null });
     this.care();
     this.enter('walk');
@@ -167,7 +182,7 @@ export class Mind extends Walker {
   call(spot: Spot): void {
     this.care();
     if (this.busy) return;
-    this.goal = { x: clamp(spot.x, -ROOM.x, ROOM.x), z: clamp(spot.z, ROOM.back, ROOM.front) };
+    this.goal = { x: this.inside(spot.x), z: clamp(spot.z, ROOM.back, ROOM.front) };
     this.enter('walk');
   }
 
@@ -207,7 +222,7 @@ export class Mind extends Walker {
     if (this.activity === 'enjoy' && this.time < (this.flopped ? 1.6 : 0.9)) return this.stand(dt);
     this.flopped = false;
     if (senses.toy || this.food > 0) this.drop();
-    if (this.ground > 0 && this.errand?.kind !== 'push') return this.climbDown(dt, senses.toy !== null || this.food > 0);
+    if (this.ground > 0 && this.errand?.kind !== 'push' && this.errand?.kind !== 'use') return this.climbDown(dt, senses.toy !== null || this.food > 0);
     if (senses.toy) return this.hunt(dt, senses.toy);
     if (this.food > 0) return this.dine(dt);
     if (this.errand) return this.run(dt, this.errand);
@@ -262,8 +277,9 @@ export class Mind extends Walker {
   }
 
   private hunt(dt: number, toy: ToySense): void {
-    const gap = Math.hypot(toy.x - this.pos.x, 0.5);
-    const aim = Math.atan2(toy.x - this.pos.x, 0.5);
+    const ahead = toy.floor ? toy.z - this.pos.z : 0.5;
+    const gap = Math.hypot(toy.x - this.pos.x, ahead);
+    const aim = Math.atan2(toy.x - this.pos.x, ahead);
     switch (this.activity) {
       case 'catch':
         this.speed = 0;
@@ -282,9 +298,13 @@ export class Mind extends Walker {
         // A fast toy is chased, a slow one is crept up on.
         const pace = toy.speed > 1.2 ? RUN : 0.32;
         const near = gap < 0.62;
+        if (toy.floor && !near) {
+          this.moveTo(dt, { x: this.inside(toy.x, 0.25), z: clamp(toy.z - 0.3, ROOM.back, ROOM.front) }, RUN * 1.25, 0.1);
+          return;
+        }
         this.turn(dt, near ? aim : clamp(Math.sign(side) * 1.1, -1.2, 1.2), 7);
         this.speed = damp(this.speed, near ? 0 : pace, 10, dt);
-        this.pos.x = clamp(this.pos.x + Math.sign(side) * this.speed * dt, -ROOM.x - 0.1, ROOM.x + 0.1);
+        this.pos.x = this.inside(this.pos.x + Math.sign(side) * this.speed * dt, 0.1);
         this.pos.z = damp(this.pos.z, -0.1, 2, dt);
         if (near && toy.speed < 1.4 && this.time > 0.7) {
           this.wiggleFor = this.rng.range(0.55, 1.15);
@@ -299,14 +319,16 @@ export class Mind extends Walker {
 
   private leapAt(toy: ToySense): void {
     this.pounce = true;
-    this.takeOff(clamp(toy.x, -ROOM.x - 0.15, ROOM.x + 0.15), 0.12, 0, clamp(toy.y - 0.35, 0.16, 0.75), 0.46 + clamp(toy.y, 0, 1) * 0.12);
+    const z = toy.floor ? clamp(toy.z - 0.26, ROOM.back, ROOM.front + 0.05) : 0.12;
+    this.takeOff(this.inside(toy.x, toy.floor ? 0.25 : 0.15), z, 0, clamp(toy.y - 0.35, 0.16, 0.75), 0.46 + clamp(toy.y, 0, 1) * 0.12);
     this.enter('leap');
     this.emit('leap');
   }
 
-  private hop(spot: Spot, toY: number): void {
+  protected hop(spot: Spot, toY: number): void {
     this.pounce = false;
-    this.takeOff(spot.x, spot.z, toY, 0.22, 0.5);
+    const way = Math.hypot(spot.x - this.pos.x, spot.z - this.pos.z, toY - this.pos.y);
+    this.takeOff(spot.x, spot.z, toY, 0.22, clamp(0.36 + way * 0.16, 0.45, 0.8));
     this.enter('leap');
     this.emit('leap');
   }
@@ -314,7 +336,7 @@ export class Mind extends Walker {
   private fly(toy: ToySense | null): void {
     const t = this.glide(this.time);
     if (!toy) this.holding = false;
-    else if (this.pounce && !this.holding && t > 0.4 && Math.abs(toy.x - this.pos.x) < 0.3 && toy.y - this.pos.y < 0.95) {
+    else if (this.pounce && !this.holding && t > 0.4 && Math.abs(toy.x - this.pos.x) < 0.3 && toy.y - this.pos.y < 0.95 && (!toy.floor || (t === 1 && Math.abs(toy.z - this.pos.z) < 0.5))) {
       this.holding = true;
       this.emit('catch');
     }
@@ -324,14 +346,14 @@ export class Mind extends Walker {
     this.enter(this.holding ? 'catch' : toy ? 'stalk' : 'sit');
   }
 
-  private climbDown(dt: number, hurry: boolean): void {
+  protected climbDown(dt: number, hurry: boolean): void {
     this.speed = 0;
     if (this.activity !== 'sit') this.enter('sit');
     this.turn(dt, 0, 4);
-    if (hurry || this.time > 2.5) this.hop(TABLE_FOOT, 0);
+    if (hurry || this.time > 2.5) this.hop(this.foot, 0);
   }
 
-  private begin(kind: Errand['kind'], thing: Thing | null, prank = false): void {
+  protected begin(kind: Errand['kind'], thing: Thing | null, prank = false): void {
     this.errand = { kind, thing, prank, step: 0, time: 0 };
   }
 
@@ -350,7 +372,7 @@ export class Mind extends Walker {
           this.errand = null;
           return;
         }
-        if (!this.moveTo(dt, FRONT, this.pace(true), 0.06)) return this.trot();
+        if (!this.moveTo(dt, this.here(FRONT), this.pace(true), 0.06)) return this.trot();
         // A cuddler kneads the rug while it waits.
         this.rest(dt, this.wild < 0.35 && errand.time % 8 > 4 ? 'knead' : 'offer');
         if (errand.step++ === 0) this.emit('offer');
@@ -367,7 +389,23 @@ export class Mind extends Walker {
         return this.flee(dt, errand);
       case 'push':
         return this.push(dt, errand, thing!);
+      case 'use':
+        return this.use(dt, errand);
     }
+  }
+
+  /** Uses something in the flat. A kitten on a bare carpet has nothing to use. */
+  protected use(_dt: number, _errand: Errand): void {
+    this.errand = null;
+  }
+
+  /** Keeps x inside the room. */
+  protected inside(x: number, slack = 0): number {
+    return clamp(x, this.base - ROOM.x - slack, this.base + ROOM.x + slack);
+  }
+
+  protected here({ x, z }: Spot): Spot {
+    return { x: x + this.base, z };
   }
 
   private fetch(dt: number, errand: Errand, thing: Thing): void {
@@ -400,14 +438,14 @@ export class Mind extends Walker {
     const dz = thing.z - this.pos.z;
     const gap = Math.hypot(dx, dz) || 1;
     return {
-      x: clamp(thing.x - (dx / gap) * REACH, -ROOM.x, ROOM.x),
+      x: this.inside(thing.x - (dx / gap) * REACH),
       z: clamp(thing.z - (dz / gap) * REACH, ROOM.back, ROOM.front),
     };
   }
 
   /** Runs about with a stolen thing, or with nothing but joy. */
   private flee(dt: number, errand: Errand): void {
-    this.goal ??= { x: (this.pos.x > 0 ? -1 : 1) * this.rng.range(0.3, ROOM.x), z: this.rng.range(ROOM.back, ROOM.front) };
+    this.goal ??= { x: this.base + (this.pos.x > this.base ? -1 : 1) * this.rng.range(0.3, ROOM.x), z: this.rng.range(ROOM.back, ROOM.front) };
     if (!this.moveTo(dt, this.goal, RUN * (1 + this.wild * 0.35), 0.1)) return this.trot();
     this.goal = null;
     if (++errand.step < (errand.thing === this.gift ? 3 : 7)) return;
@@ -425,8 +463,10 @@ export class Mind extends Walker {
       return;
     }
     if (this.ground === 0) {
-      if (this.moveTo(dt, TABLE_FOOT, this.pace(false), 0.05)) this.hop(TABLE_SEAT, TABLE.top);
-      else this.trot();
+      if (this.moveTo(dt, TABLE_FOOT, this.pace(false), 0.05)) {
+        this.foot = TABLE_FOOT;
+        this.hop(TABLE_SEAT, TABLE.top);
+      } else this.trot();
       return;
     }
     if (this.activity !== 'push') {
@@ -451,21 +491,26 @@ export class Mind extends Walker {
     this.emit('topple');
   }
 
+  /** The trick it is showing. */
+  get showing(): string | null {
+    return null;
+  }
+
   /** How close the paw is to pushing the mug, 0..1. */
   get shove(): number {
     if (this.activity !== 'push') return 0;
     return Math.max(0, ...SHOVES.map((at) => 1 - Math.abs(this.time - at + 0.05) / 0.28));
   }
 
-  private pace(eager: boolean): number {
+  protected pace(eager: boolean): number {
     return (eager ? 0.85 : WALK) * (0.72 + this.wild * 0.56);
   }
 
-  private trot(): void {
+  protected trot(): void {
     if (this.activity !== 'walk') this.enter('walk');
   }
 
-  private rest(dt: number, activity: Activity, angle = 0): void {
+  protected rest(dt: number, activity: Activity, angle = 0): void {
     if (this.activity !== activity) this.enter(activity);
     this.speed = damp(this.speed, 0, 12, dt);
     this.turn(dt, angle, 6);
@@ -490,9 +535,9 @@ export class Mind extends Walker {
       return;
     }
     this.pouring -= dt;
-    if (this.pouring > 0) return this.backOff(dt);
+    if (this.pouring > 0 && Math.abs(this.pos.x - this.dish.x) < 0.5) return this.backOff(dt);
     if (this.activity !== 'walk') this.enter('walk');
-    if (this.moveTo(dt, EAT_SPOT, RUN)) {
+    if (this.moveTo(dt, { x: this.dish.x, z: this.dish.z - TO_BOWL }, RUN)) {
       this.munchIn = 0.5;
       this.enter('eat');
     }
@@ -505,7 +550,7 @@ export class Mind extends Walker {
     this.turn(dt, 0, 5);
   }
 
-  private relax(dt: number): void {
+  protected relax(dt: number): void {
     if (this.activity === 'walk' && this.goal) {
       if (this.moveTo(dt, this.goal, this.pace(this.wild > 0.65))) {
         this.goal = null;
@@ -526,6 +571,11 @@ export class Mind extends Walker {
     if (!alone && (this.prankIn -= dt) < 0 && this.prank()) return;
     if (this.time < this.plan || this.activity === 'sleep') return;
     if (alone) return this.enter(this.activity === 'loaf' ? 'sleep' : 'loaf');
+    this.amuse();
+  }
+
+  /** Awake, with nothing to do. */
+  protected amuse(): void {
     if (this.wild < 0.35) this.cuddleUp();
     else if (this.wild > 0.65) this.romp();
     else this.potter();
@@ -534,13 +584,14 @@ export class Mind extends Walker {
   /** A kitten that does not know yet what it is like. */
   private potter(): void {
     const roll = this.rng.next();
-    if (this.activity === 'sit' && roll < 0.4) return this.goTo(this.rng.range(-ROOM.x, ROOM.x), this.rng.range(ROOM.back, ROOM.front));
+    if (this.activity === 'sit' && roll < 0.4) return this.goTo(this.base + this.rng.range(-ROOM.x, ROOM.x), this.rng.range(ROOM.back, ROOM.front));
     this.enter(roll < 0.55 ? 'stretch' : roll < 0.75 ? 'loaf' : 'sit');
   }
 
   /** A cuddler stays as close to the player as it can, kneads and purrs. */
   private cuddleUp(): void {
-    if (Math.hypot(this.pos.x, this.pos.z - CLOSE.z) > 0.15) return this.goTo(CLOSE.x, CLOSE.z);
+    const close = this.here(CLOSE);
+    if (Math.hypot(this.pos.x - close.x, this.pos.z - close.z) > 0.15) return this.goTo(close.x, close.z);
     this.bliss = Math.max(this.bliss, 0.55);
     this.enter(this.activity === 'knead' ? this.rng.pick(['loaf', 'sit'] as const) : 'knead');
   }
@@ -548,7 +599,7 @@ export class Mind extends Walker {
   /** A rascal hardly ever sits: it runs, jumps at nothing and gets into position for the next attack. */
   private romp(): void {
     const roll = this.rng.next();
-    const x = this.rng.range(0.25, ROOM.x) * (this.pos.x > 0 ? -1 : 1);
+    const x = this.base + this.rng.range(0.25, ROOM.x) * (this.pos.x > this.base ? -1 : 1);
     const z = this.rng.range(ROOM.back, ROOM.front);
     if (roll < 0.4) {
       this.heading = Math.atan2(x - this.pos.x, z - this.pos.z) * 0.6;
@@ -559,29 +610,29 @@ export class Mind extends Walker {
     this.enter('stretch');
   }
 
-  private goTo(x: number, z: number): void {
+  protected goTo(x: number, z: number): void {
     this.goal = { x, z };
     this.enter('walk');
   }
 
   /** A rascal steals and topples, a cuddler brings things to the player. */
-  private prank(): boolean {
+  protected prank(): boolean {
     this.prankIn = this.rng.range(13, 22) * (1.5 - this.wild * 0.8);
-    const mug = this.things.find((t) => t.id === 'mug' && t.place === 'table');
-    const loose = this.things.filter((t) => t.id !== 'mug' && t.place === 'floor');
+    const mug = this.base === 0 && this.things.find((t) => t.id === 'mug' && t.place === 'table');
+    const loose = this.things.filter((t) => t.id !== 'mug' && t.place === 'floor' && Math.abs(t.x - this.base) < 1);
     if (mug && this.wild > 0.4 && (this.rng.next() < 0.5 || !loose.length)) this.begin('push', mug, true);
     else if (loose.length) this.begin('fetch', this.rng.pick(loose), this.wild > 0.4);
     else return false;
     return true;
   }
 
-  private enter(activity: Activity): void {
+  protected enter(activity: Activity): void {
     this.activity = activity;
     this.time = 0;
     this.plan = activity === 'stretch' ? 1.8 : activity === 'lick' ? 2.6 : this.rng.range(3.5, 7) * (1.4 - this.wild);
   }
 
-  private care(): void {
+  protected care(): void {
     this.lastCare = this.now;
     if (this.activity === 'sleep') this.enter('sit');
   }

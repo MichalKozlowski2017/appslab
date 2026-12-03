@@ -1,0 +1,101 @@
+import { haptics } from '@appslab/core';
+import { pl } from './locales/pl.ts';
+import { type PropId, type RoomId, ROOMS, roomX, WALL_Z } from './sim/home.ts';
+import { EFFORT, exercise } from './sim/life.ts';
+import type { World } from './tools/tool.ts';
+
+interface Hideout { prop: PropId; room: RoomId; x: number; y: number; z: number }
+
+/** Only the ears stick out, if anything. */
+const HIDEOUTS: readonly Hideout[] = [
+  { prop: 'sofa', room: 'living', x: -0.95, y: 0.2, z: WALL_Z - 0.1 },
+  { prop: 'carton', room: 'living', x: -1.1, y: -0.2, z: -0.74 },
+  { prop: 'counter', room: 'kitchen', x: 0.5, y: 0.04, z: WALL_Z - 0.14 },
+  { prop: 'food-bag', room: 'kitchen', x: 1.22, y: -0.16, z: -1.72 },
+  { prop: 'bathtub', room: 'bath', x: -0.72, y: -0.12, z: -1.5 },
+  { prop: 'washer', room: 'bath', x: 0.5, y: 0.06, z: WALL_Z - 0.14 },
+  { prop: 'wardrobe', room: 'bedroom', x: -1.08, y: 0.12, z: -1.56 },
+  { prop: 'bed', room: 'bedroom', x: 0.9, y: -0.06, z: WALL_Z + 0.06 },
+];
+const DARK_SECONDS = 1.7;
+const HINT_EVERY = 8;
+
+/** The lights go out, the kitten hides somewhere in the flat, and the player looks for it. */
+export class HideAndSeek {
+  private readonly world: World;
+  private spot: Hideout | null = null;
+  private last: Hideout | null = null;
+  private dark = 0;
+  private hintIn = 0;
+  private looked = 0;
+
+  constructor(world: World) {
+    this.world = world;
+  }
+
+  get on(): boolean {
+    return this.spot !== null;
+  }
+
+  start(): void {
+    const { stage, flat, hud, mind } = this.world;
+    this.spot = this.last = stage.rng.pick(HIDEOUTS.filter((h) => h !== this.last && flat.get(h.prop).visible));
+    this.dark = DARK_SECONDS;
+    this.hintIn = HINT_EVERY;
+    this.looked = 0;
+    flat.lit = false;
+    mind.drop();
+    hud.say(...pl.hide.count, 3);
+  }
+
+  /** The player looks behind something. True when that was a guess. */
+  look(prop: PropId | null): boolean {
+    const { spot, world } = this;
+    if (!spot || this.dark > 0 || !prop || !HIDEOUTS.some((h) => h.prop === prop)) return false;
+    world.flat.shake(prop);
+    haptics.hit();
+    world.voice.thud();
+    if (prop === spot.prop) this.end(true);
+    else world.hud.say(...pl.hide.wrong(++this.looked), 2.5);
+    return true;
+  }
+
+  end(found: boolean): void {
+    const { spot, world } = this;
+    if (!spot) return;
+    const { mind, kitten, hearts, voice, hud, life, flat } = world;
+    this.spot = null;
+    flat.lit = true;
+    mind.reveal(roomX(spot.room) + Math.max(-0.5, Math.min(0.5, spot.x)), -0.2);
+    if (!found) return;
+    exercise(life, EFFORT.hide);
+    life.love = Math.min(1, life.love + 0.05);
+    for (let i = 0; i < 5; i++) hearts.spawn(kitten.headPoint());
+    voice.meow();
+    kitten.meow();
+    haptics.success();
+    hud.say(...pl.hide.found, 3);
+  }
+
+  /** Call after the mind: while it hides, the kitten stays where it is. */
+  update(dt: number): void {
+    const { spot, world } = this;
+    if (!spot) return;
+    const { mind, flat, voice, hud } = world;
+    if (this.dark > 0) {
+      this.dark -= dt;
+      if (this.dark > 0) return;
+      flat.lit = true;
+      hud.say(...pl.hide.seek, 4);
+    }
+    mind.hide(roomX(spot.room) + spot.x, spot.y, spot.z);
+    this.hintIn -= dt;
+    if (this.hintIn > 0) return;
+    this.hintIn = HINT_EVERY;
+    voice.meow(0.6);
+    flat.shake(spot.prop);
+    if (hud.viewed === spot.room) return;
+    const where = ROOMS.indexOf(spot.room) < ROOMS.indexOf(hud.viewed) ? 'left' : 'right';
+    hud.say(...pl.hide.hint[where], 2.5);
+  }
+}

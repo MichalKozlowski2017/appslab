@@ -6,11 +6,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Activity, Mind, Touch } from '../sim/mind.ts';
 import { paintTexture } from '../textures.ts';
 import { Body, type Hit, type Leg } from './body.ts';
-import { addFace, type Face } from './face.ts';
+import { addFace, type Coat, type Face } from './face.ts';
 
 /** How much of each pose the body takes, blended over time. */
 const POSES = {
-  sit: 0, loaf: 0, sleep: 0, crouch: 0, stretch: 0, air: 0, eat: 0, flop: 0,
+  sit: 0, loaf: 0, sleep: 0, crouch: 0, stretch: 0, air: 0, eat: 0, flop: 0, rear: 0, droop: 0,
 };
 type Pose = keyof typeof POSES;
 
@@ -19,6 +19,8 @@ const POSE_OF: Record<Activity, Partial<Record<Pose, number>>> = {
   enjoy: { sit: 1 }, eat: { eat: 1 }, lick: { sit: 1 },
   stalk: { crouch: 0.6 }, wiggle: { crouch: 1 }, leap: { air: 1 }, catch: { crouch: 0.8 },
   offer: { sit: 1 }, grab: { eat: 0.9 }, push: { sit: 1 }, knead: { sit: 0.7 },
+  scratch: { rear: 1 }, beg: { rear: 0.75 }, dig: { crouch: 0.5 }, squat: { sit: 0.7, crouch: 0.6 }, watch: { sit: 1 }, drink: { eat: 1 },
+  sulk: { loaf: 1, droop: 0.6 }, mope: { sit: 1, droop: 1 }, itch: { sit: 1 }, trick: { sit: 0.8 }, dangle: { air: 0.5, droop: 0.4 },
 };
 
 export interface Attention {
@@ -32,10 +34,12 @@ export interface Attention {
 export class Kitten {
   readonly group = new Group();
   readonly body: Body;
-  readonly face: Face;
+  readonly face: Face & Coat;
   /** Where a carried thing hangs, and where a hat sits. */
   readonly mouth = new Object3D();
   readonly crown = new Object3D();
+  private readonly cone: Group;
+  private readonly band = new MeshStandardMaterial({ color: '#4fa69b', roughness: 0.45 });
   private readonly rig = new Group();
   private readonly bell: Mesh;
   private readonly shade = contactShadow();
@@ -62,11 +66,12 @@ export class Kitten {
   private lastHeading = 0;
 
   static async load(url: string, rng: Rng): Promise<Kitten> {
-    const gltf = await new GLTFLoader().loadAsync(url);
-    return new Kitten(gltf.scene, rng);
+    const loader = new GLTFLoader();
+    const [gltf, cone] = await Promise.all([loader.loadAsync(url), loader.loadAsync('models/home/cone.glb')]);
+    return new Kitten(gltf.scene, cone.scene, rng);
   }
 
-  private constructor(model: Group, rng: Rng) {
+  private constructor(model: Group, cone: Group, rng: Rng) {
     this.rng = rng;
     this.body = new Body(model);
     let fur: MeshStandardMaterial | null = null;
@@ -83,7 +88,10 @@ export class Kitten {
     // The muzzle and the top of the skull, measured from the neck.
     this.mouth.position.set(0, 0.105, 0.275);
     this.crown.position.set(0, 0.53, 0.02);
-    this.body.bones.head.add(this.mouth, this.crown);
+    cone.position.set(0, 0.14, 0.03);
+    cone.visible = false;
+    this.cone = cone;
+    this.body.bones.head.add(this.mouth, this.crown, cone);
     model.position.y = 0.5;
     this.rig.add(model);
     this.group.add(this.rig, this.shade);
@@ -91,6 +99,11 @@ export class Kitten {
 
   hit(ray: Ray): Hit | null {
     return this.body.touch(ray);
+  }
+
+  /** Above the head, where hearts and thoughts come from. */
+  headPoint(): Vector3 {
+    return this.crown.getWorldPosition(new Vector3());
   }
 
   /** One-off reactions to what happened. */
@@ -132,7 +145,8 @@ export class Kitten {
   }
 
   private poseBody(dt: number, mind: Mind, { touch }: Attention): void {
-    const { sit, loaf, sleep, crouch, stretch, air, eat, flop } = this.pose;
+    const { sit, loaf, sleep, crouch, stretch, air, eat, flop, rear } = this.pose;
+    const fat = this.face.fat.value;
     const { hips, chest, head } = this.body.bones;
     const t = this.time;
     const walking = clamp(mind.speed / 0.35, 0, 1) * (1 - air);
@@ -146,8 +160,9 @@ export class Kitten {
 
     hips.position.copy(this.body.rest.hips);
     hips.position.x += wiggle * 0.028 + purr;
-    hips.position.y += -0.085 * sit - 0.085 * loaf - 0.035 * crouch + Math.abs(Math.sin(step)) * 0.016 * walking + breath * 0.0025 + 0.01 * bow;
-    hips.rotation.set(-0.42 * sit + 0.16 * crouch + 0.34 * bow + 0.14 * eat - 0.55 * air * rising, wiggle * 0.1, Math.sin(step) * 0.035 * walking + wiggle * 0.09);
+    hips.position.y += -0.085 * sit - 0.085 * loaf - 0.035 * crouch + Math.abs(Math.sin(step)) * 0.016 * walking + breath * 0.0025 + 0.01 * bow + Math.max(0, fat) * 0.022 + 0.015 * rear;
+    hips.position.z -= 0.05 * rear;
+    hips.rotation.set(-0.42 * sit + 0.16 * crouch + 0.34 * bow + 0.14 * eat - 0.55 * air * rising - 0.95 * rear, wiggle * 0.1, Math.sin(step) * (0.035 + Math.max(0, fat) * 0.07) * walking + wiggle * 0.09);
     chest.position.copy(this.body.rest.chest);
     chest.rotation.set(0.06 * loaf + 0.08 * sit + 0.06 * eat, wiggle * -0.12, -hips.rotation.z * 1.4);
     chest.position.y += breath * 0.003;
@@ -181,10 +196,17 @@ export class Kitten {
     const grab = mind.activity === 'catch' ? 1 : 0;
     const knead = mind.activity === 'knead' ? Math.sin(t * 4.2) : 0;
     const shove = mind.shove;
-    paw('FL', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + bat * 0.16 + grab * 0.05 + Math.max(0, knead) * 0.06 + shove * 0.1, front - tuck + bat * 0.08 + grab * 0.1 + shove * 0.17, -0.5 * air - 0.6 * (bat + shove));
-    paw('FR', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + grab * 0.05 + Math.max(0, -knead) * 0.06, front - tuck + grab * 0.1, -0.5 * air);
-    const back = 0.13 * sit + 0.04 * loaf - 0.14 * air;
-    paw('BL', 0.035 * sit, 0.02 * air, back, 0.7 * air);
+    const { activity } = mind;
+    // Alternating front paws: claws on a post, digging in the litter, begging in the air.
+    const claw = activity === 'scratch' ? Math.sin(t * 11) : activity === 'dig' ? Math.sin(t * 9) : activity === 'beg' ? Math.sin(t * 6) * 0.35 : 0;
+    const up = rear * (activity === 'beg' ? 0.2 : 0.3);
+    const digging = activity === 'dig' ? 1 : 0;
+    const handshake = activity === 'trick' && mind.showing === 'paw' ? Math.sin(clamp(mind.time / 1.9, 0, 1) * Math.PI) ** 0.5 : 0;
+    const itch = activity === 'itch' ? Math.sin(clamp(mind.time / 2.2, 0, 1) * Math.PI) ** 0.4 : 0;
+    paw('FL', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + bat * 0.16 + grab * 0.05 + Math.max(0, knead) * 0.06 + shove * 0.1 + up + Math.max(0, claw) * 0.09 + handshake * (0.2 + Math.sin(t * 9) * 0.03), front - tuck + bat * 0.08 + grab * 0.1 + shove * 0.17 + (rear + digging) * 0.05 + digging * claw * 0.07 + handshake * 0.16, -0.5 * air - 0.6 * (bat + shove) - 0.5 * rear - 0.8 * handshake);
+    paw('FR', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + grab * 0.05 + Math.max(0, -knead) * 0.06 + up + Math.max(0, -claw) * 0.09, front - tuck + grab * 0.1 + (rear + digging) * 0.05 - digging * claw * 0.07, -0.5 * air - 0.5 * rear);
+    const back = 0.13 * sit + 0.04 * loaf - 0.14 * air + 0.03 * rear;
+    paw('BL', 0.035 * sit + itch * 0.1, 0.02 * air + itch * (0.2 + Math.sin(t * 34) * 0.035), back + itch * 0.16, 0.7 * air - itch);
     paw('BR', 0.035 * sit, 0.02 * air, back, 0.7 * air);
     this.body.plantPaws();
 
@@ -201,7 +223,7 @@ export class Kitten {
   }
 
   private poseHead(dt: number, mind: Mind, { look, touch }: Attention): void {
-    const { sleep, eat, stretch, crouch, loaf } = this.pose;
+    const { sleep, eat, stretch, crouch, loaf, rear, droop } = this.pose;
     const t = this.time;
     this.glanceIn -= dt;
     if (this.glanceIn < 0) {
@@ -229,9 +251,13 @@ export class Kitten {
       wantRoll += Math.sin(t * 2.2) * 0.05 * mind.bliss;
     }
     if (mind.activity === 'lick') wantRoll += Math.sin(mind.time * 6) * 0.06;
+    if (mind.activity === 'itch') {
+      wantRoll += 0.42;
+      wantYaw = 0.35;
+    }
     wantRoll += this.pose.flop * 0.3;
     this.yaw.target = wantYaw;
-    this.pitch.target = wantPitch + 0.12 * sleep + 0.34 * eat + this.chew * 0.1 - 0.25 * stretch * Math.sin(clamp(mind.time / 1.8, 0, 1) * Math.PI) + 0.06 * crouch + 0.03 * loaf;
+    this.pitch.target = wantPitch + 0.12 * sleep + 0.34 * eat + this.chew * 0.1 - 0.25 * stretch * Math.sin(clamp(mind.time / 1.8, 0, 1) * Math.PI) + 0.06 * crouch + 0.03 * loaf + 0.26 * droop - 0.12 * rear;
     this.roll.target = wantRoll + sleep * 0.16;
     const y = this.yaw.update(dt);
     const p = this.pitch.update(dt);
@@ -257,7 +283,7 @@ export class Kitten {
       const sway = spring.update(dt);
       const bone = this.body.bones[`tail${(i + 1) as 1 | 2 | 3 | 4 | 5}`];
       const curl = [0.35, 0.1, 0, 0.12, 0.2][i]! * (mind.bliss + 0.25 * (1 - sleep));
-      const low = [0.1, -0.12, -0.5, -0.45, -0.2][i]! * Math.max(loaf, crouch * 0.7, air * 0.6);
+  const low = [0.1, -0.12, -0.5, -0.45, -0.2][i]! * Math.max(loaf, crouch * 0.7, air * 0.6, this.pose.droop);
       bone.rotation.set(curl * (1 - loaf) + low + sit * (i === 0 ? 0.42 : 0), sway * 0.8 + sleep * 0.42, sway * 0.7);
     });
 
@@ -266,7 +292,7 @@ export class Kitten {
       this.earIn = this.rng.range(1.6, 6);
       (this.rng.next() < 0.5 ? this.earL : this.earR).kick(this.rng.range(3, 6));
     }
-    const flat = (mind.activity === 'enjoy' ? 0.28 + mind.bliss * 0.3 : 0) + annoyed * 0.3 + air * 0.35 + sleep * 0.1;
+    const flat = this.pose.droop * 0.75 + this.ears + (mind.activity === 'enjoy' ? 0.28 + mind.bliss * 0.3 : 0) + annoyed * 0.3 + air * 0.35 + sleep * 0.1;
     this.earL.target = this.earR.target = flat - excited * 0.08;
     const { earL, earR } = this.body.bones;
     earL.rotation.set(-flat * 0.3, 0, -this.earL.update(dt));
@@ -275,6 +301,7 @@ export class Kitten {
 
   private poseFace(dt: number, mind: Mind, { touch }: Attention): void {
     const hunting = mind.activity === 'stalk' || mind.activity === 'wiggle' || mind.activity === 'leap';
+    this.weep(dt);
     this.blinkIn -= dt;
     if (hunting) this.blinkIn = Math.max(this.blinkIn, 0.3);
     if (this.blinkIn < 0) {
@@ -289,7 +316,7 @@ export class Kitten {
     const enjoying = mind.activity === 'enjoy' && touch !== null;
     const content = enjoying ? clamp(mind.bliss * 5 - 1.2, 0, 1) : mind.activity === 'lick' || mind.activity === 'catch' || mind.activity === 'eat' || mind.activity === 'knead' ? 1 : 0;
     const yawn = this.pose.stretch * Math.sin(clamp((mind.time - 0.3) / 1.2, 0, 1) * Math.PI);
-    const drowsy = this.pose.loaf * 0.15;
+    const drowsy = this.pose.loaf * 0.15 + this.weary;
     const open = mind.asleep ? 0 : clamp(1 - content - this.wince * 1.6 - drowsy - yawn, 0, 1);
     const lid = damp(this.lid, open, mind.asleep ? 3 : 14, dt);
     this.lid = lid;
@@ -308,9 +335,38 @@ export class Kitten {
   }
 
   private lid = 1;
+  /** Set by the mood: lids that hang, ears that lie back, eyelids sad (1) or angry (-1), tears. */
+  weary = 0;
+  ears = 0;
+  frown = 0;
+  crying = false;
+
+  private weep(dt: number): void {
+    const { face } = this;
+    face.sad.value = damp(face.sad.value, this.frown, 5, dt);
+    face.tear.value = this.crying || (face.tear.value > 0.02 && face.tear.value < 1) ? (face.tear.value + dt * 0.45) % 1.6 : 0;
+  }
+
+  /** Fur that care and illness change, approached softly. */
+  wear(dt: number, look: Record<keyof Coat, number>): void {
+    for (const key of Object.keys(look) as (keyof Coat)[]) this.face[key].value = damp(this.face[key].value, look[key], 2.5, dt);
+  }
+
+  /** What it wears around the neck. */
+  dress(collar: string, cone: boolean): void {
+    this.band.color.set(collar);
+    this.cone.visible = cone;
+  }
+
+  /** 0 a tiny kitten, 1 a young cat. */
+  grow(age: number): void {
+    this.group.scale.setScalar(0.92 + age * 0.16);
+    const head = 1.03 - age * 0.11;
+    this.body.bones.head.scale.setScalar(head);
+  }
 
   private addCollar(): Mesh {
-    const band = new Mesh(new TorusGeometry(0.142, 0.021, 14, 56), new MeshStandardMaterial({ color: '#4fa69b', roughness: 0.45 }));
+    const band = new Mesh(new TorusGeometry(0.142, 0.021, 14, 56), this.band);
     const gold = new MeshStandardMaterial({ color: '#ffc547', roughness: 0.28, metalness: 0.35 });
     const bell = new Mesh(new SphereGeometry(0.034, 24, 18), gold);
     bell.geometry.translate(0, -0.03, 0);

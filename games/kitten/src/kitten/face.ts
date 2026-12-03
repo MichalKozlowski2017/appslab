@@ -10,6 +10,23 @@ export interface Face {
   pupil: { value: number };
   mouth: { value: number };
   blush: { value: number };
+  /** Upper lids: 1 sad, -1 angry. */
+  sad: { value: number };
+  /** A tear on its way down the cheek, 0..1. */
+  tear: { value: number };
+}
+
+/** What care and illness do to the fur, each 0..1 except `fat`. */
+export interface Coat {
+  /** -1 skinny, 1 fat. */
+  fat: { value: number };
+  dirt: { value: number };
+  wet: { value: number };
+  /** Bald itchy patches. */
+  bald: { value: number };
+  /** Green around the nose. */
+  queasy: { value: number };
+  foam: { value: number };
 }
 
 const HEADER = /* glsl */ `
@@ -20,12 +37,27 @@ uniform float uHappy;
 uniform float uPupil;
 uniform float uMouth;
 uniform float uBlush;
+uniform float uSad;
+uniform float uTear;
+uniform float uDirt;
+uniform float uWet;
+uniform float uBald;
+uniform float uQueasy;
+uniform float uFoam;
+
+float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float noise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 
 float cover(float d) { return clamp(0.5 + d / max(fwidth(d), 1e-4), 0.0, 1.0); }
 float disc(vec2 p, vec2 c, vec2 r) { return cover(1.0 - length((p - c) / r)); }
 
 // Eye in its own space: the painted rim is the unit circle. Returns colour and coverage; light is added as glow.
-vec4 drawEye(vec2 p, float open, out float light) {
+vec4 drawEye(vec2 p, float open, float dir, out float light) {
   const float rim = 0.1;
   light = 0.0;
   if (abs(p.x) > 1.12 || abs(p.y) > 1.12) return vec4(0.0);
@@ -34,8 +66,10 @@ vec4 drawEye(vec2 p, float open, out float light) {
   float outer = sqrt(max(0.0, 1.0 - p.x * p.x));
   float ix = p.x / (1.0 - rim);
   float inner = (1.0 - rim) * sqrt(max(0.0, 1.0 - ix * ix));
-  float shape = min(mix(arc + taper, outer, open) - p.y, p.y - mix(arc - taper, -outer, open));
-  float hole = min(mix(arc - 0.02, inner - 0.05, open) - p.y, p.y - mix(arc + 0.02, -inner, open));
+  // Lids that slant outwards are sad, inwards angry.
+  float slant = 1.12 - abs(uSad) * 0.42 - uSad * 0.6 * p.x * dir;
+  float shape = min(min(mix(arc + taper, outer, open), mix(9.0, slant + 0.1, open)) - p.y, p.y - mix(arc - taper, -outer, open));
+  float hole = min(min(mix(arc - 0.02, inner - 0.05, open), mix(9.0, slant, open)) - p.y, p.y - mix(arc + 0.02, -inner, open));
   float cut = cover(1.0 - abs(p.x));
   float ball = cover(hole) * cover(1.0 - abs(ix)) * step(0.02, open);
 
@@ -58,10 +92,21 @@ vec4 drawEye(vec2 p, float open, out float light) {
 const COLOR = /* glsl */ `
 float eyeLight = 0.0;
 float eyeMask = 0.0;
+float spots = noise(vRest * 11.0) * 0.7 + noise(vRest * 27.0) * 0.3;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.11, 0.06), uDirt * 0.75 * smoothstep(0.62 - uDirt * 0.2, 0.7, spots));
+float sore = max(1.0 - length((vRest - vec3(0.25, 0.27, 0.22)) / vec3(0.085, 0.07, 0.14)), 1.0 - length((vRest - vec3(-0.17, -0.25, 0.0)) / vec3(0.1, 0.09, 0.1)));
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.85, 0.2, 0.17), vec3(1.0, 0.62, 0.55), smoothstep(0.1, 0.4, sore)), uBald * smoothstep(0.0, 0.12, sore + (spots - 0.5) * 0.5));
+vec2 snout = (vRest.xy - vec2(0.0, 0.02)) / vec2(0.2, 0.11);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.62, 0.25), uQueasy * 0.6 * step(0.1, vRest.z) * exp(-dot(snout, snout)));
+diffuseColor.rgb *= 1.0 - 0.42 * uWet;
+float bubbles = smoothstep(0.62 - uFoam * 0.3, 0.68 - uFoam * 0.3, noise(vRest * 9.0) * 0.6 + noise(vRest * 22.0) * 0.4) * step(0.02, uFoam);
+vec2 mask = (vRest.xy - vec2(0.0, 0.08)) / vec2(0.31, 0.16);
+bubbles *= max(smoothstep(0.85, 1.15, length(mask) + (spots - 0.5) * 0.5), step(vRest.z, 0.12));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.94, 1.0) * (0.88 + 0.24 * noise(vRest * 34.0)), bubbles);
 if (vRest.z > 0.2) {
   float side = step(0.0, vRest.x);
   float light;
-  vec4 eye = drawEye((vRest.xy - vec2(mix(-0.166, 0.166, side), 0.114)) / vec2(0.08, 0.077), mix(uOpen.x, uOpen.y, side), light);
+  vec4 eye = drawEye((vRest.xy - vec2(mix(-0.166, 0.166, side), 0.114)) / vec2(0.08, 0.077), mix(uOpen.x, uOpen.y, side), mix(-1.0, 1.0, side), light);
   vec2 cheek = (vec2(abs(vRest.x), vRest.y) - vec2(0.215, 0.012)) / vec2(0.062, 0.05);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.22, 0.24), uBlush * 0.55 * exp(-dot(cheek, cheek)));
   vec2 m = (vRest.xy - vec2(0.0, 0.014 - 0.03 * uMouth)) / vec2(0.02 + 0.016 * uMouth, 0.001 + 0.034 * uMouth);
@@ -69,6 +114,9 @@ if (vRest.z > 0.2) {
   vec3 throat = mix(vec3(0.2, 0.02, 0.025), vec3(0.9, 0.22, 0.24), disc(m, vec2(0.0, -0.75), vec2(0.8, 0.7)));
   diffuseColor.rgb = mix(diffuseColor.rgb, throat, mouth);
   diffuseColor.rgb = mix(diffuseColor.rgb, eye.rgb, eye.a);
+  vec2 drop = vec2(abs(vRest.x), vRest.y) - vec2(0.175, 0.035 - 0.12 * uTear);
+  float tear = cover(1.0 - length(drop / vec2(0.013, drop.y > 0.0 ? 0.03 : 0.015))) * step(0.01, uTear) * (1.0 - smoothstep(0.75, 1.0, uTear));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.82, 1.0), tear * 0.85);
   eyeLight = light;
   eyeMask = eye.a;
 }
@@ -80,21 +128,33 @@ float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
 totalEmissiveRadiance += diffuseColor.rgb * pow(edge, 3.0) * 0.45 * (1.0 - eyeMask) + vec3(eyeLight * 0.95);
 `;
 
-export function addFace(material: MeshStandardMaterial): Face {
-  const face: Face = {
+const INFLATE = /* glsl */ `
+// Fat sits on the belly and flanks and a little on the cheeks; legs, ears and tail keep their size.
+vec3 belly = (position - vec3(0.0, -0.27, 0.05)) / vec3(0.3, 0.19, 0.34);
+float soft = exp(-dot(belly, belly) * 1.1) * smoothstep(-0.5, -0.36, position.y) * smoothstep(-0.3, -0.16, position.z);
+vec3 outward = normalize(vec3(position.x, (position.y + 0.25) * 0.75, (position.z - 0.02) * 0.45) + 1e-4);
+transformed += outward * soft * uFat * (uFat > 0.0 ? 0.17 : 0.085);
+vec3 jowl = (vec3(abs(position.x), position.yz) - vec3(0.26, -0.03, 0.22)) / vec3(0.16, 0.12, 0.2);
+transformed += vec3(sign(position.x), -0.35, 0.15) * exp(-dot(jowl, jowl)) * uFat * 0.045;
+`;
+
+export function addFace(material: MeshStandardMaterial): Face & Coat {
+  const face: Face & Coat = {
     open: new Vector2(1, 1), gaze: new Vector2(), happy: { value: 0 }, pupil: { value: 1 }, mouth: { value: 0 }, blush: { value: 0 },
+    sad: { value: 0 }, tear: { value: 0 }, fat: { value: 0 }, dirt: { value: 0 }, wet: { value: 0 }, bald: { value: 0 }, queasy: { value: 0 }, foam: { value: 0 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uOpen: { value: face.open }, uGaze: { value: face.gaze }, uHappy: face.happy, uPupil: face.pupil, uMouth: face.mouth, uBlush: face.blush,
+      uSad: face.sad, uTear: face.tear, uFat: face.fat, uDirt: face.dirt, uWet: face.wet, uBald: face.bald, uQueasy: face.queasy, uFoam: face.foam,
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nuniform float uFat;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRest = position;\n${INFLATE}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${HEADER}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\n${COLOR}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1.0, eyeMask);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.3, uWet * 0.8), 1.0, eyeMask);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${GLOW}`);
   };
   return face;

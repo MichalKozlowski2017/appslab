@@ -1,0 +1,15 @@
+import { expect, test } from 'vitest';
+import { skyAt } from './weather.ts';
+
+test('a winter afternoon gets dark long before a summer one', () => {
+  expect(skyAt(new Date(2026, 11, 15, 18)).view).toBe('garden-night');
+  expect(skyAt(new Date(2026, 5, 15, 18)).day).toBe(1);
+});
+
+test('the weather holds all day and snow falls only in winter', () => {
+  for (let i = 0; i < 365; i++) {
+    const morning = skyAt(new Date(2026, 0, 1 + i, 10)).view;
+    expect(skyAt(new Date(2026, 0, 1 + i, 13)).view).toBe(morning);
+    if (morning === 'garden-snow') expect([0, 1, 11]).toContain(new Date(2026, 0, 1 + i).getMonth());
+  }
+});

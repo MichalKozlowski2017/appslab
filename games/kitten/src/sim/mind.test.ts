@@ -1,6 +1,6 @@
 import { Rng } from '@appslab/core';
 import { describe, expect, it } from 'vitest';
-import { Mind, type MindEvent, type Senses } from './mind.ts';
+import { Mind, type MindEvent, ROOM, type Senses } from './mind.ts';
 
 const nothing: Senses = { touch: null, stroke: 0, toy: null };
 
@@ -51,7 +51,7 @@ describe('kitten mind', () => {
       const toy = i % 1200 < 500 ? { x: Math.sin(i / 40) * 2, y: 0.5 + Math.cos(i / 23) * 0.5, z: 0.45, speed: 1 } : null;
       if (i % 1700 === 0) mind.fillBowl();
       mind.update(1 / 60, { touch: null, stroke: 0, toy });
-      expect(Math.abs(mind.pos.x)).toBeLessThanOrEqual(0.71);
+      expect(Math.abs(mind.pos.x)).toBeLessThanOrEqual(ROOM.x + 0.26);
       expect(mind.pos.y).toBeGreaterThanOrEqual(0);
     }
   });

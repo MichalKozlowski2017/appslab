@@ -1,97 +1,213 @@
 import { clamp, damp, haptics } from '@appslab/core';
 import { Plane, Vector3 } from 'three';
-import { Hud } from './hud.ts';
+import { Butterfly } from './butterfly.ts';
+import { Care } from './care.ts';
+import { Puffs } from './effects.ts';
+import type { Flat } from './flat.ts';
+import { Hud, type Point, type ToolId } from './hud.ts';
 import type { Kitten } from './kitten/kitten.ts';
+import { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
-import type { Room } from './room.ts';
-import { BOWL, Mind, type MindEvent, type Touch } from './sim/mind.ts';
+import { Menus } from './menus.ts';
+import { type MessItem, Messes } from './messes.ts';
+import { HideAndSeek } from './hide-and-seek.ts';
+import { Robot } from './robot.ts';
+import { hideSheet } from './sheet.ts';
+import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
+import { cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
+import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
+import { Resident, type TrickId } from './sim/resident.ts';
 import type { Reaction, Story } from './sim/story.ts';
 import type { GiftId, Thing } from './sim/things.ts';
 import type { Pointer, Stage } from './stage.ts';
-import { Bowl, Hearts, TOY_Z, Wand } from './toys.ts';
+import { Bathing, Brushing, Scooping } from './tools/care-tools.ts';
+import { BlanketMouse, Laser, WandGame } from './tools/games.ts';
+import type { Shot, Tool, World } from './tools/tool.ts';
+import { Bowl, Hearts, Wand } from './toys.ts';
 import { Toybox } from './toybox.ts';
 import { Voice } from './voice.ts';
 
 const FLOOR_PLANE = new Plane(new Vector3(0, 1, 0), 0);
-const TOY_PLANE = new Plane(new Vector3(0, 0, 1), -TOY_Z);
 /** Petting with the gift in the mouth counts as an answer after this long. */
 const CUDDLE_SECONDS = 3.5;
 /** The first gift waits this long before a hand shows how to pull it out. */
 const GESTURE_AFTER = 4;
+const VISITOR_EVERY = 70;
+/** A finger that rests this long on the kitten picks it up. */
+const LIFT_AFTER = 0.55;
+const CARRY_PLANE = new Plane(new Vector3(0, 0, 1), -0.2);
 const DAWN_CHECK_SECONDS = 20;
-const BOWL_POINT = new Vector3(BOWL.x, 0.1, BOWL.z);
+const SAVE_SECONDS = 15;
+const BOWL_POINT = new Vector3(FOOD_BOWL.x, 0.1, FOOD_BOWL.z);
+/** Game units a finger must travel to look at the next room. */
+const SWIPE = 110;
+/** A tap on furniture sends the kitten there. */
+const TAPPED: Partial<Record<PropId, StationId>> = {
+  sofa: 'sofa', 'sofa-scratched': 'sofa', 'cat-tree': 'tree-top', carton: 'carton', counter: 'counter', fridge: 'fridge', washer: 'washer-top', bed: 'bed', wardrobe: 'wardrobe', robot: 'robot', 'pet-bed': 'cat-bed', aquarium: 'aquarium', tunnel: 'tunnel',
+};
+/** It looks at what it does. */
+const DOWN: ReadonlySet<Activity> = new Set<Activity>(['drink', 'dig']);
+const WATCH: Shot = { x: 0, y: 0.86, z: -0.1, width: 2.1, tilt: 0.2 };
 
 /** Puts the player's finger, the kitten's mind and its body together. */
 export class Play {
-  readonly mind: Mind;
-  readonly wand = new Wand();
-  readonly bowl: Bowl;
+  readonly mind: Resident;
+  readonly world: World;
   readonly toybox: Toybox;
-  private readonly room: Room;
+  readonly care: Care;
+  private readonly wand = new Wand();
+  private readonly flat: Flat;
   private readonly story: Story;
   private readonly save: () => void;
-  private started = false;
-  private dawnIn = 0;
-  private cuddle = 0;
-  private waiting = 0;
   private readonly stage: Stage;
   private readonly kitten: Kitten;
   private readonly hearts: Hearts;
+  private readonly puffs: Puffs;
   private readonly voice: Voice;
   private readonly hud: Hud;
+  private readonly menus: Menus;
+  private readonly litter: Litter;
+  private readonly messes: Messes;
+  private readonly robot: Robot;
+  private readonly seek: HideAndSeek;
+  private readonly butterfly: Butterfly;
+  private visitorIn = VISITOR_EVERY;
+  private pressed = 0;
+  private carrying = false;
+  private room: RoomId = 'living';
+  private tool: Tool | null = null;
+  private started = false;
+  private dawnIn = 0;
+  private saveIn = SAVE_SECONDS;
+  private cuddle = 0;
+  private waiting = 0;
   private finger: Pointer | null = null;
+  private start: Pointer | null = null;
   private touch: { kind: Touch; point: Vector3 } | null = null;
+  private wiping: MessItem | null = null;
   private moved = 0;
   private stroke = 0;
   private time = 0;
   private heartIn = 0;
   private buzzIn = 0;
   private curious = 0;
+  private pan = 0;
+  private chews = 0;
+  private chewIn = 0;
+  private noteIn = 0;
+  private freeAt = 0;
   private readonly look = new Vector3(0, 1, 5);
   private readonly spot = new Vector3();
-  private readonly focus = new Vector3(0, 0.72, 0);
-  private width = 1.75;
+  private readonly shot: Shot = { ...WATCH };
 
-  constructor(stage: Stage, kitten: Kitten, room: Room, story: Story, save: () => void) {
+  constructor(stage: Stage, kitten: Kitten, flat: Flat, story: Story, save: () => void) {
     this.stage = stage;
     this.kitten = kitten;
-    this.room = room;
+    this.flat = flat;
     this.story = story;
     this.save = save;
-    this.mind = new Mind(stage.rng, (event) => this.react(event));
-    this.mind.wild = story.wild;
-    this.bowl = new Bowl(stage.rng);
-    this.hearts = new Hearts(stage.rng);
-    this.voice = new Voice(stage.rng);
+    const { rng } = stage;
+    const mind = this.mind = new Resident(rng, (event) => this.react(event));
+    mind.wild = story.wild;
+    mind.dish = FOOD_BOWL;
+    this.hearts = new Hearts(rng);
+    this.puffs = new Puffs(rng);
+    this.voice = new Voice(rng);
+    this.litter = new Litter(rng);
+    this.messes = new Messes(flat, rng);
+    const bowl = new Bowl(rng);
     this.toybox = new Toybox(kitten);
     this.toybox.onHit = (thing, strength) => this.voice.thing(thing.id, strength);
     this.toybox.get('mug').place = 'table';
+    this.toybox.get('ball').place = 'basket';
     for (const id of story.owned) this.toybox.get(id).place = story.save.basket.includes(id) ? 'basket' : 'floor';
-    this.mind.things = this.toybox.things;
-    stage.scene.add(kitten.group, this.wand.group, this.bowl.group, this.hearts.group, this.toybox.group);
-    this.hud = new Hud({ feed: () => this.feed(), play: () => this.togglePlay(), basket: () => this.emptyBasket() });
+    mind.things = this.toybox.things;
+    stage.scene.add(kitten.group, this.wand.group, bowl.group, this.hearts.group, this.puffs.mesh, this.toybox.group, this.litter.group, this.messes.group);
+    this.hud = new Hud({
+      use: (id) => this.use(id),
+      // The tabs come back under the finger that has just pressed the button.
+      go: (room) => this.time > this.freeAt && this.go(room),
+      needs: () => {
+        this.hud.showNeeds(6);
+        this.menus.profile(this.story.wild);
+      },
+      shop: () => this.menus.shop(),
+      finish: () => {
+        this.freeAt = this.time + 0.5;
+        this.begin(null);
+      },
+    });
+    this.world = {
+      stage, flat, mind, kitten, hud: this.hud, voice: this.voice, hearts: this.hearts, puffs: this.puffs, life: story.save.life!, name: story.save.name, foam: 0, save,
+    };
+    this.care = new Care(this.world, bowl, this.litter, this.messes);
+    this.care.onSoiled = (mess) => {
+      if (this.mind.gift) return;
+      this.hud.say(...pl.messes[mess]);
+      this.voice.thud();
+    };
+    this.care.onHome = () => this.story.today?.reaction === null && this.greet();
+    this.care.onFound = () => {
+      this.tell(pl.found);
+      this.puffs.spawn(this.kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
+      haptics.success();
+    };
+    this.robot = new Robot(flat);
+    this.seek = new HideAndSeek(this.world);
+    this.butterfly = new Butterfly(rng);
+    stage.scene.add(this.butterfly.group);
+    void flat.dress(this.world.life);
+    this.menus = new Menus(this.world, {
+      work: (tool) => this.begin(tool),
+      served: (food) => this.feed(food),
+      trick: (trick) => this.teach(trick),
+      room: () => this.room,
+    });
     stage.onPointer = (kind, pointer) => this.point(kind, pointer);
     stage.onUpdate = (dt) => this.update(dt);
     this.refreshBasket();
-    room.setHour(new Date());
+    flat.setHour(new Date());
     this.update(1 / 60);
   }
 
   /** The game came to the front. */
   visit(): void {
     this.started = true;
-    this.room.setHour(new Date());
-    const morning = this.story.visit(new Date());
+    this.world.name = this.story.save.name;
+    this.flat.setHour(new Date());
+    const news = this.care.catchUp();
+    const morning = this.dawn();
     this.save();
     // Right after the start, a gift that nobody has answered yet is brought again.
     if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet();
+    else if (news.length) this.hud.say(...pl.messes[news[0]!]);
+  }
+
+  private dawn(): boolean {
+    if (!this.story.visit(new Date())) return false;
+    if (this.story.yesterday) payday(this.world.life, Date.now() + this.story.save.skip * 86_400_000);
+    return true;
+  }
+
+  /** The game goes to the background. */
+  leave(): void {
+    if (this.started) this.save();
   }
 
   /** Test builds only. */
   skipNight(): void {
     this.story.save.skip++;
-    if (this.story.dawn(new Date())) this.greet();
+    if (this.story.dawn(new Date())) {
+      payday(this.world.life, Date.now() + this.story.save.skip * 86_400_000);
+      this.greet();
+    }
     this.save();
+  }
+
+  /** Test builds only: as if the player came back after some hours. */
+  skipHours(hours: number): void {
+    rewind(this.world.life, hours);
+    this.visit();
   }
 
   /** Test builds only. */
@@ -103,8 +219,11 @@ export class Play {
 
   private greet(): void {
     const { story, mind, hud } = this;
+    if (this.care.away) return;
     const { gift } = story.today!;
-    if (this.wand.active) this.togglePlay();
+    this.begin(null);
+    this.seek.end(false);
+    hideSheet();
     mind.wild = story.wild;
     this.cuddle = this.waiting = 0;
     this.touch = null;
@@ -120,6 +239,7 @@ export class Play {
   private answer(reaction: Reaction): void {
     const { story } = this;
     if (!story.react(reaction)) return;
+    this.hud.settle();
     this.save();
     this.mind.answered();
     this.hud.say(pl.answered[reaction], pl.tomorrow(story.save.name), 7);
@@ -136,19 +256,150 @@ export class Play {
   }
 
   /** Pranks are announced, unless the gift still waits for an answer. */
-  private tell(event: keyof typeof pl.pranks): void {
-    if (this.mind.gift) return;
-    const [title, text] = pl.pranks[event];
-    this.hud.say(title, text, text ? 4 : 2);
+  private tell([title, text]: [string, string]): void {
+    if (!this.mind.gift) this.hud.say(title, text, text ? 4 : 2);
+  }
+
+  private tellMood(): void {
+    this.care.feel();
+    const [title, text] = pl.moods[this.mind.mood](this.world.name);
+    if (!this.mind.gift) this.hud.say(title, text, 5);
+  }
+
+  go(room: RoomId): void {
+    if (room === this.room) return;
+    this.begin(null);
+    this.room = room;
+    this.mind.follow(room);
+    this.toybox.base = roomX(room);
+    this.hud.setRoom(room);
+    this.refreshBasket();
+    this.voice.swish();
+    haptics.tap();
+    this.tip(room);
+  }
+
+  /** Said once. */
+  private tip(room: RoomId): void {
+    const { tips } = this.world.life;
+    if (tips.includes(room) || this.mind.gift) return;
+    tips.push(room);
+    this.hud.say(...pl.tips[room], 7);
+  }
+
+  use(id: ToolId): void {
+    const { world, mind } = this;
+    haptics.tap();
+    if (this.care.away && id !== 'scoop' && id !== 'lamp') return this.tellMood();
+    switch (id) {
+      case 'feed': return this.menus.food();
+      case 'treat': return this.treat();
+      case 'tricks': return this.menus.tricks();
+      case 'heal': return this.menus.clinic();
+      case 'basket': return this.emptyBasket();
+      case 'ball': return this.throwBall();
+      case 'hide': return this.playHide();
+      case 'lamp': return this.switchLamp();
+      case 'wand': return this.begin(new WandGame(world, this.wand));
+      case 'laser': return this.begin(new Laser(world));
+      case 'mouse': return this.begin(new BlanketMouse(world));
+      case 'scoop': return this.begin(new Scooping(world, this.litter));
+      case 'wash': return this.begin(new Bathing(world));
+      case 'brush': return this.begin(new Brushing(world));
+    }
+  }
+
+  private begin(tool: Tool | null): void {
+    if (tool) this.seek.end(false);
+    const { hud, mind } = this;
+    this.tool?.stop();
+    if (this.tool) this.save();
+    this.tool = tool;
+    this.touch = this.finger = this.wiping = mind.attend = null;
+    hud.setTask(tool?.hint ?? null);
+    hud.carry(tool?.icon ?? null);
+    if (!tool) return;
+    this.voice.pop();
+    if (!tool.seat) return;
+    mind.leave();
+    mind.call({ x: mind.base + tool.seat.x, z: tool.seat.z });
+    mind.attend = { x: mind.base + tool.seat.x, z: tool.seat.z };
+  }
+
+  private feed(food: Food): void {
+    const { mind, world, care } = this;
+    if (!care.serve(food)) return;
+    this.voice.pour();
+    haptics.tap();
+    if (mind.mood !== 'sick' && willEat(world.life)) mind.fillBowl();
+    else {
+      mind.food = 0;
+      this.tell(mind.mood === 'sick' ? pl.noAppetite : pl.fullBelly);
+    }
+    this.save();
+  }
+
+  private treat(): void {
+    const { world, mind } = this;
+    if (!world.life.stock.treat) return this.tell(pl.noTreats);
+    if (!giveTreat(world.life)) return this.tell(pl.fullBelly);
+    this.care.feel();
+    mind.call({ x: mind.base, z: 0.25 });
+    this.chews = 4;
+    this.chewIn = 0.7;
+    this.voice.meow();
+    this.hearts.spawn(this.kitten.headPoint());
+    this.save();
+  }
+
+  private teach(trick: TrickId): void {
+    const { world, mind } = this;
+    const { life } = world;
+    const skill = life.tricks[trick] ?? 0;
+    if (skill < 3 && !life.stock.treat) return this.tell(pl.noTreats);
+    if (!mind.perform(trick)) return mind.mood === 'happy' || mind.mood === 'content' ? this.tell(pl.occupied) : this.tellMood();
+    this.voice.trill();
+    haptics.success();
+    if (skill < 3) {
+      giveTreat(life);
+      life.tricks[trick] = skill + 1;
+      this.chews = 2;
+      this.chewIn = 2;
+      if (skill === 2) this.tell(pl.trickLearned(pl.trickNames[trick]));
+    }
+    exercise(life, EFFORT.trick);
+    this.save();
+  }
+
+  private playHide(): void {
+    if (this.mind.mood === 'sick' || this.mind.mood === 'offended') return this.tellMood();
+    this.toybox.letGo();
+    this.seek.start();
+  }
+
+  private switchLamp(): void {
+    this.flat.lit = !this.flat.lit;
+    this.hud.setOn('lamp', !this.flat.lit);
+    this.voice.pop();
+    if (!this.flat.lit) this.mind.goUse('cat-bed', 60);
+  }
+
+  private throwBall(): void {
+    const { mind, toybox, stage } = this;
+    const ball = toybox.get('ball');
+    if (mind.mouth === ball) mind.lose();
+    const way = stage.rng.range(-0.4, 0.4);
+    Object.assign(ball, { place: 'floor', x: mind.base - way, y: 0.5, z: 0.6, vx: way * 1.8, vy: 1.6, vz: -1 });
+    this.voice.swish();
+    mind.chase(ball);
   }
 
   private emptyBasket(): void {
     const { basket } = this.story.save;
     basket.splice(0).forEach((id, i) => {
-      Object.assign(this.toybox.get(id), { place: 'floor', x: -0.3 + i * 0.2, y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
+      Object.assign(this.toybox.get(id), { place: 'floor', x: this.mind.base - 0.3 + i * 0.2, y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
     });
     this.voice.pop();
-    haptics.tap();
     this.refreshBasket();
     this.save();
   }
@@ -157,66 +408,52 @@ export class Play {
     this.hud.setBasket(over ? 'over' : this.toybox.held ? 'open' : 'idle', this.story.save.basket.length);
   }
 
-  feed(): void {
-    if (this.wand.active) this.togglePlay();
-    if (this.mind.food > 0.5) return;
-    this.mind.fillBowl();
-    this.bowl.fill();
-    this.voice.pour();
-    haptics.tap();
-  }
-
-  togglePlay(): void {
-    this.touch = this.finger = null;
-    this.wand.toggle();
-    this.hud.setPlaying(this.wand.active);
-    this.voice.pop();
-    if (this.wand.active) this.voice.jingle();
-    haptics.tap();
-  }
-
   private point(kind: 'down' | 'move' | 'up', pointer: Pointer): void {
+    const { tool } = this;
     const ray = this.stage.raycaster;
+    if (tool?.point) {
+      tool.point(kind, pointer);
+      this.hud.moveHand(kind === 'up' ? null : this.css(pointer), tool.progress);
+      return;
+    }
     ray.setFromCamera(pointer.ndc, this.stage.camera);
-    if (this.wand.active) {
-      this.finger = kind === 'up' ? null : pointer;
-      if (kind !== 'up' && ray.ray.intersectPlane(TOY_PLANE, this.spot)) this.wand.hold(this.spot);
-      return;
-    }
     if (this.toybox.held) return this.dragThing(kind, pointer);
-    if (kind === 'up') {
-      if (this.touch && this.moved < 0.06 && this.touch.kind === 'nose') this.boop();
-      this.finger = null;
-      this.touch = null;
-      return;
-    }
-    const hit = this.kitten.hit(ray.ray);
+    if (kind === 'up') return this.lift(pointer);
+    const hit = this.care.away ? null : this.kitten.hit(ray.ray);
+    if (kind === 'down' && hit && this.seek.on) return this.seek.end(true);
     if (kind === 'down') {
-      const thing = this.toybox.under(ray.ray, hit?.distance ?? Infinity);
+      this.start = this.finger = pointer;
+      this.moved = 0;
+      const thing = tool ? null : this.toybox.under(ray.ray, hit?.distance ?? Infinity);
       if (thing) {
+        this.start = this.finger = null;
         this.toybox.grab(thing, ray.ray);
         this.voice.thing(thing.id, 0.5);
         haptics.tap();
         return this.refreshBasket();
       }
-      this.finger = pointer;
-      this.moved = 0;
       if (hit) {
         this.touch = { kind: hit.touch, point: hit.point };
         this.kitten.bounce(0.35);
-        haptics.tap();
-      } else if (ray.ray.intersectPlane(FLOOR_PLANE, this.spot)) {
-        this.mind.call({ x: this.spot.x, z: this.spot.z });
-        this.curious = 1.5;
-        this.look.copy(this.spot);
+        if (this.mind.stuck) this.mind.leave();
+        return haptics.tap();
       }
+      this.wiping = tool ? null : this.messes.under(ray.ray);
       return;
     }
     if (!this.finger) return;
+    if (this.carrying) {
+      this.finger = pointer;
+      return;
+    }
+    const travel = Math.hypot(pointer.x - this.finger.x, pointer.y - this.finger.y);
     this.finger = pointer;
+    if (this.wiping) return this.wipe(travel);
     if (!hit) {
       // A finger that slides off the fur stops petting, but may come back without lifting.
+      const petted = this.touch !== null || this.moved > 0;
       this.touch = null;
+      if (!tool && !petted) this.pan = clamp((this.start!.x - pointer.x) / 420, -1.1, 1.1);
       return;
     }
     const step = this.touch ? hit.point.distanceTo(this.touch.point) : 0;
@@ -224,15 +461,76 @@ export class Play {
     this.stroke = Math.max(this.stroke, Math.min(2, step * 45));
     // One stroke keeps its meaning while it slides over small parts such as the nose.
     const kindNow = this.touch && (hit.touch === 'nose' || hit.touch === 'paw') ? this.touch.kind : hit.touch;
-    this.touch = { kind: kindNow, point: hit.point };
+    if (this.pan === 0) this.touch = { kind: kindNow, point: hit.point };
+  }
+
+  /** The finger goes up: a tap, a swipe to the next room, or the end of petting. */
+  private lift(pointer: Pointer): void {
+    const { start, mind } = this;
+    if (this.carrying) {
+      this.finger = this.start = this.touch = null;
+      return this.putDown();
+    }
+    const wiping = this.wiping !== null;
+    const petted = this.touch !== null || this.moved > 0;
+    if (this.touch && this.moved < 0.06 && this.touch.kind === 'nose') this.boop();
+    this.finger = this.start = this.touch = this.wiping = null;
+    this.pan = 0;
+    this.hud.carry(this.tool?.icon ?? null);
+    if (!start || petted || wiping || this.tool) return;
+    const dx = pointer.x - start.x;
+    if (Math.abs(dx) > SWIPE) {
+      const next = ROOMS[ROOMS.indexOf(this.room) - Math.sign(dx)];
+      if (next) this.go(next);
+      return;
+    }
+    if (Math.hypot(dx, pointer.y - start.y) > 30) return;
+    const { ray } = this.stage.raycaster;
+    const prop = this.flat.under(ray);
+    if (this.seek.look(prop) || this.seek.on) return;
+    if (prop === 'litter-box') return this.use('scoop');
+    if (prop === 'bathtub') return this.use('wash');
+    const station = prop && TAPPED[prop];
+    if (station && !mind.busy && mind.mood !== 'offended') {
+      this.voice.pop();
+      return mind.goUse(station);
+    }
+    if (!ray.intersectPlane(FLOOR_PLANE, this.spot)) return;
+    mind.call({ x: this.spot.x, z: this.spot.z });
+    this.curious = 1.5;
+    this.look.copy(this.spot);
+  }
+
+  private wipe(travel: number): void {
+    const { wiping, world } = this;
+    if (travel < 3) return;
+    this.hud.carry('towel');
+    this.hud.moveHand(this.css(this.finger!), 1 - wiping!.left);
+    this.puffs.spawn(wiping!.at, { color: '#fffaf0', count: 1, size: 0.02, up: 0.3, gravity: 0.2, spread: 0.2 });
+    if (!this.messes.rub(wiping!, Math.min(travel, 40) / 150)) return;
+    tidy(world.life, wiping!.mess);
+    world.life.buttons++;
+    this.messes.sync(world.life.messes);
+    this.puffs.spawn(wiping!.at, { color: '#ffd76a', count: 18, size: 0.018, up: 1.2, speed: 0.7, lasts: 1 });
+    this.wiping = null;
+    this.hud.carry(null);
+    this.voice.pop();
+    haptics.success();
+    this.tell([pl.clean, '']);
+    this.save();
+  }
+
+  private css(pointer: Pointer): Point {
+    const scale = innerWidth / this.stage.view.width;
+    return { x: pointer.x * scale, y: pointer.y * scale };
   }
 
   private dragThing(kind: 'down' | 'move' | 'up', pointer: Pointer): void {
     const { toybox, mind, hud } = this;
     const thing = toybox.held!;
     const { ray } = this.stage.raycaster;
-    const scale = innerWidth / this.stage.view.width;
-    const over = thing.place === 'hand' && thing.id !== 'mug' && hud.inBasket(pointer.x * scale, pointer.y * scale);
+    const { x, y } = this.css(pointer);
+    const over = thing.place === 'hand' && thing.id !== 'mug' && thing.id !== 'ball' && hud.inBasket(x, y);
     if (kind !== 'up') {
       const hit = this.kitten.hit(ray);
       toybox.drag(ray, hit?.touch === 'head' && mind.activity !== 'walk');
@@ -261,7 +559,7 @@ export class Play {
       this.save();
     } else if (dropped.onHead) {
       this.kitten.bounce(0.8);
-      this.hearts.spawn(this.headPoint());
+      this.hearts.spawn(this.kitten.headPoint());
       this.voice.meow();
       if (this.isGift(thing)) this.answer('play');
     } else if (thing.place === 'floor' && (dropped.speed > 0.5 || dropped.from === 'mouth')) mind.chase(thing);
@@ -276,7 +574,7 @@ export class Play {
   }
 
   private react(event: MindEvent): void {
-    const { mind } = this;
+    const { mind, world } = this;
     switch (event) {
       case 'munch':
         this.kitten.munch();
@@ -288,23 +586,26 @@ export class Play {
       case 'land':
         this.kitten.bounce(1.6);
         this.voice.thud();
+        if (this.tool) exercise(world.life, EFFORT.land);
         return haptics.hit();
       case 'catch':
         this.voice.jingle();
-        this.hearts.spawn(this.wand.toy);
+        this.hearts.spawn(this.kitten.headPoint());
+        exercise(world.life, EFFORT.catch);
         return haptics.success();
       case 'offer':
         this.voice.meow(0.5);
         return this.kitten.meow();
       case 'fetched':
-        this.hearts.spawn(this.headPoint());
+        this.hearts.spawn(this.kitten.headPoint());
+        exercise(world.life, EFFORT.fetched);
         if (this.isGift(mind.mouth)) this.answer('play');
         return haptics.success();
       case 'pick':
         this.kitten.munch();
         return haptics.tap();
       case 'steal':
-        this.tell('steal');
+        this.tell(pl.pranks.steal);
         return this.voice.trill();
       case 'dodge':
         this.kitten.bounce(-0.8);
@@ -312,79 +613,192 @@ export class Play {
         return haptics.tap();
       case 'shove':
         this.voice.thing('mug', 0.4);
-        this.tell('push');
+        this.tell(pl.pranks.push);
         return haptics.tap();
       case 'topple':
         this.prank(true);
         this.kitten.bounce(0.6);
-        this.tell('topple');
+        this.tell(pl.pranks.topple);
         this.voice.swish();
         return haptics.heavy();
       case 'escaped':
         this.prank(true);
-        return this.tell('escaped');
+        return this.tell(pl.pranks.escaped);
       case 'stopped':
       case 'caught':
         this.prank(false);
         this.kitten.boop();
         this.voice.meow();
-        this.tell(event);
+        this.tell(pl.pranks[event]);
         return haptics.hit();
+      case 'use':
+        if (mind.wrecking) this.tell(pl.wrecking);
+        return;
+      case 'left':
+        return mind.done ? this.care.left(mind.done) : undefined;
+      case 'stuck':
+        this.kitten.boop();
+        this.voice.meow();
+        return this.tell(pl.stuck);
+      case 'refuse':
+        this.voice.thud();
+        return this.tell(mind.mood === 'offended' ? pl.moods.offended() : pl.heavy);
+      case 'ask':
+        this.hud.think('bowl');
+        this.kitten.meow();
+        return this.voice.meow();
+      case 'sneeze':
+        this.care.retch();
+        this.kitten.boop();
+        return this.voice.swish();
       case 'greet':
       case 'wake':
       case 'finished-food':
       case 'annoyed':
         this.kitten.meow();
         this.voice.meow();
-        if (event === 'finished-food') for (let i = 0; i < 3; i++) this.hearts.spawn(this.headPoint());
+        if (event === 'finished-food') for (let i = 0; i < 3; i++) this.hearts.spawn(this.kitten.headPoint());
         return;
     }
-  }
-
-  private headPoint(): Vector3 {
-    return new Vector3(this.mind.pos.x, this.mind.pos.y + 0.85, this.mind.pos.z + 0.3);
   }
 
   private update(dt: number): void {
     this.time += dt;
     this.stroke = damp(this.stroke, 0, 5, dt);
     const { mind, wand } = this;
+    const { away } = this.care;
+    if (away && this.tool && !(this.tool instanceof Scooping)) this.begin(null);
+    const { tool } = this;
     this.feel();
-    mind.update(dt, {
-      touch: this.touch?.kind ?? null,
-      stroke: this.stroke,
-      toy: wand.active ? { x: wand.toy.x, y: wand.toy.y, z: wand.toy.z, speed: wand.speed } : null,
-    });
+    const toy = tool ? tool.update(dt) : this.visitor(dt);
+    this.work(dt);
+    const busy = tool !== null || this.toybox.held !== null || away;
+    this.flat.ajar = mind.station === 'wardrobe' ? 1 : 0;
+    this.robot.update(dt, mind);
+    this.care.before(busy);
+    const { food } = mind;
+    if (!away) mind.update(dt, { touch: this.touch?.kind ?? null, stroke: this.stroke, toy });
+    this.seek.update(dt);
+    this.care.after(dt, food, busy || this.seek.on);
+    this.pickUp(dt);
     this.live(dt);
     const caught = mind.holding ? this.spot.set(mind.pos.x, mind.pos.y + 0.17, mind.pos.z + 0.47) : null;
     wand.update(dt, caught);
-    this.aim(dt);
+    this.aim(dt, toy);
     this.kitten.update(dt, mind, { look: this.look, touch: this.touch });
     this.toybox.update(dt, mind);
-    this.bowl.update(dt, mind.food);
     this.hud.update(dt);
     this.hearts.update(dt);
+    this.puffs.update(dt);
     this.purr(dt);
     this.film(dt);
+    this.hud.placeBubble(this.onScreen(this.kitten.headPoint()));
+    this.flat.update(dt, this.shot.x);
+  }
+
+  /** A butterfly, when the kitten has nothing better to do. */
+  private visitor(dt: number): ToySense | null {
+    const { mind, butterfly } = this;
+    this.visitorIn -= dt;
+    if (this.visitorIn < 0) {
+      this.visitorIn = VISITOR_EVERY * this.stage.rng.range(0.8, 2);
+      if (!mind.busy && !mind.asleep && this.flat.lit && (mind.mood === 'content' || mind.mood === 'happy' || mind.mood === 'bored')) butterfly.come(mind.base);
+    }
+    const sense = butterfly.update(dt);
+    if (mind.holding) {
+      mind.holding = false;
+      butterfly.dodge();
+    }
+    return this.touch || this.carrying || this.seek.on || mind.mouth || mind.food > 0 ? null : sense;
+  }
+
+  /** A finger that rests on the kitten lifts it. Let go over furniture, it stays there. */
+  private pickUp(dt: number): void {
+    const { finger, mind, stage } = this;
+    if (!this.carrying) {
+      const { start } = this;
+      const still = start && finger && Math.hypot(start.x - finger.x, start.y - finger.y) < 16;
+      this.pressed = this.touch && !this.tool && still && !mind.mouth && mind.activity !== 'leap' ? this.pressed + dt : 0;
+      if (this.pressed < LIFT_AFTER) return;
+      this.carrying = true;
+      this.touch = null;
+      this.kitten.bounce(1.2);
+      this.kitten.meow();
+      this.voice.trill();
+      haptics.heavy();
+    }
+    if (!finger) return;
+    stage.raycaster.setFromCamera(finger.ndc, stage.camera);
+    if (!stage.raycaster.ray.intersectPlane(CARRY_PLANE, this.spot)) return;
+    const { pos } = mind;
+    mind.carry(damp(pos.x, clamp(this.spot.x, mind.base - 1.3, mind.base + 1.3), 14, dt), damp(pos.y, clamp(this.spot.y - 0.62, 0.05, 1.7), 14, dt), damp(pos.z, 0.2, 8, dt));
+  }
+
+  private putDown(): void {
+    const { mind } = this;
+    this.carrying = false;
+    this.pressed = 0;
+    const prop = this.flat.under(this.stage.raycaster.ray);
+    mind.put((prop && (prop === 'bathtub' ? 'tub' : TAPPED[prop])) ?? null);
+    if (prop === 'bathtub') this.begin(new Bathing(this.world));
+  }
+
+  /** The tool in the player's hand works while it rubs the fur. */
+  private work(dt: number): void {
+    const { tool, hud, touch } = this;
+    if (!tool) return;
+    if (touch && tool.rub) tool.rub(dt, { kind: touch.kind, point: touch.point, speed: this.stroke });
+    if (tool !== this.tool) return;
+    hud.setTask(tool.hint);
+    if (!tool.point) hud.hold(tool.icon ?? null, this.finger && this.css(this.finger), tool.progress ?? 0);
+    if (!tool.done) return;
+    this.begin(null);
+    if (tool instanceof Bathing || tool instanceof Brushing) this.cheer();
+  }
+
+  /** Freshly combed, washed or treated: pleased with itself. */
+  private cheer(): void {
+    const { mind, hearts, voice, kitten } = this;
+    if (!this.tool) mind.perform('jump');
+    kitten.bounce(1);
+    voice.trill();
+    for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
   }
 
   /** The day goes on: a new morning may come while the game is open. */
   private live(dt: number): void {
-    const { mind, story } = this;
+    const { mind, story, world } = this;
     this.dawnIn -= dt;
     if (this.dawnIn < 0) {
       this.dawnIn = DAWN_CHECK_SECONDS;
-      this.room.setHour(new Date());
-      if (this.started && story.dawn(new Date())) {
+      this.flat.setHour(new Date());
+      if (this.started && this.dawn()) {
         this.greet();
         this.save();
       }
     }
+    if (this.started && (this.saveIn -= dt) < 0) {
+      this.saveIn = SAVE_SECONDS;
+      this.save();
+    }
+    if (this.chews > 0 && (this.chewIn -= dt) < 0) {
+      this.chews--;
+      this.chewIn = 0.3;
+      this.kitten.munch();
+      this.voice.munch();
+    }
+    if (mind.station === 'piano' && mind.activity === 'knead' && (this.noteIn -= dt) < 0) {
+      this.noteIn = this.stage.rng.pick([0.22, 0.22, 0.44]);
+      const key = this.stage.rng.int(0, 7);
+      this.voice.note(key);
+      this.flat.press(key);
+    }
+    if (this.touch && !this.tool) cuddle(world.life, dt * (PETTING.touch + mind.bliss * PETTING.bliss));
     const asking = mind.gift !== null && mind.mouth === mind.gift;
     this.waiting = asking && !this.finger && !this.toybox.held && mind.speed < 0.05 ? this.waiting + dt : 0;
     // Only the very first gift needs a lesson.
     this.hud.showGesture(this.waiting > GESTURE_AFTER && !story.yesterday ? this.onScreen(this.kitten.mouth.getWorldPosition(this.spot)) : null);
-    if (!asking || !this.touch || this.touch.kind === 'tail') return;
+    if (!asking || !this.touch || this.tool || this.touch.kind === 'tail') return;
     this.cuddle += dt;
     this.hud.setCuddle(this.cuddle / CUDDLE_SECONDS);
     if (this.cuddle < CUDDLE_SECONDS) return;
@@ -392,14 +806,14 @@ export class Play {
     mind.drop();
   }
 
-  private onScreen(point: Vector3): { x: number; y: number } {
+  private onScreen(point: Vector3): Point {
     point.project(this.stage.camera);
     return { x: ((point.x + 1) / 2) * innerWidth, y: ((1 - point.y) / 2) * innerHeight };
   }
 
   /** The kitten may walk away from under a finger that rests. */
   private feel(): void {
-    if (!this.finger || !this.touch || this.wand.active) return;
+    if (!this.finger || !this.touch || this.tool?.point) return;
     const ray = this.stage.raycaster;
     ray.setFromCamera(this.finger.ndc, this.stage.camera);
     const hit = this.kitten.hit(ray.ray);
@@ -407,12 +821,13 @@ export class Play {
     else this.touch = null;
   }
 
-  private aim(dt: number): void {
+  private aim(dt: number, toy: ToySense | null): void {
     this.curious -= dt;
-    const { mind, wand, toybox } = this;
+    const { mind, toybox } = this;
     if (toybox.held) this.look.lerp(toybox.hand, 1 - Math.exp(-16 * dt));
-    else if (wand.active) this.look.lerp(wand.toy, 1 - Math.exp(-20 * dt));
+    else if (toy) this.look.lerp(this.spot.copy(toy), 1 - Math.exp(-20 * dt));
     else if (mind.food > 0) this.look.lerp(BOWL_POINT, 1 - Math.exp(-8 * dt));
+    else if (DOWN.has(mind.activity)) this.look.lerp(this.spot.set(mind.pos.x + Math.sin(mind.heading) * 0.5, mind.pos.y, mind.pos.z + Math.cos(mind.heading) * 0.5), 1 - Math.exp(-8 * dt));
     else if (this.curious < 0) this.look.lerp(this.spot.copy(this.stage.camera.position), 1 - Math.exp(-5 * dt));
   }
 
@@ -428,23 +843,39 @@ export class Play {
       haptics.tap();
     }
     this.heartIn -= dt;
-    if (this.heartIn < 0 && mind.bliss > 0.55 && this.stroke > 0.1) {
+    if (this.heartIn < 0 && mind.bliss > 0.55 && this.stroke > 0.1 && !this.tool) {
       this.heartIn = 0.42;
       this.hearts.spawn(this.touch.point);
     }
   }
 
+  /** Where the camera wants to be. */
+  private frame(): Shot {
+    const { mind, tool, touch } = this;
+    if (tool?.shot) return tool.shot;
+    const base = roomX(this.room);
+    const near = roomAt(mind.pos.x) === this.room ? clamp(mind.pos.x - base, -0.8, 0.8) : 0;
+    const close = touch || (tool?.rub && near) ? 1 : 0;
+    const width = close ? 1.3 : mind.flopped ? 1.5 : mind.activity === 'eat' && near ? 1.8 : tool ? 1.95 : WATCH.width;
+    return {
+      x: base + near * (close ? 0.85 : 0.5) + this.pan,
+      y: close ? 0.6 + mind.pos.y : WATCH.y + Math.max(0, mind.ground - 0.6) * 0.4,
+      z: close ? mind.pos.z * 0.7 : WATCH.z,
+      width,
+      tilt: WATCH.tilt,
+    };
+  }
+
   private film(dt: number): void {
-    const { mind, stage, wand } = this;
-    const close = mind.ground > 0 ? 1.9 : mind.flopped ? 1.5 : this.touch ? 1.22 : mind.activity === 'eat' ? 1.5 : wand.active ? 1.85 : 1.6;
-    this.width = damp(this.width, close, this.touch ? 1.2 : 2, dt);
-    this.focus.x = damp(this.focus.x, mind.pos.x * (mind.ground > 0 ? 0.4 : 0.75), 2, dt);
-    this.focus.y = damp(this.focus.y, (wand.active ? 0.8 : this.touch ? 0.58 : 0.66) + mind.ground * 0.5, 2, dt);
-    this.focus.z = damp(this.focus.z, mind.pos.z * 0.6, 2, dt);
+    const { stage, shot } = this;
+    const want = this.frame();
+    const rate = Math.abs(want.x - shot.x) > 1.5 ? 5 : this.pan !== 0 ? 14 : 2.6;
+    for (const key of ['x', 'y', 'z', 'width', 'tilt'] as const) shot[key] = damp(shot[key], want[key], key === 'x' ? rate : 2.4, dt);
     const half = Math.tan((stage.camera.fov * Math.PI) / 360) * Math.min(stage.camera.aspect, 0.62);
-    const distance = clamp(this.width / 2 / half, 3, 12);
-    const tilt = 0.2;
-    stage.camera.position.set(this.focus.x * 0.6, this.focus.y + Math.sin(tilt) * distance, this.focus.z + Math.cos(tilt) * distance);
-    stage.camera.lookAt(this.focus);
+    const distance = clamp(shot.width / 2 / half, 2.6, 12);
+    // On short screens the buttons cover the floor, so the picture moves up.
+    const y = shot.y - clamp((stage.camera.aspect - 0.47) * 1.4, 0, 0.2);
+    stage.camera.position.set(shot.x, y + Math.sin(shot.tilt) * distance, shot.z + Math.cos(shot.tilt) * distance);
+    stage.camera.lookAt(shot.x, y, shot.z);
   }
 }

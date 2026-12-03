@@ -1,0 +1,181 @@
+import { haptics } from '@appslab/core';
+import { NEED_ICONS } from './hud.ts';
+import { pl } from './locales/pl.ts';
+import { type Card, showSheet } from './sheet.ts';
+import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
+import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
+import type { RoomId } from './sim/home.ts';
+import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
+import type { TrickId } from './sim/resident.ts';
+import { Treating } from './tools/care-tools.ts';
+import type { Tool, World } from './tools/tool.ts';
+
+export const INSTRUMENTS = ['magnifier', 'thermometer', 'stethoscope'] as const;
+export type Instrument = (typeof INSTRUMENTS)[number];
+
+const FOOD_ICONS: Record<Food, string> = { dry: 'kibble-box', wet: 'can', fish: 'fish', treat: 'treats' };
+const REMEDY_ICONS: Record<Remedy, string> = {
+  charcoal: 'pill-jar', massage: 'paw', shampoo: 'shampoo', ointment: 'ointment', paste: 'paste', drops: 'drops', warmth: 'blanket',
+};
+const PAID = (Object.keys(REMEDIES) as Remedy[]).filter((r) => REMEDIES[r].price > 0);
+const EXAM_SECONDS = 1.5;
+const CURE_SECONDS = 2.2;
+
+export interface MenuActions {
+  work(tool: Tool): void;
+  served(food: Food): void;
+  trick(trick: TrickId): void;
+  /** The room the player looks at. */
+  room(): RoomId;
+}
+
+/** Everything the player chooses from a list: food, tricks, medicine and the shop. */
+export class Menus {
+  private readonly world: World;
+  private readonly actions: MenuActions;
+  /** What the instruments showed, for the illness it has now. */
+  private found: { of: IllnessId | null; clues: Map<Instrument, string> } = { of: null, clues: new Map() };
+
+  constructor(world: World, actions: MenuActions) {
+    this.world = world;
+    this.actions = actions;
+  }
+
+  food(): void {
+    const { life } = this.world;
+    const cards = (['dry', 'wet', 'fish'] as const).map((id): Card => {
+      const { price } = FOODS[id];
+      const left = life.stock[id] ?? 0;
+      return {
+        icon: FOOD_ICONS[id], title: pl.foods[id][0], text: pl.foods[id][1],
+        ...(price === 0 ? {} : left > 0 ? { badge: `×${left}` } : { badge: String(price), coin: true, off: life.buttons < price }),
+        pick: () => {
+          if (price > 0 && left === 0 && !buy(life, id)) return;
+          this.actions.served(id);
+        },
+      };
+    });
+    showSheet(pl.sheets.food, [{ cards }]);
+  }
+
+  tricks(): void {
+    const { life } = this.world;
+    const cards = (['paw', 'spin', 'jump'] as const).map((id): Card => {
+      const skill = life.tricks[id] ?? 0;
+      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'wand' : 'hoop', title: pl.trickNames[id], text: '★'.repeat(skill) + '☆'.repeat(3 - skill), pick: () => this.actions.trick(id) };
+    });
+    showSheet(pl.sheets.tricks, [{ label: pl.tricksHint(life.stock.treat ?? 0), cards }]);
+  }
+
+  clinic(): void {
+    const { life } = this.world;
+    const ill = life.ill?.id ?? null;
+    if (this.found.of !== ill) this.found = { of: ill, clues: new Map() };
+    const { clues } = this.found;
+    const instruments = INSTRUMENTS.map((id): Card => ({
+      icon: id, title: pl.instruments[id], text: clues.get(id) ?? pl.notChecked, chosen: clues.has(id),
+      pick: () => this.actions.work(new Treating(pl.examine(pl.instruments[id]), id, EXAM_SECONDS, () => this.examined(id))),
+    }));
+    const remedies = (Object.keys(REMEDIES) as Remedy[]).map((id): Card => {
+      const { price } = REMEDIES[id];
+      const left = life.stock[id] ?? 0;
+      return {
+        icon: REMEDY_ICONS[id], title: pl.remedies[id][0], text: pl.remedies[id][1],
+        ...(price === 0 ? { badge: pl.free } : left > 0 ? { badge: `×${left}` } : { badge: String(price), coin: true, off: life.buttons < price }),
+        pick: () => {
+          if (price > 0 && left === 0 && !buy(life, id)) return;
+          this.actions.work(new Treating(pl.apply(pl.remedies[id][0]), REMEDY_ICONS[id], CURE_SECONDS, () => this.cured(id)));
+        },
+      };
+    });
+    showSheet(pl.sheets.clinic, [{ label: pl.examFirst, cards: instruments }, { label: pl.thenCure, cards: remedies }]);
+  }
+
+  shop(again = false): void {
+    const { life } = this.world;
+    const supply = (id: Food | Remedy, name: string, icon: string, price: number): Card => ({
+      icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', badge: String(price), coin: true, off: life.buttons < price,
+      pick: () => this.bought(buy(life, id)),
+    });
+    const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'tint'>, price: number): Card => {
+      const has = price === 0 || owns(life, slot, piece);
+      const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
+      return {
+        ...look, title, chosen: up, ...(has ? { badge: up ? '✓' : pl.owns } : { badge: String(price), coin: true, off: life.buttons < price }),
+        pick: () => this.bought(furnish(life, slot, piece, price)),
+      };
+    };
+    const { room } = this.actions;
+    const standard = (id: FurnitureId) => FURNITURE[id].slot;
+    const pieces = Object.keys(FURNITURE) as FurnitureId[];
+    showSheet(pl.sheets.shop(life.buttons), [
+      {
+        label: pl.shopFurniture,
+        cards: [
+          ...pieces.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price)),
+          ...[...new Set(pieces.map(standard))].filter((slot) => pl.standard[slot] && life.decor[slot] && life.decor[slot] !== slot).map((slot) => decor(slot, slot, pl.standard[slot]!, { icon: `shop/${slot}` }, 0)),
+        ],
+      },
+      { label: pl.shopCollars, cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { tint: [COLLARS[id], COLLARS[id]] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
+      {
+        label: pl.shopWalls(pl.rooms[room()]),
+        cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${room()}`, id, pl.walls[id], { tint: WALLS[id] }, id === DEFAULT_WALL[room()] ? 0 : WALL_PRICE)),
+      },
+      { label: pl.shopFood, cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
+      { label: pl.shopCare, cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
+    ], again);
+  }
+
+  private bought(done: boolean): void {
+    if (!done) return;
+    const { life, flat, voice, save } = this.world;
+    void flat.dress(life);
+    voice.pop();
+    haptics.success();
+    save();
+    this.shop(true);
+  }
+
+  /** Everything about the kitten on one card. */
+  profile(wild: number): void {
+    const { life, name, mind } = this.world;
+    const [mood, advice] = pl.moods[mind.mood](name);
+    const days = Math.floor(age(life)) + 1;
+    showSheet(name, [{
+      label: `${mood}. ${advice}`,
+      cards: [
+        { icon: NEED_ICONS.food, title: pl.needs.food, meter: Math.min(1, life.food) },
+        { icon: NEED_ICONS.litter, title: pl.needs.litter, meter: 1 - life.litter / LITTER_FULL },
+        { icon: NEED_ICONS.fun, title: pl.needs.fun, meter: life.fun },
+        { icon: NEED_ICONS.love, title: pl.needs.love, meter: life.love },
+        { icon: 'brush', title: pl.coat, meter: Math.min(life.coat, 1 - life.dirt) },
+        { icon: 'moon', title: pl.rested, meter: 1 - life.tired },
+        { icon: 'star', title: pl.ageTitle, text: pl.days(days) },
+        { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
+        { icon: 'paw', title: pl.character, text: wild > 0.65 ? pl.test.rascal : wild < 0.35 ? pl.test.cuddler : pl.undecided },
+      ],
+    }]);
+  }
+
+  private examined(id: Instrument): void {
+    const { life, voice } = this.world;
+    const coming = sign(life.risk);
+    const clue = life.ill ? pl.clues[life.ill.id][id] : coming && id === 'magnifier' ? pl.warnings[coming] : pl.healthy[id];
+    this.found.clues.set(id, clue);
+    voice.pop();
+    haptics.success();
+    this.clinic();
+  }
+
+  private cured(id: Remedy): void {
+    const { life, hud, kitten, hearts, voice, name } = this.world;
+    const result = medicate(life, id);
+    const [title, text] = pl.treated[result](name);
+    hud.say(title, text, 5);
+    if (result === 'cured' || result === 'better') {
+      for (let i = 0; i < (result === 'cured' ? 6 : 2); i++) hearts.spawn(kitten.headPoint());
+      voice.meow();
+      haptics.success();
+    } else haptics.hit();
+  }
+}

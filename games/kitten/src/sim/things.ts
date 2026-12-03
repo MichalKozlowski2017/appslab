@@ -1,9 +1,10 @@
 import { clamp } from '@appslab/core';
+import { PITCH, TABLE } from './home.ts';
 
 /** What the kitten brings in the morning, in this order. */
 export const GIFTS = ['sock', 'duck', 'hat', 'bell', 'key'] as const;
 export type GiftId = (typeof GIFTS)[number];
-export type ThingId = GiftId | 'mug';
+export type ThingId = GiftId | 'mug' | 'ball';
 
 /** Where a thing is. Only things on the floor fall and roll, the others follow whoever holds them. */
 export type Place = 'floor' | 'mouth' | 'hand' | 'head' | 'basket' | 'table';
@@ -22,6 +23,7 @@ export const FEEL: Record<ThingId, Feel> = {
   hat: { size: 0.07, bounce: 0.15, drag: 5 },
   bell: { size: 0.075, bounce: 0.55, drag: 0.9 },
   key: { size: 0.03, bounce: 0.3, drag: 3 },
+  ball: { size: 0.085, bounce: 0.72, drag: 0.8 },
   mug: { size: 0.063, bounce: 0.35, drag: 2 },
 };
 
@@ -36,8 +38,6 @@ export interface Thing {
   vz: number;
 }
 
-/** The low table at the back, where the kitten must not be, and the mug on it. */
-export const TABLE = { x: 0.64, z: -0.98, width: 1.02, depth: 0.5, top: 0.3 };
 export const MUG_HOME = { x: 0.31, y: TABLE.top + 0.08, z: -0.84 };
 
 /** Thrown things stay where the player can see and reach them. */
@@ -46,7 +46,7 @@ const GRAVITY = 7;
 
 export function createThing(id: ThingId, place: Place = 'floor'): Thing {
   const i = (GIFTS as readonly string[]).indexOf(id);
-  const spot = id === 'mug' ? MUG_HOME : { x: [0.48, -0.5, 0.45, -0.42, 0.5][i]!, y: FEEL[id].size, z: [0.2, -0.05, -0.4, -0.45, -0.1][i]! };
+  const spot = id === 'mug' ? MUG_HOME : { x: [0.48, -0.5, 0.45, -0.42, 0.5][i] ?? -0.3, y: FEEL[id].size, z: [0.2, -0.05, -0.4, -0.45, -0.1][i] ?? 0.3 };
   return { id, place, ...spot, vx: 0, vy: 0, vz: 0 };
 }
 
@@ -67,11 +67,14 @@ export function fall(thing: Thing, dt: number): number {
     thing.vx *= keep;
     thing.vz *= keep;
   }
-  if (Math.abs(thing.x) > YARD.x) thing.vx = -Math.sign(thing.x) * Math.abs(thing.vx) * 0.5;
+  // Things stay in the room they are in.
+  const middle = Math.round(thing.x / PITCH) * PITCH;
+  const off = thing.x - middle;
+  if (Math.abs(off) > YARD.x) thing.vx = -Math.sign(off) * Math.abs(thing.vx) * 0.5;
   if (thing.z > YARD.front) thing.vz = -Math.abs(thing.vz) * 0.5;
   // A mug that falls off the table starts behind the yard and rolls in by itself.
   if (thing.z < YARD.back) thing.vz = Math.max(thing.vz, 0.45);
-  thing.x = clamp(thing.x, -YARD.x, YARD.x);
+  thing.x = clamp(thing.x, middle - YARD.x, middle + YARD.x);
   thing.z = Math.min(thing.z, YARD.front);
   return hit;
 }

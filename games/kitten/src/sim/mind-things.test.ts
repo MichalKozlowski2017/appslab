@@ -1,7 +1,8 @@
 import { Rng } from '@appslab/core';
 import { describe, expect, it } from 'vitest';
 import { Mind, type MindEvent, type Senses } from './mind.ts';
-import { createThing, fall, GIFTS, nudge, TABLE, type Thing } from './things.ts';
+import { TABLE } from './home.ts';
+import { createThing, fall, GIFTS, nudge, type Thing } from './things.ts';
 
 const nothing: Senses = { touch: null, stroke: 0, toy: null };
 

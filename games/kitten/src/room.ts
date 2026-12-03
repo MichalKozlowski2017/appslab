@@ -6,7 +6,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { bed, plant, scratcher, table } from './furniture.ts';
-import { TABLE } from './sim/things.ts';
+import { TABLE } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
 const WALL_Z = -1.9;

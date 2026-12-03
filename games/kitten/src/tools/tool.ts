@@ -1,0 +1,52 @@
+import type { Vector3 } from 'three';
+import type { Puffs } from '../effects.ts';
+import type { Flat } from '../flat.ts';
+import type { Hud } from '../hud.ts';
+import type { Kitten } from '../kitten/kitten.ts';
+import type { Life } from '../sim/life.ts';
+import type { ToySense, Touch } from '../sim/mind.ts';
+import type { Resident } from '../sim/resident.ts';
+import type { Pointer, Stage } from '../stage.ts';
+import type { Hearts } from '../toys.ts';
+import type { Voice } from '../voice.ts';
+
+/** Everything a tool may touch. */
+export interface World {
+  stage: Stage;
+  flat: Flat;
+  mind: Resident;
+  kitten: Kitten;
+  life: Life;
+  hud: Hud;
+  voice: Voice;
+  hearts: Hearts;
+  puffs: Puffs;
+  name: string;
+  /** Soap on the fur, 0..1. */
+  foam: number;
+  save(): void;
+}
+
+/** Where the camera looks: a point in the world, how much of it is in view, and from how high. */
+export interface Shot { x: number; y: number; z: number; width: number; tilt: number }
+
+export interface Stroke { kind: Touch; point: Vector3; speed: number }
+
+/** Something the player does with the finger instead of petting. */
+export interface Tool {
+  hint: string;
+  /** Icon that follows the finger. */
+  icon?: string;
+  shot?: Shot | null;
+  /** How far it is, for the ring around the icon. */
+  progress?: number;
+  done: boolean;
+  /** Takes the finger over. Without it the finger works on the kitten, see `rub`. */
+  point?(kind: 'down' | 'move' | 'up', pointer: Pointer): void;
+  rub?(dt: number, stroke: Stroke): void;
+  /** Where the kitten waits meanwhile, relative to the room. */
+  seat?: { x: number; z: number };
+  /** Returns what the kitten hunts, if anything. */
+  update(dt: number): ToySense | null;
+  stop(): void;
+}

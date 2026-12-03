@@ -70,6 +70,15 @@ export class Voice {
     this.sound.synth([2637, 3520, 4186].map((freq, i) => ({ wave: 'sine' as const, freq, duration: 0.35, delay: i * 0.03, volume: 0.07 })));
   }
 
+  /** Piano, white keys of a scale without wrong notes. */
+  note(key: number): void {
+    const freq = 523.25 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][key]! / 12);
+    this.sound.synth([
+      { wave: 'triangle', freq, duration: 0.7, volume: 0.16 },
+      { wave: 'sine', freq: freq * 2, duration: 0.35, volume: 0.05 },
+    ]);
+  }
+
   swish(): void {
     this.sound.synth([{ wave: 'noise', freq: 1, duration: 0.24, volume: 0.16, attack: 0.07, filter: 'bandpass', filterFreq: 700, filterFreqEnd: 2200 }]);
   }

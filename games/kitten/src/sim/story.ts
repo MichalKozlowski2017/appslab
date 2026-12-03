@@ -1,4 +1,5 @@
 import { clamp } from '@appslab/core';
+import type { Life } from './life.ts';
 import { GIFTS, type GiftId } from './things.ts';
 
 /** What the player did with the thing the kitten brought. */
@@ -16,6 +17,8 @@ export interface Day {
 }
 
 export interface Save {
+  /** Needs, health and possessions. Null in saves from before the kitten had a flat. */
+  life: Life | null;
   name: string;
   /** -0.5 a cuddler, 0.5 a rascal. */
   wild: number;
@@ -27,7 +30,7 @@ export interface Save {
   skip: number;
 }
 
-export const NEW_SAVE: Save = { name: '', wild: 0, days: [], basket: [], opened: [], skip: 0 };
+export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0 };
 
 /** A day starts at 4 in the morning, so playing after midnight does not use up the next gift. */
 const DAWN = 4;

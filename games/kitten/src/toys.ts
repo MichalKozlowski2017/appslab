@@ -1,24 +1,33 @@
 import { approach, clamp, damp, type Rng, Spring } from '@appslab/core';
 import {
-  CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape,
+  Color, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape,
   SphereGeometry, Vector2, Vector3,
 } from 'three';
-import { BOWL } from './sim/mind.ts';
+import { Flies } from './effects.ts';
+import { FOOD_BOWL } from './sim/home.ts';
+import type { Food } from './sim/life.ts';
 
 const KIBBLES = 34;
 const POUR_SECONDS = 1.1;
 /** Distance in front of the room centre at which the toy swings: in front of the kitten's face, never inside it. */
 export const TOY_Z = 0.66;
 
-/** Food bowl: hops in when it is time to eat, fills up, empties as the kitten eats and hops away again. */
+const FILLING: Record<Food, { color: string; size: [number, number, number] }> = {
+  dry: { color: '#b86a34', size: [1, 1, 1] },
+  wet: { color: '#a8563f', size: [1.5, 0.9, 1.3] },
+  fish: { color: '#f2a58c', size: [1.9, 0.7, 1] },
+  treat: { color: '#ffc85c', size: [1, 1, 1] },
+};
+
+/** Food bowl in the kitchen: fills up with whatever is served and empties as the kitten eats. */
 export class Bowl {
   readonly group = new Group();
-  private readonly kibble: InstancedMesh;
+  private readonly kibble: InstancedMesh<SphereGeometry, MeshStandardMaterial>;
   private readonly spots: { at: Vector3; delay: number; spin: Quaternion }[] = [];
+  private readonly flies = new Flies();
+  private kind: Food = 'dry';
   private pour = POUR_SECONDS;
   private shown = 0;
-  private readonly presence = new Spring(0, 210, 15);
-  private leaveIn = 0;
 
   constructor(rng: Rng) {
     const profile = [[0, 0.02], [0.13, 0.02], [0.17, 0], [0.175, 0.02], [0.15, 0.1], [0.152, 0.112], [0.14, 0.112], [0.12, 0.05], [0, 0.04]];
@@ -27,8 +36,7 @@ export class Bowl {
       new MeshStandardMaterial({ color: '#5fb3a8', roughness: 0.35, side: 2 }),
     );
     dish.castShadow = dish.receiveShadow = true;
-    const material = new MeshStandardMaterial({ color: '#b86a34', roughness: 0.75 });
-    this.kibble = new InstancedMesh(new SphereGeometry(0.024, 10, 8), material, KIBBLES);
+    this.kibble = new InstancedMesh(new SphereGeometry(0.024, 10, 8), new MeshStandardMaterial({ roughness: 0.7 }), KIBBLES);
     this.kibble.castShadow = this.kibble.receiveShadow = true;
     this.kibble.frustumCulled = false;
     for (let i = 0; i < KIBBLES; i++) {
@@ -41,28 +49,29 @@ export class Bowl {
         spin: new Quaternion(rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1), 1).normalize(),
       });
     }
-    this.group.add(dish, this.kibble);
-    this.group.position.set(BOWL.x, 0, BOWL.z);
-    this.update(0, 0);
+    this.flies.group.position.y = 0.26;
+    this.flies.group.scale.setScalar(0.7);
+    this.group.add(dish, this.kibble, this.flies.group);
+    this.group.position.set(FOOD_BOWL.x, 0.02, FOOD_BOWL.z);
   }
 
-  fill(): void {
-    this.pour = 0;
+  fill(kind: Food): void {
+    this.kind = kind;
+    this.kibble.material.color.set(FILLING[kind].color);
+    this.pour = this.shown = 0;
   }
 
-  update(dt: number, food: number): void {
-    this.leaveIn = food > 0 ? 1.4 : this.leaveIn - dt;
-    this.presence.target = this.leaveIn > 0 ? 1 : 0;
-    const here = this.presence.update(dt);
-    this.group.visible = here > 0.02;
-    this.group.scale.setScalar(Math.max(0.01, here));
+  update(dt: number, food: number, stale: boolean): void {
+    this.flies.update(dt, stale);
+    this.kibble.material.color.lerp(tint.set(stale ? '#8f9a4c' : FILLING[this.kind].color), 1 - Math.exp(-3 * dt));
     this.pour = Math.min(this.pour + dt, POUR_SECONDS);
     this.shown = food > this.shown ? food : approach(this.shown, food, dt);
+    const grain = FILLING[this.kind].size;
     this.spots.forEach(({ at, delay, spin }, i) => {
       const fall = clamp((this.pour - delay) / 0.32, 0, 1);
       const left = fall > 0 && i / KIBBLES < this.shown ? 1 : 0;
       place.set(at.x, at.y + (1 - fall * fall) * 0.7, at.z);
-      this.kibble.setMatrixAt(i, matrix.compose(place, spin, size.setScalar(left)));
+      this.kibble.setMatrixAt(i, matrix.compose(place, spin, size.set(...grain).multiplyScalar(left)));
     });
     this.kibble.instanceMatrix.needsUpdate = true;
   }
@@ -83,6 +92,8 @@ export class Wand {
   private readonly swingY = new Spring(1, 90, 9);
   private shown = 0;
   active = false;
+  /** Middle of the room it hangs in. */
+  base = 0;
 
   constructor() {
     const wood = new MeshStandardMaterial({ color: '#e0a868', roughness: 0.6 });
@@ -107,22 +118,23 @@ export class Wand {
   toggle(): void {
     this.active = !this.active;
     if (this.active) {
-      this.hand.set(0.25, 0.75, 0.75);
-      this.swingX.snap(0.6);
+      this.hand.set(this.base + 0.25, 0.75, 0.75);
+      this.tip.x = this.hand.x;
+      this.swingX.snap(this.base + 0.6);
       this.swingY.snap(1.5);
     }
   }
 
   /** Finger position on the plane the toy moves in. */
   hold(point: Vector3): void {
-    this.hand.set(clamp(point.x, -0.85, 0.85), clamp(point.y, -0.25, 1.4), 0.75);
+    this.hand.set(clamp(point.x, this.base - 0.85, this.base + 0.85), clamp(point.y, -0.25, 1.4), 0.75);
   }
 
   update(dt: number, caughtAt: Vector3 | null): void {
     this.shown = approach(this.shown, this.active ? 1 : 0, dt * 4);
     this.group.visible = this.shown > 0;
     if (!this.group.visible) return;
-    this.tip.x = damp(this.tip.x, this.hand.x * 1.02, 16, dt);
+    this.tip.x = damp(this.tip.x, this.hand.x, 16, dt);
     this.tip.y = damp(this.tip.y, this.hand.y + 0.68 + (1 - this.shown) * 1.5, 16, dt);
     this.tip.z = TOY_Z + 0.04;
     const from = reused.copy(this.toy);
@@ -138,7 +150,7 @@ export class Wand {
     this.lure.position.copy(this.toy);
     this.lure.rotation.z = clamp(this.swingX.velocity * -0.35, -1, 1);
     // The stick reaches in from the upper corner, so neither it nor the finger covers the kitten.
-    const butt = place.set(this.tip.x * 0.5 + 1.15, this.tip.y + 0.75, 1.1);
+    const butt = place.set(this.base + (this.tip.x - this.base) * 0.5 + 1.15, this.tip.y + 0.75, 1.1);
     stretchBetween(this.stick, butt, this.tip);
     stretchBetween(this.string, this.tip, this.toy);
   }
@@ -202,4 +214,5 @@ const up = new Vector3(0, 1, 0);
 const reused = new Vector3();
 const place = new Vector3();
 const size = new Vector3();
+const tint = new Color();
 const matrix = new Matrix4();

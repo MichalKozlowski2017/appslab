@@ -1,0 +1,232 @@
+import { clamp, haptics } from '@appslab/core';
+import { NEED_ICONS } from './hud.ts';
+import type { Litter } from './litter.ts';
+import { pl } from './locales/pl.ts';
+import type { Messes } from './messes.ts';
+import { COLLARS, type CollarId } from './sim/decor.ts';
+import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
+import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
+import { sign } from './sim/health.ts';
+import type { World } from './tools/tool.ts';
+import type { Bowl } from './toys.ts';
+
+const THINK_EVERY = 9;
+/** Below this it goes to the bowl by itself. */
+const APPETITE = 0.55;
+/** It asks for a clean litter box this long before it goes elsewhere. */
+const HOLDS = 40;
+
+interface Look { frown?: number; ears?: number; weary?: number; crying?: boolean }
+
+const LOOKS: Partial<Record<Mood, Look>> = {
+  sick: { frown: 1, ears: 0.35, weary: 0.3, crying: true },
+  lonely: { frown: 1, ears: 0.3, crying: true },
+  offended: { frown: -1, ears: 0.5 },
+  hungry: { frown: -0.45, ears: 0.15 },
+  dirty: { frown: -0.4 },
+  bored: { frown: 0.5, weary: 0.2 },
+  sleepy: { weary: 0.45 },
+};
+
+const THOUGHTS: Partial<Record<Mood, string>> = {
+  sick: 'thermometer', lonely: 'heart', offended: 'heart', hungry: NEED_ICONS.food, dirty: NEED_ICONS.litter, bored: NEED_ICONS.fun, sleepy: 'bed',
+};
+
+/** What each prank on the furniture leaves behind. */
+const DAMAGE: Partial<Record<StationId, Mess>> = { 'sofa-side': 'scratched-sofa', bag: 'torn-bag', paper: 'paper' };
+
+/** Buttons lie about in these. */
+const HIDEOUTS: ReadonlySet<StationId> = new Set<StationId>(['sofa', 'carton', 'wardrobe', 'bed', 'tunnel', 'tree-top', 'fridge', 'washer-top', 'robot']);
+
+/** Lets the kitten's life go on while somebody is looking, and shows it: in the fur, the face, the bowl and the litter box. */
+export class Care {
+  private readonly world: World;
+  private readonly bowl: Bowl;
+  private readonly litter: Litter;
+  private readonly messes: Messes;
+  private tick = 0;
+  private thinkIn = 4;
+  private holding = 0;
+  private gone = false;
+  private warned = false;
+  onSoiled: (mess: Mess) => void = () => {};
+  onFound: () => void = () => {};
+  /** The vet has brought it back. */
+  onHome: () => void = () => {};
+
+  constructor(world: World, bowl: Bowl, litter: Litter, messes: Messes) {
+    this.world = world;
+    this.bowl = bowl;
+    this.litter = litter;
+    this.messes = messes;
+    if (world.life.bowl.amount > 0) bowl.fill(world.life.bowl.kind);
+    messes.sync(world.life.messes);
+    world.hud.setCoins(world.life.buttons);
+  }
+
+  /** The game was closed until now. */
+  catchUp(): Mess[] {
+    const news = pass(this.world.life, Date.now());
+    this.messes.sync(this.world.life.messes);
+    return news;
+  }
+
+  /** At the vet. */
+  get away(): boolean {
+    return this.world.life.vetUntil > Date.now();
+  }
+
+  private get stale(): boolean {
+    const { amount, age, kind } = this.world.life.bowl;
+    return amount > 0.02 && age > FOODS[kind].spoils;
+  }
+
+  /** Before the mind decides: a hungry kitten remembers the food in the bowl. */
+  before(busy: boolean): void {
+    const { life, mind } = this.world;
+    if (!busy && mind.food === 0 && !mind.mouth && life.bowl.amount > 0.02 && life.food < APPETITE) mind.food = life.bowl.amount;
+  }
+
+  /** After it: what is missing from the bowl is in its belly. */
+  after(dt: number, foodBefore: number, busy: boolean): void {
+    const { life, mind } = this.world;
+    const eaten = foodBefore - mind.food;
+    if (eaten > 0 && mind.activity !== 'walk') bite(life, mind.food === 0 ? life.bowl.amount : eaten);
+    this.tick += dt;
+    if (this.tick > 1) {
+      this.tick = 0;
+      pass(life, Date.now(), false);
+      if (mind.asleep) life.tired = Math.max(0, life.tired - 1 / 90);
+      this.show();
+      if (!busy) this.toilet();
+    }
+    this.look(dt);
+    this.think(dt, busy);
+    this.bowl.update(dt, life.bowl.amount, this.stale);
+    this.litter.update(dt, life.litter);
+  }
+
+  serve(kind: Food): boolean {
+    if (!serve(this.world.life, kind)) return false;
+    this.bowl.fill(kind);
+    return true;
+  }
+
+  /** The kitten has finished with something in the flat. */
+  left(station: StationId): void {
+    const { life } = this.world;
+    if (station === 'litter') {
+      relieve(life);
+      this.messes.sync(life.messes);
+      return;
+    }
+    if (HIDEOUTS.has(station) && this.world.stage.rng.next() < 0.45 && find(life)) this.onFound();
+    const damage = DAMAGE[station];
+    if (damage && soil(life, damage)) {
+      this.messes.sync(life.messes);
+      this.onSoiled(damage);
+    }
+  }
+
+  /** A sick belly does not keep everything. */
+  retch(): void {
+    const { life } = this.world;
+    if ((life.ill?.id !== 'poison' && life.ill?.id !== 'hairball') || this.world.stage.rng.next() > 0.3 || !soil(life, 'vomit')) return;
+    this.messes.sync(life.messes);
+    this.onSoiled('vomit');
+  }
+
+  private toilet(): void {
+    const { life, mind, hud } = this.world;
+    if (life.bladder < 1 || mind.food > 0 || mind.mouth) return;
+    if (life.litter < LITTER_FULL) {
+      this.holding = 0;
+      return mind.goUse('litter');
+    }
+    hud.think(NEED_ICONS.litter);
+    if (++this.holding < HOLDS) return;
+    this.holding = 0;
+    const before = life.messes.length;
+    relieve(life);
+    this.messes.sync(life.messes);
+    if (life.messes.length > before) this.onSoiled(life.messes.at(-1)!);
+  }
+
+  /** Something has just changed how it feels. */
+  feel(): void {
+    this.world.mind.mood = mood(this.world.life, Date.now());
+  }
+
+  private show(): void {
+    const { life, hud, mind } = this.world;
+    this.feel();
+    mind.heavy = build(life) === 'fat';
+    mind.closed = new Set<StationId>([
+      ...(life.litter >= LITTER_FULL ? ['litter' as const] : []),
+      ...STATIONS.filter((s) => s.needs && !Object.values(life.decor).includes(s.needs)).map((s) => s.id),
+      ...(life.messes.includes('torn-bag') ? ['bag' as const] : []),
+      ...(life.messes.includes('scratched-sofa') ? ['sofa-side' as const] : []),
+      ...(life.messes.includes('paper') ? ['paper' as const] : []),
+    ]);
+    hud.setNeed('food', Math.min(1, life.food));
+    hud.setNeed('litter', 1 - life.litter / LITTER_FULL);
+    hud.setNeed('fun', life.fun);
+    hud.setNeed('love', life.love);
+    hud.setCoins(life.buttons);
+    this.announce();
+    const calls: Record<RoomId, boolean> = {
+      kitchen: (life.food < 0.3 && life.bowl.amount < 0.05) || this.stale,
+      bath: life.litter >= LITTER_FULL - 1 || life.ill !== null || life.dirt > 0.6,
+      living: life.fun < 0.28,
+      bedroom: life.tired > 0.8,
+    };
+    for (const room of ROOMS) hud.setCall(room, calls[room] || this.messes.in(room));
+  }
+
+  /** What the player has to know: the vet has the kitten, or the food went bad. */
+  private announce(): void {
+    const { life, hud, mind, name } = this.world;
+    const { away } = this;
+    if (away && !this.gone) mind.drop();
+    if (away && (!this.gone || hud.quiet)) hud.say(...pl.atVet(name, Math.ceil((life.vetUntil - Date.now()) / 3_600_000)), 3600);
+    if (!away && this.gone) {
+      hud.say(...pl.backHome(name), 8);
+      mind.reveal(mind.base, 0);
+      this.onHome();
+    }
+    this.gone = away;
+    if (this.stale && !this.warned && hud.viewed === 'kitchen' && hud.quiet) hud.say(...pl.stale, 5);
+    this.warned = this.stale && (this.warned || hud.viewed === 'kitchen');
+  }
+
+  private look(dt: number): void {
+    const { life, kitten, mind } = this.world;
+    const look = LOOKS[mind.mood] ?? {};
+    const soothed = mind.activity === 'enjoy' || mind.activity === 'eat';
+    kitten.frown = soothed ? 0 : look.frown ?? 0;
+    kitten.ears = look.ears ?? 0;
+    kitten.weary = mind.asleep ? 0 : look.weary ?? 0;
+    kitten.crying = !soothed && (look.crying ?? false);
+    kitten.group.visible = !this.away;
+    kitten.grow(grown(life));
+    kitten.dress(COLLARS[(life.decor.collar as CollarId | undefined) ?? 'teal'], life.cone > Date.now());
+    const coming = sign(life.risk);
+    const shows = (id: 'ringworm' | 'poison') => (life.ill?.id === id ? 1 - life.ill.progress * 0.5 : coming === id ? 0.4 : 0);
+    kitten.wear(dt, {
+      fat: life.weight / 2, dirt: clamp((life.dirt - 0.2) / 0.7, 0, 1), wet: life.wet, foam: this.world.foam, bald: shows('ringworm'), queasy: shows('poison'),
+    });
+  }
+
+  /** Now and then it thinks of what it misses. */
+  private think(dt: number, busy: boolean): void {
+    const { hud, mind } = this.world;
+    this.thinkIn -= dt;
+    if (this.thinkIn > 0) return;
+    this.thinkIn = THINK_EVERY;
+    const thought = THOUGHTS[mind.mood];
+    if (!thought || busy || mind.asleep || mind.gift) return;
+    hud.think(thought);
+    haptics.tap();
+  }
+}
+

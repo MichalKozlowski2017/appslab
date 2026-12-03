@@ -1,7 +1,8 @@
 import { pl } from './locales/pl.ts';
+import { ILLNESSES } from './sim/health.ts';
 import type { Save } from './sim/story.ts';
 
-export interface TestActions { morning(): void; wild(value: number): void; reset(): void }
+export interface TestActions { morning(): void; hours(count: number): void; wild(value: number): void; reset(): void }
 
 /** Only in test builds (VITE_TEST=1 or ?test): the next morning now, a chosen character, and when the game was opened. */
 export function addTestPanel(save: Save, actions: TestActions): void {
@@ -23,6 +24,13 @@ export function addTestPanel(save: Save, actions: TestActions): void {
     panel.append(el);
   };
   button(t.morning, actions.morning);
+  button(t.hours, () => actions.hours(6));
+  button(t.sick, () => {
+    const id = ILLNESSES[(ILLNESSES.indexOf(save.life!.ill?.id ?? 'cold') + 1) % ILLNESSES.length]!;
+    save.life!.ill = { id, hours: 0, progress: 0, dosed: 0 };
+  });
+  button(t.fat, () => (save.life!.weight = save.life!.weight > 1 ? -2 : 2));
+  button(t.rich, () => (save.life!.buttons += 20));
   button(t.rascal, () => actions.wild(0.5));
   button(t.cuddler, () => actions.wild(-0.5));
   button(t.reset, actions.reset);
