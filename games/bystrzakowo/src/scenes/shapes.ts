@@ -214,14 +214,19 @@ export class ShapeScene extends RoundScene {
     if (!this.pieces.length) return;
     const { width: w, height: h, safe } = this.stage;
     const left = safe.left + 270;
-    const right = w - safe.right - 40;
+    const right = w - safe.right - 30;
     const n = this.pieces.length;
-    this.size = Math.min(140, (right - left) / (n + 0.6));
+    // The board hangs above the guide, so it may take the whole width; the blocks lie beside the guide.
+    const edge = this.openLeft + 10;
+    this.size = Math.min(140, (right - left) / (n * 1.15), (right - edge - 40) / (n * 1.2));
     const s = this.size;
-    const cx = (left + right) / 2;
-    // Board with holes at the top.
-    const deckW = n * s * 1.35 + 40;
-    const deckY = safe.top + 120 + s * 0.75;
+    const pitch = Math.min(s * 1.35, (right - left) / n);
+    const holePitch = Math.min(s * 1.35, (right - edge - 40) / n);
+    // Board with holes at the top, below the home button.
+    const deckW = n * holePitch + 40;
+    const bx = (left + right) / 2;
+    const cx = Math.min(bx, right - deckW / 2);
+    const deckY = safe.top + 130 + s * 0.85;
     const deck = this.layer.children.find((c) => c.label === 'deck') as Graphics;
     deck
       .clear()
@@ -232,7 +237,7 @@ export class ShapeScene extends RoundScene {
       .stroke({ color: COLORS.ink, width: 6 });
     const holeViews = this.pieces.map((p) => p.hole).sort((a, b) => this.layer.getChildIndex(a) - this.layer.getChildIndex(b));
     holeViews.forEach((hole, i) => {
-      hole.position.set(cx + (i - (n - 1) / 2) * s * 1.35, deckY);
+      hole.position.set(cx + (i - (n - 1) / 2) * holePitch, deckY);
       const shape = this.pieces.find((p) => p.hole === hole)!.shape;
       drawShape((hole.children[0] as Graphics).clear(), shape, s * 0.98)
         .fill({ color: 0x6b4423 })
@@ -240,7 +245,7 @@ export class ShapeScene extends RoundScene {
     });
     // Blocks at the bottom.
     this.pieces.forEach((p, i) => {
-      p.home = { x: cx + (i - (n - 1) / 2) * s * 1.35, y: h - s * 0.75 - 20 };
+      p.home = { x: bx + (i - (n - 1) / 2) * pitch, y: h - s * 0.75 - 20 };
       if (!p.done) p.view.position.set(p.home.x, p.home.y);
       else p.view.position.set(p.hole.x, p.hole.y);
       const g = (p.view.children[0] as Graphics).clear();

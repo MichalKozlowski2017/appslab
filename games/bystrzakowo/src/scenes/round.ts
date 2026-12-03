@@ -16,6 +16,15 @@ import { markHand, needsHand } from '../sim/onboarding.ts';
 const IDLE_REPEAT = 8;
 const IDLE_HINT = 16;
 
+/** Width that activities leave free on the left for the guide (layer units). */
+const GUIDE_W = 235;
+/** Height taken by the guide standing below the play area (tall screen). */
+const GUIDE_H = 310;
+/** Extra room above the play area for the home button and the progress stars (tall screen). */
+const TALL_TOP = 36;
+/** Tallest play area on a tall screen (layer units): beyond it the elements only drift apart. */
+const MAX_TALL = 880;
+
 /**
  * Common frame of every activity: realm background, guide, progress stars, hints when idle,
  * reward (sticker) and return to the realm. No losing: mistakes only lower the next round's level.
@@ -27,10 +36,16 @@ export abstract class RoundScene extends Scene {
   protected art!: Art;
   protected bg!: Sprite;
   protected guideSprite!: Sprite;
+  /** Where the guide stands (its feet). */
+  private guideY = 0;
   protected home!: IconButton;
   protected dots!: Graphics;
+  /** Lays out the reward screen (set while it's shown). */
+  private layoutReward: ((view: View) => void) | null = null;
   /** Task layer (cleared between tasks). */
   protected readonly layer = new Container();
+  /** Holds the task layer: carries its position and scale on tall screens. */
+  private readonly table = new Container();
   protected particles!: Particles;
   /** Number of tasks in a round. */
   protected length = 5;
@@ -110,19 +125,34 @@ export abstract class RoundScene extends Scene {
     return null;
   }
   /**
-   * Play area: the whole screen, but on a tall one (iPad in portrait, iPadOS 26 window) a band with the proportions
-   * of a landscape tablet in the middle. Background and guide stay on the whole screen, the task layer shifts by `stageY`.
-   * Activities lay out their elements in this area in `place()` (layer coordinates).
+   * Tall screen (iPad in portrait, a tall iPadOS window): the guide stands below the play area instead of beside it,
+   * and the task layer is enlarged so that the strip kept for the guide falls off the left edge. 1: regular layout.
+   */
+  protected get zoom(): number {
+    const v = this.game.view;
+    const k = Math.min(v.width / (v.width - GUIDE_W), (v.height - GUIDE_H - TALL_TOP - v.safe.top) / 720);
+    return k >= 1.15 ? k : 1;
+  }
+
+  /**
+   * Play area in task layer coordinates: activities lay out their elements in it in `place()`.
+   * Usually the whole screen; on a slightly tall one a band in the middle; on a tall one see `zoom`.
    */
   protected get stage(): View {
     const v = this.game.view;
+    const k = this.zoom;
+    if (k > 1) {
+      const height = Math.min(MAX_TALL, (v.height - GUIDE_H - TALL_TOP - v.safe.top) / k);
+      return { width: v.width, height, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
+    }
     const h = Math.min(v.height, Math.max(720, v.width * 0.78));
     const off = (v.height - h) / 2;
     return { width: v.width, height: h, safe: { ...v.safe, top: Math.max(0, v.safe.top - off), bottom: Math.max(0, v.safe.bottom - off) } };
   }
 
-  protected get stageY(): number {
-    return (this.game.view.height - this.stage.height) / 2;
+  /** Left edge for elements placed above the guide's head, where nothing has to be kept free (layer coordinates). */
+  protected get openLeft(): number {
+    return this.zoom > 1 ? GUIDE_W + 15 : this.stage.safe.left + 30;
   }
 
   /** Center of an object in task layer coordinates (for hand gestures). */
@@ -154,7 +184,8 @@ export abstract class RoundScene extends Scene {
     this.dots = new Graphics();
     this.particles = new Particles(dotTexture(this.game.app.renderer, 10), this.game.rng);
     this.hand = new Hand(this.art.hand);
-    this.addChild(this.bg, this.guideSprite, this.layer, this.dots, this.home, this.particles.view, this.hand);
+    this.table.addChild(this.layer);
+    this.addChild(this.bg, this.guideSprite, this.table, this.dots, this.home, this.particles.view, this.hand);
     idleBreath(this.tweens, this.guideSprite, 0.03, 1.8);
     this.eventMode = 'static';
     this.on('pointerdown', () => {
@@ -193,8 +224,9 @@ export abstract class RoundScene extends Scene {
     if (this.busy || this.overlay || this.leaving) return false;
     const g = this.gesture();
     if (!g) return false;
-    // The gesture is in task layer coordinates (shifted down on a tall screen).
-    this.hand.position.set(this.layer.x, this.layer.y);
+    // The gesture is in task layer coordinates (shifted and enlarged on a tall screen).
+    this.hand.position.copyFrom(this.table.position);
+    this.hand.scale.copyFrom(this.table.scale);
     this.hand.show(g);
     this.addChild(this.hand);
     return true;
@@ -208,7 +240,7 @@ export abstract class RoundScene extends Scene {
     say(this.game, this.guide, this.promptLine());
   }
 
-  /** Confetti at a point (scene coordinates). */
+  /** Confetti at a point (task layer coordinates). */
   protected burst(x: number, y: number, count = 30): void {
     this.particles.burst(x, y, { count, speed: [200, 600], life: [0.4, 0.9], gravity: 700, scale: [0.5, 1.1], colors: COLORS.confetti });
   }
@@ -252,9 +284,10 @@ export abstract class RoundScene extends Scene {
 
   protected jumpGuide(): void {
     const g = this.guideSprite;
-    const y = g.y;
     this.tweens.killOf(g);
-    void this.tweens.to(g, { y: y - 50 }, { duration: 0.18, ease: 'quadOut', yoyo: true, repeat: 1 }).done.then(() => (g.y = y));
+    g.y = this.guideY;
+    // Back to the current resting place: the screen may be turned during the jump.
+    void this.tweens.to(g, { y: this.guideY - 50 }, { duration: 0.18, ease: 'quadOut', yoyo: true, repeat: 1 }).done.then(() => (g.y = this.guideY));
   }
 
   private next(): void {
@@ -278,28 +311,39 @@ export abstract class RoundScene extends Scene {
   }
 
   private showReward(id: string): void {
-    const view = this.game.view;
     const o = new Container();
-    o.addChild(new Graphics().rect(0, 0, view.width, view.height).fill({ color: 0x2a1a40, alpha: 0.55 }));
+    const dim = new Graphics();
+    o.addChild(dim);
     o.eventMode = 'static';
     const badge = new Container();
-    badge.position.set(view.width / 2, view.height / 2 - 30);
     const star = new Graphics().star(0, 0, 8, 230, 170).fill({ color: COLORS.sun }).stroke({ color: COLORS.ink, width: 8, join: 'round' });
     const pic = new Sprite({ texture: this.art.items.get(id)!, anchor: 0.5 });
     pic.scale.set(230 / Math.max(pic.texture.width, pic.texture.height));
     badge.addChild(star, pic);
     // ▶ = "keep playing": a new round of the same activity (that's how kids understand it); house = back to the realm.
     const next = new IconButton('next', 62);
-    next.position.set(view.width / 2 + 70, view.height - 90);
     next.visible = false;
     next.onTap = () => this.again();
     const back = new IconButton('home', 50);
-    back.position.set(view.width / 2 - 90, view.height - 90);
     back.visible = false;
     back.onTap = () => this.leave();
     o.addChild(badge, next, back);
+    // Also after the screen is turned: otherwise the buttons end up below its edge and the child has no way out.
+    this.layoutReward = ({ width: w, height: h }) => {
+      dim.clear().rect(0, 0, w, h).fill({ color: 0x2a1a40, alpha: 0.55 });
+      badge.position.set(w / 2, h / 2 - 30);
+      // Buttons at the bottom edge, but on a tall screen close to the badge.
+      const y = Math.min(h - 90, h / 2 + 350);
+      next.position.set(w / 2 + 70, y);
+      back.position.set(w / 2 - 90, y);
+    };
+    const view = this.game.view;
+    this.layoutReward(view);
     this.overlay = o;
     this.addChild(o);
+    // From now on confetti falls on the whole screen, not in the play area.
+    this.particles.view.position.set(0, 0);
+    this.particles.view.scale.set(1);
     this.addChild(this.particles.view);
     this.tweens.to(star, { rotation: Math.PI * 2 }, { duration: 12, repeat: -1, ease: 'linear' });
     void popIn(this.tweens, badge, 0.6);
@@ -399,12 +443,32 @@ export abstract class RoundScene extends Scene {
 
   override resize(view: View): void {
     cover(this.bg, view.width, view.height);
-    const top = this.stageY;
-    this.layer.y = top;
-    this.particles.view.y = top;
-    this.guideSprite.position.set(view.safe.left + 130, top + this.stage.height - 10);
+    const k = this.zoom;
+    const { height } = this.stage;
+    if (k > 1) {
+      // The play area with the guide below it, in the middle of the screen's height.
+      const above = view.safe.top + TALL_TOP;
+      const top = above + (view.height - above - GUIDE_H - height * k) / 2;
+      this.table.position.set(view.width - view.width * k, top);
+      this.guideSprite.x = view.width / 2;
+      this.guideY = top + height * k + GUIDE_H - 10;
+      this.dots.position.set(view.width / 2, view.safe.top + 75);
+    } else {
+      const top = (view.height - height) / 2;
+      this.table.position.set(0, top);
+      this.guideSprite.x = view.safe.left + 130;
+      this.guideY = top + height - 10;
+      this.dots.position.set(view.width / 2 + 100, Math.max(view.safe.top + 60, top + 60));
+    }
+    this.tweens.killOf(this.guideSprite);
+    this.guideSprite.y = this.guideY;
+    this.table.scale.set(k);
+    this.layoutReward?.(view);
+    if (!this.overlay) {
+      this.particles.view.position.copyFrom(this.table.position);
+      this.particles.view.scale.copyFrom(this.table.scale);
+    }
     this.home.position.set(view.safe.left + 80, view.safe.top + 75);
-    this.dots.position.set(view.width / 2 + 100, Math.max(view.safe.top + 60, top + 60));
     if (this.index < this.length && this.layer.children.length) this.place();
     // Gesture computed for the old layout: after a rotation or resize the hand disappears.
     this.hand?.stop();

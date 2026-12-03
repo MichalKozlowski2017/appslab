@@ -227,9 +227,9 @@ export class ColoringScene extends RoundScene {
     this.done?.tick(dt);
   }
 
-  /** Game units per screen point. */
+  /** Task layer units per screen point. */
   private unitsPerPx(): number {
-    return this.game.view.width / this.game.app.screen.width;
+    return this.game.view.width / this.game.app.screen.width / this.zoom;
   }
 
   /** Working-pixel position of a screen point. */
@@ -551,7 +551,7 @@ export class ColoringScene extends RoundScene {
   /** Picture box (palette on the right in two columns, picture in the middle). */
   private layout(): { box: { x: number; y: number; s: number }; s: number; right: number; top: number; palW: number } {
     const { width: w, height: h, safe } = this.stage;
-    const left = safe.left + 300;
+    const left = this.zoom > 1 ? this.openLeft + 25 : safe.left + 300;
     const right = w - safe.right - 30;
     const top = safe.top + 105;
     const bottom = h - 25;

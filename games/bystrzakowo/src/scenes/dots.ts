@@ -211,7 +211,8 @@ export class DotsScene extends RoundScene {
   protected place(): void {
     if (!this.points.length) return;
     const { width: w, height: h, safe } = this.stage;
-    const left = safe.left + 280;
+    // The numbers stand outside the picture: 80 units of room for them on the left.
+    const left = Math.max(safe.left + 280, this.openLeft + 80);
     const right = w - safe.right - 60;
     const top = safe.top + 160;
     const bottom = h - 70;

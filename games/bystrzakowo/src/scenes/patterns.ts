@@ -24,7 +24,11 @@ export class PatternScene extends RoundScene {
   private tiles: Tile[] = [];
   private options: { view: Container; item: Item; home: { x: number; y: number } }[] = [];
   private size = 110;
+  /** Size of the answer cards (larger than the row's tiles: they're meant for small fingers). */
+  private cardSize = 150;
   private dragging = false;
+  /** The right answer, already in its slot. */
+  private answer: Container | null = null;
 
   constructor() {
     super('patterns', 'bazyl');
@@ -45,6 +49,7 @@ export class PatternScene extends RoundScene {
 
   protected show(): void {
     const t = this.task;
+    this.answer = null;
     this.tiles = t.row.map((item, i) => {
       const view = new Container();
       view.addChild(new Graphics());
@@ -86,7 +91,8 @@ export class PatternScene extends RoundScene {
   private drop(opt: { view: Container; item: Item; home: { x: number; y: number } }, at: Point): void {
     this.dragging = false;
     const gap = this.tiles[this.task.gap]!.view;
-    const over = Math.abs(at.x - gap.x) < this.size * 0.75 && Math.abs(at.y - gap.y) < this.size * 0.9;
+    const reach = Math.max(this.size * 0.75, this.cardSize * 0.5);
+    const over = Math.abs(at.x - gap.x) < reach && Math.abs(at.y - gap.y) < reach * 1.2;
     if (over && opt.item === this.task.row[this.task.gap]) return this.correct(opt);
     if (over) {
       this.missed();
@@ -99,9 +105,11 @@ export class PatternScene extends RoundScene {
   /** The right picture snaps into place and the whole row bounces in turn like a melody. */
   private correct(opt: { view: Container; item: Item }): void {
     this.busy = true;
+    this.answer = opt.view;
     const gap = this.tiles[this.task.gap]!;
     this.tweens.to(opt.view, { x: gap.view.x, y: gap.view.y }, { duration: 0.15, ease: 'quadOut' });
-    this.tweens.to(opt.view.scale, { x: 1, y: 1 }, { duration: 0.15 });
+    const fit = this.size / this.cardSize;
+    this.tweens.to(opt.view.scale, { x: fit, y: fit }, { duration: 0.15 });
     gap.view.children[1]!.visible = false;
     haptics.success();
     for (const o of this.options) if (o !== opt) this.tweens.to(o.view, { alpha: 0 }, { duration: 0.25 });
@@ -149,28 +157,37 @@ export class PatternScene extends RoundScene {
   protected place(): void {
     if (!this.tiles.length) return;
     const { width: w, height: h, safe } = this.stage;
+    // The row runs above the guide, so it takes the whole width; the answers lie beside the guide.
+    const edge = this.openLeft;
     const left = safe.left + 260;
     const right = w - safe.right - 30;
     const n = this.tiles.length;
     const gap = 12;
-    this.size = Math.min(170, (right - left - gap * (n - 1)) / n);
+    this.size = Math.min(170, (right - edge - gap * (n - 1)) / n);
     const s = this.size;
-    const cx = (left + right) / 2;
+    const bx = (left + right) / 2;
+    const cx = Math.min(bx, right - (n * s + (n - 1) * gap) / 2);
     this.tiles.forEach((t, i) => {
       t.view.position.set(cx + (i - (n - 1) / 2) * (s + gap), h * 0.42);
       this.plate(t.view.children[0] as Graphics, s, t.item === null);
       const pic = t.view.children[1]!;
       if (pic instanceof Sprite) pic.scale.set((s * 0.8) / Math.max(pic.texture.width, pic.texture.height));
+      else pic.scale.set(s / 105);
     });
-    const os = Math.min(160, s * 1.25);
     const m = this.options.length;
+    const os = (this.cardSize = Math.min(170, (right - left - 30 * (m - 1)) / m));
     this.options.forEach((o, i) => {
-      o.home = { x: cx + (i - (m - 1) / 2) * (os + 40), y: h - 120 };
+      o.home = { x: bx + (i - (m - 1) / 2) * (os + 30), y: h - os / 2 - 35 };
       if (!this.busy) o.view.position.set(o.home.x, o.home.y);
-      this.plate(o.view.children[0] as Graphics, s, false);
+      else if (o.view === this.answer) {
+        // Screen turned after the answer: it stays in its slot.
+        o.view.position.copyFrom(this.tiles[this.task.gap]!.view.position);
+        o.view.scale.set(s / os);
+      }
+      this.plate(o.view.children[0] as Graphics, os, false);
       const pic = o.view.children[1] as Sprite;
-      pic.scale.set((s * 0.8) / Math.max(pic.texture.width, pic.texture.height));
-      o.view.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= s / 2 + 12 && Math.abs(y) <= s / 2 + 12 };
+      pic.scale.set((os * 0.8) / Math.max(pic.texture.width, pic.texture.height));
+      o.view.hitArea = { contains: (x: number, y: number) => Math.abs(x) <= os / 2 + 12 && Math.abs(y) <= os / 2 + 12 };
     });
   }
 }

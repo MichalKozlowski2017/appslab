@@ -62,8 +62,13 @@ export class WorldScene extends Scene {
   private swipeX: number | null = null;
   /** "Good night" screen after the time limit (only a parent can remove it with the gear). */
   private sleep: Container | null = null;
+  private titleHalf = 0;
+  /** Size of the last layout (a change means the screen was turned or the window resized). */
+  private laidOut = '';
   /** Guide containers (position and scale depend on the screen). */
   private readonly guideBoxes: Container[] = [];
+  /** Where the guides stand in each realm. */
+  private guideSpots: { lusia: number; bazyl: number; y: number }[] = [];
   /** Hand: on first launch it points at the first puzzle's house. */
   private hand!: Hand;
 
@@ -115,6 +120,12 @@ export class WorldScene extends Scene {
 
     // Realm tabs and the current realm's name.
     this.title = label(tr(REALMS[this.realm]!.name), 56, pr, '#ffb347');
+    // Room for the longest realm name, so that the layout doesn't depend on the realm we start in.
+    for (const realm of REALMS) {
+      this.title.text = tr(realm.name);
+      this.titleHalf = Math.max(this.titleHalf, this.title.width / 2);
+    }
+    this.title.text = tr(REALMS[this.realm]!.name);
     REALMS.forEach((realm, i) => {
       const tab = new Container();
       tab.addChild(new Graphics());
@@ -215,6 +226,14 @@ export class WorldScene extends Scene {
 
   /** End of play time: night over the realm, the guides fall asleep, touch blocked (except the parent's gear). */
   private goodnight(): void {
+    this.drawNight();
+    this.timers.after(0.6, () => say(this.game, 'lusia', 'good-night'));
+    stopMusic(this.game);
+  }
+
+  /** Also after the screen is turned: the night has to cover all of it. */
+  private drawNight(): void {
+    this.sleep?.destroy({ children: true });
     const { width: w, height: h } = this.game.view;
     const o = new Container();
     o.eventMode = 'static';
@@ -247,8 +266,6 @@ export class WorldScene extends Scene {
     this.sleep = o;
     this.addChild(o);
     this.addChild(this.gate);
-    this.timers.after(0.6, () => say(this.game, 'lusia', 'good-night'));
-    stopMusic(this.game);
   }
 
   /** Playtest: good night screen (`eval:__ff.game.scenes.current.night()`). */
@@ -296,6 +313,17 @@ export class WorldScene extends Scene {
     return album;
   }
 
+  /** Guides to their places in the current realm (on a tablet each realm leaves them different room). */
+  private placeGuides(duration: number): void {
+    const spot = this.guideSpots[this.realm]!;
+    this.guideBoxes.forEach((box, i) => {
+      const to = { x: i === 0 ? spot.lusia : spot.bazyl, y: spot.y };
+      this.tweens.killOf(box);
+      if (duration > 0) this.tweens.to(box, to, { duration, ease: 'cubicInOut' });
+      else box.position.set(to.x, to.y);
+    });
+  }
+
   /** Realm change: pages slide, backgrounds crossfade, the realm's guide says hello. */
   goRealm(i: number): void {
     if (i < 0 || i >= REALMS.length || i === this.realm || this.leaving) return;
@@ -310,6 +338,7 @@ export class WorldScene extends Scene {
     sfx.pop(this.game.sound, 1 + i * 0.1);
     this.tweens.killOf(this.pages);
     this.tweens.to(this.pages, { x: -i * this.game.view.width }, { duration: 0.45, ease: 'cubicInOut' });
+    this.placeGuides(0.45);
     // Background: the new one on top fades in, then becomes the bottom one.
     const [back, front] = this.bgs as [Sprite, Sprite];
     front.texture = this.art.realmBg[realm.id];
@@ -564,7 +593,7 @@ export class WorldScene extends Scene {
   }
 
   private open(kind: Activity, house: Container): void {
-    if (this.leaving) return;
+    if (this.leaving || this.sleep) return;
     if (!activityIsOpen(kind)) return this.sleepingTap(house, kind);
     this.leaving = true;
     track('open', { a: kind });
@@ -740,55 +769,120 @@ export class WorldScene extends Scene {
     for (const bg of this.bgs) cover(bg, w, h);
     const n = this.tabs.length;
     // Full-version shortcut: next to the gear, with the realm tabs and name moved right to make room; when they would
-    // then run into the album (narrow screens), centered under the realm name instead and the tiles start lower.
-    const half = Math.max(((n - 1) / 2) * 110 + 60, this.title.width / 2);
+    // then run into the album, centered under the realm name, and on an iPad at the bottom edge between the guides.
+    const half = Math.max(((n - 1) / 2) * 110 + 60, this.titleHalf);
     const besideEnd = safe.left + 130 + UNLOCK_W + 30;
     const cx = this.unlock ? Math.max(w / 2, besideEnd + half) : w / 2;
     const beside = !this.unlock || cx + half <= w - safe.right - 200;
     const tabsX = beside ? cx : w / 2;
-    this.tabs.forEach((tab, i) => tab.position.set(tabsX + (i - (n - 1) / 2) * 110, safe.top + 62));
-    this.title.position.set(tabsX, safe.top + 145);
-    this.unlock?.position.set(beside ? safe.left + 130 + UNLOCK_W / 2 : w / 2, beside ? safe.top + 60 : safe.top + 235);
-    const left = safe.left + 150;
-    const right = w - safe.right - 150;
+    // Tall: iPad in portrait. Tablet: other screens with the proportions of a tablet; they get a slightly lower header.
+    const tall = h - safe.top >= 1140;
+    const tablet = !tall && w / h < 1.7;
+    this.tabs.forEach((tab, i) => tab.position.set(tabsX + (i - (n - 1) / 2) * 110, safe.top + (tablet ? 57 : 62)));
+    this.title.position.set(tabsX, safe.top + (tablet ? 134 : 145));
+    const under = this.unlock !== null && !beside;
+    if (beside) this.unlock?.position.set(safe.left + 130 + UNLOCK_W / 2, safe.top + 60);
+    else this.unlock?.position.set(w / 2, tablet ? h - safe.bottom - 42 : safe.top + 235);
     // Realm pages side by side; houses between the guides.
+    this.tweens.killOf(this.pages);
     this.pages.x = -this.realm * w;
-    // Tile grid between the guides, below the realm name; even gaps, nothing overlaps.
-    // On narrower screens (iPad 4:3) tiles between the guides would be too small: then they take the whole
-    // width, and Lusia and Bazyl are smaller and stand in the bottom corners behind the tiles.
-    const top = safe.top + (this.unlock && !beside ? 300 : 190);
-    const bottom = h - safe.bottom - 24;
-    const gap = 26;
+    const top = safe.top + (tablet ? 168 : under ? 300 : 190);
+    const inner = w - safe.left - safe.right;
     const maxCols = Math.max(...REALMS.map((realm) => Math.max(...realm.rows.map((row) => row.length))));
-    const narrow = (right - left - 220 - gap * (maxCols - 1)) / maxCols < 200;
-    const areaL = narrow ? safe.left + 40 : left + 110;
-    const areaR = narrow ? w - safe.right - 40 : right - 110;
-    const [lusiaBox, bazylBox] = this.guideBoxes as [Container, Container];
-    for (const box of this.guideBoxes) box.scale.set(narrow ? 0.62 : 1);
-    lusiaBox.position.set(narrow ? safe.left + 70 : left, h - 10);
-    bazylBox.position.set(narrow ? w - safe.right - 70 : right, h - 10);
-    // On a narrow screen behind the tiles, on a wide one just above them (as before).
+    // A phone without room for large tiles between the guides (notch): smaller guides in the corners.
+    const narrow = !tall && !tablet && (inner - 520 - 26 * (maxCols - 1)) / maxCols < 200;
+    const guideScale = tablet ? 0.7 : narrow ? 0.62 : 1;
     for (const box of this.guideBoxes) {
+      box.scale.set(guideScale);
       this.removeChild(box);
       this.addChildAt(box, this.getChildIndex(this.pages) + (narrow ? 0 : 1));
     }
-    REALMS.forEach((realm, r) => {
-      const rows = realm.rows.length;
-      const cols = Math.max(...realm.rows.map((row) => row.length));
-      const size = Math.min(260, (areaR - areaL - gap * (cols - 1)) / cols, (bottom - top - gap * (rows - 1)) / rows);
-      const cy = (top + bottom) / 2;
-      realm.rows.forEach((row, ri) => {
+    this.guideSpots = REALMS.map((realm, r) => {
+      let rows = realm.rows;
+      let spot = { x: narrow ? 70 : 150, y: h - 10 };
+      let grid: Grid;
+      if (tall) {
+        // Full-size guides below the tiles, which take the whole width.
+        const bottom = h - safe.bottom - 370;
+        rows = tallRows(realm.rows.flat(), inner - 80, bottom - top, 30);
+        grid = gridOf(rows, inner - 80, top, bottom, 30, 340);
+        spot = { x: inner * 0.3, y: h - 10 };
+      } else if (tablet) {
+        ({ grid, spot } = tabletRealm(rows, inner, top, h, under ? 84 : 16, guideScale));
+      } else grid = gridOf(rows, inner - (narrow ? 80 : 520), top, h - safe.bottom - 24, 26, 260);
+      rows.forEach((row, ri) => {
         row.forEach((kind, i) => {
           const house = this.houses.get(kind)!;
-          house.position.set(r * w + (areaL + areaR) / 2 + (i - (row.length - 1) / 2) * (size + gap), cy + (ri - (rows - 1) / 2) * (size + gap));
-          house.scale.set(size / 300);
+          const step = grid.size + grid.gap;
+          house.position.set(r * w + safe.left + inner / 2 + (i - (row.length - 1) / 2) * step, grid.cy + (ri - (rows.length - 1) / 2) * step);
+          house.scale.set(grid.size / 300);
         });
       });
+      return { lusia: safe.left + spot.x, bazyl: w - safe.right - spot.x, y: spot.y };
     });
-    this.album.position.set(w - safe.right - 110, 90 + safe.top);
+    this.placeGuides(0);
+    this.album.position.set(w - safe.right - 110, safe.top + (tablet ? 70 : 90));
     this.gate.position.set(safe.left + 60, 60 + safe.top);
     this.parentPanel?.layout(view);
+    const size = `${w}x${h}`;
+    if (this.laidOut && this.laidOut !== size) {
+      // Cards built for the old screen: the question for an adult closes, the night is drawn again.
+      this.adultCheck?.destroy({ children: true });
+      this.adultCheck = null;
+      if (this.sleep) this.drawNight();
+    }
+    this.laidOut = size;
   }
+}
+
+interface Grid {
+  size: number;
+  gap: number;
+  /** Vertical center. */
+  cy: number;
+}
+
+/** The largest square tiles that fit the area. */
+function gridOf(rows: readonly (readonly Activity[])[], width: number, top: number, bottom: number, gap: number, max: number): Grid {
+  const cols = Math.max(...rows.map((row) => row.length));
+  const size = Math.min(max, (width - gap * (cols - 1)) / cols, (bottom - top - gap * (rows.length - 1)) / rows.length);
+  return { size, gap, cy: (top + bottom) / 2 };
+}
+
+/**
+ * Tablet in landscape: large tiles and large guides don't fit side by side in every realm, so the guides stand beside
+ * the tiles or, when there's no room, peek from behind the bottom edge of the screen (head and waving paw), never from
+ * behind the tiles. The layout with the largest tiles wins. `spot`: guide's distance from the side edge and its feet.
+ */
+function tabletRealm(rows: readonly (readonly Activity[])[], width: number, top: number, h: number, floor: number, scale: number): { grid: Grid; spot: { x: number; y: number } } {
+  const gh = 330 * scale;
+  const gw = gh * 0.83;
+  const gap = 16;
+  const layouts = [
+    // Whole guide beside the tiles.
+    { side: gw + 12, strip: floor, x: gw / 2 + 4, hidden: 0 },
+    // Head beside the tiles, the waving paw below them.
+    { side: gw * 0.7, strip: Math.max(floor, gh * 0.3), x: gw * 0.36, hidden: 0.28 },
+    // Head and paw below the tiles.
+    { side: 40, strip: Math.max(floor, gh * 0.52 + 4), x: gw / 2 + 8, hidden: -0.015 },
+  ];
+  const tries = layouts.map((l) => ({ l, grid: gridOf(rows, width - l.side * 2, top, h - l.strip, gap, 260) }));
+  const { l, grid } = tries.reduce((a, b) => (b.grid.size > a.grid.size + 1 ? b : a));
+  // `hidden`: the part of the guide's height above the lower edge of the tiles.
+  const under = grid.cy + (grid.size * rows.length + gap * (rows.length - 1)) / 2;
+  const y = l.hidden === 0 ? h - 10 : Math.max(h - 10, under - gh * l.hidden + gh);
+  return { grid, spot: { x: l.x, y } };
+}
+
+/** Tall screen: the realm's activities split into rows so that the square tiles come out as large as possible. */
+function tallRows(kinds: readonly Activity[], width: number, height: number, gap: number): Activity[][] {
+  let best: { size: number; cols: number } = { size: 0, cols: 1 };
+  for (let cols = 1; cols <= Math.min(4, kinds.length); cols++) {
+    const rows = Math.ceil(kinds.length / cols);
+    const size = Math.min(340, (width - gap * (cols - 1)) / cols, (height - gap * (rows - 1)) / rows);
+    if (size > best.size) best = { size, cols };
+  }
+  return Array.from({ length: Math.ceil(kinds.length / best.cols) }, (_, i) => kinds.slice(i * best.cols, (i + 1) * best.cols));
 }
 
 /** Mothers and children: two hearts, big and small. */

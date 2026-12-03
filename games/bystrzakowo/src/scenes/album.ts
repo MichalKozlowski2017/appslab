@@ -7,9 +7,7 @@ import { state } from '../state.ts';
 import { COLORS, cover, IconButton, label, sfx } from '../ui.ts';
 import { tr } from '../sim/i18n.ts';
 
-const COLS = 6;
-const ROWS = 3;
-const PER_PAGE = COLS * ROWS;
+const PER_PAGE = 18;
 let albumIntroduced = false;
 
 /** Sticker album: collected pictures in color, missing ones as shadows. Pages turned with arrows or a swipe. */
@@ -120,9 +118,12 @@ export class AlbumScene extends Scene {
     const right = w - safe.right - 175;
     const top = 150;
     const bottom = h - 40;
-    const cell = Math.min((right - left) / COLS, (bottom - top) / ROWS);
-    const gw = cell * COLS;
-    const gh = cell * ROWS;
+    // A tall screen (iPad in portrait) gets the same page turned on its side.
+    const cols = h > w ? 3 : 6;
+    const rows = PER_PAGE / cols;
+    const cell = Math.min((right - left) / cols, (bottom - top) / rows);
+    const gw = cell * cols;
+    const gh = cell * rows;
     const x0 = (left + right) / 2 - gw / 2;
     const y0 = top + (bottom - top - gh) / 2;
     this.paper
@@ -131,8 +132,8 @@ export class AlbumScene extends Scene {
       .fill({ color: 0xfffaf2, alpha: 0.95 })
       .stroke({ color: COLORS.ink, width: 6 });
     this.grid.children.forEach((c, i) => {
-      const col = i % COLS;
-      const row = Math.floor(i / COLS);
+      const col = i % cols;
+      const row = Math.floor(i / cols);
       const cont = c as Container;
       cont.position.set(x0 + (col + 0.5) * cell, y0 + (row + 0.5) * cell);
       const plate = cont.children[0] as Graphics;

@@ -17,6 +17,7 @@
  *   swipe:<x1>:<y1>:<x2>:<y2> szybkie przeciągnięcie (80 ms)
  *   hold:<x1>:<y1>:<x2>:<y2>  przeciągnij i trzymaj palec (np. celowanie), potem `release`
  *   release                   puść palec po `hold`
+ *   size:<szer>x<wys>         zmiana rozmiaru ekranu w trakcie gry (obrót tabletu)
  *   eval:<kod JS>             wykonaj kod w stronie, np. eval:__glut.run.activate('rocket')
  *                             (kod z przecinkami: rozdzielaj kroki nowymi liniami zamiast przecinków)
  *
@@ -167,6 +168,13 @@ async function runStep(page: Page, step: string): Promise<void> {
       const file = resolve(outDir, `${saved.length + 1}-${args[0] || 'shot'}.png`);
       await page.screenshot({ path: file });
       saved.push(file);
+      return;
+    }
+    case 'size': {
+      // Obrót ekranu albo zmiana okna w trakcie gry: size:834x1194
+      const [w, h] = (args[0] ?? '').split('x').map(Number);
+      if (!w || !h) throw new Error(`Nieznany rozmiar "${step}" (size:834x1194)`);
+      await page.setViewportSize({ width: w, height: h });
       return;
     }
     case 'tap': {

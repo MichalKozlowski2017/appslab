@@ -23,7 +23,7 @@ pnpm shot games/<slug> --steps "shot:start,tap:360:900,wait:400,shot:after"
 
 Zrzuty trafiają do `.shots/<slug>/`. Współrzędne są w jednostkach gry: szerokość 720, w grach poziomych wysokość 720.
 
-Kroki: `wait:<ms>`, `shot:<nazwa>`, `tap:x:y`, `drag:x1:y1:x2:y2` (300 ms), `swipe:x1:y1:x2:y2` (80 ms), `hold:x1:y1:x2:y2` i potem `release`, `eval:<kod JS>`, `rec:start` i `rec:save:<nazwa>` (nagranie mp4). Kroki rozdziela przecinek; gdy kod w `eval` zawiera przecinki, rozdzielaj kroki nowymi liniami.
+Kroki: `wait:<ms>`, `shot:<nazwa>`, `tap:x:y`, `drag:x1:y1:x2:y2` (300 ms), `swipe:x1:y1:x2:y2` (80 ms), `hold:x1:y1:x2:y2` i potem `release`, `size:<szer>x<wys>` (obrót albo zmiana okna w trakcie gry), `eval:<kod JS>`, `rec:start` i `rec:save:<nazwa>` (nagranie mp4). Kroki rozdziela przecinek; gdy kod w `eval` zawiera przecinki, rozdzielaj kroki nowymi liniami.
 
 Opcje:
 

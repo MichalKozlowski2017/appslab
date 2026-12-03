@@ -213,7 +213,8 @@ export class JigsawScene extends RoundScene {
     const { width: w, height: h } = this.stage;
     const hw = (this.size / this.grid.cols) / 2;
     const hh = (this.size / this.grid.rows) / 2;
-    view.x = Math.min(Math.max(view.x, hw), w - hw);
+    // On a tall screen the left strip of the layer is off the screen.
+    view.x = Math.min(Math.max(view.x, w - w / this.zoom + hw), w - hw);
     view.y = Math.min(Math.max(view.y, hh), h - hh);
   }
 

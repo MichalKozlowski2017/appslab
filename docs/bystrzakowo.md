@@ -131,7 +131,8 @@ Decyzje właściciela:
 - **Rozwiązanie (decyzja właściciela: gra na cały ekran w każdym kształcie okna):**
   - iPad ma w `Info.plist` wszystkie orientacje; iPhone zostaje poziomy.
   - `Game` z kit2d dostał opcję `minWidth`. Bystrzakowo ma 960, więc w wysokim oknie szerokość zostaje 960, a rośnie wysokość.
-  - Zabawy (`RoundScene`) układają się w `stage`: pas o proporcjach poziomego tabletu (wysokość do `0.78 × szerokość`) wyśrodkowany w pionie. Tło wypełnia cały ekran, warstwa zadania, konfetti i rączka są przesunięte o `stageY`, a przewodnik stoi na dole pasa.
+  - Zabawy (`RoundScene`) układają się w `stage`. W pionie (od 2026-12-03) przewodnik stoi pod polem zabawy, a warstwa zadania jest powiększona (`zoom`) tak, że pas zostawiony dla niego z lewej wypada poza ekran. W oknie tylko trochę wyższym niż szerokim pole zabawy to pas (do `0.78 × szerokość`) na środku. Element, który ma stać nad głową przewodnika, może zacząć się od `openLeft`.
+  - Mapa na tablecie w poziomie (`tabletRealm`): kafle duże, przewodnicy w skali 0,7. Gdy nie mieszczą się obok kafli, wyglądają zza dolnej krawędzi ekranu (głowa i machająca łapka), nigdy zza kafli. W pionie stoją pod kaflami. Telefony mają układ bez zmian.
   - Świat, naklejki, powitanie i strefa rodzica korzystają z całej wysokości.
 - **Strefa rodzica na tablecie** (krótszy bok ekranu od 600 pt) ma skalę 0,72: mniejsze przyciski i teksty, więcej treści na ekranie. Ustawienia na szerokim panelu są w dwóch kolumnach.
 - **Zrzuty na symulatorze:** build z `VITE_TOUR=1` (`src/tour.ts`) sam przechodzi po ekranach. Zrzuty robi `xcrun simctl io <udid> screenshot`. Pionowe zrzuty w przeglądarce: `pnpm shot … --size 820x1180@1`.
