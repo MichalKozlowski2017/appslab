@@ -172,11 +172,11 @@ const soft = paintTexture(128, (ctx) => {
 });
 
 /** The dark gap under a piece of furniture, which makes it stand on the floor. `box` is the piece before it is placed. */
-export function contact({ min, max }: Box3): Mesh {
+export function contact({ min, max }: Box3, height = 0.032): Mesh {
   const grow = Math.min(0.13, (max.x - min.x) * 0.22);
-  const mesh = new Mesh(new PlaneGeometry(max.x - min.x + grow * 2, max.z - min.z + grow * 2), shade(soft, 0.5));
+  const mesh = new Mesh(new PlaneGeometry(max.x - min.x + grow * 2, max.z - min.z + grow * 2), shade(soft, 0.42));
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set((min.x + max.x) / 2, 0.032, (min.z + max.z) / 2);
+  mesh.position.set((min.x + max.x) / 2, height, (min.z + max.z) / 2);
   return mesh;
 }
 

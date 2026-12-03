@@ -114,6 +114,7 @@ export class Play {
   private buzzIn = 0;
   private curious = 0;
   private pan = 0;
+  private presented: { prop: PropId; left: number } | null = null;
   private chews = 0;
   private chewIn = 0;
   private noteIn = 0;
@@ -195,6 +196,7 @@ export class Play {
       trick: (trick) => this.teach(trick),
       room: () => this.room,
       go: (room) => this.go(room),
+      present: (prop) => this.present(prop),
       photo: (photo) => this.showPhoto(photo),
       camera: () => this.photograph(),
     }, album);
@@ -347,6 +349,20 @@ export class Play {
     this.voice.swish();
     haptics.tap();
     this.tip(room);
+  }
+
+  /** New furniture: the camera goes there and it drops into place. */
+  private present(prop: PropId): void {
+    const { placed, box } = this.flat.arrive(prop);
+    this.go(placed.room);
+    hideSheet();
+    this.presented = { prop, left: 2.6 };
+    this.hud.say(pl.placed, (pl.furniture as Record<string, string>)[this.world.life.decor[prop]!] ?? pl.standard[prop] ?? '', 3);
+    const size = box.getSize(this.spot);
+    const floor = new Vector3(roomX(placed.room) + placed.x, placed.y, placed.z + size.z / 2);
+    this.puffs.spawn(floor, { color: '#fff1dd', count: 16, size: 0.035, speed: 0.9, up: 0.25, gravity: 0.3, spread: 0.16, lasts: 0.8 });
+    this.voice.thud();
+    this.voice.jingle();
   }
 
   /** Said once. */
@@ -532,6 +548,7 @@ export class Play {
 
   private emptyBasket(): void {
     const { basket } = this.story.save;
+    if (basket.length === 0) return this.tell(pl.emptyBasket);
     basket.splice(0).forEach((id, i) => {
       Object.assign(this.toybox.get(id), { place: 'floor', x: this.mind.base - 0.4 + (i % 5) * 0.2, y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
     });
@@ -557,6 +574,7 @@ export class Play {
     if (kind === 'up') return this.lift(pointer);
     const hit = this.care.away || this.seek.on ? null : this.kitten.hit(ray.ray);
     if (kind === 'down') {
+      this.presented = null;
       this.start = this.finger = pointer;
       this.moved = 0;
       const thing = tool ? null : this.toybox.under(ray.ray, hit?.distance ?? Infinity);
@@ -807,9 +825,7 @@ export class Play {
         this.kitten.meow();
         return this.voice.meow();
       case 'sneeze':
-        this.care.retch();
-        this.kitten.boop();
-        return this.voice.swish();
+        return this.care.ail();
       case 'greet':
       case 'wake':
       case 'finished-food':
@@ -1026,6 +1042,11 @@ export class Play {
   private frame(): Shot {
     const { mind, tool, touch } = this;
     if (tool?.shot) return tool.shot;
+    if (this.presented) {
+      const { placed, box } = this.flat.where(this.presented.prop);
+      const size = box.getSize(this.spot);
+      return { x: roomX(placed.room) + placed.x * 0.85, y: clamp(placed.y + size.y * 0.5, 0.62, 1.2), z: placed.z * 0.4, width: clamp(Math.max(size.x, size.y * 0.62) * 1.75, 1.5, 2.6), tilt: WATCH.tilt };
+    }
     const base = roomX(this.room);
     const near = roomAt(mind.pos.x) === this.room ? clamp(mind.pos.x - base, -1.2, 1.2) : 0;
     const covered = sheetHeight();
@@ -1046,6 +1067,7 @@ export class Play {
   }
 
   private film(dt: number): void {
+    if (this.presented && (this.presented.left -= dt) < 0) this.presented = null;
     const { stage, shot } = this;
     const want = this.frame();
     const rate = Math.abs(want.x - shot.x) > 1.5 ? 5 : this.pan !== 0 ? 14 : 2.6;

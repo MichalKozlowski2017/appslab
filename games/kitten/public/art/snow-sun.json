@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "garden-snow-42.png",
+  "PROMPT": "the same winter scene on a sunny day: fresh sparkling snow on the round trees and hills, clear light blue sky with fluffy clouds, exactly the same garden, same camera, same trees and hills in the same places, smooth stylized 3D animated movie background, soft pastel colors, gently out of focus, no window frame, no text, no animals",
+  "NEGATIVE": "",
+  "SEED": 41,
+  "WIDTH": 768,
+  "HEIGHT": 896,
+  "PREFIX": "snow-sun",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T22:30:43.152Z"
+}

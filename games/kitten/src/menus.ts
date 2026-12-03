@@ -5,7 +5,7 @@ import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
 import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
-import type { RoomId } from './sim/home.ts';
+import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
@@ -36,6 +36,7 @@ export interface MenuActions {
   served(food: Food): void;
   trick(trick: TrickId): void;
   go(room: RoomId): void;
+  present(prop: PropId): void;
   photo(photo: Photo): void;
   camera(): void;
   /** The room the player looks at. */
@@ -117,7 +118,7 @@ export class Menus {
       const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
       return {
         ...look, title, chosen: up, ...(has ? { badge: up ? '✓' : pl.owns } : { badge: String(price), coin: true, off: life.buttons < price }),
-        pick: () => this.bought(furnish(life, slot, piece, price)),
+        pick: () => this.bought(furnish(life, slot, piece, price), slot),
       };
     };
     const { room } = this.actions;
@@ -149,14 +150,17 @@ export class Menus {
     ], again);
   }
 
-  private bought(done: boolean): void {
+  private bought(done: boolean, slot = ''): void {
     if (!done) return;
     const { life, flat, voice, save } = this.world;
-    void flat.dress(life);
+    const ready = flat.dress(life);
     voice.pop();
     haptics.success();
     save();
-    this.shop(true);
+    const prop = PROPS.find((p) => p.id === slot);
+    // Furniture is shown in its place, the rest can be seen above the cards.
+    if (prop) void ready.then(() => this.actions.present(prop.id));
+    else this.shop(true);
   }
 
   /** Everything about the kitten on one card. */

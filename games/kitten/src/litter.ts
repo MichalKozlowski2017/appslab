@@ -15,16 +15,17 @@ export class Litter {
   private readonly flies = new Flies();
 
   constructor(rng: Rng) {
-    const earth = new MeshStandardMaterial({ color: '#9b7350', roughness: 1 });
+    const earth = new MeshStandardMaterial({ color: '#a8714f', roughness: 0.75 });
     const ball = new SphereGeometry(1, 14, 10);
     for (const [x, z] of SPOTS) {
       const mesh = new Group();
-      for (let i = 0; i < 4; i++) {
-        const lump = new Mesh(ball, earth);
-        lump.scale.setScalar(rng.range(0.026, 0.044));
-        lump.position.set(rng.range(-0.035, 0.035), rng.range(0, 0.02), rng.range(-0.03, 0.03));
-        lump.castShadow = lump.receiveShadow = true;
-        mesh.add(lump);
+      // A little swirl with a pointed top, like in a cartoon.
+      for (const [radius, height] of [[0.046, 0], [0.036, 0.03], [0.024, 0.056], [0.011, 0.076]] as const) {
+        const layer = new Mesh(ball, earth);
+        layer.scale.set(radius, radius * 0.62, radius);
+        layer.position.set(rng.range(-0.003, 0.003), height, rng.range(-0.003, 0.003));
+        layer.castShadow = layer.receiveShadow = true;
+        mesh.add(layer);
       }
       mesh.position.set(x, SAND, z);
       this.group.add(mesh);

@@ -34,9 +34,9 @@ const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland',
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
-const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: number }> = {
+const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: number; thin?: boolean }> = {
   piano: { turn: -0.9, x: -0.04, z: -0.08 },
-  'mushroom-house': { scale: 0.86, turn: 0.3, z: -0.06 },
+  'mushroom-house': { scale: 0.78, turn: 0.3, z: -0.06, thin: true },
 };
 
 const WINDOW_Y = 2.06;
@@ -138,13 +138,14 @@ export class Flat {
     const model = await this.loader.loadAsync(`models/home/${file}.glb`).then((gltf) => gltf.scene, () => standIn(placed));
     // Another piece was chosen while this one was loading.
     if ((this.worn.get(placed.id) ?? placed.id) !== file) return discard(model);
-    const { turn = placed.turn, scale = 1, x = 0, z = 0 } = FIT[file] ?? {};
+    const { turn = placed.turn, scale = 1, x = 0, z = 0, thin = false } = FIT[file] ?? {};
     model.traverse((o) => {
       if ((o as Mesh).isMesh) o.castShadow = o.receiveShadow = true;
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });
     });
     const box = new Box3().setFromObject(model);
-    if (placed.y < 0.1) model.add(contact(box));
+    // Under the thin base of some pieces, and not at all under a rug.
+    if (placed.y < 0.1 && box.max.y - box.min.y > 0.06) model.add(contact(box, thin ? 0.008 : undefined));
     model.position.set(roomX(placed.room) + placed.x + x, placed.y, placed.z + z);
     model.rotation.y = turn;
     model.scale.setScalar(scale);
@@ -225,6 +226,18 @@ export class Flat {
     this.get(id).visible = visible;
   }
 
+  where(id: PropId): Readonly<Prop> {
+    return this.props.get(id)!;
+  }
+
+  /** Drops into its place. */
+  arrive(id: PropId): Readonly<Prop> {
+    const prop = this.where(id);
+    this.settling?.model.scale.setScalar(this.settling.scale);
+    this.settling = { model: prop.model, scale: prop.model.scale.x, time: 0 };
+    return prop;
+  }
+
   /** Something moves in there. */
   shake(id: PropId): void {
     if (this.shaken) this.shaken.model.rotation.z = 0;
@@ -254,6 +267,12 @@ export class Flat {
       model.rotation.z = left > 0 ? Math.sin(this.shaken.time * 34) * 0.035 * left : 0;
       if (left <= 0) this.shaken = null;
     }
+    if (this.settling) {
+      const { model, scale } = this.settling;
+      const t = this.settling.time += dt;
+      model.scale.setScalar(scale * (t < 1 ? 1 - Math.exp(-t * 6) * Math.cos(t * 15) * 0.7 : 1));
+      if (t >= 1) this.settling = null;
+    }
     for (const light of this.sunlight) light.update(dt);
     this.weather.update(dt);
     this.open = damp(this.open, this.ajar, 6, dt);
@@ -267,6 +286,7 @@ export class Flat {
 
   private open = 0;
   private shaken: { model: Object3D; time: number } | null = null;
+  private settling: { model: Object3D; scale: number; time: number } | null = null;
   private dim = 1;
   private day = 1;
   private sunny = false;

@@ -8,9 +8,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Activity, Mind, Touch } from '../sim/mind.ts';
 import { discard } from '../discard.ts';
 import type { HatId } from '../sim/decor.ts';
+import { Fleas } from '../effects.ts';
 import { paintTexture } from '../textures.ts';
+import { bandana } from './bandana.ts';
 import { Body, type Hit, type Leg } from './body.ts';
-import { addFace, type Coat, type Face } from './face.ts';
+import { addFace, fitTo, type Coat, type Face } from './face.ts';
 
 /** How much of each pose the body takes, blended over time. */
 const POSES = {
@@ -46,6 +48,8 @@ export class Kitten {
   private readonly hat = new Group();
   private worn: HatId | null = null;
   private readonly band = new MeshStandardMaterial({ color: '#4fa69b', roughness: 0.45 });
+  private readonly scarf = bandana();
+  private readonly fleas = new Fleas();
   private readonly rig = new Group();
   private readonly bell: Mesh;
   private readonly shade = contactShadow();
@@ -90,6 +94,7 @@ export class Kitten {
     });
     if (!fur) throw new Error('The kitten model has no skinned mesh');
     this.face = addFace(fur);
+    fitTo(this.scarf.material, this.face);
     this.bell = this.addCollar();
     // The muzzle and the top of the skull, measured from the neck.
     this.mouth.position.set(0, 0.105, 0.275);
@@ -98,7 +103,8 @@ export class Kitten {
     cone.visible = false;
     this.cone = cone;
     this.hat.position.copy(this.crown.position);
-    this.body.bones.head.add(this.mouth, this.crown, cone, this.hat, whiskers());
+    this.body.bones.head.add(this.mouth, this.crown, cone, this.hat, whiskers(), this.fleas.group);
+    this.body.bones.chest.add(this.scarf);
     model.position.y = 0.5;
     this.rig.add(model);
     this.group.add(this.rig, this.shade);
@@ -360,8 +366,10 @@ export class Kitten {
   }
 
   /** What it wears. A thing carried on the head pushes the hat off. */
-  dress(collar: string, cone: boolean, hat: HatId | null, bare: boolean): void {
+  dress(collar: string, scarf: boolean, cone: boolean, hat: HatId | null, bare: boolean): void {
     this.band.color.set(collar);
+    this.scarf.material.color.set(collar);
+    this.scarf.visible = scarf && !cone;
     this.cone.visible = cone;
     if (this.worn !== hat) void this.putOn(hat);
     this.hat.visible = !cone && !bare;
@@ -376,6 +384,11 @@ export class Kitten {
     hat.traverse((o) => (o.castShadow = o.receiveShadow = true));
     this.hat.add(hat);
     this.squash.kick(-1);
+  }
+
+  /** Little guests in the fur, 0 to 1. */
+  scratchy(dt: number, much: number): void {
+    this.fleas.update(dt, much);
   }
 
   /** 0 a tiny kitten, 1 a young cat. */

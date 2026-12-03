@@ -1,4 +1,5 @@
 import { clamp, haptics } from '@appslab/core';
+import { Vector3 } from 'three';
 import { NEED_ICONS } from './hud.ts';
 import type { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
@@ -8,7 +9,7 @@ import type { Messes } from './messes.ts';
 import { COLLARS, type CollarId, type HatId } from './sim/decor.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
 import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
-import { sign } from './sim/health.ts';
+import { type IllnessId, sign } from './sim/health.ts';
 import type { World } from './tools/tool.ts';
 import type { Bowl } from './toys.ts';
 
@@ -141,9 +142,19 @@ export class Care {
     }
   }
 
-  /** A sick belly does not keep everything. */
-  retch(): void {
-    const { life } = this.world;
+  /** What is wrong shows now and then: a cough with a bit of hair, a sneeze. A sick belly does not keep everything. */
+  ail(): void {
+    const { life, kitten, puffs, voice } = this.world;
+    const mouth = kitten.mouth.getWorldPosition(new Vector3());
+    if (life.ill?.id === 'hairball') {
+      kitten.meow();
+      voice.cough();
+      puffs.spawn(mouth, { color: '#e9a25c', count: 9, size: 0.017, up: 0.25, speed: 0.35, gravity: 0.7, lasts: 1.3 });
+    } else {
+      kitten.boop();
+      voice.swish();
+      if (life.ill?.id === 'cold') puffs.spawn(mouth, { color: '#a9dcf5', count: 10, size: 0.014, up: 0.2, speed: 0.6, gravity: 1.2, lasts: 0.6 });
+    }
     if ((life.ill?.id !== 'poison' && life.ill?.id !== 'hairball') || this.world.stage.rng.next() > 0.3 || !soil(life, 'vomit')) return;
     this.messes.sync(life.messes);
     this.onSoiled('vomit');
@@ -223,12 +234,14 @@ export class Care {
     kitten.crying = !soothed && (look.crying ?? false);
     kitten.group.visible = !this.away;
     kitten.grow(grown(life));
-    kitten.dress(COLLARS[(life.decor.collar as CollarId | undefined) ?? 'teal'], life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05);
+    const collar = (life.decor.collar as CollarId | undefined) ?? 'teal';
+    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05);
     const coming = sign(life.risk);
-    const shows = (id: 'ringworm' | 'poison') => (life.ill?.id === id ? 1 - life.ill.progress * 0.5 : coming === id ? 0.4 : 0);
+    const shows = (id: IllnessId) => (life.ill?.id === id ? 1 - (life.ill?.progress ?? 0) * 0.5 : coming === id ? 0.4 : 0);
     kitten.wear(dt, {
-      fat: life.weight / 2, dirt: clamp((life.dirt - 0.2) / 0.7, 0, 1), wet: life.wet, foam: this.world.foam, bald: shows('ringworm'), queasy: shows('poison'),
+      fat: Math.max(life.weight / 2, shows('bellyache') * 0.75), dirt: clamp((life.dirt - 0.2) / 0.7, 0, 1), wet: life.wet, foam: this.world.foam, bald: shows('ringworm'), queasy: shows('poison'),
     });
+    kitten.scratchy(dt, shows('fleas'));
   }
 
   /** Something new it would like to do. */

@@ -86,6 +86,41 @@ export class Flies {
   }
 }
 
+/** They hop over the forehead and between the ears, in the space of the head bone. */
+export class Fleas {
+  readonly group = new Group();
+  private time = 0;
+
+  constructor() {
+    const dark = new MeshStandardMaterial({ color: '#4a2417', roughness: 0.35 });
+    for (let i = 0; i < 7; i++) this.group.add(new Mesh(new SphereGeometry(0.0135, 12, 9), dark));
+    this.group.visible = false;
+  }
+
+  update(dt: number, much: number): void {
+    this.time += dt;
+    this.group.visible = much > 0;
+    if (much <= 0) return;
+    this.group.children.forEach((flea, i) => {
+      flea.visible = i < Math.ceil(much * 7);
+      const t = this.time * (0.8 + i * 0.09) + i * 1.37;
+      const hop = Math.floor(t);
+      const way = Math.min(1, (t - hop) / 0.4);
+      perch(flea.position, hop * 7 + i).lerp(perch(reused, hop * 7 + 7 + i), way);
+      flea.position.y += way * (1 - way) * 0.6;
+    });
+  }
+}
+
+const chance = (seed: number) => Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
+
+/** A place on the top of the head, always the same one for the same number. */
+function perch(to: Vector3, seed: number): Vector3 {
+  const around = 0.5 + chance(seed) * 2.14;
+  const up = 0.55 + chance(seed + 0.5) * 0.75;
+  return to.set(Math.cos(around) * Math.cos(up) * 0.385, 0.225 + Math.sin(up) * 0.3, Math.sin(around) * Math.cos(up) * 0.285);
+}
+
 const reused = new Vector3();
 const still = new Quaternion();
 const matrix = new Matrix4();

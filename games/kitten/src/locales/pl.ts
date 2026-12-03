@@ -162,7 +162,9 @@ export const pl = {
   found: ['Znalezisko!', 'W zakamarku leżał guzik.'] as Pair,
   owns: 'schowane',
   shopFurniture: 'Meble',
-  shopCollars: 'Obroże',
+  shopCollars: 'Chusty',
+  placed: 'Nowość w domu!',
+  emptyBasket: ['Koszyk jest pusty', 'Wrzuć do niego rzeczy z podłogi.'] satisfies Pair,
   shopWalls: (room: string) => `Tapety: ${room.toLowerCase()}`,
   furniture: {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
@@ -172,7 +174,7 @@ export const pl = {
   } satisfies Record<FurnitureId, string>,
   /** What was there before the shop. */
   standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', carton: 'Karton' } as Partial<Record<PropId, string>>,
-  collars: { teal: 'Morska', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
+  collars: { teal: 'Sama obroża', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
   shopHats: 'Na głowę',
   hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,
   walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Bez', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,

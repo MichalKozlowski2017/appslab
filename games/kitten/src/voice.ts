@@ -113,6 +113,13 @@ export class Voice {
     })));
   }
 
+  cough(): void {
+    this.sound.synth([0, 0.22].flatMap((delay) => [
+      { wave: 'noise' as const, freq: 1, duration: 0.11, delay, volume: 0.16 },
+      { wave: 'triangle' as const, freq: 420, freqEnd: 210, duration: 0.1, delay, volume: 0.12 },
+    ]));
+  }
+
   pop(): void {
     this.sound.synth([{ wave: 'sine', freq: 420, freqEnd: 760, duration: 0.1, volume: 0.22 }]);
   }

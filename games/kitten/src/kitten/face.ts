@@ -97,7 +97,7 @@ float spots = noise(vRest * 11.0) * 0.7 + noise(vRest * 27.0) * 0.3;
 float low = smoothstep(0.1, -0.45, vRest.y) * 0.16;
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.68, 0.64), uDirt * 0.6);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.19, 0.12), uDirt * 0.5 * smoothstep(0.5, 0.86, spots + low));
-float sore = max(1.0 - length((vRest - vec3(0.25, 0.27, 0.22)) / vec3(0.085, 0.07, 0.14)), 1.0 - length((vRest - vec3(-0.17, -0.25, 0.0)) / vec3(0.1, 0.09, 0.1)));
+float sore = max(1.0 - length((vRest - vec3(0.2, 0.29, 0.24)) / vec3(0.115, 0.085, 0.2)), 1.0 - length((vRest - vec3(-0.1, -0.27, 0.27)) / vec3(0.08, 0.075, 0.14)));
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.85, 0.2, 0.17), vec3(1.0, 0.62, 0.55), smoothstep(0.1, 0.4, sore)), uBald * smoothstep(0.0, 0.12, sore + (spots - 0.5) * 0.5));
 vec2 snout = (vRest.xy - vec2(0.0, 0.02)) / vec2(0.2, 0.11);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.62, 0.25), uQueasy * 0.6 * step(0.1, vRest.z) * exp(-dot(snout, snout)));
@@ -150,6 +150,16 @@ transformed += outward * soft * uFat * (uFat > 0.0 ? 0.17 : 0.085);
 vec3 jowl = (vec3(abs(position.x), position.yz) - vec3(0.26, -0.03, 0.22)) / vec3(0.16, 0.12, 0.2);
 transformed += vec3(sign(position.x), -0.35, 0.15) * exp(-dot(jowl, jowl)) * uFat * 0.045;
 `;
+
+/** Clothes that lie on the body, drawn in its resting pose, grow with it. */
+export function fitTo(material: MeshStandardMaterial, { fat }: Coat): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uFat = fat;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uFat;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${INFLATE}`);
+  };
+}
 
 export function addFace(material: MeshStandardMaterial): Face & Coat {
   const face: Face & Coat = {
