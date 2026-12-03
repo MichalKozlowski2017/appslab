@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALL_CATEGORIES, type DictEntry, plainKey } from './dictionary.ts';
+import { ALL_CATEGORIES, type DictEntry, LetterIndex, plainKey } from './dictionary.ts';
 
 const root = join(import.meta.dirname, '../..');
 const HAND_LISTS = ['name', 'animal', 'plant', 'fruitveg', 'carbrand', 'job', 'sport', 'dish'] as const;
@@ -24,6 +24,30 @@ describe('data guards', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('no alias is the name of another entry (Anglia for Wielka Brytania made two answers named Anglia)', () => {
+    const bad: string[] = [];
+    for (const c of [...HAND_LISTS, 'country'] as const) {
+      const entries = JSON.parse(readFileSync(join(root, 'public/dict', `${c}.json`), 'utf8')) as DictEntry[];
+      const names = new Set(entries.map((e) => e.n));
+      for (const e of entries) for (const a of e.a ?? []) if (names.has(a) && a !== e.n) bad.push(`${c}: ${a} in ${e.n}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('country stamps the owner accepted on 2026-12-02 (hand tiers, data/country-tiers.json)', () => {
+    const entries = JSON.parse(readFileSync(join(root, 'public/dict/country.json'), 'utf8')) as DictEntry[];
+    const rarity = (letter: string, name: string) => new LetterIndex('country', letter, entries).lookup(name)?.rarity;
+    const got = Object.fromEntries(
+      [['D', 'Dania'], ['D', 'Dominikana'], ['D', 'Dominika'], ['D', 'Dżibuti'], ['O', 'Oman'], ['P', 'Persja'], ['U', 'USA'],
+        ['B', 'Brazylia'], ['B', 'Bhutan'], ['T', 'Tuvalu'], ['A', 'Anglia'], ['A', 'Ameryka'], ['K', 'Kanada'], ['S', 'Syjam']]
+        .map(([l, n]) => [n!, rarity(l!, n!)]),
+    );
+    expect(got).toEqual({
+      Dania: 0, Dominikana: 2, Dominika: 3, Dżibuti: 3, Oman: 2, Persja: 4, USA: 0,
+      Brazylia: 0, Bhutan: 4, Tuvalu: 4, Anglia: 1, Ameryka: 3, Kanada: 0, Syjam: 4,
+    });
   });
 
   it('a diminutive belongs to one full name and is not a full name itself (Darek is Dariusz only)', () => {

@@ -9,15 +9,18 @@ import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { Paper } from '../art.ts';
 import { sketchEllipse, sketchEllipseFill, sketchFill, sketchLine, sketchRect } from '../sketch.ts';
 import { backButton } from './stats.ts';
+import type { InfoPage } from './credits.ts';
 import { ads, isNative } from '@appslab/core';
-import { adsFree, bannerHeight, buyNoAds, noAdsPrice, restoreNoAds } from '../ads.ts';
+import { adsFree, bannerHeight, buyNoAds, noAdsPrice, noAdsPriceNow, restoreNoAds } from '../ads.ts';
+import { funnel, setStatsOn, track } from '../stats.ts';
 
-type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords';
+type Switch = 'sound' | 'haptics' | 'keyHaptics' | 'reportWords' | 'stats';
 const SWITCHES: [Switch, string][] = [
   ['sound', 'setSound'],
   ['haptics', 'setHaptics'],
   ['keyHaptics', 'setKeyHaptics'],
   ['reportWords', 'setReportWords'],
+  ['stats', 'setStats'],
 ];
 
 const CARD_W = 640;
@@ -45,6 +48,8 @@ export class SettingsScene extends Scene {
   private reset!: Button;
   /** Licences and sources (src/scenes/credits.ts): the notices the dictionary data asks the app to carry. */
   private credits!: Button;
+  /** The privacy policy in short (Apple and Google want it inside the app, not only in the store). */
+  private privacy!: Button;
   private armed = false;
   private note!: Text;
   private disarm: (() => void) | null = null;
@@ -86,8 +91,9 @@ export class SettingsScene extends Scene {
     this.note = text(tr('reportWordsNote'), 24, C.muted, res, { fontWeight: '600', wordWrap: true, wordWrapWidth: CARD_W - 40, align: 'center' });
     this.note.anchor.set(0.5, 0);
     this.reset = button(tr('reset'), res, () => this.onReset(), { width: 560, height: 96, color: '#e2473b', fontSize: 34 });
-    this.credits = button(tr('creditsOpen'), res, () => void this.toCredits(), { width: 360, height: 80, color: '#e4e8ef', textColor: '#24324a', fontSize: 28 });
-    this.body.addChild(this.note, this.reset, this.shop, this.credits);
+    this.credits = button(tr('creditsOpen'), res, () => void this.toInfo('credits'), { width: 300, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 28 });
+    this.privacy = button(tr('privacyOpen'), res, () => void this.toInfo('privacy'), { width: 240, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 28 });
+    this.body.addChild(this.note, this.reset, this.shop, this.credits, this.privacy);
     this.buildShop();
     this.game.markReady();
   }
@@ -114,6 +120,9 @@ export class SettingsScene extends Scene {
 
   private toggle(key: Switch): void {
     progress.settings[key] = !progress.settings[key];
+    // Switching statistics off sends nothing more, not even this change.
+    if (key === 'stats' && !progress.settings.stats) setStatsOn(false);
+    else track('setting', { k: key, on: progress.settings[key] });
     applySettings(this.game.sound);
     persist();
     const row = this.rows.find((r) => r.key === key)!;
@@ -133,7 +142,8 @@ export class SettingsScene extends Scene {
       this.shop.addChild(this.shopNote);
       return;
     }
-    this.buyBtn = button(tr('noAdsBuy'), res, () => void this.onBuy(), { width: 560, height: 96, color: '#e8742c', fontSize: 34 });
+    funnel('offer', { at: 'settings' });
+    this.buyBtn = button(tr('noAdsBuyPrice', { price: noAdsPriceNow() }), res, () => void this.onBuy(), { width: 560, height: 96, color: '#e8742c', fontSize: 34 });
     this.buyBtn.y = 48;
     y = 110;
     this.shopNote = text(tr('noAdsNote'), 24, C.muted, res, { fontWeight: '600', align: 'center', wordWrap: true, wordWrapWidth: CARD_W - 40 });
@@ -146,7 +156,7 @@ export class SettingsScene extends Scene {
     this.shop.addChild(this.buyBtn, this.shopNote, restore);
     if (isNative()) this.shop.addChild(privacy);
     else restore.x = 0;
-    // The price comes from the store (a TestFlight build without the product set up shows no price).
+    // The store's own price replaces the fixed one once it answers.
     void noAdsPrice().then((price) => {
       if (price && this.buyBtn && !this.buyBtn.destroyed) this.buyBtn.setLabel(tr('noAdsBuyPrice', { price }));
     });
@@ -155,7 +165,7 @@ export class SettingsScene extends Scene {
   private async onBuy(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    const r = await buyNoAds();
+    const r = await buyNoAds('settings');
     this.busy = false;
     if (this.destroyed) return;
     if (r === 'bought') {
@@ -191,7 +201,8 @@ export class SettingsScene extends Scene {
     this.disarm?.();
     // Settings survive a progress reset.
     const settings = { ...progress.settings };
-    setProgress({ ...freshProgress(), settings, tutorialDone: true, noAds: progress.noAds, intro: progress.intro });
+    // The first day stays: statistics count days since the install, not since the reset.
+    setProgress({ ...freshProgress(), settings, tutorialDone: true, noAds: progress.noAds, intro: progress.intro, ...(progress.firstDay ? { firstDay: progress.firstDay } : {}) });
     persist();
     this.armed = false;
     this.reset.setLabel(tr('resetDone'));
@@ -202,9 +213,9 @@ export class SettingsScene extends Scene {
     await this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
   }
 
-  private async toCredits(): Promise<void> {
+  private async toInfo(page: InfoPage): Promise<void> {
     const { CreditsScene } = await import('./credits.ts');
-    await this.game.scenes.go(new CreditsScene(), { fade: 0.2, color: 0xfffdf7 });
+    await this.game.scenes.go(new CreditsScene(page), { fade: 0.2, color: 0xfffdf7 });
   }
 
   private view: View | null = null;
@@ -222,7 +233,8 @@ export class SettingsScene extends Scene {
     this.shop.position.set(0, below + this.note.height + 60);
     // The reset at the very end, away from the switches and the purchase.
     this.reset.position.set(0, this.shop.y + this.shop.height + 110);
-    this.credits.position.set(0, this.reset.y + 116);
+    this.credits.position.set(-140, this.reset.y + 116);
+    this.privacy.position.set(170, this.reset.y + 116);
     const needed = this.credits.y + 50;
     const startY = top + 240;
     const room = view.height - view.safe.bottom - bannerHeight() - 16 - startY;

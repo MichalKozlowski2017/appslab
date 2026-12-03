@@ -18,6 +18,8 @@ import { SheetRound } from './sheet.ts';
 const dict = (id: string): DictEntry[] =>
   JSON.parse(readFileSync(join(import.meta.dirname, '../../public/dict', `${id}.json`), 'utf8')) as DictEntry[];
 const must = JSON.parse(readFileSync(join(import.meta.dirname, '../../data/must-know.json'), 'utf8')) as Record<string, string[]>;
+/** Must-know typos that find nothing; rewrite with PIN_LOST_TYPOS=1 only when a change makes the list shorter. */
+const LOST_TYPOS_PATH = join(import.meta.dirname, 'golden-lost-typos.json');
 const entries = Object.fromEntries(ALL_CATEGORIES.map((c) => [c, dict(c)])) as Record<CategoryId, DictEntry[]>;
 const indexes = new Map<string, LetterIndex>();
 const indexOf = (category: CategoryId, letter: string) => {
@@ -27,15 +29,15 @@ const indexOf = (category: CategoryId, letter: string) => {
   return idx;
 };
 /**
- * The next word typed after an answer: the most popular non-tail answer by tier alone (entries without `z`), so the
- * pairs stay the same when text frequency reorders a column (code review 2026-12-02: with answers[0], a new order
- * silently dropped still-broken pairs such as Porto + Pajak from the pinned lists).
+ * The next word typed after an answer: the most popular non-tail answer by source popularity alone (entries without
+ * `z`, `t`, `ta`), so the pairs stay the same when text frequency or country tiers reorder a column (code review
+ * 2026-12-02: with answers[0], a new order silently dropped still-broken pairs such as Porto + Pajak from the lists).
  */
 const tierIndexes = new Map<string, LetterIndex>();
 const nextWord = (category: CategoryId, letter: string): LetterIndex['answers'][number] | undefined => {
   const key = `${category}:${letter}`;
   let tiers = tierIndexes.get(key);
-  if (!tiers) tierIndexes.set(key, (tiers = new LetterIndex(category, letter, entries[category].map(({ z: _z, ...e }) => e))));
+  if (!tiers) tierIndexes.set(key, (tiers = new LetterIndex(category, letter, entries[category].map(({ z: _z, t: _t, ta: _ta, ...e }) => e))));
   const first = tiers.answers.find((a) => !a.tail);
   return first ? (indexOf(category, letter).answers.find((a) => a.name === first.name) ?? undefined) : undefined;
 };
@@ -82,6 +84,27 @@ describe('must-know answers on the real dictionaries', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+
+  // The test above allows "nothing", so losing typo tolerance was invisible to it: after the wordfreq rarity
+  // (2026-12-02) ~70 typos of popular words (Kokosy, Marynarz, Barman) went to "unknown" with a green check (repeat of
+  // lesson code-26). Pinned: the typos that find nothing today. The list may only shrink; a new entry is a regression.
+  it('the must-know typos that find nothing are exactly the pinned ones', () => {
+    const lost: string[] = [];
+    for (const category of ALL_CATEGORIES) {
+      for (const word of must[category] ?? []) {
+        const idx = indexOf(category, word.charAt(0));
+        if (!idx.lookup(word)) continue;
+        for (const typo of typos(word)) {
+          // closest() ignores words under 6 letters by design: only typos it is meant to fix count.
+          if (answerKey(typo).length < 6 || idx.lookup(typo)) continue;
+          if (!idx.closest(typo)) lost.push(`${category}: ${typo} (${word})`);
+        }
+      }
+    }
+    lost.sort();
+    if (process.env.PIN_LOST_TYPOS) writeFileSync(LOST_TYPOS_PATH, JSON.stringify(lost, null, 1) + '\n');
+    expect(lost).toEqual(JSON.parse(readFileSync(LOST_TYPOS_PATH, 'utf8')));
   });
 
   /**

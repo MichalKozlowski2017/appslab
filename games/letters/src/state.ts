@@ -5,12 +5,13 @@ import { noteTrainingRound } from './ads.ts';
 import { recordTaskRound, type TaskId } from './sim/tasks.ts';
 import { reportSheetWords, reportWords } from './word-reports.ts';
 import { stampLevel } from './sim/dictionary.ts';
-import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound } from './sim/progress.ts';
+import { finishDaily, freshProgress, migrate, type Progress, recordRanked, recordRound, weeklyBest } from './sim/progress.ts';
 import { weekKey } from './sim/calendar.ts';
 import { gameServices } from '@appslab/core';
 import type { Round } from './sim/round.ts';
 import type { SheetRound } from './sim/sheet.ts';
 import type { RoundMode } from './scenes/round.ts';
+import { trackRound } from './stats.ts';
 
 const store = new SaveStore<Partial<Progress>>('letters.progress', {});
 
@@ -80,6 +81,7 @@ export function saveRound(round: Round, mode: RoundMode): SaveResult {
       ? recordTaskRound(progress, today(), { mode: mode.kind, words: stamped, full: stamped.length === round.slots.length }, mode.kind === 'daily' ? mode.day : today())
       : [];
   reportWords(round);
+  trackRound(round, mode.kind, { ...(mode.kind === 'daily' ? { date: mode.day } : {}), ...(tasks.length ? { tasks } : {}) });
   persist();
   return { newBest, newWeekly: false, tasks };
 }
@@ -102,6 +104,12 @@ export function saveSheet(sheet: SheetRound): SaveResult {
   reportSheetWords(sheet);
   persist();
   return { newBest: false, newWeekly, tasks };
+}
+
+/** The record of this week once more after signing in: a duel played signed out never reached the board. */
+export function resubmitWeekly(): void {
+  const best = weeklyBest(progress, weekKey(new Date()));
+  if (best > 0) void gameServices.submit('weekly', best);
 }
 
 /** A finished list (training or a card of the day): the tasks it met just now. Saved by the caller. */

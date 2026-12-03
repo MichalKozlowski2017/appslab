@@ -9,9 +9,11 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
-    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <!-- Colour of the paper: older WebViews leave the system bars outside the page, and this shows behind them. -->
+        <item name="android:windowBackground">@color/paper</item>
         <item name="android:background">@null</item>
     </style>
 

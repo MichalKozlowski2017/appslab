@@ -13,14 +13,18 @@ import { showTaskNote } from '../tasks-ui.ts';
 import type { TaskId } from '../sim/tasks.ts';
 import { progress, type SaveResult } from '../state.ts';
 import { dailyLadder } from '../sim/calendar.ts';
-import { adsPreview, bannerHeight, interstitialDue, placeholder, showInterstitial as showAd } from '../ads.ts';
+import { adsPreview, bannerHeight, fullAdSeen, interstitialDue, placeholder, showInterstitial as showAd } from '../ads.ts';
+import { type NoAdsOffer, showNoAdsOffer } from '../noads-offer.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchLine, sketchRect, sketchStamp } from '../sketch.ts';
 import { artSprite, Paper } from '../art.ts';
+import { track } from '../stats.ts';
 
 interface Card {
   view: Container;
   height: number;
+  /** Entry pop, multiplied by the layout scale so a resize mid-animation (the ad banner loading) keeps every card equal. */
+  pop: number;
 }
 
 /** After the round: answers card by card with points and estimated rarity, then the next letter. */
@@ -47,6 +51,8 @@ export class SummaryScene extends Scene {
   private readonly newWeekly: boolean;
   private banner: Container | null = null;
   private cardScale = 1;
+  /** The one-time "no ads" card while it is open (laid out again on resize). */
+  private offer: NoAdsOffer | null = null;
 
   /** Placeholder of a full-screen ad with a close button (only reachable with ?ads=preview). */
   private showInterstitial(done: () => void): void {
@@ -149,14 +155,17 @@ export class SummaryScene extends Scene {
       const plate = sketchRect(new Graphics(), 0, 0, 684, height, { seed: 110 + slotIndex, r: 22, width: 3, alpha: 0.6, amp: 2.5 });
       view.addChildAt(plate, 0);
       this.addChild(view);
-      return { view, height };
+      return { view, height, pop: 0.85 };
     });
 
+    let leaving = false;
     const toMenu = async () => {
+      // The same guard as the next round: one tap leaves, also while a card or an ad is closing.
+      if (leaving) return;
+      leaving = true;
       const { MenuScene } = await import('./menu.ts');
       void this.game.scenes.go(new MenuScene(), { fade: 0.2, color: 0xfffdf7 });
     };
-    let leaving = false;
     const nextLetter = async () => {
       // One tap leaves: a second one while the ad shows must not start a second round.
       if (leaving) return;
@@ -164,11 +173,17 @@ export class SummaryScene extends Scene {
       // A full-screen ad may sit between rounds, at most every third, never right after a weekly record.
       if (interstitialDue(this.newWeekly)) {
         if (adsPreview()) {
-          this.showInterstitial(() => void nextLetter2());
+          this.showInterstitial(() => void afterAd(true));
           return;
         }
-        await showAd();
+        await afterAd(await showAd());
+        return;
       }
+      await nextLetter2();
+    };
+    // After the third full-screen ad the player saw: the one-time "no ads" card, then the next round.
+    const afterAd = async (shown: boolean) => {
+      if (shown && fullAdSeen()) await this.showOffer();
       await nextLetter2();
     };
     const nextLetter2 = async () => {
@@ -195,6 +210,7 @@ export class SummaryScene extends Scene {
         if (!result) return;
         sfx(this.game.sound).share();
         const streakNow = result.levels.some((l) => l >= 0) ? currentStreak(progress, day) : 0;
+        track('share', { w: 'day', from: 'summary' });
         void shareResult(this.game, result, day, streakNow).catch(() => undefined);
       }, { color: '#e8742c' });
       // Day ladder (analysis 2026-12-01): card 2 is a minute of listing on the same letter, then card 3.
@@ -238,8 +254,8 @@ export class SummaryScene extends Scene {
       card.view.alpha = 0;
       this.timers.after(0.15 + i * 0.18, () => {
         card.view.alpha = 1;
-        card.view.scale.set(0.85 * this.cardScale);
-        this.tweens.to(card.view.scale, { x: this.cardScale, y: this.cardScale }, { duration: 0.3, ease: 'backOut' });
+        card.view.scale.set(card.pop * this.cardScale);
+        this.tweens.to(card, { pop: 1 }, { duration: 0.3, ease: 'backOut', onUpdate: () => card.view.scale.set(card.pop * this.cardScale) });
         s.key(0.8 + i * 0.1);
         haptics.tap();
       });
@@ -249,7 +265,15 @@ export class SummaryScene extends Scene {
     this.game.markReady();
   }
 
+  /** The one-time "no ads" card over the summary; resolves when the player bought or said "not now". */
+  private async showOffer(): Promise<void> {
+    this.offer = showNoAdsOffer(this, [...this.cards.map((c) => c.view), ...this.buttons]);
+    await this.offer.finished;
+    this.offer = null;
+  }
+
   override resize(view: View): void {
+    this.offer?.layout(view);
     const w = view.width;
     this.bg.layout(w, view.height);
     let y = view.safe.top + 30;
@@ -267,7 +291,7 @@ export class SummaryScene extends Scene {
     this.cardScale = Math.max(0.6, Math.min(1, (bottom - buttonsBlock - y) / cardsHeight));
     for (const card of this.cards) {
       card.view.position.set((w - 684 * this.cardScale) / 2, y);
-      if (card.view.alpha === 1) card.view.scale.set(this.cardScale);
+      card.view.scale.set(card.pop * this.cardScale);
       y += (card.height + 16) * this.cardScale;
     }
     if (this.saved) {

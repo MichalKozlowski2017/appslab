@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duelOutcome, freshSchool, ghostProfileOf, recordDuel, settlePending, startDuel, TOP_LEVEL, WINS_TO_PROMOTE } from './school.ts';
+import { duelOutcome, freshSchool, ghostProfileOf, RECENT_LETTERS, recordDuel, settlePending, startDuel, TOP_LEVEL, WINS_TO_PROMOTE } from './school.ts';
 
 describe('school', () => {
   it('three wins promote to the next class; a loss ends the streak but takes no wins away', () => {
@@ -43,5 +43,16 @@ describe('school', () => {
     startDuel(s);
     recordDuel(s, 'win');
     expect(s.pending).toBe(false);
+  });
+});
+
+describe('recent duel letters', () => {
+  it('keeps the last letters, newest last, without duplicates', () => {
+    const s = freshSchool();
+    for (const l of 'ABCDEFGHIJ') startDuel(s, l);
+    expect(s.recent).toEqual('CDEFGHIJ'.split(''));
+    expect(s.recent).toHaveLength(RECENT_LETTERS);
+    startDuel(s, 'E');
+    expect(s.recent).toEqual('CDFGHIJE'.split(''));
   });
 });

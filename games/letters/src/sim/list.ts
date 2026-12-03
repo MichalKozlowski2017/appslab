@@ -42,6 +42,8 @@ export interface ListWord {
   points: number;
   /** What the player typed (raw), to continue it after a pause stamp. */
   typed: string;
+  /** Stamped by the typo tolerance (one edit away from the answer): counted by the statistics. */
+  typo?: boolean;
 }
 
 export interface ListStats {
@@ -67,6 +69,8 @@ export class ListRound {
   timeLeft: number;
   running = false;
   ended = false;
+  /** Restored after the app was closed: the typing counters cover only the part after it (statistics). */
+  resumed = false;
   private idle = 0;
   /** Seconds since the last word was stamped after a prefix pause (null: it was not, or the window is over). */
   private sincePaused: number | null = null;
@@ -108,6 +112,7 @@ export class ListRound {
 
   /** Resumes an interrupted sheet: its words (by name) and the time that is really left. */
   restore(names: readonly string[], timeLeft: number): void {
+    this.resumed = true;
     for (const name of names) {
       const answer = this.index.lookup(name);
       if (answer && !this.words.some((w) => w.answer === answer)) this.words.push({ answer, points: this.pointsFor(answer), typed: name });
@@ -312,6 +317,8 @@ export class ListRound {
 
   private accept(answer: Answer, source: StampSource): ListEvent[] {
     const typed = this.typed;
+    // Stamped by the typo tolerance: after a pause, or on Done / the end when only closest() knew the word.
+    const typo = source === 'typo' || ((source === 'done' || source === 'settle') && !this.index.lookup(typed));
     const existing = this.words.findIndex((w) => w.answer === answer);
     this.clear();
     // Keys that still spell this name (stamped through a shorter alias) belong to it, also for a repeated word.
@@ -321,7 +328,7 @@ export class ListRound {
       return [{ type: 'duplicate', index: existing }];
     }
     const points = this.pointsFor(answer);
-    this.words.push({ answer, points, typed });
+    this.words.push({ answer, points, typed, ...(typo ? { typo: true } : {}) });
     this.sincePaused = source === 'pause' ? 0 : null;
     return [{ type: 'stamp', answer, points, index: this.words.length - 1 }];
   }

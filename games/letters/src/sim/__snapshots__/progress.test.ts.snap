@@ -18,7 +18,7 @@ exports[`calendar > golden days: the letter of a date never changes between vers
       "name",
       "animal",
     ],
-    "letter": "R",
+    "letter": "F",
   },
   {
     "categories": [
@@ -27,7 +27,7 @@ exports[`calendar > golden days: the letter of a date never changes between vers
       "animal",
       "plant",
     ],
-    "letter": "S",
+    "letter": "B",
   },
 ]
 `;
@@ -54,10 +54,10 @@ exports[`grade of the day > the ladder of a date is frozen (golden) 1`] = `
       "name",
       "animal",
     ],
-    "letter": "R",
+    "letter": "F",
     "lists": [
       "name",
-      "fruitveg",
+      "city",
     ],
   },
   {
@@ -67,7 +67,7 @@ exports[`grade of the day > the ladder of a date is frozen (golden) 1`] = `
       "animal",
       "plant",
     ],
-    "letter": "S",
+    "letter": "B",
     "lists": [
       "city",
       "country",
@@ -80,7 +80,7 @@ exports[`grade of the day > the ladder of a date is frozen (golden) 1`] = `
       "animal",
       "plant",
     ],
-    "letter": "P",
+    "letter": "K",
     "lists": [
       "name",
       "fruitveg",

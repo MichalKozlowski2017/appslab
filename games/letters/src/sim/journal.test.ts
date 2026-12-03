@@ -76,7 +76,7 @@ describe('grade book', () => {
     expect(s.days[8]).toMatchObject({ grade: null, letter: null, future: true });
   });
 
-  it('Abecadło: the best grade of every letter, how often it came, the earliest best day; a clock set back does not count', () => {
+  it('letters of the day card: the best grade of every letter, how often it came, the earliest best day; a clock set back does not count', () => {
     const p = save({ '2026-11-02': day('K', 4), '2026-11-20': day('K', 6), '2026-11-25': day('K', 6), '2026-11-21': day('M'), '2026-12-09': day('A', 6) });
     const recs = letterRecords(p, '2026-12-01');
     expect(recs).toHaveLength(16);

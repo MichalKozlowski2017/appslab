@@ -18,13 +18,21 @@ describe('tasks of the day', () => {
       expect(new Set(t).size).toBe(3);
       expect(t.filter((id) => TASKS[id].school).length).toBeLessThanOrEqual(1);
     }
-    // Golden days: the tasks of a date never change between versions (code-21). Changing POOL changes them.
-    expect(['2026-12-01', '2026-12-24', '2027-01-01', '2027-03-15'].map(dailyTasks)).toEqual([
+    // Golden days: the tasks of a date never change between versions (code-21). Changing a pool changes them.
+    // Before POOL_V2_FROM the first pool (what players saw), from it the longer one.
+    expect(['2026-12-01', '2026-12-02'].map(dailyTasks)).toEqual([
       ['daily', 'polish', 'list10'],
-      ['daily', 'polish', 'list10'],
-      ['daily', 'shiny3', 'polish'],
-      ['daily', 'polish', 'school12'],
+      ['daily', 'schoolFull', 'shiny3'],
     ]);
+    expect(['2026-12-03', '2026-12-24', '2027-01-01', '2027-03-15'].map(dailyTasks)).toEqual([
+      ['daily', 'schoolFull', 'longword'],
+      ['daily', 'list10', 'column4'],
+      ['daily', 'longword', 'list10'],
+      ['daily', 'list10', 'gold2'],
+    ]);
+    // Every task of the longer pool comes up in a year.
+    const year = new Set(Array.from({ length: 365 }, (_, i) => dailyTasks(new Date(Date.UTC(2026, 11, 3) + i * 86_400_000).toISOString().slice(0, 10))).flat());
+    expect(year.size).toBe(Object.keys(TASKS).length);
     const kinds = new Set(Array.from({ length: 40 }, (_, i) => dailyTasks(`2027-02-${String((i % 28) + 1).padStart(2, '0')}`).join()));
     expect(kinds.size).toBeGreaterThan(10);
   });
@@ -39,6 +47,19 @@ describe('tasks of the day', () => {
     expect(TASKS.column4.met(round('school', [['A', 0, 1], ['B', 0, 1], ['C', 0, 1], ['D', 0, 1]]))).toBe(true);
     expect(TASKS.schoolFull.met(round('school', [], true))).toBe(true);
     expect(TASKS.schoolFull.met(round('daily', [], true))).toBe(false);
+    expect(TASKS.fullRound.met(round('training', [], true))).toBe(true);
+    expect(TASKS.fullRound.met(round('school', [], true))).toBe(false);
+    expect(TASKS.short4.met(round('daily', [['Oslo', 0, 1]]))).toBe(true);
+    expect(TASKS.short4.met(round('daily', [['Opole', 0, 1]]))).toBe(false);
+    expect(TASKS.twoParts.met(round('list', [['Nowy Sącz', 0, 0]]))).toBe(true);
+    expect(TASKS.twoParts.met(round('list', [['Kędzierzyn-Koźle', 0, 0]]))).toBe(true);
+    expect(TASKS.twoParts.met(round('list', [['Nysa', 0, 0]]))).toBe(false);
+    expect(TASKS.double.met(round('daily', [['Anna', 0, 2]]))).toBe(true);
+    expect(TASKS.double.met(round('daily', [['Ania', 0, 2]]))).toBe(false);
+    expect(TASKS.gold2.met(round('list', [['A', 4, 0], ['B', 5, 0]]))).toBe(true);
+    expect(TASKS.gold2.met(round('list', [['A', 4, 0], ['B', 3, 0]]))).toBe(false);
+    expect(TASKS.schoolGold.met(round('school', [['A', 4, 0]]))).toBe(true);
+    expect(TASKS.schoolGold.met(round('training', [['A', 4, 0]]))).toBe(false);
   });
 
   it('met tasks are kept for the day, reported once, and a new day starts empty; an old save has none', () => {

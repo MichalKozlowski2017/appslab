@@ -53,7 +53,7 @@ export function tasksLine(): string {
 }
 
 /** The card with today's three tasks, ticked in red pen when met. A tap anywhere closes it. */
-export function showTasksCard(scene: Scene): () => void {
+export function showTasksCard(scene: Scene, under: readonly Container[] = []): () => void {
   const res = scene.game.pixelRatio;
   const view = scene.game.view;
   const day = today();
@@ -99,12 +99,16 @@ export function showTasksCard(scene: Scene): () => void {
   card.position.set(view.width / 2, Math.max(view.safe.top + 20, (view.height - bannerHeight() - H * k) / 2));
   layer.addChild(dim, card);
   scene.addChild(layer);
+  // The scene's own buttons under the card showed through the dim and doubled its frame: hidden while it is open.
+  const hidden = under.filter((c) => c.visible);
+  for (const c of hidden) c.visible = false;
   void popIn(scene.tweens, card, 0.35);
   haptics.tap();
   let closed = false;
   function shut(): void {
     if (closed) return;
     closed = true;
+    for (const c of hidden) if (!c.destroyed) c.visible = true;
     haptics.tap();
     scene.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
     scene.timers.after(0.16, () => layer.destroy({ children: true }));

@@ -138,6 +138,24 @@ describe('list sheet', () => {
     expect(r.words.map((w) => w.answer.name)).toEqual(['Kutno']);
   });
 
+  it('a typo stamp is marked on every path (pause, Done, the buzzer), a correct word is not', () => {
+    const paused = make();
+    typeAll(paused, 'alosz');
+    paused.tick(1);
+    const done = make();
+    typeAll(done, 'alosz');
+    done.done();
+    const buzzer = make();
+    buzzer.tick(59.5);
+    typeAll(buzzer, 'alosz');
+    buzzer.tick(1);
+    const clean = make();
+    typeAll(clean, 'utno');
+    clean.done();
+    expect([paused, done, buzzer, clean].map((r) => r.words[0]?.typo ?? false)).toEqual([true, true, true, false]);
+    expect(clean.resumed).toBe(false);
+  });
+
   it('the buzzer ends the sheet and counts a word still waiting on the pause', () => {
     const r = make();
     r.tick(59.8);

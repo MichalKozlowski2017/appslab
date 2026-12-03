@@ -96,6 +96,23 @@ const rules: Rule[] = [
     file: (text) => /new Game\(/.test(text) && !/minHeight|designHeight/.test(text),
   },
   {
+    id: 'native-view-controller',
+    source: 'lesson code-04 (repeated 2026-12-02: GameServices moved from Glut was set only in Main.storyboard, never registered)',
+    fix: 'SceneDelegate.swift sets window?.rootViewController = <YourController>() (the storyboard alone is not used)',
+    applies: (f) => inGame(f) && f.endsWith('/src/main.ts'),
+    file: (_text, file) => {
+      const dir = join(repo, file.split('/src/')[0]!, 'ios/App/App');
+      if (!existsSync(dir)) return false;
+      const swift = readdirSync(dir).filter((n) => n.endsWith('.swift')).map((n) => readFileSync(join(dir, n), 'utf8')).join('\n');
+      const own = [...swift.matchAll(/class\s+(\w+)\s*:\s*CAPBridgeViewController\b/g)].map((m) => m[1]!);
+      if (!own.length) return false;
+      const scene = join(dir, 'SceneDelegate.swift');
+      if (!existsSync(scene)) return false;
+      const text = readFileSync(scene, 'utf8');
+      return !own.some((c) => new RegExp(`rootViewController\\s*=\\s*${c}\\s*\\(`).test(text));
+    },
+  },
+  {
     id: 'package-imports-game',
     source: 'CLAUDE.md rule 2',
     fix: 'packages must not import from games or lab',

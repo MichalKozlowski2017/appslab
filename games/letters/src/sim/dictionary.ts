@@ -13,6 +13,10 @@ export interface DictEntry {
   p: number;
   /** Common-noun lists: how often the word is written in Polish (Zipf, wordfreq; data/word-freq.json). */
   z?: number;
+  /** Countries: the hand-made tier 3, 2 or 1 (data/country-tiers.json); `p` stays the Wikipedia sitelinks. */
+  t?: number;
+  /** Countries: tiers of aliases on another letter that are not tier 1 ("USA": 3). */
+  ta?: Record<string, number>;
 }
 
 export type CategoryId = 'country' | 'city' | 'name' | 'animal' | 'plant' | 'fruitveg' | 'carbrand' | 'job' | 'sport' | 'dish';
@@ -50,8 +54,30 @@ const ZIPF_FLOOR = 1;
 /** How steeply the score turns into share: tuned so bronze/silver/gold stay about as before (32/46/23%). */
 const FREQ_STEEPNESS = 0.7;
 
-/** An entry's weight in its letter: its share is this over the sum of all the letter's weights. */
-function shareWeight(category: CategoryId, e: DictEntry): number {
+/**
+ * Countries (owner, 2026-12-02): Wikipedia sitelinks are nearly flat for states (Denmark 400, Dominica 268), so on a
+ * letter with five states Dominica got a cheap rarity. The hand tier sets the share; sitelinks only split a tier.
+ */
+const TIER_CATEGORIES: ReadonlySet<CategoryId> = new Set(['country']);
+/** How far sitelinks move a country inside its tier, in tier-Zipf units (a tier is 1). */
+const SITELINK_SPREAD = 0.3;
+/**
+ * A letter with few countries counts as if it had at least this many tier-3 ones: Oman is not cheap just because
+ * almost nothing else starts with O.
+ */
+const MIN_TIER3_PER_LETTER = 3;
+const tierWeight = (tier: number, spread = 0) => 10 ** (FREQ_STEEPNESS * ((TIER_ZIPF[tier] ?? TIER_ZIPF[1]!) + spread));
+
+/**
+ * An entry's weight in its letter: its share is this over the sum of all the letter's weights. `shown` is the
+ * spelling on this letter: a country reached through an alias on another letter ("Persja" for Iran on P) has the
+ * alias's tier there, 1 unless listed.
+ */
+function shareWeight(category: CategoryId, e: DictEntry, shown: string): number {
+  if (TIER_CATEGORIES.has(category)) {
+    const tier = shown === e.n ? (e.t ?? 1) : (e.ta?.[shown] ?? 1);
+    return tierWeight(tier, SITELINK_SPREAD * Math.max(-1, Math.min(1, (e.p - 300) / 100)));
+  }
   if (!FREQ_CATEGORIES.has(category)) return e.p ** SHARE_EXPONENT[category];
   const tier = TIER_ZIPF[e.p] ?? TIER_ZIPF[1]!;
   // A word without a frequency (one added from players' reports) counts as its tier.
@@ -185,10 +211,12 @@ export class LetterIndex {
     const startsHere = (s: string) => letterKey(s.charAt(0)) === first;
     // An entry belongs to this letter when its name or one of its aliases starts with it ("USA" for U).
     const own = entries
-      .map((e) => ({ e, spellings: [e.n, ...(e.a ?? [])].filter(startsHere), weight: shareWeight(category, e) }))
+      .map((e) => ({ e, spellings: [e.n, ...(e.a ?? [])].filter(startsHere) }))
       .filter((x) => x.spellings.length > 0)
+      .map((x) => ({ ...x, weight: shareWeight(category, x.e, x.spellings[0]!) }))
       .sort((a, b) => b.weight - a.weight);
-    const total = own.reduce((sum, x) => sum + x.weight, 0) || 1;
+    const sum = own.reduce((acc, x) => acc + x.weight, 0);
+    const total = (TIER_CATEGORIES.has(category) ? Math.max(sum, MIN_TIER3_PER_LETTER * tierWeight(3)) : sum) || 1;
     const aliases: [string, Answer][] = [];
     for (const { e, spellings, weight } of own) {
       const share = weight / total;

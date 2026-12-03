@@ -8,7 +8,7 @@ Szkic z nocnej zmiany. Nic nie jest wysłane. Nazwa jest robocza. Sprawdzić w o
 - **Podtytuł (30):** Litera dnia, 60 sekund, stempel
 - **Tekst promocyjny (170):** Nowa litera każdego dnia, ta sama dla wszystkich. Wpisz państwo, miasto, imię i więcej w minutę, zbieraj stemple i buduj serię.
 - **Słowa kluczowe (100):** litera,słowa,miasta,quiz,dnia,rozgrywka,minuta,polska,gra słowna,zabawa,kategorie,szybka
-- **Kategoria:** Gry / Słowne (druga: Rozrywka). Wiek: 4+ albo 9+ (gra nie pokazuje treści od innych graczy, nie ma czatu ani reklam).
+- **Kategoria:** Gry / Słowne (druga: Rozrywka). Wiek: 4+ albo 9+ (gra nie pokazuje treści od innych graczy i nie ma czatu; ma reklamy AdMob poza rundą, więc w kwestionariuszu wieku i w etykiecie prywatności zaznaczyć reklamy).
 
 ## Google Play
 
@@ -38,6 +38,17 @@ Pamiętasz grę na kartce, w której losowało się literę i na wyścigi wpisyw
 - Statystyki: seria, rekord, średnia i kolekcja wpisanych słów.
 
 Gra nie zbiera danych o graczach i nie wymaga konta.
+
+## Kraje: tylko Polska (właściciel, 2026-12-02)
+
+Gra jest tylko na Polskę: aplikacja, zakupy i wszystko, co ustawiamy w sklepach.
+
+- **App Store:** dostępność aplikacji (Pricing and Availability) ustawić na samą Polskę przy pierwszej wysyłce. Na 2026-12-02 aplikacja nie ma jeszcze ustawionej dostępności.
+- **Google Play:** przy wydaniu na ścieżkę otwartą albo produkcyjną w „Kraje/regiony” zaznaczyć tylko Polskę.
+- **Zakup „Usuń reklamy”** (`letters.noads`, jednorazowy, 14,99 zł), założony 2026-12-02 tylko w Polsce:
+  - Apple READY_TO_SUBMIT, z Chmurą rodzinną; trzeba go dołączyć do pierwszej wersji wysyłanej do recenzji;
+  - Google aktywny, pozostałe regiony NO_LONGER_AVAILABLE.
+  - Opisy i zrzut do recenzji są w `games/letters/store/iap-*`. Ponowne ustawienie: `asc.ts iap-set … --only POL`, `play.ts product-set … --set "PL=14.99" --only PL`.
 
 ## Do uzupełnienia przed wysyłką (właściciel)
 

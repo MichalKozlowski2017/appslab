@@ -18,7 +18,23 @@ export interface TaskRound {
   full: boolean;
 }
 
-export type TaskId = 'daily' | 'gold' | 'shiny3' | 'longword' | 'polish' | 'training' | 'list10' | 'schoolFull' | 'school12' | 'column4';
+export type TaskId =
+  | 'daily'
+  | 'gold'
+  | 'shiny3'
+  | 'longword'
+  | 'polish'
+  | 'training'
+  | 'list10'
+  | 'schoolFull'
+  | 'school12'
+  | 'column4'
+  | 'fullRound'
+  | 'short4'
+  | 'twoParts'
+  | 'double'
+  | 'gold2'
+  | 'schoolGold';
 
 interface TaskRule {
   /** Needs a School duel (at most one such task a day). */
@@ -41,6 +57,14 @@ export const TASKS: Record<TaskId, TaskRule> = {
   schoolFull: { school: true, met: (r) => r.mode === 'school' && r.full },
   school12: { school: true, met: (r) => r.mode === 'school' && r.words.length >= 12 },
   column4: { school: true, met: (r) => r.mode === 'school' && countMax(r) >= 4 },
+  // Added 2026-12-03 (owner: more tasks). Checked on the dictionaries: every letter of the day has popular words
+  // for them (a doubled letter is the rarest, 1-2 popular words on K and P).
+  fullRound: { met: (r) => (r.mode === 'daily' || r.mode === 'training') && r.full },
+  short4: { met: (r) => r.words.some((w) => letters(w.name) <= 4) },
+  twoParts: { met: (r) => r.words.some((w) => /[\s-]/.test(w.name.trim())) },
+  double: { met: (r) => r.words.some((w) => /(\p{L})\1/u.test(w.name.toLocaleLowerCase('pl'))) },
+  gold2: { met: (r) => r.words.filter((w) => stampLevel(w.rarity) === 2).length >= 2 },
+  schoolGold: { school: true, met: (r) => r.mode === 'school' && r.words.some((w) => stampLevel(w.rarity) === 2) },
 };
 
 function countMax(r: TaskRound): number {
@@ -55,11 +79,18 @@ function countMax(r: TaskRound): number {
  */
 const POOL: readonly TaskId[] = ['gold', 'shiny3', 'longword', 'polish', 'training', 'list10', 'schoolFull', 'school12', 'column4'];
 
+/**
+ * From this day on the pool is longer (owner, 2026-12-02: more tasks). Earlier days keep the old pool, so the tasks
+ * of today and of the past stay what players saw (code-21).
+ */
+export const POOL_V2_FROM = '2026-12-03';
+const POOL_V2: readonly TaskId[] = [...POOL, 'fullRound', 'short4', 'twoParts', 'double', 'gold2', 'schoolGold'];
+
 /** The three tasks of a day: the letter of the day, then two from the pool (at most one in the School). */
 export function dailyTasks(day: string): TaskId[] {
   const rng = new Rng(seedOf(`letters-tasks-${day}`));
   const out: TaskId[] = ['daily'];
-  const pool = [...POOL];
+  const pool = [...(day >= POOL_V2_FROM ? POOL_V2 : POOL)];
   while (out.length < 3 && pool.length) {
     const id = pool.splice(rng.int(0, pool.length - 1), 1)[0]!;
     if (TASKS[id].school && out.some((t) => TASKS[t].school)) continue;

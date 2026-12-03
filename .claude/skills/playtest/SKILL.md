@@ -31,7 +31,7 @@ Opcje:
 |---|---|
 | `--browser webkit` | silnik Safari, łapie błędy specyficzne dla iOS |
 | `--size 440x956@3` | dokładny ekran w punktach i skala; 440x956@3 daje 1320×2868 |
-| `--device "Pixel 8"` | gotowy profil urządzenia (domyślnie iPhone 15 Pro) |
+| `--device "Pixel 8"` | gotowy profil urządzenia (domyślnie iPhone 15 Pro); bez `--size` widok to cały ekran urządzenia (393×852), jak w aplikacji |
 | `--seed 7` | ziarno losowości (domyślnie 1); ten sam seed daje ten sam przebieg |
 | `--query "diag&lang=en"` | parametry doklejane do adresu |
 | `--init "localStorage.setItem(...)"` | kod przed załadowaniem strony, np. przygotowany zapis gry |

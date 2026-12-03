@@ -17,6 +17,7 @@ import { introSeen, markIntro } from '../intro.ts';
 import { RivalBubble, type RivalMood } from '../rival-ui.ts';
 import { button, C, fitText, text, type UiButton as Button } from '../ui.ts';
 import { sketchEllipse, sketchFill, sketchRect, sketchStamp, sketchTile } from '../sketch.ts';
+import { trackSheet } from '../stats.ts';
 
 /**
  * The School on the open sheet (owner, 2026-12-01): four columns on one letter, as many words in each as you know,
@@ -62,6 +63,9 @@ const FIELD_SIZE = 46;
 const WORD_GAP = 20;
 /** Room for the opponent's points between its face and the Finish button. */
 const GHOST_LABEL_W = 250;
+/** A small Finish button with air above (the timer) and below (the first row); its touch area still reaches 88 (sketch.ts adds 10 each way). */
+const FINISH_W = 168;
+const FINISH_H = 68;
 /** Marker colour under the name of a special column. */
 const SPECIAL_MARKER = 0xffd84a;
 
@@ -138,7 +142,7 @@ export class SchoolRoundScene extends Scene {
     const asked = (params.get('cats') ?? '').split(',').filter((c): c is CategoryId => ALL_CATEGORIES.includes(c as CategoryId));
     // ?special=1 forces a special column, ?special=0 turns it off (playtests).
     const special = params.get('special');
-    const setup = pickSchoolRound(this.game.rng, DRUM_ALPHABET, this.dicts, special === '1' ? 1 : special === '0' ? 0 : undefined);
+    const setup = pickSchoolRound(this.game.rng, DRUM_ALPHABET, this.dicts, special === '1' ? 1 : special === '0' ? 0 : undefined, undefined, progress.school.recent);
     const categories = asked.length === 4 ? asked : setup.categories;
     const playable = playableLetters(DRUM_ALPHABET, this.dicts, categories);
     this.letter = forced && playable.includes(forced) ? forced : asked.length === 4 ? this.game.rng.pick(playable) : setup.letter;
@@ -151,7 +155,7 @@ export class SchoolRoundScene extends Scene {
     this.ghost = plan.stamps;
     this.ghostSteps = plan.steps;
     // Saved before the round: a killed app settles this duel as lost next time (no streak kept by quitting).
-    startDuel(progress.school);
+    startDuel(progress.school, this.letter);
     persist();
 
     this.addChild(this.paper, this.notebook, this.header);
@@ -205,7 +209,7 @@ export class SchoolRoundScene extends Scene {
     this.timerText.position.set(w - 32, 8);
     this.scoreText.position.set(220, 96);
     this.ghostLabel.position.set(222, 140);
-    this.finishBtn.position.set(w - 132, 124);
+    this.finishBtn.position.set(w - 32 - FINISH_W / 2, 124);
     this.drawTimer();
     const rowsTop = top + 176;
     const rowsBottom = this.keyboard.y - 12;
@@ -258,7 +262,7 @@ export class SchoolRoundScene extends Scene {
     this.ghostLabel = text(tr('ghostPoints', { v: 0 }), 28, C.muted, res, { fontWeight: '800' });
     fitText(this.ghostLabel, GHOST_LABEL_W);
 
-    this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
+    this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: FINISH_W, height: FINISH_H, color: '#e4e8ef', textColor: '#24324a', fontSize: 27 });
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.ghostLabel, this.finishBtn);
   }
 
@@ -821,8 +825,10 @@ export class SchoolRoundScene extends Scene {
     const rival = sheetScore(this.sheet.rules, ghostWords);
     const outcome = duelOutcome(this.sheet.score, rival);
 
+    const level = progress.school.level;
     const duel = { outcome, ...recordDuel(progress.school, outcome) };
     const saved = saveSheet(this.sheet);
+    trackSheet(this.sheet, { out: outcome, ghost: rival, promoted: duel.promoted, quit: reason === 'quit', lvl: level, ...(saved.tasks.length ? { tasks: saved.tasks } : {}) });
     this.sfx.end();
     haptics.heavy();
     const result = { ghost: this.ghost, score: rival, ...duel };

@@ -58,6 +58,13 @@ Państwa-miasta w minutę: losujesz literę, wpisujesz pięć odpowiedzi na czas
 - Czekanie na dłuższe słowo podczas pisania („Mysz” czeka na „Myszołów”) dalej zależy tylko od poziomu ręcznego, nie od częstości.
 - Odrzucone: ocena rzadkości modelem językowym na Legionie (Bielik 11B). Pojedyncze odpowiedzi zbiegały się w jedno słowo, listy miały ślepe plamy i błędy. Docelowo rzadkość z prawdziwych odpowiedzi graczy (wymaga zgody, polityki prywatności i serwera).
 
+**Rzadkość państw (od 2026-12-02, decyzja właściciela „Tak, wprowadź” po pytaniu o Dominikę za 60 pkt):**
+- Liczba wersji językowych Wikipedii jest dla państw prawie płaska (Dania 400, Dominika 268), a na literze z kilkoma państwami nawet nieznane dostawało tanią rzadkość. Teraz udział wyznacza ręczny poziom (`data/country-tiers.json`: 74 państwa na 3, 75 na 2, reszta 1), a liczba języków rozdziela tylko państwa w obrębie poziomu (±0,3).
+- Litera liczy się tak, jakby miała co najmniej 3 państwa z poziomu 3 (Oman na O).
+- Nazwa na inną literę (Persja, Syjam, Zair) ma tam poziom 1, wyjątki w `aliases` (USA 3; Ameryka, Niderlandy, Emiraty, Birma 2).
+- Stemple państw: brąz/srebro/złoto 42/44/14% → 30/35/35% (około 40% listy to wyspy, terytoria i dawne państwa). Pisanie bez zmian: czekanie na dłuższą nazwę i literówki dalej liczą się z liczby języków.
+- Odsłony polskiej Wikipedii nie pomagają (też płaskie, DRK ma ich więcej niż Dominikana), częstość w tekstach też nie („Dominika” to imię, „dania” to liczba mnoga od „danie”).
+
 Niżej pierwotna wersja z koncepcji (skala 5 + 0–5):
 
 
@@ -81,7 +88,7 @@ Niżej pierwotna wersja z koncepcji (skala 5 + 0–5):
 | Tryb | Co | Za darmo |
 |---|---|---|
 | **Litera dnia** | jedna runda dziennie, zestaw wspólny dla wszystkich, ranking dnia, statystyki, seria dni | tak, zawsze |
-| **Runda treningowa** | przy pierwszym uruchomieniu, poza rankingiem; zegar startuje od pierwszego naciśnięcia | tak |
+| **Runda treningowa** | przy pierwszym uruchomieniu, po ekranie powitalnym (od 2026-12-03), poza rankingiem; zegar startuje od pierwszego naciśnięcia | tak |
 | **Wyzwanie** | link „pobij mój wynik na K”: znajomy gra tę samą literę dnia i widzi porównanie | tak |
 | **Archiwum** | wszystkie dawne litery dnia z prawdziwymi statystykami z tamtego dnia (jak archiwum Wordle) | jednorazowy zakup |
 | Na głos | tryb imprezowy z rozpoznawaniem mowy | później |
@@ -119,6 +126,7 @@ Noc 2026-11-30: tylko miejsca w układzie, flaga `ADS_ENABLED = false` w `games/
 - **Seria dni z rzędu** (jak w Glucie), z jednym darmowym dniem przerwy w tygodniu.
 - **„Statystyki dnia rosną”:** rano procenty opierają się na kilkudziesięciu graczach, a wieczorem na tysiącach. Druga wizyta w ciągu dnia nie wymaga drugiej rundy. Bez nachalnych powiadomień.
 - Kolekcja wpisanych słów („12 z 240 miast na K”).
+- **Zadania dnia:** trzy małe cele, te same dla wszystkich, bez nagród i bez wpływu na ranking (owner-14), znikają o północy bez komunikatu (owner-17). Pierwsze to zawsze litera dnia, dwa losują się z puli, najwyżej jedno w Szkole (`sim/tasks.ts`). Od 3 grudnia 2026 pula ma 15 zadań zamiast 9 (właściciel, 2026-12-02: więcej zadań): doszły komplet czterech rubryk, słowo z najwyżej 4 literami, nazwa z dwóch członów, podwójna litera, dwa złote stemple w rundzie i złoty stempel w Szkole. Dni wcześniejsze losują ze starej puli, żeby zadania z dnia, który już był, się nie zmieniły. Wykonalność sprawdzona na słownikach: przy każdej literze dnia są popularne słowa do każdego zadania (podwójna litera jest najrzadsza, na K i P to 1–2 słowa).
 
 ## Pula kategorii
 
@@ -146,6 +154,8 @@ Kategorie z marką, osobą publiczną albo tytułem (filmy, piosenkarze) odpadaj
 
 **Losowanie litery:** tylko litery, na które każda wylosowana rubryka ma co najmniej ok. 15 sensownych odpowiedzi. Ta sama kombinacja kategorii i litery wraca nie częściej niż co kilka miesięcy. Sprawdza to skrypt przy układaniu kalendarza. Ą, Ę, Ń, Y, Q, V i X odpadają z bębna, ale są na klawiaturze (Quito, Xalapa).
 
+**Litery bez powtórek (właściciel, 2026-12-02).** Od 3 grudnia 2026 litery dnia idą w cyklach po 16 dni: każda litera z `DAILY_LETTERS` raz na cykl, w kolejności z ziarna, a cykl nie zaczyna się literą z ostatnich 6 dni poprzedniego. Ta sama litera wraca więc najwcześniej po 7 dniach. Dni wcześniejsze zostały przy dawnym losowaniu (1 i 2 grudnia obie D), żeby zagrane dni się nie zmieniły. Pojedynek w Szkole nie losuje liter z ostatnich 8 pojedynków; gdy wylosowane rubryki zostawiają za mało liter, gra omija tylko najnowsze z nich (`calendar.ts`, `pickFresh`).
+
 ## Klawiatura
 
 - **Układ:** trzy rzędy QWERTY, rząd polskich liter, spacja, myślnik, Backspace i „gotowe”. Dodatkowo przytrzymanie „a” daje „ą”, jak na iPhonie.
@@ -168,6 +178,7 @@ Używamy tego samego serwera co statystyki Gluta (Vercel + Neon).
 - **Do statystyk trafiają tylko odpowiedzi przyjęte przez słownik**, z limitem zapytań na adres IP. Utrudnia to podbijanie liczników skryptem.
 - **Kolejka „to powinno się liczyć”:** odpowiedzi spoza słownika, przeglądane raz w tygodniu. Słowa z listy zakazanych odpadają automatycznie. Przegląd to stała praca właściciela; trzeba ją ułatwić skryptem (grupowanie, liczba zgłoszeń).
 - **Ranking dnia liczy nasz serwer:** percentyl dnia („lepiej niż 82% graczy dziś”), wspólny dla iOS i Androida, bez nicków i bez treści od graczy. Dzień w grze i dzień w rankingu jest ten sam.
+- **Wejście do rankingu tygodnia (od 2026-12-03):** kafelek „Ranking” obok przycisku Szkoły w menu oraz „Tablica wyników” po pojedynku. Bez zalogowania kafelek pokazuje krótką podpowiedź.
 - **Game Center i Play Games tylko na rekordy i serię dni.** Ich dzienne tablice mają własne godziny resetu: Play Games UTC-7, czyli 8:00 albo 9:00 w Polsce, a Game Center 00:00 UTC (`release-15`). Do rankingu dnia się nie nadają.
 - **Gra działa bez internetu.** Rundę zagraną offline gra zapisuje i liczy z tabeli dnia, gdy sieć wróci. Do rankingu trafia tylko wynik liczony z tabeli dnia. Funkcje zależne od daty muszą znieść cofnięcie zegara (`code-12`).
 - **Wyzwania przez link** wymagają universal links i app links (plik na domenie mkdev.com.pl). Gdy aplikacji nie ma, link prowadzi do sklepu, a wyzwanie czeka po instalacji (odroczony link) albo zostaje strona z wynikiem nadawcy.
@@ -280,11 +291,23 @@ Razem ok. 3–4 tygodni do sklepu.
 - **Kategorie specjalne:** w ok. 1/4 pojedynków Szkoły ostatnia kolumna jest specjalna (marki aut, zawody, sport, potrawy), tylko na literach z kilkoma znanymi odpowiedziami, nigdy w literze dnia.
 - **Reklamy już w 1.0:** poza rundą, z zakupem „Usuń reklamy” (przy akceptacji zlecenia nocy).
 
+## Decyzje z 2026-12-02 i 2026-12-03
+
+- **Zdrobnienie to to samo imię** (Darek = Dariusz): po jednym drugie liczy się jako powtórka (`data/name-diminutives.json`). Zdrobnienie na inną literę (Kuba, Gosia) jest osobnym wpisem z 1/10 popularności pełnego imienia.
+- **Rywala w Szkole widać w trakcie rundy:** co robi, nad którą rubryką myśli, jak mu idzie. Same punkty pod wynikiem to za mało.
+- **Bez muzyki:** po propozycji spokojnego motywu w menu i na wyniku gra została przy samych efektach.
+- **Ocena litery dnia w menu** jak u nauczyciela: czerwona cyfra w odręcznym kółku i skrót szkolny (dst, bdb, cel) obok kafelka litery, nie zdanie.
+- **Karta liter w dzienniku nazywa się „Litery dnia”**, bo pokazuje 16 liter dnia, nie cały alfabet.
+- **Statystyki: wariant A** bez identyfikatora i bez okna zgody, zbierane możliwie szeroko (odpowiedzi, rundy we wszystkich trybach, lejek, powroty, reklamy, zakup, udostępnianie, błędy).
+- **„Usuń reklamy”: 14,99 zł.** Konto AdMob na koncie studia, komunikat RODO z widocznym „Nie zgadzam się”.
+- **Tylko Polska:** dostępność aplikacji, zakup i ustawienia sklepów tylko w Polsce.
+- **Tylko iPhone** w 1.0 (build 7, `TARGETED_DEVICE_FAMILY = 1`): na iPadzie tryb zgodności. iPada można dodać w kolejnej wersji, odjąć po wydaniu już nie.
+
 ## Otwarte pytania do właściciela
 
 1. **Dzika rubryka:** punkty za zgodność z tłumem („pomyśl jak wszyscy”, rekomendacja) czy za rzadkość? Może też poczekać na 2. etap prototypu.
 2. Ostateczna nazwa i slug.
-3. Cena zakupu wyłączającego reklamy.
+3. ~~Cena zakupu wyłączającego reklamy.~~ 14,99 zł (2026-12-02).
 
 ## Zmiany po krytyce (2026-11-30)
 

@@ -38,6 +38,8 @@ interface Entry {
   a?: string[];
   p: number;
   z?: number;
+  t?: number;
+  ta?: Record<string, number>;
 }
 
 async function cached(name: string, fetcher: () => Promise<string>): Promise<string> {
@@ -153,6 +155,39 @@ async function countries(): Promise<Entry[]> {
     const e = out.get(n);
     if (e) e.p = p;
   }
+  // Hand tiers (data/country-tiers.json): sitelinks are nearly flat for states, the tier sets the share (dictionary.ts).
+  const tiers = JSON.parse(await readFile(resolve(GAME, 'data/country-tiers.json'), 'utf8')) as {
+    '3': string[];
+    '2': string[];
+    aliases: Record<string, number>;
+  };
+  const unknown = [...tiers['3'], ...tiers['2']].filter((n) => !out.has(n));
+  if (unknown.length) throw new Error(`country-tiers.json: not in the dictionary: ${unknown.join(', ')}`);
+  const both = tiers['3'].filter((n) => tiers['2'].includes(n));
+  if (both.length) throw new Error(`country-tiers.json: on two tiers: ${both.join(', ')}`);
+  // An alias that is another entry's name made two answers of one name ("Anglia" for Wielka Brytania and Anglia
+  // itself): the ghost could stamp both, one of them gold, and the player could only ever reach the first.
+  for (const e of out.values()) {
+    if (!e.a) continue;
+    e.a = e.a.filter((alias) => !out.has(alias));
+    if (!e.a.length) delete e.a;
+  }
+  for (const e of out.values()) {
+    e.t = tiers['3'].includes(e.n) ? 3 : tiers['2'].includes(e.n) ? 2 : 1;
+    const own = Object.entries(tiers.aliases).filter(([alias]) => e.a?.includes(alias));
+    if (own.length) e.ta = Object.fromEntries(own);
+  }
+  // A listed alias counts only on another letter, as the first spelling there (dictionary.ts, shareWeight).
+  const first = (x: string) => x.charAt(0).toLocaleLowerCase('pl');
+  for (const e of out.values()) {
+    for (const alias of Object.keys(e.ta ?? {})) {
+      const before = (e.a ?? []).filter((x) => first(x) === first(alias));
+      if (first(alias) === first(e.n) || before[0] !== alias) throw new Error(`country-tiers.json: alias ${alias} is not the first spelling of ${e.n} on its own letter`);
+    }
+  }
+  const aliases = new Set([...out.values()].flatMap((e) => Object.keys(e.ta ?? {})));
+  const stray = Object.keys(tiers.aliases).filter((a) => !aliases.has(a));
+  if (stray.length) throw new Error(`country-tiers.json: aliases not in the dictionary: ${stray.join(', ')}`);
   return finish(out);
 }
 

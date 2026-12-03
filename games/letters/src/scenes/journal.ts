@@ -11,6 +11,7 @@ import { sketchEllipse, sketchFill, sketchRect } from '../sketch.ts';
 import { CERT_H, CERT_W, certificateCard, formatAverage, gradeColor, monthLabel, shareCertificate } from '../certificate.ts';
 import { backButton } from './stats.ts';
 import { bannerHeight } from '../ads.ts';
+import { funnel, track } from '../stats.ts';
 
 const CELL = 90;
 const CELL_H = 100;
@@ -163,6 +164,7 @@ export class JournalScene extends Scene {
 
   private openCertificate(): void {
     if (this.overlay) return;
+    funnel('certificate');
     this.overlayKind = 'certificate';
     const res = this.game.pixelRatio;
     const view = this.view!;
@@ -184,6 +186,7 @@ export class JournalScene extends Scene {
     card.position.set((view.width - CERT_W * k) / 2, view.safe.top + 20);
     const share = button(tr('certShare'), res, () => {
       sfx(this.game.sound).share();
+      track('share', { w: 'cert' });
       void shareCertificate(this.game, this.sheet, asOf).catch(() => undefined);
     }, { width: 330, height: 96, fontSize: 34, color: '#e8742c' });
     const shut = button(tr('close'), res, () => close(), { width: 260, height: 96, fontSize: 34, color: '#24324a' });
@@ -193,11 +196,16 @@ export class JournalScene extends Scene {
     layer.addChild(dim, card, share, shut);
     this.addChild(layer);
     this.overlay = layer;
+    // The journal's own buttons stand where the card's buttons go: under the dim they showed through and mixed.
+    this.content.visible = false;
+    this.back.visible = false;
     void popIn(this.tweens, card, 0.35);
     haptics.tap();
     const close = () => {
       if (this.overlay !== layer) return;
       this.overlay = null;
+      this.content.visible = true;
+      this.back.visible = true;
       haptics.tap();
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));
@@ -207,6 +215,7 @@ export class JournalScene extends Scene {
   /** The alphabet card: the 16 letters of the day, each with its best grade, how often it came and when. */
   private openAlphabet(): void {
     if (this.overlay) return;
+    funnel('alphabet');
     this.overlayKind = 'alphabet';
     const res = this.game.pixelRatio;
     const view = this.view!;
@@ -262,11 +271,16 @@ export class JournalScene extends Scene {
     layer.addChild(dim, card, shut);
     this.addChild(layer);
     this.overlay = layer;
+    // The journal's own buttons stand where the card's buttons go: under the dim they showed through and mixed.
+    this.content.visible = false;
+    this.back.visible = false;
     void popIn(this.tweens, card, 0.35);
     haptics.tap();
     const close = () => {
       if (this.overlay !== layer) return;
       this.overlay = null;
+      this.content.visible = true;
+      this.back.visible = true;
       haptics.tap();
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));

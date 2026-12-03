@@ -45,6 +45,9 @@ export class Ads {
   private readonly bannerListeners = new Set<(height: number) => void>();
   /** Baner udawany w przeglądarce (playtesty): wysokość w punktach CSS. */
   private simulated = 0;
+  /** A real banner loads a moment after it is asked for, often mid-animation: the fake one waits as long. */
+  private simulatedDelay = 900;
+  private simulatedTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Powiadomienie o zmianie wysokości banera. Zwraca funkcję wypisującą. */
   onBanner(fn: (height: number) => void): () => void {
@@ -52,9 +55,13 @@ export class Ads {
     return () => this.bannerListeners.delete(fn);
   }
 
-  /** Playtesty w przeglądarce: udaje baner o danej wysokości, gdy gra go pokazuje. */
-  simulateBanner(height: number): void {
+  /**
+   * Browser playtests: fakes a banner of this height whenever the game shows one, after `delayMs` like a real banner
+   * that loads mid-animation (retro 2026-12-03: an instant fake hid a layout bug that only the phone showed).
+   */
+  simulateBanner(height: number, delayMs = 900): void {
     this.simulated = height;
+    this.simulatedDelay = delayMs;
   }
 
   private setBannerHeight(height: number): void {
@@ -100,8 +107,11 @@ export class Ads {
 
   async showBanner(): Promise<void> {
     if (!isNative() && this.simulated) {
+      if (this.bannerShown) return;
       this.bannerShown = true;
-      this.setBannerHeight(this.simulated);
+      clearTimeout(this.simulatedTimer);
+      if (this.simulatedDelay <= 0) this.setBannerHeight(this.simulated);
+      else this.simulatedTimer = setTimeout(() => this.bannerShown && this.setBannerHeight(this.simulated), this.simulatedDelay);
       return;
     }
     if (!this.available || !this.units || this.bannerShown || !this.m) return;
@@ -123,6 +133,7 @@ export class Ads {
   async hideBanner(): Promise<void> {
     if (!this.bannerShown) return;
     this.bannerShown = false;
+    clearTimeout(this.simulatedTimer);
     this.setBannerHeight(0);
     if (!isNative() || !this.m) return;
     try {
