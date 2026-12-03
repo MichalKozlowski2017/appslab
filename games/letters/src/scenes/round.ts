@@ -478,11 +478,15 @@ export class RoundScene extends Scene {
     });
   }
 
+  /** The clock of the warm-up round starts with the player's first move. */
+  private startWarmUp(): void {
+    if (this.mode.kind !== 'tutorial' || !this.landed || this.round.running || this.round.ended) return;
+    this.round.start();
+    this.timers.after(2.5, () => this.hideHint());
+  }
+
   private onKey(action: KeyAction): void {
-    if (this.mode.kind === 'tutorial' && this.landed && !this.round.running && !this.round.ended) {
-      this.round.start();
-      this.timers.after(2.5, () => this.hideHint());
-    }
+    this.startWarmUp();
     if (!this.round.running) return;
     if (this.keyHaptic) haptics.tap();
     if (action.kind === 'back') {
@@ -608,6 +612,8 @@ export class RoundScene extends Scene {
   }
 
   private onFinish(): void {
+    // The warm-up clock waits for the first letter; leaving the round must work before it, too.
+    this.startWarmUp();
     if (!this.round.running) return;
     if (!this.finishArmed) {
       this.finishArmed = true;

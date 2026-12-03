@@ -33,8 +33,8 @@ const NO_ADS_LINK_GAP = 20;
 /** Side of a menu tile (training, list, stats, settings). */
 const TILE = 146;
 /** The School button and the leaderboard tile right of it, as one row. */
-const SCHOOL_W = 476;
-const BOARD = 116;
+const SCHOOL_W = 488;
+const BOARD = 104;
 const SCHOOL_GAP = 20;
 
 /** Start screen: the letter of the day, ranked play, training, streak, stats and settings. */
@@ -394,8 +394,7 @@ export class MenuScene extends Scene {
 
   /** The system leaderboard; a player who is not signed in gets a note in the line under the School button instead. */
   private async showBoard(): Promise<void> {
-    track('social', { w: 'leaderboard' });
-    if ((await gameServices.show('weekly')) || this.destroyed || this.boardNote) return;
+    if (this.boardNote) return;
     this.boardNote = true;
     const hint = this.rankedHint;
     const before = hint.text;
@@ -403,6 +402,15 @@ export class MenuScene extends Scene {
       hint.text = value;
       fitText(hint, 620);
     };
+    if (!gameServices.available) say(tr('leaderboardWait'));
+    const ok = (await gameServices.connect()) && (await gameServices.show('weekly'));
+    track('social', { w: 'leaderboard', ok });
+    if (this.destroyed) return;
+    if (ok) {
+      say(before);
+      this.boardNote = false;
+      return;
+    }
     say(tr(platformName() === 'android' ? 'leaderboardOffAndroid' : 'leaderboardOffIos'));
     this.timers.after(4, () => {
       say(before);

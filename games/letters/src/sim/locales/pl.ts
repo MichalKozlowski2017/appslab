@@ -113,6 +113,7 @@ export const PL: Record<string, string> = {
   weeklyBest: 'Rekord tygodnia: {v} pkt',
   leaderboard: 'Tablica wyników',
   leaderboardMenu: 'Ranking',
+  leaderboardWait: 'Łączę z rankingiem…',
   leaderboardOffIos: 'Ranking wymaga połączenia z Game Center',
   leaderboardOffAndroid: 'Ranking wymaga połączenia z Grami Play',
   noClock: 'bez zegara',

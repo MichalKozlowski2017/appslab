@@ -16,7 +16,7 @@ const BUTTON_H = 116;
 
 /**
  * First launch only: what the game is, shown on a filled sheet, before the warm-up round. Without it the game opened
- * straight in a round, which surprised the owner (2026-12-03). No banner here, so the consent forms wait for the menu.
+ * straight in a round, which surprised the owner (2026-12-03). No banner here, so the consent forms wait for the summary of that round.
  */
 export class WelcomeScene extends Scene {
   readonly id = 'welcome';
