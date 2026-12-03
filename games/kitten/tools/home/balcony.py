@@ -1,0 +1,229 @@
+"""The balcony: railing, awning, a bench with pots, what grows in them, a hammock, and the tools used there."""
+import math
+
+import numpy as np
+
+from kit import *  # noqa: F403
+
+WIDE = 3.26
+LEAF, LEAF_LIGHT, SOIL = "#6fb07a", "#a5d68f", "#9a6a4a"
+
+
+def leaf_shape(ln, w, bend=0.5, rows=6, fold=0.012):
+    """A leaf that grows from the origin upwards and leans towards +z. Two-sided."""
+    verts = []
+    for j in range(rows + 1):
+        t = j / rows
+        half = w * math.sin(min(1, t * 1.02) ** 0.8 * math.pi) + 0.002
+        a = t * bend * 1.5
+        for s, lift in ((-1, fold), (0, 0), (1, fold)):
+            verts.append((s * half, ln * t * math.cos(a * 0.6), ln * t * math.sin(a * 0.7) + lift * math.sin(t * 3)))
+    front = [(j * 3 + k, j * 3 + k + 1, j * 3 + k + 4, j * 3 + k + 3) for j in range(rows) for k in range(2)]
+    v = np.array(verts)
+    return join([Shape(v, front), Shape(v - (0, 0, 0.003), [f[::-1] for f in front])])
+
+
+def flower(p, x, y, z, r, petals, heart="#ffd05a", n=6, node=None, tilt=-25):
+    for i in range(n):
+        a = i * 2 * math.pi / n
+        p.add(egg(r * 0.42, r * 0.62, r * 0.16, 7, 4).move(0, r * 0.6, 0).turn(z=math.degrees(a)).turn(x=tilt).move(x, y, z), petals, node=node, ao=0, crease=180)
+    p.add(egg(r * 0.36, r * 0.36, r * 0.24, 8, 5).turn(x=tilt).move(x, y, z + r * 0.06), heart, node=node, ao=0, crease=180)
+
+
+def railing():
+    p = Prop("railing", wall=True)
+    p.add(box(WIDE, 0.07, 0.11, 0.03, 2).move(0, 0.86, 0), WOOD)
+    p.add(box(WIDE, 0.06, 0.07, 0.02, 1).move(0, 0.08, 0), MILK)
+    for i in range(-2, 3):
+        x = i * WIDE / 4 * 0.985
+        p.add(box(0.09, 0.88, 0.09, 0.03, 1).move(x, 0, 0), MILK)
+        p.add(egg(0.06, 0.06, 0.06, 14, 10).move(x, 0.965, 0), MILK, True, ao=0)
+    n = 20
+    for i in range(n):
+        x = (i + 0.5) / n * WIDE - WIDE / 2
+        if min(abs(x - k * WIDE / 4 * 0.985) for k in range(-2, 3)) < 0.07:
+            continue
+        p.add(lathe([(0, 0.12), (0.018, 0.12), (0.018, 0.3), (0.034, 0.42, 0.03), (0.018, 0.56), (0.018, 0.87), (0, 0.87)], 8, 1).move(x, 0, 0), MILK)
+    # Boxes of flowers hang on the rail.
+    for cx, tones in ((-0.95, ("#ff8f9c", "#ffc1cc")), (1.0, ("#b9a4e6", "#fff3d8"))):
+        p.add(slab(0.72, 0.17, 0.18, 0.05, 0.02, 4, 2).move(cx, 0.69, 0.14), "#7fc8bd")
+        rng = np.random.default_rng(int(cx * 10 + 20))
+        for i in range(9):
+            x = cx - 0.31 + i * 0.0775
+            p.add(egg(0.07, 0.06, 0.065, 9, 6).move(x, 0.88 + 0.02 * rng.random(), 0.14 + 0.04 * (rng.random() - 0.5)), (LEAF, LEAF_LIGHT), ao=0.4, crease=180)
+        for i in range(6):
+            flower(p, cx - 0.28 + i * 0.112, 0.925 + 0.035 * rng.random(), 0.2 + 0.03 * rng.random(), 0.042, tones[i % 2])
+    return p
+
+
+def awning():
+    """Striped cloth on the wall above. y = 0 is the lower edge of its scalloped front."""
+    p = Prop("awning", floor=False)
+    stripes = 10
+    w = WIDE / stripes
+    for i in range(stripes):
+        x = -WIDE / 2 + (i + 0.5) * w
+        color = "#ff9f8d" if i % 2 else "#fff6ea"
+        top = Shape([(x - w / 2, 0.62, -0.5), (x + w / 2, 0.62, -0.5), (x + w / 2, 0.17, 0.3), (x - w / 2, 0.17, 0.3)], [(0, 3, 2, 1), (0, 1, 2, 3)])
+        p.add(top, color, ao=0, edge=0)
+        a = np.linspace(0, math.pi, 9)
+        edge = np.concatenate([np.array([[w / 2, 0.16], [-w / 2, 0.16]]), np.stack([-w / 2 * np.cos(a), 0.075 - 0.075 * np.sin(a)], -1)])
+        p.add(badge(edge[::-1], 0.012, 0.003, back=True).move(x, 0.01, 0.3), color, ao=0)
+    p.add(tube([(-WIDE / 2, 0.175, 0.3), (WIDE / 2, 0.175, 0.3)], 0.02, 10), WOOD, ao=0)
+    return p
+
+
+def plant_bench():
+    p = Prop("plant-bench")
+    for z in (-0.1, 0.1):
+        p.add(slab(1.62, 0.045, 0.18, 0.05, 0.015, 4, 2).move(0, 0.4, z), WOOD)
+    for x in (-0.66, 0.66):
+        for z in (-0.12, 0.12):
+            p.add(tube([(x, 0.4, z), (x * 1.06, 0.0, z * 1.2)], 0.026, 9), WOOD_DEEP)
+        p.add(box(0.05, 0.05, 0.28, 0.015, 1).move(x, 0.34, 0), WOOD_DEEP)
+    p.add(box(1.3, 0.04, 0.05, 0.015, 1).move(0, 0.2, 0), WOOD_DEEP)
+    # A crate with bulbs and little tools below.
+    p.add(slab(0.4, 0.15, 0.24, 0.03, 0.012, 3, 1).move(-0.34, 0.0, 0.02), HONEY_LIGHT)
+    for i in range(5):
+        p.add(egg(0.04, 0.045, 0.04, 9, 7, 0.6).move(-0.48 + i * 0.07, 0.16, 0.02 + 0.03 * (i % 2)), ["#e9b7a0", "#c9a2d6"][i % 2], crease=180)
+    return p
+
+
+def pot(name, tone, rim):
+    """Stands on y = 0; the soil is at y = 0.2."""
+    p = Prop(name)
+    b = p.add(lathe([(0, 0), (0.115, 0, 0.02), (0.158, 0.17, 0.015), (0.178, 0.175, 0.01), (0.178, 0.232, 0.014), (0.15, 0.232, 0.008), (0.146, 0.19), (0, 0.19)], 28, 2), tone, True)
+    face = Prop("face")
+    cat_face(face, 0, 0.1, 0, 0.21, sleepy=True)
+    for q in face.parts:
+        p.add(stick(q["s"], b), q["c"][0], ao=0)
+    p.add(lathe([(0.152, 0.176), (0.181, 0.176, 0.006), (0.181, 0.23, 0.012), (0.152, 0.23, 0.006)], 28, 2), rim, True, ao=0.3)
+    p.add(lathe([(0, 0.19), (0.146, 0.192), (0.08, 0.212), (0, 0.216)], 18, 1).warp(lambda x, y, z: (x, y + 0.005 * np.sin(x * 70) * np.cos(z * 65), z)), SOIL, crease=180)
+    return p
+
+
+def sprout():
+    p = Prop("sprout", floor=False)
+    p.add(tube(spline([(0, 0, 0), (0.004, 0.05, 0), (0, 0.1, 0.004)], 3), 0.009, 7), LEAF_LIGHT)
+    for s in (-1, 1):
+        p.add(egg(0.05, 0.012, 0.03, 12, 7).move(0.045, 0, 0).turn(z=24).turn(y=0 if s > 0 else 180).move(0, 0.098, 0), (LEAF, LEAF_LIGHT), ao=0, crease=180)
+    return p
+
+
+def grass():
+    """Cat grass: a thick tuft of blades."""
+    p = Prop("grass", floor=False)
+    rng = np.random.default_rng(4)
+    for i in range(38):
+        r = 0.115 * math.sqrt((i + 0.5) / 38)
+        a = i * 2.4
+        ln = 0.3 + 0.13 * rng.random() - r * 0.5
+        blade = leaf_shape(ln, 0.011, 0.25 + r * 4, 5, 0.004).turn(y=math.degrees(-a) + 90).move(r * math.cos(a), 0, r * math.sin(a))
+        p.add(blade, lambda v, c=rgb(["#7cc36f", "#93d47e", "#68b368"][i % 3]), c2=rgb("#c4ec9f"): c + (c2 - c) * np.clip(v[:, 1:2] / 0.4, 0, 1), ao=0.6, edge=0, crease=180)
+    p.pivot("bloom", 0, 0.3, 0)
+    for i in range(7):
+        a = i * 2.4
+        x, z = 0.07 * math.cos(a), 0.07 * math.sin(a)
+        p.add(tube([(x, 0.1, z), (x * 1.5, 0.44, z * 1.5)], 0.005, 5), "#b9dc8a", node="bloom", ao=0)
+        for k in range(4):
+            p.add(egg(0.014, 0.024, 0.014, 7, 5).move(x * 1.5 + (0.011 if k % 2 else -0.011), 0.43 + k * 0.022, z * 1.5), "#f0dc8c", node="bloom", ao=0, crease=180)
+    return p
+
+
+def catnip():
+    p = Prop("catnip", floor=False)
+    rng = np.random.default_rng(8)
+    tips = []
+    for i in range(8):
+        a = i * 2.4
+        r = 0.02 + 0.085 * (i / 8)
+        h = 0.33 - 0.09 * (i / 8)
+        top = (r * 2.0 * math.cos(a), h, r * 2.0 * math.sin(a))
+        p.add(tube([(r * 0.6 * math.cos(a), 0, r * 0.6 * math.sin(a)), top], 0.008, 6), LEAF, ao=0.5)
+        tips.append(top)
+        for k in range(4):
+            t = 0.3 + k * 0.22
+            for s in (0, 180):
+                lf = egg(0.048 - k * 0.005, 0.009, 0.034 - k * 0.004, 7, 4).move(0.046 - k * 0.004, 0, 0).turn(z=18).turn(y=s + k * 90 + i * 30)
+                p.add(lf.move(top[0] * t * 0.9, h * t, top[2] * t * 0.9), ["#86c79a", "#9ad7a8", "#79bb92"][(i + k) % 3], ao=0.5, crease=180)
+    p.pivot("bloom", 0, 0.3, 0)
+    for x, y, z in tips:
+        for k in range(5):
+            ring_ = 0.024 - k * 0.004
+            for j in range(4):
+                a = j * math.pi / 2 + k * 0.7
+                p.add(egg(0.015, 0.017, 0.015, 5, 4).move(x + ring_ * math.cos(a), y + 0.012 + k * 0.024, z + ring_ * math.sin(a)), ["#a98be0", "#c2a8f0"][(j + k) % 2], node="bloom", ao=0, crease=180)
+    return p
+
+
+def sunflower():
+    p = Prop("sunflower", floor=False)
+    p.add(tube(spline([(0, 0, 0), (0.012, 0.2, -0.005), (0, 0.42, 0.0), (0.0, 0.52, 0.02)], 4), 0.014, 9), LEAF)
+    for y, s, a in ((0.12, 0.085, 20), (0.2, 0.09, 200), (0.3, 0.075, 320), (0.36, 0.065, 130)):
+        p.add(egg(s, 0.011, s * 0.62, 14, 8).move(s * 0.95, 0, 0).turn(z=14).turn(y=a).move(0.006, y, 0), (LEAF, LEAF_LIGHT), ao=0.4, crease=180)
+    p.add(egg(0.05, 0.05, 0.035, 12, 8).turn(x=-12).move(0, 0.545, 0.02), LEAF_LIGHT, ao=0, crease=180)
+    p.pivot("bloom", 0, 0.55, 0.03)
+    for row, (n, r, ln, tone) in enumerate(((15, 0.085, 0.085, "#ffc23d"), (13, 0.075, 0.07, "#ffd766"))):
+        for i in range(n):
+            a = (i + row * 0.5) * 360 / n
+            p.add(egg(0.024, ln * 0.62, 0.009, 8, 6, 0.6).move(0, r + ln * 0.35, 0).turn(z=a).turn(x=-12).move(0, 0.55, 0.045 + row * 0.01), tone, node="bloom", ao=0, crease=180)
+    p.add(egg(0.088, 0.088, 0.034, 18, 12).turn(x=-12).move(0, 0.55, 0.06), ("#8a5536", "#a36b42"), node="bloom", ao=0, crease=180)
+    face = Prop("face")
+    cat_face(face, 0, 0, 0, 0.13, "#4c2c1c", sleepy=True)
+    for q in face.parts:
+        p.add(q["s"].turn(x=-12).move(0, 0.552, 0.097), q["c"][0] if len(q["c"]) else DARK, node="bloom", ao=0)
+    return p
+
+
+def hammock():
+    """A cat's hammock in a wooden frame; the cloth's middle is at y = 0.3."""
+    p = Prop("hammock")
+    for s in (-1, 1):
+        p.add(tube([(s * 0.47, 0.0, -0.26), (s * 0.4, 0.52, 0), (s * 0.47, 0.0, 0.26)], 0.024, 9), WOOD)
+        p.add(egg(0.035, 0.035, 0.035, 12, 9).move(s * 0.4, 0.535, 0), HONEY, True)
+    p.add(tube([(-0.43, 0.2, 0.17), (0.43, 0.2, 0.17)], 0.016, 8), WOOD_DEEP)
+    p.add(tube([(-0.43, 0.2, -0.17), (0.43, 0.2, -0.17)], 0.016, 8), WOOD_DEEP)
+    nx, nz = 18, 8
+    verts = []
+    for i in range(nx + 1):
+        u = i / nx * 2 - 1
+        for j in range(nz + 1):
+            w = j / nz * 2 - 1
+            narrow = 0.06 + 0.2 * math.sqrt(max(0, 1 - u ** 4))
+            verts.append((u * 0.39, 0.5 - 0.22 * math.sqrt(max(0, 1 - u * u)) + 0.085 * w * w * (1 - u * u), w * narrow))
+    quads = [(i * (nz + 1) + j, i * (nz + 1) + j + 1, (i + 1) * (nz + 1) + j + 1, (i + 1) * (nz + 1) + j) for i in range(nx) for j in range(nz)]
+    v = np.array(verts)
+    tone = faces(lambda c: pick((np.floor((c[:, 0] + 2) / 0.087) % 2).astype(bool), "#7fc8bd", "#fff6ea"))
+    p.add(Shape(v, quads), tone, ao=0.4, edge=0, crease=180)
+    p.add(Shape(v - (0, 0.012, 0), [q[::-1] for q in quads]), tone, ao=0.4, edge=0, crease=180)
+    return p
+
+
+def watering_can():
+    p = Prop("watering-can")
+    b = p.add(lathe([(0, 0), (0.115, 0, 0.02), (0.1, 0.17, 0.02), (0.085, 0.18, 0.01), (0.08, 0.165), (0, 0.16)], 28, 3), "#7fc8bd", True)
+    p.add(tube(spline([(0.09, 0.05, 0), (0.16, 0.09, 0), (0.22, 0.18, 0), (0.245, 0.215, 0)], 4), lambda t: 0.03 - 0.013 * t, 10), "#7fc8bd", True)
+    p.add(lathe([(0, 0), (0.02, 0), (0.048, 0.035, 0.006), (0.044, 0.044, 0.006), (0, 0.05)], 18, 2).turn(z=-50).move(0.24, 0.21, 0), HONEY, True)
+    p.add(tube(spline([(-0.1, 0.05, 0), (-0.185, 0.08, 0), (-0.19, 0.17, 0), (-0.09, 0.215, 0), (0.06, 0.2, 0), (0.075, 0.175, 0)], 4), 0.015, 9), HONEY, True)
+    p.add(stick(badge(heart(0.085), 0.012, 0.006).move(-0.005, 0.085, 0.12), b), CORAL, True, ao=0)
+    return p
+
+
+def bubble_bottle():
+    """Soap bubbles: a bottle, its wand and three bubbles."""
+    p = Prop("icon-bubble-bottle")
+    b = p.add(lathe([(0, 0), (0.07, 0, 0.018), (0.07, 0.14, 0.03), (0.04, 0.175, 0.01), (0.04, 0.2, 0.005), (0, 0.2)], 26, 3), "#ff9fb4", True)
+    p.add(stick(badge(star(0.085), 0.012, 0.006).move(0, 0.075, 0.075), b), HONEY, True, ao=0)
+    p.add(tube([(0, 0.18, 0), (0.05, 0.31, 0)], 0.01, 7), "#8f7fd0", True)
+    p.add(ring(0.042, 0.011, 22, 8).turn(x=90).move(0.068, 0.355, 0), "#8f7fd0", True)
+    for x, y, r, c in ((-0.085, 0.3, 0.05, "#d3efff"), (-0.03, 0.41, 0.034, "#ffe0f0"), (-0.14, 0.4, 0.024, "#e5ddff")):
+        p.add(egg(r, r, r, 18, 12).move(x, y, 0), (c, "#ffffff"), True, ao=0)
+    return p
+
+
+PROPS = {
+    "railing": railing, "awning": awning, "plant-bench": plant_bench,
+    "pot-coral": lambda: pot("pot-coral", CORAL_LIGHT, CORAL), "pot-mint": lambda: pot("pot-mint", "#bfe7da", MINT_DEEP), "pot-honey": lambda: pot("pot-honey", "#ffe0a3", HONEY),
+    "sprout": sprout, "grass": grass, "catnip": catnip, "sunflower": sunflower,
+    "hammock": hammock, "watering-can": watering_can, "icon-bubble-bottle": bubble_bottle,
+}

@@ -1,3 +1,4 @@
+import { pick, sow, water } from './garden.ts';
 import { Rng } from '@appslab/core';
 import {
   bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wants, wash, willEat,
@@ -262,6 +263,7 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'window-seat', piece: 'window-seat', price: FURNITURE['window-seat'].price },
   { slot: 'garland', piece: 'garland', price: FURNITURE.garland.price },
   { slot: 'feeder', piece: 'feeder', price: FURNITURE.feeder.price },
+  { slot: 'hammock', piece: 'hammock', price: FURNITURE.hammock.price },
   { slot: 'cat-tree', piece: 'cat-tree-castle', price: FURNITURE['cat-tree-castle'].price },
   { slot: 'sofa', piece: 'sofa-honey', price: FURNITURE['sofa-honey'].price },
   { slot: 'bed', piece: 'bed-honey', price: FURNITURE['bed-honey'].price },
@@ -344,6 +346,13 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
       count(life, 'scoop');
     }
     advance(10);
+  }
+  if (p.cleans) {
+    for (const pot of life.garden) {
+      if (pick(life, pot)) count(life, 'plant');
+      if (!pot.plant) sow(pot, 'sunflower');
+    }
+    water(life.garden);
   }
   // The morning gift is answered on the first visit of a day.
   if (!run.visits.some((v) => v.day === day)) count(life, 'gift');

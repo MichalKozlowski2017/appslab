@@ -2,12 +2,14 @@ import type { Activity } from './mind.ts';
 import type { Spot } from './walker.ts';
 
 /** The flat, from left to right. The living room is the origin of the world. */
-export const ROOMS = ['bath', 'kitchen', 'living', 'bedroom'] as const;
+export const ROOMS = ['bath', 'kitchen', 'living', 'bedroom', 'balcony'] as const;
 export type RoomId = (typeof ROOMS)[number];
+/** Rooms with wallpaper and a ceiling. */
+export type InnerRoom = Exclude<RoomId, 'balcony'>;
 /** Distance between the middles of neighbouring rooms. */
 export const PITCH = 3.4;
 export const roomX = (room: RoomId): number => (ROOMS.indexOf(room) - 2) * PITCH;
-export const roomAt = (x: number): RoomId => ROOMS[Math.min(3, Math.max(0, Math.round(x / PITCH) + 2))]!;
+export const roomAt = (x: number): RoomId => ROOMS[Math.min(ROOMS.length - 1, Math.max(0, Math.round(x / PITCH) + 2))]!;
 export const WALL_Z = -1.9;
 /** The low table in the living room, where the kitten must not be. */
 export const TABLE = { x: 0.64, z: -0.98, width: 1.02, depth: 0.5, top: 0.3 };
@@ -17,7 +19,8 @@ export type PropId =
   | 'bowl-water' | 'counter' | 'fridge' | 'food-bag' | 'food-bag-torn' | 'wall-shelf'
   | 'litter-box' | 'washer' | 'bathtub' | 'paper-holder' | 'cabinet' | 'laundry-basket'
   | 'wall-clock' | 'cat-shelf' | 'rug-cat' | 'garland' | 'feeder' | 'window-seat' | 'pendant' | 'bubbles'
-  | 'bed' | 'pet-bed' | 'tunnel' | 'wardrobe' | 'nightstand' | 'robot' | 'armchair';
+  | 'bed' | 'pet-bed' | 'tunnel' | 'wardrobe' | 'nightstand' | 'robot' | 'armchair'
+  | 'railing' | 'awning' | 'plant-bench' | 'pot-coral' | 'pot-mint' | 'pot-honey' | 'watering-can' | 'hammock';
 
 export interface Placed { id: PropId; room: RoomId; x: number; y: number; z: number; turn: number; size: [number, number, number] }
 
@@ -59,6 +62,14 @@ export const PROPS: readonly Placed[] = [
   prop('tunnel', 'bedroom', 0.15, -0.28, [1, 0.45, 0.45]),
   prop('rug-cat', 'bedroom', 0.05, 0.1, [1.47, 0.02, 1.18], 0.03),
   prop('robot', 'bedroom', 1.1, -0.45, [0.56, 0.13, 0.56]),
+  prop('railing', 'balcony', 0, WALL_Z + 0.1, [3.26, 1.02, 0.31]),
+  prop('awning', 'balcony', 0, WALL_Z + 0.5, [3.28, 0.61, 0.82], 2.5),
+  prop('plant-bench', 'balcony', -0.5, -1.42, [1.62, 0.45, 0.38]),
+  prop('pot-coral', 'balcony', -1.04, -1.42, [0.36, 0.23, 0.36], 0.445),
+  prop('pot-mint', 'balcony', -0.5, -1.42, [0.36, 0.23, 0.36], 0.445),
+  prop('pot-honey', 'balcony', 0.04, -1.42, [0.36, 0.23, 0.36], 0.445),
+  prop('watering-can', 'balcony', 0.62, -1.5, [0.51, 0.27, 0.36]),
+  prop('hammock', 'balcony', 1.06, -0.95, [0.99, 0.59, 0.56], 0, -0.25),
 ];
 
 export type StationId =
@@ -66,7 +77,8 @@ export type StationId =
   | 'sofa' | 'tree-low' | 'tree-mid' | 'tree-top' | 'post' | 'carton' | 'sofa-side' | 'table'
   | 'water' | 'counter' | 'tap' | 'fridge' | 'bag'
   | 'litter' | 'washer' | 'washer-top' | 'paper' | 'tub'
-  | 'bed' | 'wardrobe' | 'cat-bed' | 'robot';
+  | 'bed' | 'wardrobe' | 'cat-bed' | 'robot'
+  | 'view' | 'hammock';
 
 /** Something in the flat the kitten uses by itself. */
 export interface Station {
@@ -121,6 +133,8 @@ export const STATIONS: readonly Station[] = [
   station('tunnel', 'bedroom', 'fun', [0.15, 0.02, -0.28], [0.15, 0.13], 1.45, ['loaf'], 8, { needs: 'tunnel', tight: true }),
   station('robot', 'bedroom', 'fun', [1.1, 0.13, -0.45], [0.7, -0.2], 0, ['sit'], 14),
   station('cat-bed', 'bedroom', 'nap', [-1.0, 0.12, -0.52], [-0.45, -0.3], 0.3, ['loaf', 'sleep'], 18),
+  station('view', 'balcony', 'fun', [0.36, 0, -0.85], [0.36, -0.82], back, ['watch'], 9),
+  station('hammock', 'balcony', 'nap', [1.06, 0.31, -0.95], [0.5, -0.45], 0.1, ['loaf', 'sleep'], 18, { needs: 'hammock' }),
 ];
 
 export const stationOf = (id: StationId): Station => STATIONS.find((s) => s.id === id)!;

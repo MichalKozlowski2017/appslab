@@ -2,12 +2,12 @@ import type { Rng } from '@appslab/core';
 import { type RoomId, stationOf, type StationId } from './home.ts';
 import { build, type Life } from './life.ts';
 
-type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet' | 'photo';
-type Seat = Extract<StationId, 'sofa' | 'tree-top' | 'carton' | 'bed' | 'washer-top' | 'fridge' | 'wardrobe' | 'piano' | 'aquarium' | 'tunnel' | 'cat-shelf' | 'window-seat'>;
+type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet' | 'photo' | 'bubbles';
+type Seat = Extract<StationId, 'sofa' | 'tree-top' | 'carton' | 'bed' | 'washer-top' | 'fridge' | 'wardrobe' | 'piano' | 'aquarium' | 'tunnel' | 'cat-shelf' | 'window-seat' | 'hammock'>;
 export type WishId = Play | Seat;
 
-const PLAYS: Record<Play, RoomId> = { wand: 'living', laser: 'living', ball: 'living', mouse: 'bedroom', hide: 'bedroom', brush: 'bath', trick: 'kitchen', treat: 'kitchen', wet: 'kitchen', photo: 'living' };
-const SEATS: readonly Seat[] = ['sofa', 'tree-top', 'carton', 'bed', 'washer-top', 'fridge', 'wardrobe', 'piano', 'aquarium', 'tunnel', 'cat-shelf', 'window-seat'];
+const PLAYS: Record<Play, RoomId> = { wand: 'living', laser: 'living', ball: 'living', mouse: 'bedroom', hide: 'bedroom', brush: 'bath', trick: 'kitchen', treat: 'kitchen', wet: 'kitchen', photo: 'living', bubbles: 'balcony' };
+const SEATS: readonly Seat[] = ['sofa', 'tree-top', 'carton', 'bed', 'washer-top', 'fridge', 'wardrobe', 'piano', 'aquarium', 'tunnel', 'cat-shelf', 'window-seat', 'hammock'];
 export const WISH_PAY = 2;
 /** The first visit of the day has two wishes, a later one has the third. */
 const NEXT_AFTER = [4 * 60_000, 3 * 3_600_000, 12 * 3_600_000] as const;

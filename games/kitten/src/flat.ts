@@ -14,7 +14,7 @@ import { CEILING, Gadgets } from './gadgets.ts';
 import { Garland } from './garland.ts';
 import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
-import { PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
+import { type InnerRoom, PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
 import { skyAt, type View } from './sim/weather.ts';
 import { Sunlight } from './sunlight.ts';
 import { contact, corners, floor, glowing, type Ground, lamplight, rug, wall } from './surfaces.ts';
@@ -25,12 +25,13 @@ const STYLES: Record<RoomId, Style> = {
   living: { board: '#fff5ea', groove: '#e8cdb4', floor: 'planks', tint: [29, 62], rug: ['#ea8577', '#f79d8e', '#fff6ea', '#ffc3b0', '#fff6ea'] },
   kitchen: { board: '#fff8ea', groove: '#d8d2bb', floor: 'checks', tint: [160, 34], rug: ['#e9b25c', '#ffd27a', '#fff6ea', '#ffe2a6', '#fff6ea'] },
   bath: { board: '#f5fcff', groove: '#bcd9e6', floor: 'tiles', tint: [200, 46], rug: ['#6fb7d1', '#8fcbe0', '#f4fbff', '#b5deed', '#f4fbff'] },
+  balcony: { board: '#fff8ea', groove: '#d8d2bb', floor: 'deck', tint: [27, 48], rug: ['#6fae74', '#8fcb86', '#f7fff0', '#b4e0a0', '#f7fff0'] },
   bedroom: { board: '#fbf6ff', groove: '#cbbbe2', floor: 'planks', tint: [24, 44], rug: ['#9b86cc', '#b5a1e0', '#fbf6ff', '#cdbcec', '#fbf6ff'] },
 };
 
 /** Furniture the shop can change, and what is not there until it is bought. */
 const SLOTS = [...new Set(Object.values(FURNITURE).map((f) => f.slot))] as PropId[];
-const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat'] as const;
+const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat', 'hammock'] as const;
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
@@ -40,20 +41,26 @@ const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: numbe
 };
 
 /** Warm light turns blue tiles grey, so the bathroom has whiter lamps. */
-const LAMPS: Record<RoomId, string> = { living: '#ffdfb4', kitchen: '#ffe6c6', bath: '#fff4ee', bedroom: '#ffe0c8' };
+const LAMPS: Record<RoomId, string> = { living: '#ffdfb4', kitchen: '#ffe6c6', bath: '#fff4ee', bedroom: '#ffe0c8', balcony: '#ffd9b0' };
 const WINDOW_Y = 2.06;
 const WINDOWS = [{ room: 'living', x: -0.36, cloth: '#ff9f8d' }, { room: 'bedroom', x: 0.42, cloth: '#b9a4e6' }] as const;
 
 interface Prop { placed: Placed; model: Object3D; box: Box3 }
 
-/** Four rooms side by side, their furniture, and the light of the real time of day. */
+/** The wide view behind the balcony. Its lower edge is hidden by the floor. */
+const PANORAMA = { width: 5.9, height: 6.64, y: 1.72, z: WALL_Z - 1.7 };
+/** Outer wall of the house. */
+const PLASTER = '#ffe9d2';
+
+/** Five rooms side by side, their furniture, and the light of the real time of day. */
 export class Flat {
   private readonly props = new Map<PropId, Prop>();
   private readonly sun = new DirectionalLight('#fff0d6', 2.1);
   private readonly sky = new HemisphereLight('#fffaf3', '#ffd9bd', 1.35);
   private readonly garden = new MeshBasicMaterial({ toneMapped: false });
+  private readonly panorama = new MeshBasicMaterial({ toneMapped: false });
   private readonly sunlight: Sunlight[] = [];
-  private readonly weather: Precipitation;
+  private readonly weather: Precipitation[];
   /** Ceiling lamps, only in the evening. */
   private readonly glow = [glowing('#ffc27c'), glowing('#8a6340')] as const;
   private readonly gadgets: Gadgets;
@@ -103,17 +110,32 @@ export class Flat {
       group.position.x = roomX(room);
       const carpet = rug(style.rug, room === 'living' ? 1.28 : 1.02);
       this.rugs.set(room, carpet);
-      group.add(floor(style, rng), corners(), lamplight(...this.glow), panelling(style), carpet);
-      this.rooms.set(room, group);
-      this.paper(room, DEFAULT_WALL[room]);
+      const ground = floor(style, rng);
+      group.add(ground, carpet);
       scene.add(group);
+      this.rooms.set(room, group);
+      if (room === 'balcony') {
+        // The boards go on behind the wall at the end of the flat.
+        const beyond = ground.clone();
+        beyond.position.x = PITCH;
+        group.add(beyond, partition(style, PLASTER), lamplight(null, this.glow[1]));
+        continue;
+      }
+      group.add(corners(), lamplight(...this.glow), panelling(style));
+      this.paper(room, DEFAULT_WALL[room]);
     }
-    const end = partition(STYLES.bedroom, WALLS.lilac[1]);
-    end.position.x = roomX('bedroom') + PITCH;
-    scene.add(end);
+    const end = partition(STYLES.balcony, PLASTER);
+    end.position.x = roomX('balcony') + PITCH;
+    const { width, height, y, z } = PANORAMA;
+    const garden = new Mesh(new PlaneGeometry(width, height), this.panorama);
+    garden.position.set(roomX('balcony'), y, z);
+    scene.add(end, garden);
     for (const { room, x, cloth } of WINDOWS) this.addWindow(room, x, cloth);
-    this.weather = new Precipitation(rng, WINDOWS.map(({ room, x }) => [roomX(room) + x, WINDOW_Y, WALL_Z + 0.02]));
-    scene.add(this.weather.points);
+    this.weather = [
+      new Precipitation(rng, WINDOWS.map(({ room, x }) => [roomX(room) + x, WINDOW_Y, WALL_Z + 0.02])),
+      new Precipitation(rng, [[roomX('balcony'), 1.6, WALL_Z - 0.35]], { x: 2, y: 1.9, count: 190 }),
+    ];
+    scene.add(...this.weather.map((w) => w.points));
     this.place(table(TABLE.width, TABLE.depth, TABLE.top), 'living', TABLE.x, TABLE.z);
   }
 
@@ -168,7 +190,7 @@ export class Flat {
 
   /** Puts up what the player has chosen in the shop. */
   async dress(life: Life): Promise<void> {
-    for (const room of ROOMS) this.paper(room, (life.decor[`wall-${room}`] as WallId | undefined) ?? DEFAULT_WALL[room]);
+    for (const room of Object.keys(DEFAULT_WALL) as InnerRoom[]) this.paper(room, (life.decor[`wall-${room}`] as WallId | undefined) ?? DEFAULT_WALL[room]);
     await Promise.all(SLOTS.map((slot) => {
       const piece = life.decor[slot] ?? slot;
       const placed = this.props.get(slot)!.placed;
@@ -189,7 +211,7 @@ export class Flat {
     this.show('sofa-scratched', torn);
   }
 
-  private paper(room: RoomId, id: WallId): void {
+  private paper(room: InnerRoom, id: WallId): void {
     const before = this.papers.get(room);
     if (before?.id === id) return;
     if (before) discard(before.parts);
@@ -243,10 +265,12 @@ export class Flat {
     return prop;
   }
 
-  /** Where a bird can land, if the room has a window and the weather is nice. */
+  /** Where a bird can land, if the room has a window or a railing and the weather is nice. */
   sill(room: RoomId): Vector3 | null {
+    if (this.dark || this.weather[0]!.raining) return null;
+    if (room === 'balcony') return new Vector3(roomX(room) + 0.42, 0.93, WALL_Z + 0.1);
     const x = WINDOWS.find((w) => w.room === room)?.x;
-    return x === undefined || this.dark || this.weather.raining ? null : new Vector3(roomX(room) + x, WINDOW_Y - 0.745, WALL_Z + 0.2);
+    return x === undefined ? null : new Vector3(roomX(room) + x, WINDOW_Y - 0.745, WALL_Z + 0.2);
   }
 
   /** Something moves in there. */
@@ -290,7 +314,7 @@ export class Flat {
       if (t >= 1) this.settling = null;
     }
     for (const light of this.sunlight) light.update(dt);
-    this.weather.update(dt);
+    for (const w of this.weather) w.update(dt);
     this.open = damp(this.open, this.ajar, 6, dt);
     for (const { part, way } of this.doors) part.rotation.y = way * this.open * 1.7;
     this.dim = damp(this.dim, this.lights, 3, dt);
@@ -326,7 +350,7 @@ export class Flat {
     const { day, view, sunny, falling } = skyAt(now);
     this.day = day;
     this.sunny = sunny;
-    this.weather.falling = falling;
+    for (const w of this.weather) w.falling = falling;
     if (view !== this.view) void this.look(view);
     this.gadgets.setHour(now);
     this.shine();
@@ -340,13 +364,16 @@ export class Flat {
   private async look(view: View): Promise<void> {
     if (this.view === view) return;
     this.view = view;
-    const load = (name: View) => new TextureLoader().loadAsync(`art/${name}.webp`);
-    const picture = await load(view).catch(() => load('garden')).catch(() => null);
-    if (!picture || this.view !== view) return;
-    picture.colorSpace = SRGBColorSpace;
-    this.garden.map?.dispose();
-    this.garden.map = picture;
-    this.garden.needsUpdate = true;
+    const load = async (glass: MeshBasicMaterial, name: string) => {
+      const file = (picture: string) => new TextureLoader().loadAsync(`art/${picture}.webp`);
+      const picture = await file(name + view).catch(() => file(`${name}garden`)).catch(() => null);
+      if (!picture || this.view !== view) return;
+      picture.colorSpace = SRGBColorSpace;
+      glass.map?.dispose();
+      glass.map = picture;
+      glass.needsUpdate = true;
+    };
+    await Promise.all([load(this.garden, ''), load(this.panorama, 'balcony-')]);
   }
 
   private shine(): void {

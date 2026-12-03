@@ -1,4 +1,4 @@
-import type { PropId, RoomId } from './home.ts';
+import type { InnerRoom, PropId } from './home.ts';
 import type { Life } from './life.ts';
 
 /** Furniture that comes in several colours, and extras that stand in the flat once bought. */
@@ -23,6 +23,7 @@ export const FURNITURE = {
   'mushroom-house': { slot: 'pet-bed', price: 50 },
   garland: { slot: 'garland', price: 24 },
   feeder: { slot: 'feeder', price: 30 },
+  hammock: { slot: 'hammock', price: 24 },
 } as const satisfies Record<string, { slot: PropId; price: number }>;
 export type FurnitureId = keyof typeof FURNITURE;
 
@@ -40,7 +41,7 @@ export const WALLS = {
 } as const satisfies Record<string, readonly [string, string]>;
 export type WallId = keyof typeof WALLS;
 export const WALL_PRICE = 7;
-export const DEFAULT_WALL: Record<RoomId, WallId> = { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' };
+export const DEFAULT_WALL: Record<InnerRoom, WallId> = { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' };
 
 /** Buys it unless it is there already, and puts it up. `piece` is the thing, `slot` the place it takes. */
 export function furnish(life: Life, slot: string, piece: string, price: number): boolean {

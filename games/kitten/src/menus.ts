@@ -6,6 +6,7 @@ import { type Card, showSheet } from './sheet.ts';
 import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
+import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
@@ -17,7 +18,7 @@ import type { Tool, World } from './tools/tool.ts';
 export const WISH_ICONS: Record<WishId, string> = {
   wand: 'wand', laser: 'laser', ball: 'ball', mouse: 'mouse', hide: 'carton', brush: 'brush', trick: 'paw', treat: 'treats', wet: 'can', photo: 'camera',
   sofa: 'sofa', 'tree-top': 'cat-tree', carton: 'carton', bed: 'bed', 'washer-top': 'washer', fridge: 'fridge', wardrobe: 'wardrobe',
-  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf', 'window-seat': 'shop/window-seat',
+  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf', 'window-seat': 'shop/window-seat', hammock: 'shop/hammock', bubbles: 'bubble-bottle',
 };
 
 export const INSTRUMENTS = ['magnifier', 'thermometer', 'stethoscope'] as const;
@@ -35,6 +36,7 @@ export interface MenuActions {
   work(tool: Tool): void;
   served(food: Food): void;
   trick(trick: TrickId): void;
+  sow(plant: PlantId): void;
   go(room: RoomId): void;
   present(prop: PropId): void;
   photo(photo: Photo): void;
@@ -83,6 +85,10 @@ export class Menus {
     showSheet(pl.sheets.tricks, [{ label: pl.tricksHint(life.stock.treat ?? 0), cards }]);
   }
 
+  seeds(): void {
+    showSheet(pl.sheets.seeds, [{ cards: PLANT_IDS.map((id) => ({ icon: id, title: pl.plants[id][0], text: `${pl.plants[id][1]}. ${pl.ripens(PLANTS[id])}`, pick: () => this.actions.sow(id) })) }]);
+  }
+
   clinic(): void {
     const { life } = this.world;
     const ill = life.ill?.id ?? null;
@@ -121,7 +127,7 @@ export class Menus {
         pick: () => this.bought(furnish(life, slot, piece, price), slot),
       };
     };
-    const { room } = this.actions;
+    const here = this.actions.room();
     const standard = (id: FurnitureId) => FURNITURE[id].slot;
     const pieces = Object.keys(FURNITURE) as FurnitureId[];
     showSheet(pl.sheets.shop(life.buttons), [
@@ -141,10 +147,10 @@ export class Menus {
         ],
       },
       { label: pl.shopCollars, cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { tint: [COLLARS[id], COLLARS[id]] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
-      {
-        label: pl.shopWalls(pl.rooms[room()]),
-        cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${room()}`, id, pl.walls[id], { tint: WALLS[id] }, id === DEFAULT_WALL[room()] ? 0 : WALL_PRICE)),
-      },
+      ...(here === 'balcony' ? [] : [{
+        label: pl.shopWalls(pl.rooms[here]),
+        cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { tint: WALLS[id] }, id === DEFAULT_WALL[here] ? 0 : WALL_PRICE)),
+      }]),
       { label: pl.shopFood, cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
       { label: pl.shopCare, cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
     ], again);

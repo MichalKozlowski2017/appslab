@@ -3,9 +3,8 @@ import { BufferGeometry, Float32BufferAttribute, Points, PointsMaterial } from '
 import type { Falling } from './sim/weather.ts';
 import { paintTexture } from './textures.ts';
 
-const COUNT = 46;
-/** The glass, see `windowView` in flat.ts. */
-const HALF = { x: 0.6, y: 0.7 };
+/** The glass of a window, see `windowView` in flat.ts. */
+const PANE = { x: 0.6, y: 0.7, count: 46 };
 /** `size` is in three.js units for points: about 3.7 times the real size with this camera. */
 const LOOKS: Record<Falling, { color: string; size: number; speed: number; sway: number; opacity: number; share: number }> = {
   snow: { color: '#ffffff', size: 0.15, speed: 0.16, sway: 0.06, opacity: 0.95, share: 1 },
@@ -13,19 +12,21 @@ const LOOKS: Record<Falling, { color: string; size: number; speed: number; sway:
   leaves: { color: '#f08a3c', size: 0.2, speed: 0.13, sway: 0.16, opacity: 0.95, share: 0.3 },
 };
 
-/** Snow, rain or leaves behind the glass of the windows. Each window is the middle of its pane. */
+/** Snow, rain or leaves outside. Each window is the middle of its pane, `half` is half of its size. */
 export class Precipitation {
   readonly points: Points<BufferGeometry, PointsMaterial>;
   private readonly home: [x: number, y: number, speed: number, phase: number][] = [];
   private readonly windows: readonly [x: number, y: number, z: number][];
   private readonly maps = { snow: flake(), rain: drop(), leaves: leaf() };
+  private readonly half: typeof PANE;
   private kind: Falling | null = null;
   private time = 0;
 
-  constructor(rng: Rng, windows: readonly [x: number, y: number, z: number][]) {
+  constructor(rng: Rng, windows: readonly [x: number, y: number, z: number][], half = PANE) {
     this.windows = windows;
-    for (let i = 0; i < COUNT; i++) this.home.push([rng.range(-HALF.x, HALF.x), rng.range(0, HALF.y * 2), rng.range(0.7, 1.3), rng.range(0, 7)]);
-    const spots = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(COUNT * windows.length * 3, 3));
+    this.half = half;
+    for (let i = 0; i < half.count; i++) this.home.push([rng.range(-half.x, half.x), rng.range(0, half.y * 2), rng.range(0.7, 1.3), rng.range(0, 7)]);
+    const spots = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(half.count * windows.length * 3, 3));
     this.points = new Points(spots, new PointsMaterial({ transparent: true, depthWrite: false }));
     this.points.frustumCulled = false;
     this.points.visible = false;
@@ -44,18 +45,19 @@ export class Precipitation {
     const { material, geometry } = this.points;
     material.color.set(color);
     Object.assign(material, { size, opacity, map: this.maps[kind] });
-    geometry.setDrawRange(0, Math.round(COUNT * share) * this.windows.length);
+    geometry.setDrawRange(0, Math.round(this.half.count * share) * this.windows.length);
   }
 
   update(dt: number): void {
     if (!this.kind) return;
     this.time += dt;
     const { speed, sway } = LOOKS[this.kind];
+    const { half } = this;
     const at = this.points.geometry.getAttribute('position');
     this.home.forEach(([x, y, pace, phase], i) => {
-      const fallen = (y + this.time * speed * pace) % (HALF.y * 2);
+      const fallen = (y + this.time * speed * pace) % (half.y * 2);
       const side = Math.sin(this.time * 0.9 + phase) * sway;
-      this.windows.forEach(([wx, wy, wz], w) => at.setXYZ(i * this.windows.length + w, wx + Math.max(-HALF.x, Math.min(HALF.x, x + side)), wy + HALF.y - fallen, wz));
+      this.windows.forEach(([wx, wy, wz], w) => at.setXYZ(i * this.windows.length + w, wx + Math.max(-half.x, Math.min(half.x, x + side)), wy + half.y - fallen, wz));
     });
     at.needsUpdate = true;
   }

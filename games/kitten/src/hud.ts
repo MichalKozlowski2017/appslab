@@ -11,14 +11,15 @@ export const TOOLS = {
   kitchen: ['feed', 'treat', 'tricks'],
   living: ['wand', 'laser', 'ball', 'basket'],
   bedroom: ['mouse', 'hide', 'lamp'],
+  balcony: ['garden', 'bubbles', 'wand'],
 } as const satisfies Record<RoomId, readonly string[]>;
 export type ToolId = (typeof TOOLS)[RoomId][number];
 
 export const ICONS: Record<ToolId, string> = {
   scoop: 'scoop', wash: 'shampoo', brush: 'brush', heal: 'stethoscope', feed: 'bowl', treat: 'treats', tricks: 'paw',
-  wand: 'wand', laser: 'laser', ball: 'ball', basket: 'basket', mouse: 'mouse', hide: 'carton', lamp: 'lamp',
+  wand: 'wand', laser: 'laser', ball: 'ball', basket: 'basket', mouse: 'mouse', hide: 'carton', lamp: 'lamp', garden: 'watering-can', bubbles: 'bubble-bottle',
 };
-const ROOM_ICONS: Record<RoomId, string> = { bath: 'bathtub', kitchen: 'fridge', living: 'sofa', bedroom: 'bed' };
+const ROOM_ICONS: Record<RoomId, string> = { bath: 'bathtub', kitchen: 'fridge', living: 'sofa', bedroom: 'bed', balcony: 'sunflower' };
 export const NEED_ICONS: Record<Need, string> = { food: 'bowl', litter: 'litter-box', fun: 'wand', love: 'heart' };
 const NEEDS = ['food', 'litter', 'fun', 'love'] as const;
 /** Below this a need shows up by itself. */

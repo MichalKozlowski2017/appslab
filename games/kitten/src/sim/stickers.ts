@@ -2,7 +2,7 @@ import { HATS } from './decor.ts';
 import { age, type Life } from './life.ts';
 
 /** Things the player does that are worth counting. */
-export type Deed = 'bath' | 'brush' | 'scoop' | 'tidy' | 'cure' | 'catch' | 'hide' | 'photo' | 'gift';
+export type Deed = 'bath' | 'brush' | 'scoop' | 'tidy' | 'cure' | 'catch' | 'hide' | 'photo' | 'gift' | 'plant';
 
 interface Goal { icon: string; target: number; reached(life: Life): number }
 
@@ -22,6 +22,7 @@ export const STICKERS = {
   tricks: { icon: 'hoop', target: 9, reached: (life) => Object.values(life.tricks).reduce<number>((sum, skill) => sum + (skill ?? 0), 0) },
   cure: { icon: 'stethoscope', target: 1, reached: deed('cure') },
   wish: { icon: 'star', target: 20, reached: (life) => life.wish.done },
+  garden: { icon: 'watering-can', target: 10, reached: deed('plant') },
   tidy: { icon: 'towel', target: 10, reached: deed('tidy') },
   treasures: { icon: 'ball', target: 14, reached: deed('gift') },
   hats: { icon: 'shop/hat-crown', target: Object.keys(HATS).length / 2, reached: (life) => bought(life, true) },

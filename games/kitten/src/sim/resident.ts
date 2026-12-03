@@ -171,6 +171,14 @@ export class Resident extends Mind {
     return true;
   }
 
+  /** Cat mint: it loses its head for a moment. */
+  revel(): void {
+    if (this.busy || this.asleep) return;
+    this.care();
+    this.goal = null;
+    this.enter('whirl');
+  }
+
   protected override use(dt: number, errand: Errand): void {
     const { trip } = this;
     if (!trip) {
@@ -294,7 +302,7 @@ export class Resident extends Mind {
       case 'sleepy':
         // Too fat for the washer or the sofa: the floor is soft enough.
         if (this.heavy) return this.rest(dt, this.time > 2 || this.asleep ? 'sleep' : 'loaf', 0.3);
-        return this.goUse(this.base === roomX('bedroom') ? 'cat-bed' : this.base === 0 ? 'sofa' : this.base === roomX('bath') ? 'washer-top' : 'cat-bed', 40);
+        return this.goUse(this.base === roomX('bedroom') ? 'cat-bed' : this.base === 0 ? 'sofa' : this.base === roomX('bath') ? 'washer-top' : this.base === roomX('balcony') && !this.closed.has('hammock') ? 'hammock' : 'cat-bed', 40);
       default:
         return super.relax(dt);
     }

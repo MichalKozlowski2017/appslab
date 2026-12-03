@@ -5,18 +5,19 @@ import { type WallId, WALLS } from './sim/decor.ts';
 import { PITCH, WALL_Z } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
-export interface Ground { floor: 'planks' | 'checks' | 'tiles'; /** Hue and saturation. */ tint: [number, number] }
+export interface Ground { floor: 'planks' | 'deck' | 'checks' | 'tiles'; /** Hue and saturation. */ tint: [number, number] }
 
 type Motif = 'heart' | 'leaf' | 'cloud' | 'star' | 'dot' | 'bow';
 const MOTIFS: Record<WallId, Motif> = { peach: 'heart', mint: 'leaf', sky: 'cloud', lilac: 'star', honey: 'dot', rose: 'bow' };
 
 export function floor({ floor: kind, tint: [hue, sat] }: Ground, rng: Rng): Mesh {
   const map = paintTexture(1024, (ctx) => {
-    const tiles = kind === 'planks' ? 6 : kind === 'checks' ? 4 : 8;
+    const boards = kind === 'planks' || kind === 'deck';
+    const tiles = kind === 'deck' ? 9 : kind === 'planks' ? 6 : kind === 'checks' ? 4 : 8;
     const size = 1024 / tiles;
     for (let row = 0; row < tiles; row++) {
-      if (kind === 'planks') {
-        const joint = rng.range(120, 900);
+      if (boards) {
+        const joint = kind === 'deck' ? 1024 : rng.range(120, 900);
         for (const [from, to] of [[0, joint], [joint, 1024]] as const) {
           ctx.fillStyle = `hsl(${rng.range(hue - 3, hue + 3)} ${sat}% ${rng.range(68, 74)}%)`;
           ctx.fillRect(from, row * size, to - from, size);
@@ -33,8 +34,8 @@ export function floor({ floor: kind, tint: [hue, sat] }: Ground, rng: Rng): Mesh
             ctx.stroke();
           }
         }
-        ctx.fillStyle = 'rgb(140 80 42 / 0.34)';
-        ctx.fillRect(0, row * size, 1024, 5);
+        ctx.fillStyle = kind === 'deck' ? 'rgb(96 56 38 / 0.62)' : 'rgb(140 80 42 / 0.34)';
+        ctx.fillRect(0, row * size, 1024, kind === 'deck' ? 10 : 5);
         ctx.fillRect(joint, row * size, 5, size);
         ctx.fillStyle = 'rgb(255 244 220 / 0.28)';
         ctx.fillRect(0, row * size + 5, 1024, 4);
@@ -53,7 +54,7 @@ export function floor({ floor: kind, tint: [hue, sat] }: Ground, rng: Rng): Mesh
       }
     }
   }, [PITCH / 3, 2.4]);
-  const mesh = new Mesh(new PlaneGeometry(PITCH, 7.2), new MeshStandardMaterial({ map, roughness: kind === 'planks' ? 0.6 : 0.42 }));
+  const mesh = new Mesh(new PlaneGeometry(PITCH, 7.2), new MeshStandardMaterial({ map, roughness: kind === 'planks' || kind === 'deck' ? 0.6 : 0.42 }));
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.z = WALL_Z + 3.6;
   mesh.receiveShadow = true;
@@ -175,6 +176,7 @@ const soft = paintTexture(128, (ctx) => {
 export function contact({ min, max }: Box3, height = 0.032): Mesh {
   const grow = Math.min(0.13, (max.x - min.x) * 0.22);
   const mesh = new Mesh(new PlaneGeometry(max.x - min.x + grow * 2, max.z - min.z + grow * 2), shade(soft, 0.42));
+  mesh.name = 'contact';
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set((min.x + max.x) / 2, height, (min.z + max.z) / 2);
   return mesh;
@@ -204,14 +206,17 @@ export function corners(): Group {
 export const glowing = (color: string) => new MeshBasicMaterial({ map: halo(), color, transparent: true, blending: AdditiveBlending, depthWrite: false });
 
 /** A warm pool of lamp light on the wall and the floor of one room. */
-export function lamplight(wall: MeshBasicMaterial, ground: MeshBasicMaterial): Group {
+export function lamplight(wall: MeshBasicMaterial | null, ground: MeshBasicMaterial): Group {
   const group = new Group();
-  const high = new Mesh(new PlaneGeometry(PITCH, 3), wall);
-  high.position.set(0.1, 2.1, WALL_Z + 0.008);
+  if (wall) {
+    const high = new Mesh(new PlaneGeometry(PITCH, 3), wall);
+    high.position.set(0.1, 2.1, WALL_Z + 0.008);
+    group.add(high);
+  }
   const low = new Mesh(new PlaneGeometry(PITCH, 2.6), ground);
   low.rotation.x = -Math.PI / 2;
   low.position.set(0, 0.036, -0.1);
-  group.add(high, low);
+  group.add(low);
   return group;
 }
 

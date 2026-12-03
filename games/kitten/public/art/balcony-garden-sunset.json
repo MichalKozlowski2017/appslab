@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "garden-sunset-42.png",
+  "PROMPT": "Panorama from a balcony over the same stylized garden as in the reference image, same season, same weather, same light and colors. Treetops of round trees in the lower third, soft rolling hills behind them, a large open sky above fills the upper half. Smooth stylized 3D animated movie background, soft pastel colors, clean shapes, gently out of focus, no balcony, no railing, no window frame, no text, no animals, no people",
+  "NEGATIVE": "",
+  "SEED": 60,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "v-garden-sunset",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T23:17:12.387Z"
+}

@@ -1,3 +1,4 @@
+import type { PlantId } from '../sim/garden.ts';
 import type { CoatId } from '../kitten/coats.ts';
 import type { IllnessId, Remedy } from '../sim/health.ts';
 import type { CollarId, FurnitureId, HatId, WallId } from '../sim/decor.ts';
@@ -26,15 +27,16 @@ export const pl = {
   language: 'pl',
   tools: {
     wand: 'Wędka', laser: 'Laser', ball: 'Piłka', basket: 'Koszyk', feed: 'Karma', treat: 'Przysmak', tricks: 'Sztuczki',
-    scoop: 'Kuweta', wash: 'Kąpiel', brush: 'Szczotka', heal: 'Zdrowie', mouse: 'Mysz', hide: 'Chowany', lamp: 'Lampa',
+    scoop: 'Kuweta', wash: 'Kąpiel', brush: 'Szczotka', heal: 'Zdrowie', mouse: 'Mysz', hide: 'Chowany', lamp: 'Lampa', garden: 'Ogródek', bubbles: 'Bańki',
   } satisfies Record<ToolId, string>,
-  rooms: { bath: 'Łazienka', kitchen: 'Kuchnia', living: 'Salon', bedroom: 'Sypialnia' } satisfies Record<RoomId, string>,
+  rooms: { bath: 'Łazienka', kitchen: 'Kuchnia', living: 'Salon', bedroom: 'Sypialnia', balcony: 'Balkon' } satisfies Record<RoomId, string>,
   needs: { food: 'Jedzenie', litter: 'Kuweta', fun: 'Zabawa', love: 'Czułość' } satisfies Record<Need, string>,
   allNeeds: 'Czego potrzebuje kotek',
   shop: 'Sklep za guziki',
   hints: {
     wand: 'Machaj piórkami nad kotkiem',
     laser: 'Prowadź kropkę po podłodze',
+    bubbles: 'Przytrzymaj palec i puszczaj bańki',
     mouse: 'Przesuwaj myszkę pod kocem',
     scoop: 'Wybierz grudki ze żwirku',
     brush: 'Czesz futro palcem',
@@ -49,6 +51,7 @@ export const pl = {
     kitchen: ['Kuchnia', 'Za mało karmy i kotek się złości, za dużo i tyje.'],
     bath: ['Łazienka', 'Kuweta, kąpiel i apteczka. Sprzątaj, zanim kotek poszuka doniczki.'],
     bedroom: ['Sypialnia', 'Zgaś lampę, gdy oczy same się zamykają.'],
+    balcony: ['Balkon', 'Sadź, podlewaj i zbieraj. Każda roślina to coś miłego dla kotka.'],
   } satisfies Record<RoomId, Pair>,
   hide: {
     gaveUp: (name) => ['Koniec zabawy', `${name} wychodzi z kryjówki i biegnie do Ciebie.`],
@@ -63,9 +66,9 @@ export const pl = {
   giveUp: 'Poddaję się',
   dreams: (name: string) => `${name} ma ochotę na coś miłego`,
   wishes: {
-    wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma', photo: 'Pamiątkowe zdjęcie',
+    wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma', photo: 'Pamiątkowe zdjęcie', bubbles: 'Bańki na balkonie',
     sofa: 'Odpoczynek na kanapie', 'tree-top': 'Szczyt drapaka', carton: 'Karton', bed: 'Wielkie łóżko', 'washer-top': 'Widok z pralki', fridge: 'Widok z lodówki', wardrobe: 'Szafa',
-    piano: 'Koncert na pianinie', aquarium: 'Oglądanie rybek', tunnel: 'Tunel', 'cat-shelf': 'Półka wysoko na ścianie', 'window-seat': 'Siedzisko w oknie',
+    piano: 'Koncert na pianinie', aquarium: 'Oglądanie rybek', tunnel: 'Tunel', 'cat-shelf': 'Półka wysoko na ścianie', 'window-seat': 'Siedzisko w oknie', hammock: 'Hamak',
   } satisfies Record<WishId, string>,
   dreamCame: 'O to chodziło!',
   dreamPay: (buttons: number) => `Guziki dla Ciebie: ${buttons}`,
@@ -85,6 +88,15 @@ export const pl = {
     'animal-day': (name) => ['Światowy Dzień Zwierząt!', `${name} świętuje z Tobą.`],
     birthday: (name) => ['Kolejny miesiąc razem!', `${name} mruczy z radości.`],
   } satisfies Record<HolidayId, (name: string) => Pair>,
+  plants: {
+    grass: ['Kocia trawka', 'Gładkie futro i lekki brzuszek'], catnip: ['Kocimiętka', 'Zawrót głowy z radości'], sunflower: ['Słonecznik', 'Pestki na przysmaki'],
+  } satisfies Record<PlantId, Pair>,
+  ripens: (hours: number) => `Rośnie ${hours} godz.`,
+  picked: {
+    grass: ['Chrup, chrup!', 'Futro od razu gładsze.'], catnip: ['Kocimiętka!', 'Teraz nic innego się nie liczy.'], sunflower: ['Słonecznik!', 'Z pestek są trzy przysmaki.'],
+  } satisfies Record<PlantId, Pair>,
+  watered: ['Podlane', 'Rośliny mają wodę na cały dzień.'] as Pair,
+  growing: (hours: number): Pair => ['Rośnie!', hours < 1 ? 'Już prawie gotowe.' : `Następny zbiór za ${hours} godz.`],
   newSticker: (title: string) => `Naklejka: ${title}`,
   sticker: {
     gift: ['Pierwszy podarunek', 'Odpowiedz na prezent kotka'],
@@ -93,6 +105,7 @@ export const pl = {
     hide: ['Dobry nos', 'Znajdź kotka 5 razy'],
     catch: ['Wielkie łowy', '30 złapanych zabawek'],
     scoop: ['Czysta kuweta', 'Wybierz 25 grudek'],
+    garden: ['Zielona łapka', 'Zbierz 10 roślin'],
     week: ['Tydzień razem', 'Bądźcie razem 7 dni'],
     brush: ['Lśniące futro', 'Wyczesz kotka 10 razy'],
     tricks: ['Cyrkowe popisy', 'Naucz wszystkich sztuczek'],
@@ -115,6 +128,7 @@ export const pl = {
   names: ['Mruczek', 'Luna', 'Pączek', 'Figa'],
   nameLabel: 'Imię kotka',
   sheets: {
+    seeds: 'Co posadzić?',
     food: 'Co do miski?', tricks: 'Jaka sztuczka?', clinic: 'Gabinet', shop: (buttons: number) => `Sklep · masz guzików: ${buttons}`,
   },
   foods: {
@@ -184,7 +198,7 @@ export const pl = {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
     'bed-mint': 'Miętowe łóżko', 'bed-honey': 'Miodowe łóżko', 'pet-bed-mint': 'Miętowe legowisko', lamp: 'Lampa', fountain: 'Fontanna', tunnel: 'Tunel', aquarium: 'Akwarium',
     lantern: 'Lampa księżyc', 'xmas-tree': 'Choinka', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'window-seat': 'Siedzisko przy oknie', 'rug-cat': 'Koci dywanik',
-    garland: 'Światełka', feeder: 'Podajnik karmy',
+    garland: 'Światełka', feeder: 'Podajnik karmy', hammock: 'Hamak na balkon',
   } satisfies Record<FurnitureId, string>,
   /** What was there before the shop. */
   standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', carton: 'Karton' } as Partial<Record<PropId, string>>,
