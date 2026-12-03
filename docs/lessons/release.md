@@ -1,6 +1,6 @@
 # Lekcje: wydanie do sklepów
 
-Doświadczenia z wydania Gluta (Google Play 2026-11-25, Apple w recenzji) i Bystrzakowa (wysłane do obu sklepów 2026-11-30). Procedury krok po kroku: `docs/release.md`, `docs/bystrzakowo-wydanie.md`, `docs/bystrzakowo-zakupy.md`. Narzędzia API i ich kłopoty: skill `app-stores`.
+Doświadczenia z wydania Gluta (Google Play 2026-11-25, Apple w recenzji) i Bystrzakowa (wysłane do obu sklepów 2026-11-30, iOS wydane 2026-12-02). Procedury krok po kroku: `docs/release.md`, `docs/bystrzakowo-wydanie.md`, `docs/bystrzakowo-zakupy.md`. Narzędzia API i ich kłopoty: skill `app-stores`.
 
 Kolejność kroków wydania i podział czynności między API, przeglądarkę i właściciela: `docs/release.md`, sekcja „Kolejność i podział pracy”.
 
@@ -20,10 +20,10 @@ Kolejność kroków wydania i podział czynności między API, przeglądarkę i 
 - `release-10` **Przetwarzanie buildu** trwa 5–30 minut. Grupa zewnętrzna TestFlight wymaga Beta App Review; wewnętrzna z „all builds” dostaje każdy build sama (przypisanie przez API daje 422).
 - `release-11` **Zakupy:** nazwa do 30 znaków, opis do 45. Ceny zawierają podatek. Po założeniu produkt jest chwilę w stanie MISSING_METADATA, po przetworzeniu zrzutu READY_TO_SUBMIT. Pierwsze zakupy przechodzą recenzję razem z wersją aplikacji. Kraje euro w App Store to także Bułgaria, Chorwacja, Czarnogóra, Kosowo, Bośnia i Serbia.
 - `release-12` **Darmowa próba** to darmowy produkt o nazwie według wzoru Apple („3-day Trial”, wytyczna 3.1.1), z prostą regułą: dni kalendarzowe od rozpoczęcia.
-- `release-13` **Notatki dla recenzenta:** Glut dostał „2.1 Information Needed” (nagranie ekranu i opis). Od razu pisz, jak dojść do każdej funkcji i jak przetestować zakup, i dołącz nagranie. Pole ma limit, wersja Gluta miała około 1500 znaków.
+- `release-13` **Notatki dla recenzenta:** Glut dostał „2.1 Information Needed” (nagranie ekranu i opis). Od razu pisz, jak dojść do każdej funkcji i jak przetestować zakup, i dołącz nagranie. Pole ma limit, wersja Gluta miała około 1500 znaków. Gra w kategorii Kids dostaje dodatkowo automat z wytycznej 1.3 (Bystrzakowo, 2026-12-02): wersja pokazuje się jako „Rejected, 2.1.0 App Completeness”, a w Resolution Center są 4 pytania (analityka zewnętrzna, reklamy zewnętrzne, udostępnianie danych, inne dane o użytkowniku i urządzeniu). Odpowiedzi wpisz z góry do notatek, a po wysyłce przy stanie UNRESOLVED_ISSUES czytaj Resolution Center (API nie pokazuje treści). Po odpowiedzi recenzja wznowiła się sama, bez „Resubmit”, i wersja przeszła tego samego dnia.
 - `release-14` **Dostępność w krajach** trzeba ustawić wprost; raz została pusta. Chiny kontynentalne wyłączone (wymagają osobnych zgłoszeń).
 - `release-15` **Tablice Game Center** idą do recenzji w tym samym zgłoszeniu co wersja; cykliczna tablica startuje o 00:00 UTC.
-- `release-16` **Wydanie ręczne:** po akceptacji właściciel sam wypuszcza wersję, najlepiej razem z Androidem.
+- `release-16` **Wydanie ręczne:** po akceptacji wersja czeka (PENDING_DEVELOPER_RELEASE), a wypuszcza ją API (`POST /v1/appStoreVersionReleaseRequests`) po „tak” właściciela. Na Androida nie czekamy: Bystrzakowo wyszło na iOS 2026-12-02, gdy Google jeszcze sprawdzał wersję.
 - `release-17` **Zakupy testowe z TestFlight zostają na koncie Apple na stałe.** Do testów zakupu: konto sandbox i build deweloperski, po odinstalowaniu poprzedniej wersji. Historię zakupów konta sandbox czyści się w App Store Connect.
 - `release-18` **Wymóg wersji Xcode** zmienia się co roku; sprawdź termin przed planowaniem wydania.
 

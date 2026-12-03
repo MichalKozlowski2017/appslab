@@ -126,7 +126,8 @@ Przeniesione z `docs/lessons/release.md` przy retro 2026-12-02 (to procedura, ni
 | Deklaracje Google: treści, grupa docelowa, Data safety, ocena wiekowa | przeglądarka |
 | Dołączenie pierwszych zakupów do recenzji Apple | przeglądarka: „Add for Review” na stronie każdego produktu, potem na wersji, potem „Submit for Review”. API zwraca 409 |
 | Wysłanie produkcji nowej aplikacji w Google | API tworzy tylko szkic; wysyłka z listy oczekujących zmian w przeglądarce |
-| Odpowiedź recenzentowi Apple (Resolution Center), załączniki | przeglądarka |
+| Odpowiedź recenzentowi Apple (Resolution Center), załączniki | przeglądarka (agent `publisher`); treść odrzucenia też tylko tam |
+| Wydanie zaakceptowanej wersji Apple (wydanie ręczne) | API: `POST /v1/appStoreVersionReleaseRequests` z id wersji w stanie PENDING_DEVELOPER_RELEASE, po „tak” właściciela |
 | Grafiki, których API nie przyjmuje (nagłówek App Store) | przeglądarka; PNG poniżej 10 MB |
 | Bundle ID z usługami (`POST /v1/bundleIds`), metadane wersji, kategoria, zrzuty (6,9″ to typ `APP_IPHONE_67`), karta Play (`edits/listings`) | API |
 | Nowy rekord aplikacji w App Store Connect (natywne listy: klik, tekst, Enter) | przeglądarka za zgodą właściciela |

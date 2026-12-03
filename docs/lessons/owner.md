@@ -25,6 +25,7 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-22` **Ranking przez Game Center i Play Games**, nie własny serwer; w Na Literę liczy się rekord tygodnia (2026-12-01).
 - `owner-23` **Treści od graczy przegląda razem z nami**, zanim trafią do gry (nieznane słowa w Na Literę, 2026-12-01).
 - `owner-13` Nisze na polskim rynku i pomysły wyrastające z życia codziennego (zakupy, przedszkolaki).
+- `owner-30` **Premiera od razu po akceptacji, kampania później.** Bystrzakowo wyszło w dniu akceptacji Apple, bez czekania na kampanię reklamową i na Google; reklamy dopiero, gdy statystyki pokażą konwersję próby na zakup (2026-12-02, decyzja właściciela po rekomendacji, przed świętami).
 
 ## Czego nie chce
 

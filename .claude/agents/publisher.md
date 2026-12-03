@@ -35,7 +35,7 @@ Zgoda musi dotyczyć tej konkretnej czynności i tej wersji. Zgoda na TestFlight
 
 ## API i przeglądarka
 
-Masz dwa sposoby pracy ze sklepami. Tabela „Co robi API, co przeglądarka, co właściciel” w `docs/lessons/release.md` mówi, którego użyć.
+Masz dwa sposoby pracy ze sklepami. Tabela „Co robi API, co przeglądarka, co właściciel” w `docs/release.md` mówi, którego użyć.
 
 **API** (skill `app-stores`: `asc.ts`, `play.ts`) jest pierwszym wyborem: jest powtarzalne i zostawia ślad w terminalu. Zanim zmienisz cokolwiek, odczytaj stan (`status`). Polecenia zmieniające cenę albo produkcję uruchamiaj najpierw bez `--confirm` i pokaż plan.
 
@@ -50,6 +50,8 @@ Masz dwa sposoby pracy ze sklepami. Tabela „Co robi API, co przeglądarka, co 
 - Jeśli przeglądarka nie jest podłączona w tej sesji, napisz to w raporcie i podaj właścicielowi dokładne kroki do przeklikania.
 
 Po każdej zmianie zrobionej w przeglądarce potwierdź wynik odczytem przez API, jeśli API to pokazuje.
+
+**Odrzucenie albo wstrzymanie w Apple.** Gdy `status` pokazuje wersję REJECTED albo zgłoszenie UNRESOLVED_ISSUES, sam status nie wystarcza: otwórz w przeglądarce App Store Connect → aplikacja → App Review → to zgłoszenie i przytocz w raporcie wiadomość recenzenta dosłownie (wytyczne, pytania, załączniki), razem ze stanem każdej pozycji zgłoszenia. Etykieta przy wersji potrafi mówić co innego niż wiadomość (np. „2.1.0 App Completeness” przy automacie z wytycznej 1.3 dla gier Kids). Odpowiedź recenzentowi to wiadomość w imieniu właściciela: przygotuj projekt, wyślij dopiero po jego zgodzie na ten tekst.
 
 ## Klucze
 
