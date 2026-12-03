@@ -2,7 +2,7 @@ import { clamp } from '@appslab/core';
 import { PITCH, TABLE } from './home.ts';
 
 /** What the kitten brings in the morning, in this order. */
-export const GIFTS = ['sock', 'duck', 'hat', 'bell', 'key'] as const;
+export const GIFTS = ['sock', 'duck', 'hat', 'bell', 'key', 'yarn', 'glasses', 'mitten', 'shell', 'teddy', 'pinecone', 'spoon'] as const;
 export type GiftId = (typeof GIFTS)[number];
 export type ThingId = GiftId | 'mug' | 'ball';
 
@@ -23,6 +23,13 @@ export const FEEL: Record<ThingId, Feel> = {
   hat: { size: 0.07, bounce: 0.15, drag: 5 },
   bell: { size: 0.075, bounce: 0.55, drag: 0.9 },
   key: { size: 0.03, bounce: 0.3, drag: 3 },
+  yarn: { size: 0.08, bounce: 0.3, drag: 1.2 },
+  glasses: { size: 0.045, bounce: 0.2, drag: 4 },
+  mitten: { size: 0.04, bounce: 0.1, drag: 5 },
+  shell: { size: 0.045, bounce: 0.35, drag: 3 },
+  teddy: { size: 0.1, bounce: 0.25, drag: 4 },
+  pinecone: { size: 0.065, bounce: 0.35, drag: 2.2 },
+  spoon: { size: 0.02, bounce: 0.3, drag: 3 },
   ball: { size: 0.085, bounce: 0.72, drag: 0.8 },
   mug: { size: 0.063, bounce: 0.35, drag: 2 },
 };
@@ -44,9 +51,12 @@ export const MUG_HOME = { x: 0.31, y: TABLE.top + 0.08, z: -0.84 };
 const YARD = { x: 0.52, back: -0.5, front: 0.55 };
 const GRAVITY = 7;
 
+/** Where gifts lie when the game starts. */
+const LIE = [[0.48, 0.2], [-0.5, -0.05], [0.45, -0.4], [-0.42, -0.45], [0.5, -0.1]] as const;
+
 export function createThing(id: ThingId, place: Place = 'floor'): Thing {
   const i = (GIFTS as readonly string[]).indexOf(id);
-  const spot = id === 'mug' ? MUG_HOME : { x: [0.48, -0.5, 0.45, -0.42, 0.5][i] ?? -0.3, y: FEEL[id].size, z: [0.2, -0.05, -0.4, -0.45, -0.1][i] ?? 0.3 };
+  const spot = id === 'mug' ? MUG_HOME : { x: LIE[i % LIE.length]?.[0] ?? -0.3, y: FEEL[id].size, z: LIE[i % LIE.length]?.[1] ?? 0.3 };
   return { id, place, ...spot, vx: 0, vy: 0, vz: 0 };
 }
 

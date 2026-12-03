@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "garden-snow-42.png",
+  "PROMPT": "the same winter scene at night: snow on the round trees and hills, deep blue sky with a big soft full moon and small stars, moonlit snow, a few warm golden lights between the trees, exactly the same garden, same camera, same trees and hills in the same places, smooth stylized 3D animated movie background, soft pastel colors, gently out of focus, no window frame, no text, no animals",
+  "NEGATIVE": "",
+  "SEED": 41,
+  "WIDTH": 768,
+  "HEIGHT": 896,
+  "PREFIX": "snow-night",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T22:27:23.910Z"
+}

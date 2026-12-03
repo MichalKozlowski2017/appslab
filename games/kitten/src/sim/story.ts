@@ -41,6 +41,7 @@ const PRANK = 0.1;
 /** Opening the game again within a few minutes is the same visit. */
 const VISIT_MINUTES = 10;
 const MAX_OPENED = 200;
+const LYING = 5;
 
 export function dayKey(now: Date, skip = 0): string {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + skip, now.getHours() - DAWN, now.getMinutes());
@@ -97,6 +98,9 @@ export class Story {
     const gift = this.nextGift();
     save.days.push({ date, gift, reaction: null, pranks: 0, stolenBack: save.basket.includes(gift) });
     save.basket = save.basket.filter((id) => id !== gift);
+    // Only the latest things lie about, the others are put away.
+    const recent = [...new Set(save.days.map((d) => d.gift).reverse())].slice(0, LYING);
+    save.basket.push(...this.owned.filter((id) => !recent.includes(id) && !save.basket.includes(id)));
     return true;
   }
 

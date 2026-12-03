@@ -1,24 +1,40 @@
-export const VIEWS = ['garden', 'garden-night', 'garden-sunset', 'garden-rain', 'garden-snow'] as const;
+export const VIEWS = ['garden', 'garden-night', 'garden-sunset', 'garden-rain', 'garden-snow', 'snow-sun', 'snow-night', 'snow-sunset', 'spring', 'autumn'] as const;
 export type View = (typeof VIEWS)[number];
+export type Falling = 'rain' | 'snow' | 'leaves';
 
-export interface Sky { view: View; /** 0 at night, 1 in full daylight. */ day: number }
+export interface Sky {
+  view: View;
+  /** 0 at night, 1 in full daylight. */
+  day: number;
+  /** The sun shines into the room. */
+  sunny: boolean;
+  falling: Falling | null;
+}
 
 const smoothstep = (x: number, from: number, to: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
 
+type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+const SEASONS: readonly Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+const FINE: Record<Season, View> = { winter: 'snow-sun', spring: 'spring', summer: 'garden', autumn: 'autumn' };
+
 /** Real time of day and season behind the window. The weather is drawn once a day. */
 export function skyAt(now: Date): Sky {
   const hour = now.getHours() + now.getMinutes() / 60;
-  const season = Math.sin((((now.getMonth() * 30.4 + now.getDate()) - 80) / 365) * Math.PI * 2);
-  const sunrise = 6.2 - 1.6 * season;
-  const sunset = 18.3 + 2.7 * season;
+  const turn = Math.sin((((now.getMonth() * 30.4 + now.getDate()) - 80) / 365) * Math.PI * 2);
+  const sunrise = 6.2 - 1.6 * turn;
+  const sunset = 18.3 + 2.7 * turn;
   const day = smoothstep(hour, sunrise - 0.4, sunrise + 1) * (1 - smoothstep(hour, sunset - 0.8, sunset + 0.8));
-  if (hour < sunrise - 0.2 || hour > sunset + 0.5) return { view: 'garden-night', day };
-  if (hour > sunset - 1) return { view: 'garden-sunset', day };
+  const season = SEASONS[now.getMonth()]!;
+  const winter = season === 'winter';
   const draw = Math.abs(Math.sin((now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate()) * 12.9898) * 43758.5453) % 1;
-  const winter = [11, 0, 1].includes(now.getMonth());
-  if (draw < (winter ? 0.45 : 0.2)) return { view: winter ? 'garden-snow' : 'garden-rain', day };
-  return { view: 'garden', day };
+  const wet = draw < (winter ? 0.45 : 0.2);
+  // Snow falls under the moon too.
+  const snow = wet && winter ? 'snow' : null;
+  if (hour < sunrise - 0.2 || hour > sunset + 0.5) return { view: winter ? 'snow-night' : 'garden-night', day, sunny: false, falling: snow };
+  if (hour > sunset - 1) return { view: winter ? 'snow-sunset' : 'garden-sunset', day, sunny: false, falling: snow };
+  if (wet) return { view: winter ? 'garden-snow' : 'garden-rain', day, sunny: false, falling: snow ?? 'rain' };
+  return { view: FINE[season], day, sunny: true, falling: season === 'autumn' ? 'leaves' : null };
 }

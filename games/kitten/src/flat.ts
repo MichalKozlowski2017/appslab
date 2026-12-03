@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { discard } from './discard.ts';
 import { matte, table } from './furniture.ts';
+import { Precipitation } from './falling.ts';
 import { Gadgets } from './gadgets.ts';
 import { Garland } from './garland.ts';
 import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
@@ -38,6 +39,8 @@ const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: numbe
   'mushroom-house': { scale: 0.86, turn: 0.3, z: -0.06 },
 };
 
+const WINDOW_Y = 2.06;
+
 interface Prop { placed: Placed; model: Object3D; box: Box3 }
 
 /** Four rooms side by side, their furniture, and the light of the real time of day. */
@@ -47,6 +50,7 @@ export class Flat {
   private readonly sky = new HemisphereLight('#fffaf3', '#ffd9bd', 1.35);
   private readonly garden = new MeshBasicMaterial({ toneMapped: false });
   private readonly sunlight: Sunlight[] = [];
+  private readonly weather: Precipitation;
   /** Ceiling lamps, only in the evening. */
   private readonly glow = [glowing('#ffc27c'), glowing('#8a6340')] as const;
   private readonly gadgets: Gadgets;
@@ -104,8 +108,10 @@ export class Flat {
     const end = partition(STYLES.bedroom, WALLS.lilac[1]);
     end.position.x = roomX('bedroom') + PITCH;
     scene.add(end);
-    this.addWindow('living', -0.36, '#ff9f8d');
-    this.addWindow('bedroom', 0.42, '#b9a4e6');
+    const windows = [{ room: 'living', x: -0.36, cloth: '#ff9f8d' }, { room: 'bedroom', x: 0.42, cloth: '#b9a4e6' }] as const;
+    for (const { room, x, cloth } of windows) this.addWindow(room, x, cloth);
+    this.weather = new Precipitation(rng, windows.map(({ room, x }) => [roomX(room) + x, WINDOW_Y, WALL_Z + 0.02]));
+    scene.add(this.weather.points);
     this.place(table(TABLE.width, TABLE.depth, TABLE.top), 'living', TABLE.x, TABLE.z);
   }
 
@@ -116,7 +122,7 @@ export class Flat {
 
   private addWindow(room: RoomId, x: number, cloth: string): void {
     const view = windowView(this.garden, cloth);
-    view.position.set(roomX(room) + x, 2.06, WALL_Z + 0.01);
+    view.position.set(roomX(room) + x, WINDOW_Y, WALL_Z + 0.01);
     const light = new Sunlight(this.rng, x);
     light.group.position.x = roomX(room);
     this.sunlight.push(light);
@@ -249,6 +255,7 @@ export class Flat {
       if (left <= 0) this.shaken = null;
     }
     for (const light of this.sunlight) light.update(dt);
+    this.weather.update(dt);
     this.open = damp(this.open, this.ajar, 6, dt);
     for (const { part, way } of this.doors) part.rotation.y = way * this.open * 1.7;
     this.dim = damp(this.dim, this.lights, 3, dt);
@@ -262,6 +269,7 @@ export class Flat {
   private shaken: { model: Object3D; time: number } | null = null;
   private dim = 1;
   private day = 1;
+  private sunny = false;
   private view: View | null = null;
 
   /** Lamps off: time to sleep. */
@@ -278,8 +286,10 @@ export class Flat {
   }
 
   setHour(now: Date): void {
-    const { day, view } = skyAt(now);
+    const { day, view, sunny, falling } = skyAt(now);
     this.day = day;
+    this.sunny = sunny;
+    this.weather.falling = falling;
     if (view !== this.view) void this.look(view);
     this.gadgets.setHour(now);
     this.shine();
@@ -293,7 +303,9 @@ export class Flat {
   private async look(view: View): Promise<void> {
     if (this.view === view) return;
     this.view = view;
-    const picture = await new TextureLoader().loadAsync(`art/${view}.webp`);
+    const picture = await new TextureLoader().loadAsync(`art/${view}.webp`).catch(() => null);
+    // The garden stays as it was.
+    if (!picture || this.view !== view) return;
     picture.colorSpace = SRGBColorSpace;
     this.garden.map?.dispose();
     this.garden.map = picture;
@@ -309,7 +321,7 @@ export class Flat {
     this.sky.intensity = (1.06 - 0.01 * day) * (0.35 + 0.65 * dim);
     this.scene.environmentIntensity = (0.24 + 0.14 * day) * dim;
     this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.42;
-    for (const { group } of this.sunlight) group.visible = day > 0.5 && this.view === 'garden';
+    for (const { group } of this.sunlight) group.visible = day > 0.5 && this.sunny;
   }
 }
 

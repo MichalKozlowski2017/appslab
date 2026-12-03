@@ -260,7 +260,7 @@ export class Play {
   }
 
   private greet(news?: string): void {
-    const { story, mind, hud } = this;
+    const { story, mind, hud, toybox } = this;
     if (this.care.away) return;
     const { gift } = story.today!;
     this.begin(null);
@@ -268,13 +268,14 @@ export class Play {
     hideSheet();
     hidePhoto();
     mind.wild = story.wild;
+    for (const id of story.save.basket) toybox.get(id).place = 'basket';
     this.cuddle = this.waiting = 0;
     this.touch = null;
     this.toybox.letGo();
     mind.arrive(this.toybox.get(gift));
     const { name } = story.save;
     const before = story.yesterday?.reaction;
-    hud.ask(pl.brings(name, gift), news ?? (story.today!.stolenBack ? pl.stolenBack : before ? pl.remembers[before](name) : story.yesterday ? '' : pl.firstGift));
+    hud.ask(pl.brings(name, gift), news ?? (story.today!.stolenBack ? pl.stolenBack : before ? pl.remembers[before][story.save.days.length % 3]!(name) : story.yesterday ? '' : pl.firstGift));
     this.refreshBasket();
   }
 
@@ -532,7 +533,7 @@ export class Play {
   private emptyBasket(): void {
     const { basket } = this.story.save;
     basket.splice(0).forEach((id, i) => {
-      Object.assign(this.toybox.get(id), { place: 'floor', x: this.mind.base - 0.3 + i * 0.2, y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
+      Object.assign(this.toybox.get(id), { place: 'floor', x: this.mind.base - 0.4 + (i % 5) * 0.2, y: 0.5 + i * 0.12, z: 0.5, vx: 0, vy: 0.5, vz: -0.6 });
     });
     this.voice.pop();
     this.refreshBasket();

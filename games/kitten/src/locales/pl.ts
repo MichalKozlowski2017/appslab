@@ -14,6 +14,11 @@ type Exam = Record<'magnifier' | 'thermometer' | 'stethoscope', string>;
 
 interface Hide { task(name: string): string; gaveUp(name: string): Pair; count: Pair; seek: Pair; found: Pair; wrong(tries: number): Pair; hint: { left: Pair; right: Pair } }
 
+const GIFTS = {
+  sock: 'skarpetkę', duck: 'kaczuszkę', hat: 'czapeczkę', bell: 'dzwoneczek', key: 'czyjś klucz', yarn: 'kłębek wełny',
+  glasses: 'czyjeś okulary', mitten: 'rękawiczkę', shell: 'muszelkę', teddy: 'małego misia', pinecone: 'szyszkę', spoon: 'łyżeczkę',
+} satisfies Record<GiftId, string>;
+
 /** Present tense everywhere: the name may be of any gender. */
 export const pl = {
   tools: {
@@ -204,15 +209,27 @@ export const pl = {
   occupied: ['Teraz nie', 'Kotek jest czymś zajęty. Stuknij w podłogę, żeby przyszedł.'] as Pair,
   stuck: ['Utknęło!', 'Za dużo brzuszka. Pociągnij kotka.'] as Pair,
   heavy: ['Za wysoko', 'Z takim brzuszkiem ani rusz.'] as Pair,
-  brings: (name: string, gift: GiftId) => `${name} przynosi ${{ sock: 'skarpetkę', duck: 'kaczuszkę', hat: 'czapeczkę', bell: 'dzwoneczek', key: 'czyjś klucz' }[gift]}`,
+  brings: (name: string, gift: GiftId) => `${name} przynosi ${GIFTS[gift]}`,
   choices: { cuddle: 'Przytul', play: 'Rzuć', take: 'Do koszyka' } satisfies Record<Reaction, string>,
   firstGift: 'Od Ciebie zależy, jaki kotek z tego wyrośnie.',
   stolenBack: 'Prosto z koszyka!',
   remembers: {
-    play: (name: string) => `Ostatnio była zabawa, więc ${name} rozrabia.`,
-    cuddle: (name: string) => `Ostatnio było głaskanie, więc ${name} się przytula.`,
-    take: (name: string) => `${name} wciąż liczy na zabawę.`,
-  } satisfies Record<Reaction, (name: string) => string>,
+    play: [
+      (name) => `Ostatnio była zabawa, więc ${name} rozrabia.`,
+      (name) => `${name} pamięta wczorajsze harce i chce więcej.`,
+      () => 'Po takiej zabawie ogon sam się kręci.',
+    ],
+    cuddle: [
+      (name) => `Ostatnio było głaskanie, więc ${name} się przytula.`,
+      (name) => `${name} mruczy na sam Twój widok.`,
+      () => 'Te łapki pamiętają, gdzie jest najmilej.',
+    ],
+    take: [
+      (name) => `${name} wciąż liczy na zabawę.`,
+      () => 'Może tym razem będzie wspólna zabawa?',
+      (name) => `${name} patrzy, czy znów wszystko znika w koszyku.`,
+    ],
+  } satisfies Record<Reaction, ((name: string) => string)[]>,
   answered: {
     play: 'Ale zabawa!', cuddle: 'Ile czułości!', take: 'Schowane. Na jak długo?',
   } satisfies Record<Reaction, string>,

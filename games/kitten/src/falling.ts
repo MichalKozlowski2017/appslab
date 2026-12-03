@@ -1,0 +1,79 @@
+import type { Rng } from '@appslab/core';
+import { BufferGeometry, Float32BufferAttribute, Points, PointsMaterial } from 'three';
+import type { Falling } from './sim/weather.ts';
+import { paintTexture } from './textures.ts';
+
+const COUNT = 46;
+/** The glass, see `windowView` in flat.ts. */
+const HALF = { x: 0.6, y: 0.7 };
+/** `size` is in three.js units for points: about 3.7 times the real size with this camera. */
+const LOOKS: Record<Falling, { color: string; size: number; speed: number; sway: number; opacity: number; share: number }> = {
+  snow: { color: '#ffffff', size: 0.15, speed: 0.16, sway: 0.06, opacity: 0.95, share: 1 },
+  rain: { color: '#dceaf6', size: 0.6, speed: 2.1, sway: 0, opacity: 0.6, share: 1 },
+  leaves: { color: '#f08a3c', size: 0.2, speed: 0.13, sway: 0.16, opacity: 0.95, share: 0.3 },
+};
+
+/** Snow, rain or leaves behind the glass of the windows. Each window is the middle of its pane. */
+export class Precipitation {
+  readonly points: Points<BufferGeometry, PointsMaterial>;
+  private readonly home: [x: number, y: number, speed: number, phase: number][] = [];
+  private readonly windows: readonly [x: number, y: number, z: number][];
+  private readonly maps = { snow: flake(), rain: drop(), leaves: leaf() };
+  private kind: Falling | null = null;
+  private time = 0;
+
+  constructor(rng: Rng, windows: readonly [x: number, y: number, z: number][]) {
+    this.windows = windows;
+    for (let i = 0; i < COUNT; i++) this.home.push([rng.range(-HALF.x, HALF.x), rng.range(0, HALF.y * 2), rng.range(0.7, 1.3), rng.range(0, 7)]);
+    const spots = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(COUNT * windows.length * 3, 3));
+    this.points = new Points(spots, new PointsMaterial({ transparent: true, depthWrite: false }));
+    this.points.frustumCulled = false;
+    this.points.visible = false;
+  }
+
+  set falling(kind: Falling | null) {
+    if (kind === this.kind) return;
+    this.kind = kind;
+    this.points.visible = kind !== null;
+    if (!kind) return;
+    const { color, size, opacity, share } = LOOKS[kind];
+    const { material, geometry } = this.points;
+    material.color.set(color);
+    Object.assign(material, { size, opacity, map: this.maps[kind] });
+    geometry.setDrawRange(0, Math.round(COUNT * share) * this.windows.length);
+  }
+
+  update(dt: number): void {
+    if (!this.kind) return;
+    this.time += dt;
+    const { speed, sway } = LOOKS[this.kind];
+    const at = this.points.geometry.getAttribute('position');
+    this.home.forEach(([x, y, pace, phase], i) => {
+      const fallen = (y + this.time * speed * pace) % (HALF.y * 2);
+      const side = Math.sin(this.time * 0.9 + phase) * sway;
+      this.windows.forEach(([wx, wy, wz], w) => at.setXYZ(i * this.windows.length + w, wx + Math.max(-HALF.x, Math.min(HALF.x, x + side)), wy + HALF.y - fallen, wz));
+    });
+    at.needsUpdate = true;
+  }
+}
+
+const flake = () => paintTexture(32, (ctx) => {
+  const soft = ctx.createRadialGradient(16, 16, 2, 16, 16, 15);
+  soft.addColorStop(0, '#ffffff');
+  soft.addColorStop(0.55, '#ffffff');
+  soft.addColorStop(1, 'rgb(255 255 255 / 0)');
+  ctx.fillStyle = soft;
+  ctx.fillRect(0, 0, 32, 32);
+});
+
+const drop = () => paintTexture(64, (ctx) => {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(31, 4, 2, 56);
+});
+
+const leaf = () => paintTexture(32, (ctx) => {
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(16, 16, 14, 6, 0.7, 0, Math.PI * 2);
+  ctx.fill();
+});

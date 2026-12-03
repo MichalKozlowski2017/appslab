@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { skyAt } from './weather.ts';
 
 test('a winter afternoon gets dark long before a summer one', () => {
-  expect(skyAt(new Date(2026, 11, 15, 18)).view).toBe('garden-night');
+  expect(skyAt(new Date(2026, 11, 15, 18)).view).toBe('snow-night');
   expect(skyAt(new Date(2026, 5, 15, 18)).day).toBe(1);
 });
 

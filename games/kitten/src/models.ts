@@ -8,7 +8,7 @@ import { paintTexture } from './textures.ts';
 const lathe = (points: [number, number][], segments = 40) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), segments);
 
 /** Every thing is centred on its middle, so it can hang from the mouth, roll and lie on the floor. */
-const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, ball, mug };
+const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, yarn, glasses, mitten, shell, teddy, pinecone, spoon, ball, mug };
 
 export function buildThing(id: ThingId): Group {
   return BUILD[id]();
@@ -122,6 +122,109 @@ function key(): Group {
   const dot = part(group, new CylinderGeometry(0.022, 0.022, 0.013, 24), matte('#fff3e2', 0.6), 0.028, 0.152, 0.008);
   dot.rotation.copy(tag.rotation);
   group.scale.setScalar(1.25);
+  return wrap(group);
+}
+
+/** Strands wound in three directions over a soft ball, and a loose end. */
+function yarn(): Group {
+  const group = new Group();
+  const wool = matte('#b79ce0', 1);
+  const light = matte('#cdb8ee', 1);
+  part(group, new SphereGeometry(0.07, 28, 20), wool);
+  for (let i = 0; i < 15; i++) {
+    const off = ((i % 5) - 2) * 0.021;
+    const strand = part(group, new TorusGeometry(Math.sqrt(0.0735 ** 2 - off * off), 0.0088, 8, 40), i % 2 ? wool : light);
+    const turn = [[0.5, 0.3], [-0.6, 1.3], [1.5, 0.4]][Math.floor(i / 5)]!;
+    strand.rotation.set(turn[0]!, turn[1]!, 0);
+    strand.translateZ(off);
+  }
+  const end = new CatmullRomCurve3([new Vector3(0.05, -0.05, 0.02), new Vector3(0.1, -0.074, 0.03), new Vector3(0.13, -0.072, 0.075), new Vector3(0.17, -0.074, 0.06)]);
+  part(group, new TubeGeometry(end, 24, 0.0085, 8), light);
+  return wrap(group);
+}
+
+function glasses(): Group {
+  const group = new Group();
+  const frame = matte('#e2574a', 0.3);
+  const lens = new MeshStandardMaterial({ color: '#cfeaf5', roughness: 0.1, transparent: true, opacity: 0.45 });
+  for (const side of [-1, 1]) {
+    part(group, new TorusGeometry(0.047, 0.0095, 12, 36), frame, side * 0.06);
+    part(group, new CylinderGeometry(0.045, 0.045, 0.004, 30), lens, side * 0.06).rotation.x = Math.PI / 2;
+    part(group, new CylinderGeometry(0.006, 0.006, 0.11, 10), frame, side * 0.108, 0.01, -0.055).rotation.x = Math.PI / 2;
+  }
+  part(group, new TorusGeometry(0.016, 0.0075, 10, 20, Math.PI), frame, 0, 0.004);
+  return wrap(group);
+}
+
+function mitten(): Group {
+  const group = new Group();
+  const wool = matte('#5fa8d8', 1);
+  const hand = part(group, new SphereGeometry(0.062, 28, 20), wool, 0, -0.03);
+  hand.scale.set(0.95, 1.35, 0.6);
+  const thumb = part(group, new SphereGeometry(0.028, 20, 14), wool, 0.062, -0.01);
+  thumb.scale.set(0.85, 1.5, 0.95);
+  thumb.rotation.z = -0.7;
+  const cuff = part(group, new CylinderGeometry(0.058, 0.054, 0.05, 28), matte('#fff3e2', 1), 0, 0.066);
+  cuff.scale.z = 0.66;
+  for (const [x, y] of [[0, -0.02], [-0.022, 0.004], [0.022, 0.004], [0, -0.05]] as const) part(group, new SphereGeometry(0.009, 12, 8), matte('#ffffff', 0.9), x, y, 0.038);
+  return wrap(group);
+}
+
+function shell(): Group {
+  const group = new Group();
+  const ribs = [matte('#ffc3b5', 0.4), matte('#ffe6da', 0.4)] as const;
+  for (let i = -4; i <= 4; i++) {
+    const rib = part(group, new SphereGeometry(0.02, 18, 14), ribs[Math.abs(i) % 2]!, Math.sin(i * 0.3) * 0.045, Math.cos(i * 0.3) * 0.045 - 0.04);
+    rib.scale.set(0.82, 3 - Math.abs(i) * 0.1, 0.9);
+    rib.rotation.z = -i * 0.3;
+  }
+  part(group, new SphereGeometry(0.022, 18, 12), ribs[0], 0, -0.056).scale.set(1.7, 0.7, 0.8);
+  return wrap(group);
+}
+
+function teddy(): Group {
+  const group = new Group();
+  const fur = matte('#c98d58', 1);
+  const pale = matte('#f3d3a8', 1);
+  const dark = matte('#3a2118', 0.3);
+  part(group, new SphereGeometry(0.055, 24, 18), fur, 0, -0.035).scale.y = 1.1;
+  part(group, new SphereGeometry(0.037, 20, 14), pale, 0, -0.035, 0.026);
+  part(group, new SphereGeometry(0.05, 24, 18), fur, 0, 0.05);
+  part(group, new SphereGeometry(0.022, 18, 14), pale, 0, 0.04, 0.04);
+  part(group, new SphereGeometry(0.007, 12, 8), dark, 0, 0.048, 0.061);
+  for (const side of [-1, 1]) {
+    part(group, new SphereGeometry(0.02, 16, 12), fur, side * 0.038, 0.09);
+    part(group, new SphereGeometry(0.0065, 10, 8), dark, side * 0.019, 0.06, 0.045);
+    part(group, new SphereGeometry(0.022, 16, 12), fur, side * 0.055, -0.015, 0.014).scale.set(0.9, 1.3, 0.9);
+    part(group, new SphereGeometry(0.024, 16, 12), fur, side * 0.034, -0.085, 0.026);
+  }
+  part(group, new TorusGeometry(0.036, 0.009, 10, 24), matte('#e2574a', 0.8), 0, 0.01, 0.004).rotation.x = Math.PI / 2;
+  return wrap(group);
+}
+
+function pinecone(): Group {
+  const group = new Group();
+  part(group, new SphereGeometry(0.05, 20, 14), matte('#7d5233', 1)).scale.y = 1.35;
+  const scales = [matte('#a3714a', 0.9), matte('#b98556', 0.9)] as const;
+  for (let i = 0; i < 46; i++) {
+    const up = 1 - (2 * (i + 0.5)) / 46;
+    const around = i * 2.4;
+    const flat = Math.sqrt(1 - up * up);
+    const scale = part(group, new SphereGeometry(0.0165, 10, 8), scales[i % 2]!, Math.cos(around) * flat * 0.05, up * 0.07, Math.sin(around) * flat * 0.05);
+    scale.scale.set(1, 0.5, 1);
+    scale.castShadow = false;
+  }
+  return wrap(group);
+}
+
+function spoon(): Group {
+  const group = new Group();
+  const silver = new MeshStandardMaterial({ color: '#dfe6ea', roughness: 0.22, metalness: 0.5 });
+  part(group, new SphereGeometry(0.034, 28, 18), silver, 0, 0.085).scale.set(0.85, 1.2, 0.34);
+  part(group, new SphereGeometry(0.028, 24, 16), matte('#b9c6cd', 0.3), 0, 0.086, 0.0075).scale.set(0.82, 1.2, 0.22);
+  part(group, new CylinderGeometry(0.0062, 0.0075, 0.15, 12), silver, 0, -0.025);
+  part(group, new SphereGeometry(0.014, 16, 12), matte('#ff8f80', 0.4), 0, -0.1);
+  group.scale.setScalar(1.15);
   return wrap(group);
 }
 

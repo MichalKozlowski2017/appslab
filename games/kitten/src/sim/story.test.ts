@@ -19,6 +19,7 @@ describe('kitten story', () => {
       expect(story.visit(at(3 + i, 20))).toBe(false);
       expect(story.today?.gift).toBe(gift);
     });
+    expect(story.save.basket).toHaveLength(GIFTS.length - 5);
     story.visit(at(20));
     expect(story.today?.gift).toBe(GIFTS[0]);
   });

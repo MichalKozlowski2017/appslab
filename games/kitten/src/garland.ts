@@ -29,7 +29,7 @@ export class Garland {
       }
     }
     const spots = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)).setAttribute('color', new Float32BufferAttribute(at.length, 3));
-    this.halos = new Points(spots, new PointsMaterial({ map: halo(), size: 0.34, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+    this.halos = new Points(spots, new PointsMaterial({ map: halo(), size: 1.1, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
     this.halos.frustumCulled = false;
     const all = new Group();
     all.add(...copies, this.halos);
@@ -45,7 +45,7 @@ export class Garland {
     const color = this.halos.geometry.getAttribute('color');
     for (let i = 0; i < color.count; i++) {
       const { r, g, b } = BULBS[i % BULBS.length]!;
-      const strength = night * (0.42 + 0.2 * Math.sin(this.time * 1.3 + i * 2.1));
+      const strength = night * (0.24 + 0.12 * Math.sin(this.time * 1.3 + i * 2.1));
       color.setXYZ(i, r * strength, g * strength, b * strength);
     }
     color.needsUpdate = true;

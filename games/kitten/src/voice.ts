@@ -160,6 +160,7 @@ export class Voice {
         ], { pitch });
       case 'bell':
         return this.sound.synth([3136, 4186, 5274].map((freq, i) => ({ wave: 'sine' as const, freq, duration: 0.3, delay: i * 0.035, volume: 0.07 * v })), { pitch });
+      case 'spoon':
       case 'key':
         return this.sound.synth([4300, 5900, 3700].map((freq, i) => ({ wave: 'triangle' as const, freq, duration: 0.09, delay: i * 0.05, volume: 0.06 * v })), { pitch });
       case 'mug':
@@ -167,6 +168,10 @@ export class Voice {
           { wave: 'sine', freq: 1250, freqEnd: 1180, duration: 0.16, volume: 0.2 * v },
           { wave: 'noise', freq: 1, duration: 0.04, volume: 0.22 * v, filter: 'bandpass', filterFreq: 2400 },
         ], { pitch });
+      case 'shell':
+      case 'glasses':
+      case 'pinecone':
+        return this.sound.synth([{ wave: 'triangle', freq: 1500, freqEnd: 1100, duration: 0.05, volume: 0.14 * v }, { wave: 'triangle', freq: 1250, freqEnd: 900, duration: 0.05, delay: 0.07, volume: 0.1 * v }], { pitch });
       default:
         return this.sound.synth([{ wave: 'noise', freq: 1, duration: 0.12, volume: 0.14 * v, attack: 0.02, filter: 'bandpass', filterFreq: 900, filterFreqEnd: 400 }], { pitch });
     }
