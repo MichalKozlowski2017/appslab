@@ -16,7 +16,7 @@ export class Sunlight {
   constructor(rng: Rng, x: number) {
     this.group.add(panes());
     const beam = new Mesh(new BufferGeometry(), new MeshBasicMaterial({
-      map: rays(), color: '#ffe2ae', transparent: true, opacity: 0.17, blending: AdditiveBlending, depthWrite: false,
+      map: rays(), color: '#ffe2ae', transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false,
     }));
     const back = WALL_Z + 0.2;
     beam.geometry.setAttribute('position', new Float32BufferAttribute([x - 0.62, 2.8, back, x + 0.62, 2.8, back, -0.15, 0.04, 0.75, 1.15, 0.04, 0.5], 3));

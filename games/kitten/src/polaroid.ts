@@ -1,0 +1,60 @@
+import { element } from './hud.ts';
+import type { Photo } from './album.ts';
+import { pl } from './locales/pl.ts';
+
+let open: HTMLElement | null = null;
+
+/** A photo to look at, and to send where the phone can do it. */
+export function showPhoto(photo: Photo, name: string, remove: () => void): void {
+  open?.remove();
+  const picture = element('img', '');
+  Object.assign(picture, { src: photo.src, alt: name, draggable: false });
+  const card = element('div', 'polaroid', picture, element('b', '', name), element('small', '', caption(photo)));
+  const veil = element('div', 'gallery', card);
+  const buttons = element('div', 'row');
+  const close = element('button', '', pl.done);
+  const shut = () => {
+    veil.remove();
+    open = null;
+  };
+  close.addEventListener('click', shut);
+  const file = new File([bytes(photo.src)], `${name}.jpg`, { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file] })) {
+    const send = element('button', 'plain', pl.send);
+    // Closing the share sheet without sending is not an error.
+    send.addEventListener('click', () => void navigator.share({ files: [file] }).catch(() => undefined));
+    buttons.append(send);
+  }
+  const bin = element('button', 'plain', pl.remove);
+  bin.addEventListener('click', () => {
+    remove();
+    shut();
+  });
+  buttons.prepend(bin);
+  buttons.append(close);
+  veil.append(buttons);
+  veil.addEventListener('click', (e) => {
+    if (e.target === veil) shut();
+  });
+  open = veil;
+  document.body.append(veil);
+}
+
+export function hidePhoto(): void {
+  open?.remove();
+  open = null;
+}
+
+/** The camera has gone off. */
+export function flash(): void {
+  const light = element('div', 'flash');
+  light.addEventListener('animationend', () => light.remove());
+  document.body.append(light);
+}
+
+const caption = ({ at, day }: Photo): string => `${new Date(at).toLocaleDateString('pl', { day: 'numeric', month: 'long' })} · ${pl.dayNumber(day)}`;
+
+function bytes(src: string): Uint8Array<ArrayBuffer> {
+  const text = atob(src.slice(src.indexOf(',') + 1));
+  return Uint8Array.from(text, (c) => c.charCodeAt(0));
+}

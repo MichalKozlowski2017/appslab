@@ -1,5 +1,6 @@
 import { clamp, damp, haptics } from '@appslab/core';
 import { Plane, Vector3 } from 'three';
+import type { Album, Photo } from './album.ts';
 import { Butterfly } from './butterfly.ts';
 import { Care } from './care.ts';
 import { Puffs } from './effects.ts';
@@ -11,11 +12,12 @@ import { pl } from './locales/pl.ts';
 import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
+import { flash, hidePhoto, showPhoto } from './polaroid.ts';
 import { Robot } from './robot.ts';
 import { fulfil, WISH_PAY, type WishId } from './sim/wishes.ts';
 import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
-import { cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
+import { age, cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
 import { DAWN, type Reaction, type Story } from './sim/story.ts';
@@ -23,6 +25,7 @@ import type { GiftId, Thing } from './sim/things.ts';
 import type { Pointer, Stage } from './stage.ts';
 import { Bathing, Brushing, Scooping } from './tools/care-tools.ts';
 import { BlanketMouse, Laser, WandGame } from './tools/games.ts';
+import { Photographing } from './tools/photo.ts';
 import type { Shot, Tool, World } from './tools/tool.ts';
 import { Bowl, Hearts, Wand } from './toys.ts';
 import { Toybox } from './toybox.ts';
@@ -46,6 +49,7 @@ const SAVE_SECONDS = 15;
 const BOWL_POINT = new Vector3(FOOD_BOWL.x, 0.1, FOOD_BOWL.z);
 /** Game units a finger must travel to look at the next room. */
 const SWIPE = 110;
+const PHOTO_WIDTH = 560;
 /** A tap on furniture sends the kitten there. */
 const TAPPED: Partial<Record<PropId, StationId>> = {
   'cat-shelf': 'cat-shelf',
@@ -64,6 +68,7 @@ export class Play {
   readonly toybox: Toybox;
   readonly care: Care;
   private readonly wand = new Wand();
+  private readonly album: Album;
   private readonly flat: Flat;
   private readonly story: Story;
   private readonly save: () => void;
@@ -115,11 +120,12 @@ export class Play {
   private readonly spot = new Vector3();
   private readonly shot: Shot = { ...WATCH };
 
-  constructor(stage: Stage, kitten: Kitten, flat: Flat, story: Story, save: () => void) {
+  constructor(stage: Stage, kitten: Kitten, flat: Flat, story: Story, album: Album, save: () => void) {
     this.stage = stage;
     this.kitten = kitten;
     this.flat = flat;
     this.story = story;
+    this.album = album;
     this.save = save;
     const { rng } = stage;
     const mind = this.mind = new Resident(rng, (event) => this.react(event));
@@ -147,6 +153,8 @@ export class Play {
         this.menus.profile(story);
       },
       shop: () => this.menus.shop(),
+      camera: () => this.photograph(),
+      snap: () => this.tool?.snap?.(),
       finish: () => {
         this.freeAt = this.time + 0.5;
         if (this.seek.on) {
@@ -184,7 +192,9 @@ export class Play {
       trick: (trick) => this.teach(trick),
       room: () => this.room,
       go: (room) => this.go(room),
-    });
+      photo: (photo) => this.showPhoto(photo),
+    }, album);
+    void flat.pin(album.latest?.src ?? null);
     stage.onPointer = (kind, pointer) => this.point(kind, pointer);
     stage.onUpdate = (dt) => this.update(dt);
     this.refreshBasket();
@@ -252,6 +262,7 @@ export class Play {
     this.begin(null);
     this.seek.end(false);
     hideSheet();
+    hidePhoto();
     mind.wild = story.wild;
     this.cuddle = this.waiting = 0;
     this.touch = null;
@@ -351,6 +362,7 @@ export class Play {
     this.touch = this.finger = this.wiping = mind.attend = null;
     hud.setTask(tool?.hint ?? null);
     hud.carry(tool?.icon ?? null);
+    hud.setCamera(tool?.snap !== undefined);
     if (!tool) return;
     this.voice.pop();
     // The bowl can wait.
@@ -425,6 +437,30 @@ export class Play {
     this.voice.jingle();
     haptics.success();
     this.save();
+  }
+
+  private photograph(): void {
+    haptics.tap();
+    if (this.care.away) return this.tellMood();
+    const { world, album, stage, hud, mind } = this;
+    this.begin(new Photographing(world, () => {
+      const photo: Photo = { at: new Date().toISOString(), day: Math.floor(age(world.life)) + 1, src: stage.snapshot(hud.framed, PHOTO_WIDTH) };
+      flash();
+      album.add(photo);
+      void this.flat.pin(photo.src);
+      this.showPhoto(photo);
+      this.grant('photo');
+    }));
+    // On the floor it turns to the camera. Asleep, on the furniture or sulking, it is photographed as it is.
+    if (mind.ground === 0 && !mind.occupied && !mind.asleep && mind.mood !== 'offended') mind.attend = { x: clamp(mind.pos.x, mind.base - 0.9, mind.base + 0.9), z: mind.pos.z };
+  }
+
+  private showPhoto(photo: Photo): void {
+    const { album, flat, world } = this;
+    showPhoto(photo, world.name, () => {
+      album.remove(photo);
+      void flat.pin(album.latest?.src ?? null);
+    });
   }
 
   private switchLamp(): void {

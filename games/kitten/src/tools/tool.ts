@@ -44,6 +44,8 @@ export interface Tool {
   /** Takes the finger over. Without it the finger works on the kitten, see `rub`. */
   point?(kind: 'down' | 'move' | 'up', pointer: Pointer): void;
   rub?(dt: number, stroke: Stroke): void;
+  /** The camera: a frame on the screen and a button that takes the picture. */
+  snap?(): void;
   /** Where the kitten waits meanwhile, relative to the room. */
   seat?: { x: number; z: number };
   /** Returns what the kitten hunts, if anything. */

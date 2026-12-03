@@ -3,6 +3,8 @@ import { element, icon } from './hud.ts';
 export interface Card {
   /** Without an icon it shows a colour swatch. */
   icon?: string;
+  /** Instead of the icon. */
+  photo?: string;
   title: string;
   text?: string;
   /** In the corner: how many are left, or the price. */
@@ -39,7 +41,8 @@ export function showSheet(title: string, groups: { label?: string; cards: Card[]
     for (const card of cards) {
       const swatch = element('i', '');
       swatch.style.background = card.tint ? `repeating-linear-gradient(90deg, ${card.tint[0]} 0 12px, ${card.tint[1]} 12px 24px)` : '';
-      const button = element('button', card.chosen ? 'chosen' : '', card.icon ? icon(card.icon) : swatch, element('b', '', card.title));
+      const picture = card.photo ? Object.assign(element('img', 'photo'), { src: card.photo, alt: '' }) : card.icon ? icon(card.icon) : swatch;
+      const button = element('button', card.chosen ? 'chosen' : '', picture, element('b', '', card.title));
       if (card.meter !== undefined) {
         const bar = element('u', '');
         bar.style.setProperty('--fill', `${Math.round(card.meter * 100)}%`);

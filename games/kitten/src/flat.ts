@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { discard } from './discard.ts';
 import { matte, table } from './furniture.ts';
 import { Gadgets } from './gadgets.ts';
+import { Garland } from './garland.ts';
 import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { PITCH, type Placed, type PropId, PROPS, type RoomId, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
@@ -28,7 +29,7 @@ const STYLES: Record<RoomId, Style> = {
 
 /** Furniture the shop can change, and what is not there until it is bought. */
 const SLOTS = [...new Set(Object.values(FURNITURE).map((f) => f.slot))] as PropId[];
-const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat'] as const;
+const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder'] as const;
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
@@ -49,6 +50,8 @@ export class Flat {
   /** Ceiling lamps, only in the evening. */
   private readonly glow = [glowing('#ffc27c'), glowing('#8a6340')] as const;
   private readonly gadgets: Gadgets;
+  private garland: Garland | null = null;
+  private pinned: Group | null = null;
   private readonly scene: Scene;
   private readonly rng: Rng;
   private readonly rooms = new Map<RoomId, Group>();
@@ -144,7 +147,8 @@ export class Flat {
       model.visible = before.visible;
       discard(before);
     }
-    this.gadgets.add(placed.id, model);
+    if (file === 'garland') this.garland = new Garland(model);
+    else this.gadgets.add(placed.id, model);
     this.scene.add(model);
     model.updateMatrixWorld(true);
     this.props.set(placed.id, { placed, model, box: box.applyMatrix4(model.matrixWorld) });
@@ -181,6 +185,25 @@ export class Flat {
     parts.add(wall(id), partition(STYLES[room], WALLS[id][1]));
     this.rooms.get(room)!.add(parts);
     this.papers.set(room, { id, parts });
+  }
+
+  /** The latest photo of the kitten hangs on the fridge. */
+  async pin(src: string | null): Promise<void> {
+    const texture = src && (await new TextureLoader().loadAsync(src));
+    if (this.pinned) discard(this.pinned);
+    this.pinned = null;
+    if (!texture) return;
+    texture.colorSpace = SRGBColorSpace;
+    const card = new Mesh(new PlaneGeometry(0.28, 0.34), matte('#fffdf8', 0.6));
+    const picture = new Mesh(new PlaneGeometry(0.24, 0.27), new MeshStandardMaterial({ map: texture, roughness: 0.6 }));
+    picture.position.set(0, 0.02, 0.002);
+    const magnet = new Mesh(new SphereGeometry(0.022, 16, 12), matte('#ff7d6b', 0.4));
+    magnet.position.set(0, 0.15, 0.004);
+    this.pinned = new Group();
+    this.pinned.add(card, picture, magnet);
+    this.pinned.position.set(0.1, 0.8, 0.3);
+    this.pinned.rotation.z = -0.1;
+    this.get('fridge').add(this.pinned);
   }
 
   get(id: PropId): Object3D {
@@ -231,6 +254,8 @@ export class Flat {
     this.dim = damp(this.dim, this.lights, 3, dt);
     if (Math.abs(this.dim - this.lights) > 0.002) this.shine();
     this.gadgets.update(dt, (1 - this.day) * (this.lights === 1 ? 1 : 0.25), x);
+    // It stays on when the lamp goes out.
+    this.garland?.update(dt, 1 - this.day);
   }
 
   private open = 0;

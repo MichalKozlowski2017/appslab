@@ -338,7 +338,29 @@ def icon_bell():
     return p
 
 
+def icon_camera():
+    p = Prop("icon-camera", floor=False)
+    p.add(box(0.54, 0.36, 0.17, 0.08, 3), CORAL, True)
+    p.add(box(0.552, 0.11, 0.182, 0.04, 2).move(0, 0.07, 0), CREAM, True, ao=0)
+    for s in (-1, 1):
+        p.add(egg(0.06, 0.085, 0.045, 14, 9, 0.3).turn(z=-s * 16).move(s * 0.17, 0.385, 0), CORAL, True, crease=180)
+        p.add(egg(0.032, 0.05, 0.02, 12, 8, 0.3).turn(z=-s * 16).move(s * 0.17, 0.38, 0.034), PINK, True, crease=180)
+    lens = lambda r, z, d: lathe([(0, 0), (r, 0, 0.01), (r, d, 0.015), (0, d)], 30, 2).turn(x=90).move(0, 0.17, z)
+    p.add(lens(0.135, 0.08, 0.05), MILK, True)
+    p.add(lens(0.1, 0.12, 0.025), DARK, True, ao=0)
+    p.add(dome(0.15, 0.15, 0.03, 20).move(0, 0.17, 0.142), "#6fc6d6", True, ao=0)
+    p.add(egg(0.022, 0.018, 0.01, 10, 7).move(-0.03, 0.2, 0.17), "#ffffff", True, ao=0)
+    p.add(egg(0.026, 0.026, 0.012, 12, 8).move(0.2, 0.29, 0.085), HONEY, True, ao=0)
+    return p
+
+
+def icon_garland():
+    from extra import garland
+    return garland("icon-garland", 2, 0.075)
+
+
 PROPS = {
+    "icon-camera": icon_camera, "icon-garland": icon_garland,
     "icon-note": icon_note, "icon-bell": icon_bell,
     "can": can, "fish": fish, "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
     "poop": poop, "kibble-box": kibble_box, "icon-heart": icon_heart, "icon-paw": icon_paw, "icon-star": icon_star, "icon-gift": icon_gift, "icon-moon": icon_moon,

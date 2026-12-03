@@ -163,9 +163,10 @@ function hour(life: Life, time: number, h: number, alone: boolean): void {
   life.coat = Math.max(0, life.coat - h / 130);
   life.dirt = Math.min(1, life.dirt + h / (life.litter >= LITTER_FULL ? 60 : 200));
   life.spoiled = Math.max(0, life.spoiled - h / 100);
-  if (life.bowl.amount > 0) life.bowl.age += h;
+  // What the feeder still holds stays fresh.
+  if (life.bowl.amount > 0 && life.bowl.amount <= 1) life.bowl.age += h;
   if (alone) {
-    if (life.food < 0.6 && life.bowl.amount > 0) bite(life, life.bowl.amount);
+    if (life.food < 0.6 && life.bowl.amount > 0) bite(life, Math.min(1, life.bowl.amount));
     if (life.bladder >= 1) relieve(life);
     misbehave(life, h, time);
   }
@@ -214,10 +215,13 @@ function swallow(life: Life, dish: Dish, part: number): void {
   if (life.food > 1.2) sicken(life.risk, 'bellyache', part * 0.26);
 }
 
+/** Portions of dry food the feeder keeps for a weekend away. */
+export const FEEDER = 3;
+
 /** A fresh portion replaces whatever was left. False when it is not in stock. */
 export function serve(life: Life, kind: Food): boolean {
   if (FOODS[kind].price > 0 && !use(life, kind)) return false;
-  life.bowl = { kind, amount: 1, age: 0 };
+  life.bowl = { kind, amount: kind === 'dry' && life.decor.feeder ? FEEDER : 1, age: 0 };
   return true;
 }
 

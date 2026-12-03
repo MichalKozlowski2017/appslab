@@ -238,6 +238,8 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'cat-shelf', piece: 'cat-shelf', price: FURNITURE['cat-shelf'].price },
   { slot: 'pet-bed', piece: 'mushroom-house', price: FURNITURE['mushroom-house'].price },
   { slot: 'aquarium', piece: 'piano', price: FURNITURE.piano.price },
+  { slot: 'garland', piece: 'garland', price: FURNITURE.garland.price },
+  { slot: 'feeder', piece: 'feeder', price: FURNITURE.feeder.price },
   { slot: 'cat-tree', piece: 'cat-tree-castle', price: FURNITURE['cat-tree-castle'].price },
   { slot: 'sofa', piece: 'sofa-honey', price: FURNITURE['sofa-honey'].price },
   { slot: 'bed', piece: 'bed-honey', price: FURNITURE['bed-honey'].price },

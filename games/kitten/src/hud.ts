@@ -40,7 +40,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   return el;
 }
 
-export interface HudActions { use(tool: ToolId): void; go(room: RoomId): void; needs(): void; shop(): void; finish(): void }
+export interface HudActions { use(tool: ToolId): void; go(room: RoomId): void; needs(): void; shop(): void; finish(): void; camera(): void; snap(): void }
 
 /** Buttons of the room at the bottom, needs and the purse at the top, messages below them. Petting needs no button. */
 export class Hud {
@@ -57,6 +57,9 @@ export class Hud {
   private readonly ghost = element('div', 'ghost');
   private readonly bubble = element('div', 'bubble');
   private readonly finish = element('div', 'finish');
+  private readonly camera = element('button', 'camera', icon('camera', pl.photo));
+  /** What the photo will show. */
+  private readonly finder = element('div', 'finder');
   private readonly inHand = element('div', 'in-hand');
   private carried: string | null = null;
   private hideNote = 0;
@@ -96,8 +99,12 @@ export class Hud {
     this.ghost.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${HAND}</svg>`;
     const done = element('button', '', pl.done);
     done.addEventListener('click', actions.finish);
-    this.finish.append(element('p', ''), done);
-    document.body.append(this.bar, this.nav, this.status, this.purse, this.note, this.bubble, this.finish, this.inHand, this.ghost);
+    const shutter = element('button', 'shutter');
+    shutter.ariaLabel = pl.photo;
+    shutter.addEventListener('click', actions.snap);
+    this.finish.append(element('p', ''), done, shutter);
+    this.camera.addEventListener('click', actions.camera);
+    document.body.append(this.bar, this.nav, this.status, this.purse, this.note, this.camera, this.finder, this.bubble, this.finish, this.inHand, this.ghost);
     this.setRoom('living');
   }
 
@@ -111,6 +118,15 @@ export class Hud {
   setTask(hint: string | null): void {
     document.body.classList.toggle('busy', hint !== null);
     if (hint !== null) this.finish.firstElementChild!.textContent = hint;
+  }
+
+  setCamera(on: boolean): void {
+    document.body.classList.toggle('photo', on);
+  }
+
+  /** The part of the screen that gets into the photo. */
+  get framed(): DOMRect {
+    return this.finder.getBoundingClientRect();
   }
 
   /** Hide-and-seek: the rooms stay within reach. */

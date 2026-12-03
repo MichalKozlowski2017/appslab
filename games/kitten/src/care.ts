@@ -93,14 +93,14 @@ export class Care {
   /** Before the mind decides: a hungry kitten remembers the food in the bowl. */
   before(busy: boolean): void {
     const { life, mind } = this.world;
-    if (!busy && mind.food === 0 && !mind.mouth && life.bowl.amount > 0.02 && life.food < APPETITE) mind.food = life.bowl.amount;
+    if (!busy && mind.food === 0 && !mind.mouth && life.bowl.amount > 0.02 && life.food < APPETITE) mind.food = Math.min(1, life.bowl.amount);
   }
 
   /** After it: what is missing from the bowl is in its belly. */
   after(dt: number, foodBefore: number, busy: boolean): void {
     const { life, mind } = this.world;
     const eaten = foodBefore - mind.food;
-    if (eaten > 0 && mind.activity !== 'walk') bite(life, mind.food === 0 ? life.bowl.amount : eaten);
+    if (eaten > 0 && mind.activity !== 'walk') bite(life, mind.food === 0 && life.bowl.amount <= 1 ? life.bowl.amount : eaten);
     this.tick += dt;
     if (this.world.name) this.dreamIn -= dt;
     if (this.tick > 1) {
@@ -113,7 +113,9 @@ export class Care {
     }
     this.look(dt);
     this.think(dt, busy);
-    this.bowl.update(dt, life.bowl.amount, this.stale);
+    const { amount } = life.bowl;
+    // An empty bowl is filled up again from the feeder.
+    this.bowl.update(dt, amount - Math.max(0, Math.ceil(amount - 0.01) - 1), this.stale);
     this.litter.update(dt, life.litter);
   }
 

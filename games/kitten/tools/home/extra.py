@@ -377,6 +377,41 @@ def xmas_tree():
     return p
 
 
+def garland(name="garland", spans=4, bulb=0.036):
+    """Lights on a wire along the top of one wall, 0.825 for each span."""
+    p = Prop(name, floor=False)
+    half = spans * 0.4125
+    height = lambda x: 0.34 - 0.26 * abs(math.sin((x + half) / 0.825 * math.pi)) ** 0.75
+    p.add(tube([(x, height(x), 0.03) for x in np.linspace(-half, half, spans * 16 + 1)], 0.007, 5), "#8a7f6a", ao=0)
+    p.pivot("glow", 0, 0.2, 0)
+    colors = ["#ffd76a", "#ff9f8d", "#fff1c4", "#a9dccb", "#cdb9ea"]
+    for i in range(spans * 5):
+        x = -half + 0.825 * (i + 0.5) / 5
+        y = height(x)
+        p.add(tube([(x, y, 0.03), (x, y - 0.03, 0.03)], bulb * 0.4, 7), "#8a7f6a", True, ao=0)
+        p.add(egg(bulb, bulb * 1.35, bulb, 12, 8).move(x, y - 0.03 - bulb, 0.03), colors[i % 5], True, "glow", ao=0)
+    for i in range(1, spans):
+        p.add(badge(star(0.13), 0.024, 0.014, back=True).move(-half + i * 0.825, 0.35, 0.03), HONEY, True)
+    return p
+
+
+def feeder():
+    """Keeps three portions of dry food. The spout points at +x, where the bowl stands."""
+    p = Prop("feeder")
+    base = p.add(slab(0.3, 0.12, 0.28, 0.1, 0.035, 6, 3), TEAL)
+    body = p.add(lathe([(0, 0.1), (0.1, 0.1), (0.115, 0.17, 0.02), (0.13, 0.36, 0.02), (0, 0.36)], 30, 2), ("#fff6e6", "#fffdf6"))
+    p.add(stick(badge(rect(0.12, 0.17, 0.055, 4)(0, 0), 0.006, 0.004, n_in=3).move(0, 0.26), body), "#d49150", ao=0)
+    rng = random.Random(4)
+    kibble(p, [(rng.uniform(-0.034, 0.034), 0.205 + i * 0.009, 0.124) for i in range(12)], 0.014)
+    lid = p.add(lathe([(0, 0.355), (0.14, 0.355, 0.015), (0.135, 0.4, 0.03), (0.05, 0.43, 0.03), (0, 0.43)], 30, 3), CORAL)
+    for s in (-1, 1):
+        p.add(egg(0.042, 0.062, 0.03, 12, 8, 0.3).turn(z=-s * 18).move(s * 0.082, 0.44, 0), CORAL, crease=180)
+        p.add(egg(0.022, 0.036, 0.012, 10, 6, 0.3).turn(z=-s * 18).move(s * 0.082, 0.438, 0.026), PINK, crease=180)
+    p.add(tube([(0.08, 0.14, 0), (0.16, 0.105, 0), (0.2, 0.075, 0)], 0.034, 12), MILK, True)
+    p.add(stick(paw(0.085, 0.01).move(0, 0.055), base), CREAM)
+    return p
+
+
 def mushroom_house():
     """Hideout: round room, doorway 0.78 wide and 0.95 high, floor at y = 0.03."""
     p = Prop("mushroom-house")
@@ -525,6 +560,7 @@ def rug_cat():
 
 
 PROPS = {
+    "garland": garland, "feeder": feeder,
     "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "wall-clock": wall_clock, "rug-cat": rug_cat,
     "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern, "xmas-tree": xmas_tree,
     "food-dry": food_dry, "food-wet": food_wet, "food-fish": food_fish, "food-spoiled": food_spoiled,

@@ -1,4 +1,5 @@
 import { SaveStore } from '@appslab/core';
+import { Album } from './album.ts';
 import { showDiagnostics } from './diag.ts';
 import { Flat } from './flat.ts';
 import { askName } from './hud.ts';
@@ -11,8 +12,9 @@ import { addTestPanel } from './test-panel.ts';
 
 const stage = new Stage();
 const store = new SaveStore<Save>('kitten', NEW_SAVE);
-const [save, flat, kitten] = await Promise.all([
+const [save, album, flat, kitten] = await Promise.all([
   store.load(),
+  Album.load(),
   Flat.build(stage.scene, stage.renderer, stage.rng),
   Kitten.load('models/kitten.glb', stage.rng),
 ]);
@@ -20,7 +22,7 @@ save.life = reviveLife(save.life, Date.now());
 const story = new Story(save);
 /** The save was wiped: the farewell of this page must not write it again. */
 let over = false;
-const play = new Play(stage, kitten, flat, story, () => void (over || store.save(save)));
+const play = new Play(stage, kitten, flat, story, album, () => void (over || store.save(save)));
 const query = new URLSearchParams(location.search);
 if (query.has('diag') || import.meta.env.VITE_DIAG) showDiagnostics(stage);
 if (query.has('debug')) Object.assign(window, { play, kitten, story });
@@ -31,7 +33,7 @@ if (query.has('test') || import.meta.env.VITE_TEST) {
     wild: (value) => play.setWild(value),
     reset: () => {
       over = true;
-      void store.clear().then(() => location.reload());
+      void Promise.all([store.clear(), album.clear()]).then(() => location.reload());
     },
   });
 }

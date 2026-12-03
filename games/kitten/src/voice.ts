@@ -134,6 +134,11 @@ export class Voice {
     this.sound.synth([{ wave: 'noise', freq: 1, duration: 0.24, volume: 0.16, attack: 0.07, filter: 'bandpass', filterFreq: 700, filterFreqEnd: 2200 }]);
   }
 
+  /** Click-clack of a camera. */
+  shutter(): void {
+    this.sound.synth([0, 0.09].map((delay) => ({ wave: 'noise' as const, freq: 1, duration: 0.045, delay, volume: 0.34, filter: 'highpass' as const, filterFreq: 1800 })));
+  }
+
   thud(): void {
     this.sound.synth([{ wave: 'sine', freq: 170, freqEnd: 70, duration: 0.13, volume: 0.4 }]);
   }

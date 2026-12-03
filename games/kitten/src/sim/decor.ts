@@ -20,6 +20,8 @@ export const FURNITURE = {
   'rug-cat': { slot: 'rug-cat', price: 10 },
   piano: { slot: 'aquarium', price: 60 },
   'mushroom-house': { slot: 'pet-bed', price: 50 },
+  garland: { slot: 'garland', price: 24 },
+  feeder: { slot: 'feeder', price: 30 },
 } as const satisfies Record<string, { slot: PropId; price: number }>;
 export type FurnitureId = keyof typeof FURNITURE;
 

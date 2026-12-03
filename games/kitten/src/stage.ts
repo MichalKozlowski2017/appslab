@@ -14,6 +14,7 @@ export interface Pointer {
   y: number;
 }
 
+type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
 type PointerKind = 'down' | 'move' | 'up';
 
 /** Same readiness contract as kit2d, so `pnpm shot games/kitten` works on a 3D scene. */
@@ -74,6 +75,17 @@ export class Stage {
 
   markReady(): void {
     this.hook.ready = true;
+  }
+
+  /** A picture of a part of the screen, given in CSS pixels, as a JPEG data URL. */
+  snapshot({ left, top, width, height }: Box, across: number): string {
+    this.renderer.render(this.scene, this.camera);
+    const canvas = document.createElement('canvas');
+    canvas.width = across;
+    canvas.height = Math.round((across * height) / width);
+    const scale = this.renderer.getPixelRatio();
+    canvas.getContext('2d')!.drawImage(this.renderer.domElement, left * scale, top * scale, width * scale, height * scale, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.84);
   }
 
   private resize(): void {

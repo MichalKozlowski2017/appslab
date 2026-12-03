@@ -265,6 +265,22 @@ describe('food', () => {
   });
 });
 
+describe('feeder', () => {
+  it('keeps a kitten fed over a weekend', () => {
+    const after = (feeder: boolean) => {
+      const life = newLife(START);
+      if (feeder) life.decor.feeder = 'feeder';
+      serve(life, 'dry');
+      for (let h = 6; h <= 60; h += 6) pass(life, START + h * HOUR);
+      return life;
+    };
+    // Without it, hunger tears the food bag open.
+    expect(after(false).messes).toContain('torn-bag');
+    expect(after(true).messes).not.toContain('torn-bag');
+    expect(after(true).risk.poison ?? 0).toBe(0);
+  });
+});
+
 describe('litter', () => {
   it('a full box sends the kitten to the flower pot', () => {
     const life = newLife(START);

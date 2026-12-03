@@ -1,4 +1,5 @@
 import { haptics } from '@appslab/core';
+import type { Album, Photo } from './album.ts';
 import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
@@ -13,7 +14,7 @@ import { Treating } from './tools/care-tools.ts';
 import type { Tool, World } from './tools/tool.ts';
 
 export const WISH_ICONS: Record<WishId, string> = {
-  wand: 'wand', laser: 'laser', ball: 'ball', mouse: 'mouse', hide: 'carton', brush: 'brush', trick: 'paw', treat: 'treats', wet: 'can',
+  wand: 'wand', laser: 'laser', ball: 'ball', mouse: 'mouse', hide: 'carton', brush: 'brush', trick: 'paw', treat: 'treats', wet: 'can', photo: 'camera',
   sofa: 'sofa', 'tree-top': 'cat-tree', carton: 'carton', bed: 'bed', 'washer-top': 'washer', fridge: 'fridge', wardrobe: 'wardrobe',
   piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf',
 };
@@ -34,6 +35,7 @@ export interface MenuActions {
   served(food: Food): void;
   trick(trick: TrickId): void;
   go(room: RoomId): void;
+  photo(photo: Photo): void;
   /** The room the player looks at. */
   room(): RoomId;
 }
@@ -42,12 +44,14 @@ export interface MenuActions {
 export class Menus {
   private readonly world: World;
   private readonly actions: MenuActions;
+  private readonly album: Album;
   /** What the instruments showed, for the illness it has now. */
   private found: { of: IllnessId | null; clues: Map<Instrument, string> } = { of: null, clues: new Map() };
 
-  constructor(world: World, actions: MenuActions) {
+  constructor(world: World, actions: MenuActions, album: Album) {
     this.world = world;
     this.actions = actions;
+    this.album = album;
   }
 
   food(): void {
@@ -169,6 +173,7 @@ export class Menus {
     const days = Math.floor(age(life)) + 1;
     const { id } = life.wish;
     const wish: Card[] = id ? [{ icon: WISH_ICONS[id], title: pl.wishes[id], text: pl.rooms[wishRoom(id)], badge: `+${WISH_PAY}`, coin: true, pick: () => this.actions.go(wishRoom(id)) }] : [];
+    const photos = this.album.photos.map((photo): Card => ({ photo: photo.src, title: pl.dayNumber(photo.day), pick: () => this.actions.photo(photo) })).reverse();
     showSheet(name, [...(id ? [{ label: pl.dreams(name), cards: wish }] : []), {
       label: `${mood}. ${advice}`,
       cards: [
@@ -182,7 +187,7 @@ export class Menus {
         { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
         { icon: 'paw', title: pl.character, text: wild > 0.65 ? pl.test.rascal : wild < 0.35 ? pl.test.cuddler : pl.undecided },
       ],
-    }, { label: pl.settings, cards: [toggle('music', 'note'), toggle('sounds', 'bell')] }], again);
+    }, ...(photos.length ? [{ label: pl.album, cards: photos }] : []), { label: pl.settings, cards: [toggle('music', 'note'), toggle('sounds', 'bell')] }], again);
   }
 
   private examined(id: Instrument): void {
