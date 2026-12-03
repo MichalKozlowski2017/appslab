@@ -67,7 +67,8 @@ describe('calendar', () => {
             const cats = [a, b, c, e].map((i) => DAILY_POOL[i]!);
             expect(playableLetters(DAILY_LETTERS, dicts, cats, 5)).toEqual([...DAILY_LETTERS]);
           }
-  });
+    // ~2.5 s alone, over the default 5 s under the load of the full pnpm check: a red check must always mean a bug.
+  }, 30_000);
 });
 
 describe('weekly record', () => {

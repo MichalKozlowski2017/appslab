@@ -9,7 +9,8 @@
  * Test ads (`testing`) in the dev server and in builds made with VITE_TEST_ADS=1 (our own phones: clicking a real ad
  * of our own app counts as invalid traffic).
  *
- * Playtests: ?ads=preview shows grey placeholders of both kinds; ?banner=60 fakes a 60 pt banner in the browser;
+ * Playtests: ?ads=preview shows grey placeholders of both kinds; ?banner=60 fakes a 60 pt banner in the browser,
+ * shown after 0.9 s like a real one (&bannerDelay=0: at once);
  * ?noads fakes a bought "no ads"; ?iapmock gives the store price and makes the purchase succeed in the browser.
  */
 import { Container, Graphics } from 'pixi.js';
@@ -71,7 +72,7 @@ let bannerCounted = false;
 export function startAds(game: Game): Promise<void> {
   ads.disabled = !ADS_ENABLED || adsFree();
   const simulated = Number(params.get('banner'));
-  if (simulated > 0 && !ads.disabled) ads.simulateBanner(simulated);
+  if (simulated > 0 && !ads.disabled) ads.simulateBanner(simulated, Number(params.get('bannerDelay') ?? 900));
   // Every banner change lays the scene out again (through the scene manager), so no button sits under the banner.
   ads.onBanner((height) => {
     if (height > 0 && !bannerCounted) {

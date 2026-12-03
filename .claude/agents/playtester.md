@@ -26,6 +26,10 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/playtest.md`. To do�
 8. **Koniec rundy, wynik, podsumowanie** (retro 2026-12-01, przeciek z zegarem na „1” w Na Literę): na zrzucie po końcu sprawdź każdy licznik osobno (zegar, punkty, postęp rywala), czy pokazuje stan końcowy, a nie ostatnią klatkę gry. Wynik i przyciski to nie wszystko.
 9. **Układ, który rośnie z grą** (lista słów, nowa sekcja w scenie bez przewijania, karta z przyciskiem w kilku stanach): obejrzyj na najmniejszym ekranie z liczbą elementów dobrego gracza (wstrzykniętą przez `eval` na scenie albo zapis) i w każdym stanie przycisku, nie tylko w świeżym zapisie.
 10. **iPad i chwilowe notki** (retro 2026-12-02, trzy powtórki `owner-25` w jednej nocy): gra z `TARGETED_DEVICE_FAMILY` 1,2 ma na iPadzie widok 720x960; każdy zmieniony ekran i nakładkę obejrzyj też na `--size 768x1024@2`, z klawiaturą, gdy scena ją ma. Notki pokazywane na chwilę (zasada kolumny, zadanie, awans) łap zrzutem 1–3 s po starcie i po końcu rundy: nie mogą leżeć na klawiaturze, aktywnym wierszu ani tytule wyniku. Przy każdym foncie powiększ (`zoom`) na przyciskach polskie litery „ł”, „ó”, „ż” (powtórka `playtest-13`: „Abecadło” czytało się „Abecadto”).
+11. **Nakładki, napisy z danych i baner** (retro 2026-12-03, dwa przecieki w Na Literę):
+   - nakładkę oceniaj razem z tym, co prześwituje spod przyciemnienia: przyciski sceny pod spodem nie mogą stać pod przyciskami nakładki ani się z nimi zlewać;
+   - napis z treścią z danych albo wypełniany później (dymek rywala, komunikat po zakupie) obejrzyj z najdłuższą wartością z prawdziwych danych, wstrzykniętą przez `eval`;
+   - scenę z banerem i animowanym wejściem złap zrzutem tuż po starcie i po 1,5 s: udawany baner (`?banner=60`) pojawia się po 0,9 s, jak prawdziwy, a układ musi się po nim przeliczyć bez śladu (równe karty, nic pod banerem).
 
 Kod wyjścia 1 oznacza błąd JS na stronie albo scenę, która nie zgłosiła gotowości (`markReady`). To zawsze jest zgłoszenie.
 

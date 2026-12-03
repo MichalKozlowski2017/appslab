@@ -21,9 +21,11 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-10` Mocne reakcje na dotyk. Przy stole dotykowym Spiżarni poprosił o około dwa razy silniejsze reakcje wszystkich materiałów.
 - `owner-11` Dynamikę: power-upy w Glucie działają od razu po zebraniu, bo to „zwiększy dynamikę”.
 - `owner-12` Spokojnego, naturalnego lektora. Krzykliwy i mechaniczny głos odrzuca.
-- `owner-21` **Gra słowna dla dorosłych: styl rysunkowy** (zeszyt, długopis, font odręczny Shantell Sans), bez białych pastylek pod tekstem i bez błyszczących elementów 3D. Szybki, dynamiczny klimat. Polskie znaki zawsze, także na klawiaturze (Na Literę, 2026-11-30 i 2026-12-01). `owner-09` dotyczy gier dla dzieci i casual.
+- `owner-21` **Gra słowna dla dorosłych: styl rysunkowy** (zeszyt, długopis, font odręczny Shantell Sans), bez białych pastylek pod tekstem i bez błyszczących elementów 3D. Szybki, dynamiczny klimat. Polskie znaki zawsze, także na klawiaturze (Na Literę, 2026-11-30 i 2026-12-01). `owner-09` dotyczy gier dla dzieci i casual. Stan woli pokazany grafiką w klimacie niż zdaniem: ocena dnia jako czerwona cyfra nauczyciela w kółku zamiast „Litera D na 3 · dostateczny”; muzyki w tej grze nie chce (2026-12-02).
 - `owner-22` **Ranking przez Game Center i Play Games**, nie własny serwer; w Na Literę liczy się rekord tygodnia (2026-12-01).
 - `owner-23` **Treści od graczy przegląda razem z nami**, zanim trafią do gry (nieznane słowa w Na Literę, 2026-12-01).
+- `owner-30` **Przeciwnika widać w trakcie:** co robi, nad czym myśli, jak mu idzie. Sam wynik po rundzie to za mało, pojedynek ma dawać emocje (Na Literę, 2026-12-02).
+- `owner-31` **Statystyki: wariant A** bez żadnego identyfikatora i bez okna zgody, zbierane możliwie szeroko (Bystrzakowo i Na Literę, 2026-12-02).
 - `owner-13` Nisze na polskim rynku i pomysły wyrastające z życia codziennego (zakupy, przedszkolaki).
 
 ## Czego nie chce
@@ -37,6 +39,13 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-16` Subskrypcji w grze dla dzieci: jednorazowy zakup po krótkiej próbie.
 - `owner-17` Kar, obowiązkowych liczników czasu i presji w grach spokojnych (Spiżarnia v2.0, Bystrzakowo).
 - `owner-18` Odrzucone kierunki gier (2026-11-20): kopacz/roguelike, coś podobnego do Dome Keeper, ekstrakcja w klimacie postapo, idle.
+
+- `owner-32` **Ciasnoty przy drobnych elementach:** przycisk „Zakończ” wypełniający cały pas nagłówka był „bez światła”. Elementy pomocnicze mają luz wokół; pole dotyku może być większe niż rysunek (Na Literę, 2026-12-02).
+
+## Stałe ustalenia
+
+- `owner-33` **Konta usług studia** (AdMob i kolejne) zakładamy na koncie studia AppsLab, nie na prywatnym koncie właściciela; komunikat RODO ma widoczne „Nie zgadzam się” (2026-12-02).
+- `owner-34` **Numer wersji zawsze w trzech częściach** (`1.0.0`), także w wersji App Store Connect, którą Apple zakłada jako „1.0” (2026-12-03, procedura w `docs/release.md`).
 
 ## Skala
 

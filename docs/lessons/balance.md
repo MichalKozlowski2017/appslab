@@ -20,6 +20,8 @@ Wzór: `games/glut/src/sim/bot.ts`, `games/glut/src/sim/balance.ts`, opis w `doc
 
 - `balance-15` **Mechanika zależna od postępu gracza w trybie z tablicą** zmienia zasady wyniku: STOP ducha profesora kończył 86% rund Szkoły po ok. 17 s, ducha 1. klasy 17% rund po ok. 46 s, a wynik szedł na jedną tablicę tygodnia. Przed kodem zmierz botem wpływ na wynik wysyłany do tablicy i daj właścicielowi decyzję (osobna tablica, wynik bez tej mechaniki albo brak wysyłki) (Na Literę, 2026-12-01).
 
+- `balance-16` **Przed i po zmianie danych:** stary kod i dane wyciągnij przez `git archive` do katalogu tymczasowego (z dowiązaniem do `node_modules`), skrypt balansu przyjmuje oba katalogi i te same seedy, a ciężką pulę rund losuj raz. Gdy bot gracza i duch dzielą silnik (`planSheetGhost`), zmiana danych przesuwa oba w tę samą stronę i bilans pojedynku prawie się nie zmienia: mierz to, nie zakładaj (Na Literę, 2026-12-02).
+
 ## Kalibracja na człowieku
 
 - `balance-11` Bot nie oddaje gry doświadczonego człowieka. Właściciel grał wyraźnie lepiej niż profil „wprawny” i dwa razy ocenił wynik strojenia jako „za łatwo”.

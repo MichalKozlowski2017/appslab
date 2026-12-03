@@ -1,6 +1,7 @@
 /**
  * Playtest: uruchamia aplikację (lab albo grę) w Vite, otwiera ją w emulowanym telefonie,
  * wykonuje kroki i zapisuje zrzuty do .shots/<nazwa>/.
+ * Without --size the view is the whole device screen, as in the native app (no browser bars).
  *
  *   pnpm shot lab
  *   pnpm shot games/foo --device "Pixel 8" --steps "shot:start,tap:360:900,wait:400,shot:after"
@@ -60,6 +61,8 @@ const root = resolve(repo, target);
 const name = basename(root);
 const outDir = resolve(repo, values.out ?? `.shots/${name}`);
 const device = devices[values.device];
+/** Playwright's device list carries the whole screen size, but its type does not declare it. */
+const screenOf = (d: object) => (d as { screen?: { width: number; height: number } }).screen;
 if (!device) {
   console.error(`Nieznane urządzenie "${values.device}". Przykłady: "iPhone 15 Pro", "Pixel 8", "iPad Pro 11".`);
   process.exit(2);
@@ -89,6 +92,10 @@ if (values.size) {
   if (!m) throw new Error(`--size: oczekiwano SZERxWYS@skala, np. 440x956@3`);
   deviceOpts.viewport = { width: Number(m[1]), height: Number(m[2]) };
   deviceOpts.deviceScaleFactor = Number(m[3] ?? 1);
+} else if (screenOf(device)) {
+  // The game runs full screen in the app, with no browser bars: the default viewport of a Playwright phone (393x659 for
+  // the iPhone 15 Pro) gave a view 763x1280 instead of 720x1561 and hid a line the phone showed (retro 2026-12-03).
+  deviceOpts.viewport = { ...screenOf(device)! };
 }
 const context = await browser.newContext({
   ...deviceOpts,

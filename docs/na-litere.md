@@ -290,11 +290,23 @@ Razem ok. 3–4 tygodni do sklepu.
 - **Kategorie specjalne:** w ok. 1/4 pojedynków Szkoły ostatnia kolumna jest specjalna (marki aut, zawody, sport, potrawy), tylko na literach z kilkoma znanymi odpowiedziami, nigdy w literze dnia.
 - **Reklamy już w 1.0:** poza rundą, z zakupem „Usuń reklamy” (przy akceptacji zlecenia nocy).
 
+## Decyzje z 2026-12-02 i 2026-12-03
+
+- **Zdrobnienie to to samo imię** (Darek = Dariusz): po jednym drugie liczy się jako powtórka (`data/name-diminutives.json`). Zdrobnienie na inną literę (Kuba, Gosia) jest osobnym wpisem z 1/10 popularności pełnego imienia.
+- **Rywala w Szkole widać w trakcie rundy:** co robi, nad którą rubryką myśli, jak mu idzie. Same punkty pod wynikiem to za mało.
+- **Bez muzyki:** po propozycji spokojnego motywu w menu i na wyniku gra została przy samych efektach.
+- **Ocena litery dnia w menu** jak u nauczyciela: czerwona cyfra w odręcznym kółku i skrót szkolny (dst, bdb, cel) obok kafelka litery, nie zdanie.
+- **Karta liter w dzienniku nazywa się „Litery dnia”**, bo pokazuje 16 liter dnia, nie cały alfabet.
+- **Statystyki: wariant A** bez identyfikatora i bez okna zgody, zbierane możliwie szeroko (odpowiedzi, rundy we wszystkich trybach, lejek, powroty, reklamy, zakup, udostępnianie, błędy).
+- **„Usuń reklamy”: 14,99 zł.** Konto AdMob na koncie studia, komunikat RODO z widocznym „Nie zgadzam się”.
+- **Tylko Polska:** dostępność aplikacji, zakup i ustawienia sklepów tylko w Polsce.
+- **Tylko iPhone** w 1.0 (build 7, `TARGETED_DEVICE_FAMILY = 1`): na iPadzie tryb zgodności. iPada można dodać w kolejnej wersji, odjąć po wydaniu już nie.
+
 ## Otwarte pytania do właściciela
 
 1. **Dzika rubryka:** punkty za zgodność z tłumem („pomyśl jak wszyscy”, rekomendacja) czy za rzadkość? Może też poczekać na 2. etap prototypu.
 2. Ostateczna nazwa i slug.
-3. Cena zakupu wyłączającego reklamy.
+3. ~~Cena zakupu wyłączającego reklamy.~~ 14,99 zł (2026-12-02).
 
 ## Zmiany po krytyce (2026-11-30)
 
