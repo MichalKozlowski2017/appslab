@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2.json",
+  "IMAGE": "",
+  "PROMPT": "view through a window: sunny spring garden with soft round green trees, distant rolling hills, pale blue sky with a few fluffy clouds, smooth stylized 3D animated movie background, soft pastel colors, gently out of focus, no window frame, no text, no animals",
+  "NEGATIVE": "",
+  "SEED": 41,
+  "WIDTH": 768,
+  "HEIGHT": 896,
+  "PREFIX": "garden",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T18:49:14.481Z"
+}

@@ -1,0 +1,588 @@
+import { approach, clamp, damp, type Rng } from '@appslab/core';
+import { MUG_HOME, TABLE, type Thing } from './things.ts';
+import { type Spot, Walker } from './walker.ts';
+
+/** Where the finger touches the kitten. */
+export type Touch = 'head' | 'cheek' | 'chin' | 'nose' | 'back' | 'belly' | 'tail' | 'paw';
+
+export type Activity =
+  | 'sit' | 'walk' | 'loaf' | 'sleep' | 'stretch'
+  | 'enjoy' | 'eat' | 'lick'
+  | 'stalk' | 'wiggle' | 'leap' | 'catch'
+  | 'offer' | 'grab' | 'push' | 'knead';
+
+export type MindEvent = 'munch' | 'leap' | 'land' | 'catch' | 'miss' | 'finished-food' | 'greet' | 'wake' | 'boop' | 'annoyed'
+  | 'offer' | 'pick' | 'fetched' | 'drop' | 'steal' | 'dodge' | 'caught' | 'escaped' | 'shove' | 'topple' | 'stopped';
+
+/** Something the kitten does with a thing, in steps. */
+interface Errand {
+  kind: 'offer' | 'fetch' | 'flee' | 'push';
+  thing: Thing | null;
+  step: number;
+  /** Seconds spent on it. */
+  time: number;
+  /** A prank the player may stop, unlike running after a thrown thing or for joy. */
+  prank: boolean;
+}
+
+/** The toy hangs in the air in front of the kitten. */
+export interface ToySense extends Spot { y: number; speed: number }
+
+export interface Senses {
+  touch: Touch | null;
+  /** How fast the finger strokes the fur, world units per second. */
+  stroke: number;
+  toy: ToySense | null;
+}
+
+/** The kitten stands here to reach the bowl, with the bowl between it and the player. */
+export const BOWL: Spot = { x: 0, z: 0.64 };
+const EAT_SPOT: Spot = { x: 0, z: 0.06 };
+const ROOM = { x: 0.55, back: -0.45, front: 0.25 };
+const WALK = 0.5;
+const RUN = 1.15;
+const EAT_SECONDS = 7;
+/** The kitten watches the kibble pour before it runs, or the food would land on its head. */
+const POUR_SECONDS = 1.15;
+const SLEEPY_AFTER = 45;
+const CALM: ReadonlySet<Activity> = new Set(['sit', 'loaf', 'sleep', 'lick', 'stretch', 'knead']);
+/** Where it sits down to show what it brought. */
+const FRONT: Spot = { x: 0, z: 0.2 };
+/** As near to the player as it can get. */
+const CLOSE: Spot = { x: 0, z: 0.42 };
+/** It puts the thing down when nobody answers, and tries again later with today's gift. */
+const OFFER_SECONDS = { gift: 60, other: 12 };
+const ASK_AGAIN_SECONDS = 12;
+/** A rascal gets bored of sitting still with the gift and runs a lap with it. */
+const BORED_AFTER = 9;
+/** A kitten that slipped away cannot be caught again at once. */
+const SLIP_SECONDS = 0.9;
+const REACH = 0.36;
+const TABLE_FOOT: Spot = { x: 0.42, z: -0.3 };
+const TABLE_SEAT: Spot = { x: 0.74, z: -0.98 };
+/** Moments at which the mug gets a push, with a look at the player before each of them. */
+const SHOVES = [1.5, 3.1, 4.6];
+
+/**
+ * What the kitten wants and where it is. Plain logic without rendering, so it can be tested and tuned in Node.
+ * It is never ill, sad or angry at the player: the worst mood is a tail that wants to be left alone.
+ */
+export class Mind extends Walker {
+  activity: Activity = 'sit';
+  /** Seconds in the current activity. */
+  time = 0;
+  /** Character: 0 a cuddler, 1 a rascal. */
+  wild = 0.5;
+  /** What it carries. */
+  mouth: Thing | null = null;
+  /** Things in the room it may play with. */
+  things: readonly Thing[] = [];
+  /** Today's gift, until the player answers it. */
+  gift: Thing | null = null;
+  /** Bowl contents, 0..1. */
+  food = 0;
+  /** The toy is in its paws. */
+  holding = false;
+  /** Pleasure from stroking, 0..1. */
+  bliss = 0;
+  /** Lying on its side with the belly up for rubbing. */
+  flopped = false;
+  private bellyRub = 0;
+  /** Time of the last attention from the player, in seconds of kitten life. */
+  private lastCare = 0;
+  private now = 0;
+  private plan = 3;
+  private goal: Spot | null = null;
+  private munchIn = 0;
+  private pouring = 0;
+  private wiggleFor = 0;
+  private errand: Errand | null = null;
+  private prankIn = 8;
+  private askIn = 0;
+  private slipping = 0;
+  private dodges = 0;
+  /** A jump at the toy, not onto furniture. */
+  private pounce = false;
+  private readonly rng: Rng;
+  private readonly emit: (event: MindEvent) => void;
+
+  constructor(rng: Rng, emit: (event: MindEvent) => void = () => {}) {
+    super();
+    this.rng = rng;
+    this.emit = emit;
+  }
+
+  /** A new day: runs in from outside the room with something for the player. Nothing of the last evening may remain. */
+  arrive(thing: Thing): void {
+    this.drop();
+    Object.assign(this.pos, { x: -1.5, y: 0, z: -0.25 });
+    Object.assign(this, { heading: 1.4, speed: 0, ground: 0, food: 0, holding: false, bliss: 0, flopped: false, goal: null });
+    this.care();
+    this.enter('walk');
+    this.gift = thing;
+    this.hold(thing);
+    this.begin('offer', thing);
+  }
+
+  /** The player answered the gift. Soon it is up to something again. */
+  answered(): void {
+    this.gift = null;
+    this.prankIn = Math.min(this.prankIn, 9 - this.wild * 4);
+  }
+
+  /** The player threw something. */
+  chase(thing: Thing): void {
+    this.care();
+    if (this.food > 0 || this.activity === 'leap' || this.ground > 0) return;
+    this.drop();
+    this.begin('fetch', thing);
+  }
+
+  /** The player pulled the thing out of its mouth. */
+  lose(): void {
+    const caught = this.naughty;
+    this.mouth = null;
+    this.errand = null;
+    if (this.activity !== 'leap') this.enter('sit');
+    if (caught) this.emit('caught');
+  }
+
+  /** It puts down what it carries and forgets what it was up to. */
+  drop(): void {
+    const { mouth } = this;
+    this.mouth = null;
+    this.errand = null;
+    if (!mouth) return;
+    Object.assign(mouth, { place: 'floor', vx: Math.sin(this.heading) * 0.25, vy: 0, vz: Math.cos(this.heading) * 0.25 });
+    this.emit('drop');
+  }
+
+  /** Doing something that a finger can stop. */
+  get naughty(): boolean {
+    const { errand } = this;
+    return errand !== null && errand.prank && (errand.kind === 'flee' || (errand.kind === 'push' && this.activity === 'push' && errand.step < SHOVES.length));
+  }
+
+  /** The player taps the floor: the kitten comes to look. */
+  call(spot: Spot): void {
+    this.care();
+    if (this.busy) return;
+    this.goal = { x: clamp(spot.x, -ROOM.x, ROOM.x), z: clamp(spot.z, ROOM.back, ROOM.front) };
+    this.enter('walk');
+  }
+
+  fillBowl(): void {
+    this.care();
+    this.drop();
+    this.food = 1;
+    this.pouring = POUR_SECONDS;
+    if (this.activity !== 'leap' && this.activity !== 'eat' && this.ground === 0) this.enter('sit');
+    this.emit('greet');
+  }
+
+  boop(): void {
+    this.care();
+    this.emit('boop');
+  }
+
+  /** True when the kitten should not be interrupted by a tap on the floor. */
+  get busy(): boolean {
+    return this.activity === 'leap' || this.activity === 'eat' || this.activity === 'catch' || this.food > 0 || this.errand !== null || this.ground > 0;
+  }
+
+  get asleep(): boolean {
+    return this.activity === 'sleep';
+  }
+
+  update(dt: number, senses: Senses): void {
+    this.now += dt;
+    this.time += dt;
+    this.slipping -= dt;
+    this.feelTouch(dt, senses);
+    if (senses.toy) this.care();
+
+    if (!senses.toy) this.holding = false;
+    if (this.activity === 'leap') return this.fly(senses.toy);
+    if (senses.touch && !this.slip()) return this.enjoy(dt, senses.touch);
+    if (this.activity === 'enjoy' && this.time < (this.flopped ? 1.6 : 0.9)) return this.stand(dt);
+    this.flopped = false;
+    if (senses.toy || this.food > 0) this.drop();
+    if (this.ground > 0 && this.errand?.kind !== 'push') return this.climbDown(dt, senses.toy !== null || this.food > 0);
+    if (senses.toy) return this.hunt(dt, senses.toy);
+    if (this.food > 0) return this.dine(dt);
+    if (this.errand) return this.run(dt, this.errand);
+    this.relax(dt);
+  }
+
+  /** A finger on a kitten that runs or pushes. True when it gets away. */
+  private slip(): boolean {
+    const { errand } = this;
+    if (errand?.kind !== 'flee' && errand?.kind !== 'push') return false;
+    if (this.slipping > 0) return true;
+    if (errand.kind === 'flee' && this.dodges > 0) {
+      this.dodges--;
+      this.slipping = SLIP_SECONDS;
+      this.goal = null;
+      this.emit('dodge');
+      return true;
+    }
+    const caught = this.naughty;
+    this.errand = null;
+    if (errand.kind === 'flee' && errand.thing) this.begin('offer', errand.thing);
+    if (caught) this.emit(errand.kind === 'flee' ? 'caught' : 'stopped');
+    return false;
+  }
+
+  private feelTouch(dt: number, { touch, stroke }: Senses): void {
+    if (!touch) {
+      this.bliss = approach(this.bliss, 0, dt * 0.22);
+      this.bellyRub = 0;
+      return;
+    }
+    this.care();
+    if (touch === 'belly') this.bellyRub += dt * Math.min(stroke * 4, 1);
+    if (this.bellyRub > 0.7) this.flopped = true;
+    const liking = touch === 'tail' ? -0.5 : (this.flopped || (touch !== 'belly' && touch !== 'paw') ? 0.5 : 0.15) * (1.35 - this.wild * 0.7);
+    this.bliss = clamp(this.bliss + dt * liking * (0.35 + Math.min(stroke, 1.5)), 0, 1);
+  }
+
+  private enjoy(dt: number, touch: Touch): void {
+    if (this.activity !== 'enjoy') {
+      if (this.activity === 'sleep') this.emit('wake');
+      if (touch === 'tail') this.emit('annoyed');
+      this.enter('enjoy');
+    }
+    this.time = 0;
+    this.stand(dt);
+  }
+
+  private stand(dt: number): void {
+    this.speed = damp(this.speed, 0, 12, dt);
+    this.turn(dt, clamp(this.heading, -0.5, 0.5), 3);
+  }
+
+  private hunt(dt: number, toy: ToySense): void {
+    const gap = Math.hypot(toy.x - this.pos.x, 0.5);
+    const aim = Math.atan2(toy.x - this.pos.x, 0.5);
+    switch (this.activity) {
+      case 'catch':
+        this.speed = 0;
+        if (this.time > 1.7) {
+          this.holding = false;
+          this.enter('stalk');
+        }
+        return;
+      case 'wiggle':
+        this.speed = 0;
+        this.turn(dt, aim, 6);
+        if (this.time > this.wiggleFor) this.leapAt(toy);
+        return;
+      case 'stalk': {
+        const side = toy.x - this.pos.x;
+        // A fast toy is chased, a slow one is crept up on.
+        const pace = toy.speed > 1.2 ? RUN : 0.32;
+        const near = gap < 0.62;
+        this.turn(dt, near ? aim : clamp(Math.sign(side) * 1.1, -1.2, 1.2), 7);
+        this.speed = damp(this.speed, near ? 0 : pace, 10, dt);
+        this.pos.x = clamp(this.pos.x + Math.sign(side) * this.speed * dt, -ROOM.x - 0.1, ROOM.x + 0.1);
+        this.pos.z = damp(this.pos.z, -0.1, 2, dt);
+        if (near && toy.speed < 1.4 && this.time > 0.7) {
+          this.wiggleFor = this.rng.range(0.55, 1.15);
+          this.enter('wiggle');
+        }
+        return;
+      }
+      default:
+        this.enter('stalk');
+    }
+  }
+
+  private leapAt(toy: ToySense): void {
+    this.pounce = true;
+    this.takeOff(clamp(toy.x, -ROOM.x - 0.15, ROOM.x + 0.15), 0.12, 0, clamp(toy.y - 0.35, 0.16, 0.75), 0.46 + clamp(toy.y, 0, 1) * 0.12);
+    this.enter('leap');
+    this.emit('leap');
+  }
+
+  private hop(spot: Spot, toY: number): void {
+    this.pounce = false;
+    this.takeOff(spot.x, spot.z, toY, 0.22, 0.5);
+    this.enter('leap');
+    this.emit('leap');
+  }
+
+  private fly(toy: ToySense | null): void {
+    const t = this.glide(this.time);
+    if (!toy) this.holding = false;
+    else if (this.pounce && !this.holding && t > 0.4 && Math.abs(toy.x - this.pos.x) < 0.3 && toy.y - this.pos.y < 0.95) {
+      this.holding = true;
+      this.emit('catch');
+    }
+    if (t < 1) return;
+    this.emit('land');
+    if (this.pounce && !this.holding) this.emit('miss');
+    this.enter(this.holding ? 'catch' : toy ? 'stalk' : 'sit');
+  }
+
+  private climbDown(dt: number, hurry: boolean): void {
+    this.speed = 0;
+    if (this.activity !== 'sit') this.enter('sit');
+    this.turn(dt, 0, 4);
+    if (hurry || this.time > 2.5) this.hop(TABLE_FOOT, 0);
+  }
+
+  private begin(kind: Errand['kind'], thing: Thing | null, prank = false): void {
+    this.errand = { kind, thing, prank, step: 0, time: 0 };
+  }
+
+  private hold(thing: Thing): void {
+    if (this.mouth !== thing) this.drop();
+    thing.place = 'mouth';
+    this.mouth = thing;
+  }
+
+  private run(dt: number, errand: Errand): void {
+    errand.time += dt;
+    const { thing } = errand;
+    switch (errand.kind) {
+      case 'offer':
+        if (!this.mouth) {
+          this.errand = null;
+          return;
+        }
+        if (!this.moveTo(dt, FRONT, this.pace(true), 0.06)) return this.trot();
+        // A cuddler kneads the rug while it waits.
+        this.rest(dt, this.wild < 0.35 && errand.time % 8 > 4 ? 'knead' : 'offer');
+        if (errand.step++ === 0) this.emit('offer');
+        if (this.mouth === this.gift) {
+          if (this.wild > 0.7 && errand.time > BORED_AFTER) return this.begin('flee', this.gift);
+          if (errand.time < OFFER_SECONDS.gift) return;
+          this.askIn = ASK_AGAIN_SECONDS;
+        } else if (errand.time < OFFER_SECONDS.other) return;
+        this.drop();
+        return;
+      case 'fetch':
+        return thing ? this.fetch(dt, errand, thing) : undefined;
+      case 'flee':
+        return this.flee(dt, errand);
+      case 'push':
+        return this.push(dt, errand, thing!);
+    }
+  }
+
+  private fetch(dt: number, errand: Errand, thing: Thing): void {
+    if (thing.place === 'hand') return this.rest(dt, 'wiggle', Math.atan2(thing.x - this.pos.x, 0.6));
+    if (thing.place !== 'floor' || errand.time > 12) {
+      this.errand = null;
+      return;
+    }
+    if (this.activity === 'grab') {
+      this.speed = 0;
+      if (this.time < 0.32) return;
+      this.hold(thing);
+      this.emit('pick');
+      if (errand.prank) this.emit('steal');
+      else if (thing !== this.gift || errand.step === 0) this.emit('fetched');
+      const away = errand.prank || (thing !== this.gift && this.rng.next() < this.wild - 0.45);
+      this.dodges = this.wild > 0.7 ? 1 : 0;
+      this.begin(away ? 'flee' : 'offer', thing, errand.prank);
+      return;
+    }
+    // Stops one nose short of it.
+    const spot = this.beside(thing);
+    if (!this.moveTo(dt, spot, this.pace(true), 0.05)) return this.trot();
+    this.speed = 0;
+    if (this.turn(dt, Math.atan2(thing.x - this.pos.x, thing.z - this.pos.z), 12) < 0.35 && thing.y < 0.2) this.enter('grab');
+  }
+
+  private beside(thing: Thing): Spot {
+    const dx = thing.x - this.pos.x;
+    const dz = thing.z - this.pos.z;
+    const gap = Math.hypot(dx, dz) || 1;
+    return {
+      x: clamp(thing.x - (dx / gap) * REACH, -ROOM.x, ROOM.x),
+      z: clamp(thing.z - (dz / gap) * REACH, ROOM.back, ROOM.front),
+    };
+  }
+
+  /** Runs about with a stolen thing, or with nothing but joy. */
+  private flee(dt: number, errand: Errand): void {
+    this.goal ??= { x: (this.pos.x > 0 ? -1 : 1) * this.rng.range(0.3, ROOM.x), z: this.rng.range(ROOM.back, ROOM.front) };
+    if (!this.moveTo(dt, this.goal, RUN * (1 + this.wild * 0.35), 0.1)) return this.trot();
+    this.goal = null;
+    if (++errand.step < (errand.thing === this.gift ? 3 : 7)) return;
+    if (errand.thing && errand.thing === this.gift) return this.begin('offer', this.gift);
+    this.drop();
+    if (errand.prank) this.emit('escaped');
+    this.enter('loaf');
+  }
+
+  private push(dt: number, errand: Errand, mug: Thing): void {
+    if (mug.place !== 'table' && errand.step < SHOVES.length) {
+      const caught = this.naughty;
+      this.errand = null;
+      if (caught) this.emit('stopped');
+      return;
+    }
+    if (this.ground === 0) {
+      if (this.moveTo(dt, TABLE_FOOT, this.pace(false), 0.05)) this.hop(TABLE_SEAT, TABLE.top);
+      else this.trot();
+      return;
+    }
+    if (this.activity !== 'push') {
+      mug.x = MUG_HOME.x;
+      this.enter('push');
+    }
+    this.speed = 0;
+    this.turn(dt, Math.atan2(MUG_HOME.x - this.pos.x, MUG_HOME.z - this.pos.z) * 0.8, 6);
+    const next = SHOVES[errand.step];
+    if (next === undefined) {
+      if (this.time > SHOVES.at(-1)! + 2.4) this.errand = null;
+      return;
+    }
+    if (this.time < next) return;
+    errand.step++;
+    if (errand.step < SHOVES.length) {
+      mug.x -= 0.045;
+      this.emit('shove');
+      return;
+    }
+    Object.assign(mug, { place: 'floor', vx: -0.3, vy: 0.4, vz: 0.75 });
+    this.emit('topple');
+  }
+
+  /** How close the paw is to pushing the mug, 0..1. */
+  get shove(): number {
+    if (this.activity !== 'push') return 0;
+    return Math.max(0, ...SHOVES.map((at) => 1 - Math.abs(this.time - at + 0.05) / 0.28));
+  }
+
+  private pace(eager: boolean): number {
+    return (eager ? 0.85 : WALK) * (0.72 + this.wild * 0.56);
+  }
+
+  private trot(): void {
+    if (this.activity !== 'walk') this.enter('walk');
+  }
+
+  private rest(dt: number, activity: Activity, angle = 0): void {
+    if (this.activity !== activity) this.enter(activity);
+    this.speed = damp(this.speed, 0, 12, dt);
+    this.turn(dt, angle, 6);
+  }
+
+  private dine(dt: number): void {
+    if (this.activity === 'eat') {
+      this.speed = 0;
+      this.turn(dt, 0, 8);
+      this.munchIn -= dt;
+      if (this.munchIn <= 0) {
+        this.munchIn = this.rng.range(0.3, 0.46);
+        this.emit('munch');
+      }
+      this.food = Math.max(0, this.food - dt / EAT_SECONDS);
+      if (this.food === 0) {
+        this.care();
+        this.bliss = Math.max(this.bliss, 0.6);
+        this.enter('lick');
+        this.emit('finished-food');
+      }
+      return;
+    }
+    this.pouring -= dt;
+    if (this.pouring > 0) return this.backOff(dt);
+    if (this.activity !== 'walk') this.enter('walk');
+    if (this.moveTo(dt, EAT_SPOT, RUN)) {
+      this.munchIn = 0.5;
+      this.enter('eat');
+    }
+  }
+
+  /** Makes room for the bowl when the kitten happens to sit where it lands. */
+  private backOff(dt: number): void {
+    this.speed = damp(this.speed, this.pos.z > -0.12 ? 0.3 : 0, 10, dt);
+    this.pos.z -= this.speed * dt;
+    this.turn(dt, 0, 5);
+  }
+
+  private relax(dt: number): void {
+    if (this.activity === 'walk' && this.goal) {
+      if (this.moveTo(dt, this.goal, this.pace(this.wild > 0.65))) {
+        this.goal = null;
+        this.enter(this.wild < 0.35 ? 'knead' : 'sit');
+      }
+      return;
+    }
+    if (!CALM.has(this.activity)) this.enter('sit');
+    this.speed = damp(this.speed, 0, 10, dt);
+    this.turn(dt, 0, 3);
+    const alone = this.now - this.lastCare > SLEEPY_AFTER * (0.7 + this.wild);
+    this.askIn -= dt;
+    if (this.gift?.place === 'floor' && this.askIn < 0) {
+      this.begin('fetch', this.gift);
+      this.errand!.step = 1;
+      return;
+    }
+    if (!alone && (this.prankIn -= dt) < 0 && this.prank()) return;
+    if (this.time < this.plan || this.activity === 'sleep') return;
+    if (alone) return this.enter(this.activity === 'loaf' ? 'sleep' : 'loaf');
+    if (this.wild < 0.35) this.cuddleUp();
+    else if (this.wild > 0.65) this.romp();
+    else this.potter();
+  }
+
+  /** A kitten that does not know yet what it is like. */
+  private potter(): void {
+    const roll = this.rng.next();
+    if (this.activity === 'sit' && roll < 0.4) return this.goTo(this.rng.range(-ROOM.x, ROOM.x), this.rng.range(ROOM.back, ROOM.front));
+    this.enter(roll < 0.55 ? 'stretch' : roll < 0.75 ? 'loaf' : 'sit');
+  }
+
+  /** A cuddler stays as close to the player as it can, kneads and purrs. */
+  private cuddleUp(): void {
+    if (Math.hypot(this.pos.x, this.pos.z - CLOSE.z) > 0.15) return this.goTo(CLOSE.x, CLOSE.z);
+    this.bliss = Math.max(this.bliss, 0.55);
+    this.enter(this.activity === 'knead' ? this.rng.pick(['loaf', 'sit'] as const) : 'knead');
+  }
+
+  /** A rascal hardly ever sits: it runs, jumps at nothing and gets into position for the next attack. */
+  private romp(): void {
+    const roll = this.rng.next();
+    const x = this.rng.range(0.25, ROOM.x) * (this.pos.x > 0 ? -1 : 1);
+    const z = this.rng.range(ROOM.back, ROOM.front);
+    if (roll < 0.4) {
+      this.heading = Math.atan2(x - this.pos.x, z - this.pos.z) * 0.6;
+      return this.hop({ x, z }, 0);
+    }
+    if (roll < 0.65) return this.begin('flee', null);
+    if (roll < 0.9) return this.goTo(x, z);
+    this.enter('stretch');
+  }
+
+  private goTo(x: number, z: number): void {
+    this.goal = { x, z };
+    this.enter('walk');
+  }
+
+  /** A rascal steals and topples, a cuddler brings things to the player. */
+  private prank(): boolean {
+    this.prankIn = this.rng.range(13, 22) * (1.5 - this.wild * 0.8);
+    const mug = this.things.find((t) => t.id === 'mug' && t.place === 'table');
+    const loose = this.things.filter((t) => t.id !== 'mug' && t.place === 'floor');
+    if (mug && this.wild > 0.4 && (this.rng.next() < 0.5 || !loose.length)) this.begin('push', mug, true);
+    else if (loose.length) this.begin('fetch', this.rng.pick(loose), this.wild > 0.4);
+    else return false;
+    return true;
+  }
+
+  private enter(activity: Activity): void {
+    this.activity = activity;
+    this.time = 0;
+    this.plan = activity === 'stretch' ? 1.8 : activity === 'lick' ? 2.6 : this.rng.range(3.5, 7) * (1.4 - this.wild);
+  }
+
+  private care(): void {
+    this.lastCare = this.now;
+    if (this.activity === 'sleep') this.enter('sit');
+  }
+}

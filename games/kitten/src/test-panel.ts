@@ -1,0 +1,36 @@
+import { pl } from './locales/pl.ts';
+import type { Save } from './sim/story.ts';
+
+export interface TestActions { morning(): void; wild(value: number): void; reset(): void }
+
+/** Only in test builds (VITE_TEST=1 or ?test): the next morning now, a chosen character, and when the game was opened. */
+export function addTestPanel(save: Save, actions: TestActions): void {
+  const t = pl.test;
+  const panel = document.createElement('details');
+  panel.className = 'test';
+  const summary = document.createElement('summary');
+  summary.ariaLabel = t.open;
+  summary.textContent = '⋯';
+  panel.append(summary);
+  const button = (label: string, action: () => void) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.textContent = label;
+    el.addEventListener('click', () => {
+      panel.open = false;
+      action();
+    });
+    panel.append(el);
+  };
+  button(t.morning, actions.morning);
+  button(t.rascal, () => actions.wild(0.5));
+  button(t.cuddler, () => actions.wild(-0.5));
+  button(t.reset, actions.reset);
+  const log = document.createElement('p');
+  panel.append(log);
+  panel.addEventListener('toggle', () => {
+    const times = save.opened.slice(-8).reverse().map((iso) => new Date(iso).toLocaleString('pl', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }));
+    log.textContent = `${t.opened}: ${times.join(' · ')}`;
+  });
+  document.body.append(panel);
+}

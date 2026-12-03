@@ -354,3 +354,15 @@ date	kind	id	game	who	note
 2026-12-03	used	owner-04	letters	publisher	
 2026-12-03	used	release-15	letters	publisher	
 2026-12-03	used	release-42	letters	publisher	
+2026-12-03	used	concept-17	kitten	concept-designer	
+2026-12-03	used	concept-02	kitten	concept-designer	
+2026-12-03	used	concept-20	kitten	concept-designer	
+2026-12-03	used	concept-08	kitten	concept-designer	
+2026-12-03	used	code-22	kitten	code-reviewer	
+2026-12-03	used	code-30	kitten	code-reviewer	
+2026-12-03	used	code-12	kitten	code-reviewer	
+2026-12-03	used	code-03	kitten	code-reviewer	
+2026-12-03	repeat	code-22	kitten	main	Kitten: the morning greeting moved the kitten but kept last evening's food, height and activity, so it could eat off screen and never show the gift. Found by code review before the install.
+2026-12-03	repeat	code-30	kitten	main	Kitten: pranks were guessed from a drop event and a flag, so fetching, petting on the way and feeding counted as pranks. Found by code review before the install.
+2026-12-03	used	playtest-12	kitten	playtester	
+2026-12-03	used	playtest-14	kitten	playtester	
