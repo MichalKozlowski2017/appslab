@@ -16,7 +16,7 @@ export type PropId =
   | 'sofa' | 'plant' | 'plant-dug' | 'aquarium' | 'sofa-scratched' | 'cat-tree' | 'carton' | 'bookshelf' | 'lamp'
   | 'bowl-water' | 'counter' | 'fridge' | 'food-bag' | 'food-bag-torn' | 'wall-shelf'
   | 'litter-box' | 'washer' | 'bathtub' | 'paper-holder' | 'cabinet' | 'laundry-basket'
-  | 'wall-clock' | 'cat-shelf' | 'rug-cat' | 'garland' | 'feeder'
+  | 'wall-clock' | 'cat-shelf' | 'rug-cat' | 'garland' | 'feeder' | 'window-seat'
   | 'bed' | 'pet-bed' | 'tunnel' | 'wardrobe' | 'nightstand' | 'robot' | 'armchair';
 
 export interface Placed { id: PropId; room: RoomId; x: number; y: number; z: number; turn: number; size: [number, number, number] }
@@ -52,6 +52,7 @@ export const PROPS: readonly Placed[] = [
   prop('wardrobe', 'bedroom', -1.08, -1.58, [1.1, 1.9, 0.55]),
   prop('bed', 'bedroom', 0.42, -1.34, [1.75, 0.85, 1.05]),
   prop('nightstand', 'bedroom', 1.56, -1.62, [0.5, 0.75, 0.42]),
+  prop('window-seat', 'bedroom', 0.72, WALL_Z + 0.02, [0.8, 0.71, 0.66], 1.24),
   prop('pet-bed', 'bedroom', -1.0, -0.52, [0.88, 0.37, 0.87]),
   prop('tunnel', 'bedroom', 0.15, -0.28, [1, 0.45, 0.45]),
   prop('rug-cat', 'bedroom', 0.05, 0.1, [1.47, 0.02, 1.18], 0.03),
@@ -59,7 +60,7 @@ export const PROPS: readonly Placed[] = [
 ];
 
 export type StationId =
-  | 'aquarium' | 'tunnel' | 'piano' | 'cat-shelf'
+  | 'aquarium' | 'tunnel' | 'piano' | 'cat-shelf' | 'window-seat'
   | 'sofa' | 'tree-low' | 'tree-mid' | 'tree-top' | 'post' | 'carton' | 'sofa-side' | 'table'
   | 'water' | 'counter' | 'tap' | 'fridge' | 'bag'
   | 'litter' | 'washer' | 'washer-top' | 'paper' | 'tub'
@@ -113,6 +114,7 @@ export const STATIONS: readonly Station[] = [
   station('cat-shelf', 'bath', 'nap', [-0.42, 1.35, -1.68], [0.3, -0.7], 0.1, ['loaf', 'sleep'], 14, { via: 'washer-top', needs: 'cat-shelf' }),
   station('tub', 'bath', 'bath', [-0.72, 0.17, -1.5], [-0.4, -0.62], 0.1, ['sit'], 30),
   station('bed', 'bedroom', 'nap', [0.3, 0.47, -1.15], [0.2, -0.4], 0.1, ['knead', 'loaf', 'sleep'], 16),
+  station('window-seat', 'bedroom', 'fun', [0.72, 1.3, -1.4], [0.2, -0.4], 2.75, ['watch', 'loaf'], 18, { via: 'bed', needs: 'window-seat' }),
   station('wardrobe', 'bedroom', 'fun', [-1.06, 0.12, -1.42], [-0.7, -0.6], 0.2, ['sit', 'loaf'], 9, { tight: true }),
   station('tunnel', 'bedroom', 'fun', [0.15, 0.02, -0.28], [0.15, 0.13], 1.45, ['loaf'], 8, { needs: 'tunnel', tight: true }),
   station('robot', 'bedroom', 'fun', [1.1, 0.13, -0.45], [0.7, -0.2], 0, ['sit'], 14),

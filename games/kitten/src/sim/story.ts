@@ -30,9 +30,11 @@ export interface Save {
   skip: number;
   music: boolean;
   sounds: boolean;
+  /** The last feast it got a present for, see `holiday`. */
+  feast: string;
 }
 
-export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0, music: true, sounds: true };
+export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0, music: true, sounds: true, feast: '' };
 
 /** A day starts at 4 in the morning, so playing after midnight does not use up the next gift. */
 export const DAWN = 4;

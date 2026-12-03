@@ -17,6 +17,7 @@ export const FURNITURE = {
   lantern: { slot: 'lamp', price: 12 },
   'xmas-tree': { slot: 'lamp', price: 20 },
   'cat-shelf': { slot: 'cat-shelf', price: 16 },
+  'window-seat': { slot: 'window-seat', price: 26 },
   'rug-cat': { slot: 'rug-cat', price: 10 },
   piano: { slot: 'aquarium', price: 60 },
   'mushroom-house': { slot: 'pet-bed', price: 50 },

@@ -517,6 +517,20 @@ def cat_shelf():
     return p
 
 
+def window_seat():
+    """Deep shelf for a cat at the window, hung on two cords; the cushion's top is at y = 0.06."""
+    p = Prop("window-seat", wall=True)
+    p.add(slab(0.8, 0.055, 0.66, 0.16, 0.024, 5, 2).move(0, -0.05, 0.33), WOOD)
+    p.add(cushion(0.7, 0.075, 0.54, 0.12, 0.02).move(0, -0.005, 0.335), "#9fd6ca")
+    p.add(badge(heart(0.2), 0.016, 0.006).turn(x=-90).move(0, 0.078, 0.45), MILK, ao=0)
+    for x in (-0.34, 0.34):
+        p.add(tube([(x, 0.0, 0.58), (x, 0.4, 0.02)], 0.009, 8), CREAM, ao=0)
+        p.add(egg(0.026, n=10, m=7).move(x, 0.4, 0.025), HONEY)
+        p.add(egg(0.026, n=10, m=7).move(x, 0.005, 0.575), HONEY)
+        p.add(tube(spline([(x * 0.7, -0.26, 0.025), (x * 0.7, -0.23, 0.14), (x * 0.7, -0.15, 0.28), (x * 0.7, -0.05, 0.38)], 3), 0.022, 8), WOOD_DEEP)
+    return p
+
+
 def wall_clock():
     """Cat clock: hands turn around z, the tail swings."""
     p = Prop("wall-clock", wall=True)
@@ -561,7 +575,7 @@ def rug_cat():
 
 PROPS = {
     "garland": garland, "feeder": feeder,
-    "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "wall-clock": wall_clock, "rug-cat": rug_cat,
+    "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "window-seat": window_seat, "wall-clock": wall_clock, "rug-cat": rug_cat,
     "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern, "xmas-tree": xmas_tree,
     "food-dry": food_dry, "food-wet": food_wet, "food-fish": food_fish, "food-spoiled": food_spoiled,
     "puddle": puddle, "hairball": hairball,

@@ -1,3 +1,4 @@
+import { COAT_IDS, type CoatId } from './kitten/coats.ts';
 import { pl } from './locales/pl.ts';
 import { ILLNESSES } from './sim/health.ts';
 import type { Save } from './sim/story.ts';
@@ -33,6 +34,10 @@ export function addTestPanel(save: Save, actions: TestActions): void {
   button(t.rich, () => (save.life!.buttons += 20));
   button(t.rascal, () => actions.wild(0.5));
   button(t.cuddler, () => actions.wild(-0.5));
+  button(t.fur, () => {
+    const { decor } = save.life!;
+    decor.fur = COAT_IDS[(COAT_IDS.indexOf((decor.fur ?? 'ginger') as CoatId) + 1) % COAT_IDS.length]!;
+  });
   button(t.reset, actions.reset);
   const log = document.createElement('p');
   panel.append(log);

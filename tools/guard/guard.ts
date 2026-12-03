@@ -83,7 +83,7 @@ const rules: Rule[] = [
     fix: 'add NSPhotoLibraryAddUsageDescription to ios/App/App/Info.plist of this game',
     applies: inGame,
     file: (text, file) => {
-      if (!/from\s+['"]@appslab\/core\/share['"]/.test(text)) return false;
+      if (!/from\s+['"]@appslab\/core\/share['"]|navigator\.share\(/.test(text)) return false;
       const plist = join(repo, file.split('/src/')[0]!, 'ios/App/App/Info.plist');
       return existsSync(plist) && !readFileSync(plist, 'utf8').includes('NSPhotoLibraryAddUsageDescription');
     },

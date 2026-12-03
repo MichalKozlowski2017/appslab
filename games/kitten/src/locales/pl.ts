@@ -1,6 +1,8 @@
+import type { CoatId } from '../kitten/coats.ts';
 import type { IllnessId, Remedy } from '../sim/health.ts';
 import type { CollarId, FurnitureId, HatId, WallId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
+import type { HolidayId } from '../sim/holidays.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
 import type { TrickId } from '../sim/resident.ts';
 import type { StickerId } from '../sim/stickers.ts';
@@ -21,6 +23,7 @@ const GIFTS = {
 
 /** Present tense everywhere: the name may be of any gender. */
 export const pl = {
+  language: 'pl',
   tools: {
     wand: 'Wędka', laser: 'Laser', ball: 'Piłka', basket: 'Koszyk', feed: 'Karma', treat: 'Przysmak', tricks: 'Sztuczki',
     scoop: 'Kuweta', wash: 'Kąpiel', brush: 'Szczotka', heal: 'Zdrowie', mouse: 'Mysz', hide: 'Chowany', lamp: 'Lampa',
@@ -61,7 +64,7 @@ export const pl = {
   wishes: {
     wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma', photo: 'Pamiątkowe zdjęcie',
     sofa: 'Odpoczynek na kanapie', 'tree-top': 'Szczyt drapaka', carton: 'Karton', bed: 'Wielkie łóżko', 'washer-top': 'Widok z pralki', fridge: 'Widok z lodówki', wardrobe: 'Szafa',
-    piano: 'Koncert na pianinie', aquarium: 'Oglądanie rybek', tunnel: 'Tunel', 'cat-shelf': 'Półka wysoko na ścianie',
+    piano: 'Koncert na pianinie', aquarium: 'Oglądanie rybek', tunnel: 'Tunel', 'cat-shelf': 'Półka wysoko na ścianie', 'window-seat': 'Siedzisko w oknie',
   } satisfies Record<WishId, string>,
   dreamCame: 'O to chodziło!',
   dreamPay: (buttons: number) => `Guziki dla Ciebie: ${buttons}`,
@@ -73,6 +76,14 @@ export const pl = {
   stickers: 'Naklejki',
   outOf: (count: number, all: number) => `${count} z ${all}`,
   stickersHint: 'Za każdą naklejkę są guziki',
+  holidays: {
+    mikolajki: (name) => ['Wesołych Mikołajek!', `${name} ma dla Ciebie niespodziankę.`],
+    christmas: (name) => ['Wesołych Świąt!', `${name} czeka na pierwszą gwiazdkę.`],
+    'new-year': (name) => ['Szczęśliwego Nowego Roku!', `${name} też świętuje.`],
+    'cat-day': (name) => ['Światowy Dzień Kota!', `${name} dziś rządzi.`],
+    'animal-day': (name) => ['Światowy Dzień Zwierząt!', `${name} świętuje z Tobą.`],
+    birthday: (name) => ['Razem już okrągły miesiąc!', `${name} mruczy z radości.`],
+  } satisfies Record<HolidayId, (name: string) => Pair>,
   newSticker: (title: string) => `Naklejka: ${title}`,
   sticker: {
     gift: ['Pierwszy podarunek', 'Odpowiedz na prezent kotka'],
@@ -98,6 +109,7 @@ export const pl = {
   clean: 'Czyściutko!',
   combed: 'Futro lśni!',
   done: 'Gotowe',
+  coats: { ginger: 'Rude', silver: 'Srebrne', soot: 'Czarne', snow: 'Śnieżne', cocoa: 'Czekoladowe', rose: 'Różowe' } satisfies Record<CoatId, string>,
   askName: 'Jak ma na imię Twój kotek?',
   names: ['Mruczek', 'Luna', 'Pączek', 'Figa'],
   nameLabel: 'Imię kotka',
@@ -142,7 +154,7 @@ export const pl = {
   treated: {
     cured: (name) => [`${name} już zdrowieje!`, 'Choroba minęła.'],
     better: () => ['Pomaga!', 'Następna dawka za kilka godzin.'],
-    wrong: () => ['To nie ten lek', 'Nie szkodzi, ale i nie pomaga. Zbadaj jeszcze raz.'],
+    wrong: () => ['To nie ten lek', 'Kotek się krzywi. Zbadaj jeszcze raz.'],
     'too-soon': () => ['Jeszcze za wcześnie', 'Poprzednia dawka wciąż działa.'],
     healthy: () => ['Kotek jest w formie', 'Żaden lek nie jest potrzebny.'],
     none: () => ['Brak leku', 'Kupisz go w sklepie za guziki.'],
@@ -169,7 +181,7 @@ export const pl = {
   furniture: {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
     'bed-mint': 'Miętowe łóżko', 'bed-honey': 'Miodowe łóżko', 'pet-bed-mint': 'Miętowe legowisko', lamp: 'Lampa', fountain: 'Fontanna', tunnel: 'Tunel', aquarium: 'Akwarium',
-    lantern: 'Lampa księżyc', 'xmas-tree': 'Choinka', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'rug-cat': 'Koci dywanik',
+    lantern: 'Lampa księżyc', 'xmas-tree': 'Choinka', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'window-seat': 'Siedzisko przy oknie', 'rug-cat': 'Koci dywanik',
     garland: 'Światełka', feeder: 'Podajnik karmy',
   } satisfies Record<FurnitureId, string>,
   /** What was there before the shop. */
@@ -246,6 +258,6 @@ export const pl = {
   } satisfies Record<string, Pair>,
   test: {
     open: 'Panel testowy', morning: 'Następny ranek', rascal: 'Łobuz', cuddler: 'Pieszczoch', reset: 'Zacznij od nowa', opened: 'Otwarcia gry',
-    hours: '+6 godzin', sick: 'Następna choroba', fat: 'Gruby / chudy', rich: '+20 guzików',
+    hours: '+6 godzin', sick: 'Następna choroba', fat: 'Gruby / chudy', rich: '+20 guzików', fur: 'Następne futerko',
   },
 };

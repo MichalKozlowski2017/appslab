@@ -40,7 +40,11 @@ export class Butterfly {
     this.group.visible = false;
   }
 
-  come(base: number): void {
+  /** In the evening it is a moth. */
+  come(base: number, dark: boolean): void {
+    const { color, emissive } = this.wings[0]!.material as MeshStandardMaterial;
+    color.set(dark ? '#f3e2bd' : '#7fa8ff');
+    emissive.set(dark ? '#b08a4a' : '#5a7de0');
     this.base = base;
     this.left = STAYS;
     this.scares = 0;

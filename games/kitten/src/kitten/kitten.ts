@@ -10,9 +10,10 @@ import { discard } from '../discard.ts';
 import type { HatId } from '../sim/decor.ts';
 import { Fleas } from '../effects.ts';
 import { paintTexture } from '../textures.ts';
+import type { CoatId } from './coats.ts';
 import { bandana } from './bandana.ts';
 import { Body, type Hit, type Leg } from './body.ts';
-import { addFace, fitTo, type Coat, type Face } from './face.ts';
+import { addFace, dye, fitTo, type Coat, type Face } from './face.ts';
 
 /** How much of each pose the body takes, blended over time. */
 const POSES = {
@@ -385,6 +386,13 @@ export class Kitten {
     this.hat.add(hat);
     this.squash.kick(-1);
   }
+
+  dye(coat: CoatId): void {
+    if (coat !== this.coat) dye(this.face, coat);
+    this.coat = coat;
+  }
+
+  private coat: CoatId = 'ginger';
 
   /** Little guests in the fur, 0 to 1. */
   scratchy(dt: number, much: number): void {

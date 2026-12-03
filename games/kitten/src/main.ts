@@ -42,7 +42,7 @@ document.querySelector('.loading')?.classList.add('done');
 stage.markReady();
 
 if (query.has('name')) save.name ||= query.get('name')!;
-save.name ||= await askName();
+save.name ||= await askName((coat) => (save.life!.decor.fur = coat));
 play.visit();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') play.visit();

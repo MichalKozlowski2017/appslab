@@ -1,6 +1,7 @@
 import { clamp, damp, haptics } from '@appslab/core';
 import { Plane, Vector3 } from 'three';
 import type { Album, Photo } from './album.ts';
+import { Bird } from './bird.ts';
 import { Butterfly } from './butterfly.ts';
 import { Care } from './care.ts';
 import { Puffs } from './effects.ts';
@@ -12,8 +13,10 @@ import { pl } from './locales/pl.ts';
 import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
-import { flash, hidePhoto, showPhoto } from './polaroid.ts';
+import { flash, hidePhoto, photoOpen, showPhoto } from './polaroid.ts';
 import { Robot } from './robot.ts';
+import { FURNITURE } from './sim/decor.ts';
+import { holiday, unwrap } from './sim/holidays.ts';
 import { fulfil, WISH_PAY, type WishId } from './sim/wishes.ts';
 import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
@@ -53,7 +56,7 @@ const SWIPE = 110;
 const PHOTO_WIDTH = 560;
 /** A tap on furniture sends the kitten there. */
 const TAPPED: Partial<Record<PropId, StationId>> = {
-  'cat-shelf': 'cat-shelf',
+  'cat-shelf': 'cat-shelf', 'window-seat': 'window-seat',
   sofa: 'sofa', 'sofa-scratched': 'sofa', 'cat-tree': 'tree-top', carton: 'carton', counter: 'counter', fridge: 'fridge', washer: 'washer-top', bed: 'bed', wardrobe: 'wardrobe', robot: 'robot', 'pet-bed': 'cat-bed', aquarium: 'aquarium', tunnel: 'tunnel',
 };
 /** Not for an ill kitten. */
@@ -85,6 +88,9 @@ export class Play {
   private readonly robot: Robot;
   private readonly seek: HideAndSeek;
   private readonly butterfly: Butterfly;
+  private readonly bird: Bird;
+  private birdIn = 25;
+  private tweetIn = 0;
   private visitorIn = VISITOR_EVERY;
   private pressed = 0;
   private using: ToolId | null = null;
@@ -188,7 +194,8 @@ export class Play {
     this.robot = new Robot(flat);
     this.seek = new HideAndSeek(this.world);
     this.butterfly = new Butterfly(rng);
-    stage.scene.add(this.butterfly.group);
+    this.bird = new Bird(rng);
+    stage.scene.add(this.butterfly.group, this.bird.group);
     void flat.dress(this.world.life);
     this.menus = new Menus(this.world, {
       work: (tool) => this.begin(tool),
@@ -269,7 +276,9 @@ export class Play {
     this.seek.end(false);
     hideSheet();
     hidePhoto();
+    this.presented = null;
     mind.wild = story.wild;
+    mind.drop();
     for (const id of story.save.basket) toybox.get(id).place = 'basket';
     this.cuddle = this.waiting = 0;
     this.touch = null;
@@ -297,7 +306,7 @@ export class Play {
   private choose(reaction: Reaction): void {
     const { mind, toybox, story, voice, hearts, kitten, world } = this;
     const gift = story.today && toybox.get(story.today.gift);
-    if (!gift || story.today!.reaction || toybox.held) return;
+    if (!gift || this.care.away || this.seek.on || story.today!.reaction || toybox.held) return;
     this.begin(null);
     if (reaction === 'cuddle') {
       mind.drop();
@@ -338,9 +347,11 @@ export class Play {
     if (!this.hud.asking) this.hud.say(title, text, 5);
   }
 
-  go(room: RoomId): void {
+  go(room: RoomId, tip = true): void {
+    this.presented = null;
     if (room === this.room) return;
     this.begin(null);
+    this.hud.hush();
     this.room = room;
     this.mind.follow(room);
     this.toybox.base = roomX(room);
@@ -348,13 +359,13 @@ export class Play {
     this.refreshBasket();
     this.voice.swish();
     haptics.tap();
-    this.tip(room);
+    if (tip) this.tip(room);
   }
 
   /** New furniture: the camera goes there and it drops into place. */
   private present(prop: PropId): void {
     const { placed, box } = this.flat.arrive(prop);
-    this.go(placed.room);
+    this.go(placed.room, false);
     hideSheet();
     this.presented = { prop, left: 2.6 };
     this.hud.say(pl.placed, (pl.furniture as Record<string, string>)[this.world.life.decor[prop]!] ?? pl.standard[prop] ?? '', 3);
@@ -475,11 +486,14 @@ export class Play {
     this.seek.start();
   }
 
+  /** Waits until the game or the camera is put away. */
+  private news: (() => void) | null = null;
+
   /** The player did something the kitten may have dreamed of. */
   private grant(id: WishId): void {
     const { world } = this;
     if (!fulfil(world.life, id, Date.now())) return;
-    this.hud.say(pl.dreamCame, pl.dreamPay(WISH_PAY), 4);
+    this.news = () => this.hud.say(pl.dreamCame, pl.dreamPay(WISH_PAY), 5);
     this.puffs.spawn(this.kitten.headPoint(), { color: '#ffd76a', count: 22, size: 0.022, up: 1.4, speed: 0.8, lasts: 1.2 });
     for (let i = 0; i < 3; i++) this.hearts.spawn(this.kitten.headPoint());
     this.voice.jingle();
@@ -515,7 +529,8 @@ export class Play {
   /** A long goal is reached. Other news first. */
   private celebrate(): void {
     const { world, hud, kitten, puffs, voice } = this;
-    if (!this.started || !world.name || !hud.quiet || this.tool || sheetHeight() > 0) return;
+    if (!this.started || !world.name || !hud.quiet || this.tool || this.seek.on || this.care.away || sheetHeight() > 0) return;
+    if (this.feast()) return;
     const id = award(world.life);
     if (!id) return;
     hud.say(pl.newSticker(pl.sticker[id][0]), pl.dreamPay(STICKER_PAY), 5, STICKERS[id].icon);
@@ -523,6 +538,30 @@ export class Play {
     voice.jingle();
     haptics.success();
     this.save();
+  }
+
+  /** A present on a special day. */
+  private feast(): boolean {
+    const { save } = this.story;
+    const today = this.story.today?.date;
+    const { life } = this.world;
+    const id = today && today !== save.feast && holiday(today, life);
+    if (!id) return false;
+    save.feast = today;
+    const { hat, piece, buttons } = unwrap(life, id);
+    const [title, text] = pl.holidays[id](this.world.name);
+    const shown = () => {
+      this.hud.say(title, buttons ? `${text} ${pl.dreamPay(buttons)}` : text, 8, hat ? `shop/hat-${hat}` : `shop/${piece}`);
+      for (const color of ['#ff8fa0', '#ffd76a', '#7fc8bd', '#ffffff']) this.puffs.spawn(this.kitten.headPoint(), { color, count: 16, size: 0.024, up: 1.7, speed: 1, lasts: 1.6 });
+      this.voice.jingle();
+      haptics.success();
+    };
+    void this.flat.dress(life).then(() => {
+      if (piece) this.present(FURNITURE[piece].slot);
+      shown();
+    });
+    this.save();
+    return true;
   }
 
   private switchLamp(): void {
@@ -848,6 +887,7 @@ export class Play {
     this.feel();
     const visitor = this.visitor(dt);
     const toy = tool ? tool.update(dt) : visitor;
+    const seen = this.watchBird(dt);
     this.work(dt);
     const busy = tool !== null || this.toybox.held !== null || away;
     this.flat.ajar = mind.station === 'wardrobe' ? 1 : 0;
@@ -861,9 +901,14 @@ export class Play {
     this.live(dt);
     const caught = mind.holding ? this.spot.set(mind.pos.x, mind.pos.y + 0.17, mind.pos.z + 0.47) : null;
     wand.update(dt, caught);
-    this.aim(dt, toy);
+    this.aim(dt, toy, seen);
     this.kitten.update(dt, mind, { look: this.look, touch: this.touch });
     this.toybox.update(dt, mind);
+    if (this.news && !tool && !photoOpen()) {
+      this.news();
+      this.news = null;
+    }
+    this.hud.waits = away || this.seek.on;
     this.hud.update(dt);
     this.hearts.update(dt);
     this.puffs.update(dt);
@@ -873,13 +918,39 @@ export class Play {
     this.flat.update(dt, this.shot.x);
   }
 
+  /** A bird at the window. The kitten stares at it and goes to the seat, if it has one there. */
+  private watchBird(dt: number): Vector3 | null {
+    const { mind, bird, flat, room, stage } = this;
+    const calm = !this.tool && !this.seek.on && !this.care.away && !mind.busy && !mind.asleep;
+    this.birdIn -= dt;
+    if (this.birdIn < 0) {
+      this.birdIn = VISITOR_EVERY * stage.rng.range(1, 2.4);
+      const sill = calm ? flat.sill(room) : null;
+      if (sill) {
+        bird.come(sill);
+        this.tweetIn = 0.8;
+        if (room === 'bedroom' && !mind.closed.has('window-seat')) mind.goUse('window-seat');
+      }
+    }
+    const at = bird.update(dt);
+    if (!at || !bird.here) return null;
+    this.tweetIn -= dt;
+    if (this.tweetIn < 0) {
+      this.tweetIn = stage.rng.range(2.5, 6);
+      this.voice.tweet();
+    }
+    // A cat right behind the glass, a game or another room: it flies away.
+    if (this.tool || roomAt(at.x) !== room || (mind.ground > 1.2 && mind.time > 5 && Math.abs(mind.pos.x - at.x) < 1)) bird.scare();
+    return calm || mind.station === 'window-seat' ? at : null;
+  }
+
   /** A butterfly, when the kitten has nothing better to do. */
   private visitor(dt: number): ToySense | null {
     const { mind, butterfly } = this;
     this.visitorIn -= dt;
     if (this.visitorIn < 0 && !this.tool && !this.seek.on) {
       this.visitorIn = VISITOR_EVERY * this.stage.rng.range(0.8, 2);
-      if (!mind.busy && !mind.asleep && this.flat.lit && (mind.mood === 'content' || mind.mood === 'happy' || mind.mood === 'bored')) butterfly.come(mind.base);
+      if (!mind.busy && !mind.asleep && this.flat.lit && (mind.mood === 'content' || mind.mood === 'happy' || mind.mood === 'bored')) butterfly.come(mind.base, this.flat.dark);
     }
     const sense = butterfly.update(dt);
     if (mind.holding && !this.tool) {
@@ -1008,13 +1079,14 @@ export class Play {
     else this.touch = null;
   }
 
-  private aim(dt: number, toy: ToySense | null): void {
+  private aim(dt: number, toy: ToySense | null, seen: Vector3 | null): void {
     this.curious -= dt;
     const { mind, toybox } = this;
     if (toybox.held) this.look.lerp(toybox.hand, 1 - Math.exp(-16 * dt));
     else if (toy) this.look.lerp(this.spot.copy(toy), 1 - Math.exp(-20 * dt));
     else if (mind.food > 0) this.look.lerp(BOWL_POINT, 1 - Math.exp(-8 * dt));
     else if (DOWN.has(mind.activity)) this.look.lerp(this.spot.set(mind.pos.x + Math.sin(mind.heading) * 0.5, mind.pos.y, mind.pos.z + Math.cos(mind.heading) * 0.5), 1 - Math.exp(-8 * dt));
+    else if (seen) this.look.lerp(seen, 1 - Math.exp(-6 * dt));
     else if (this.curious < 0) this.look.lerp(this.spot.copy(this.stage.camera.position), 1 - Math.exp(-5 * dt));
   }
 

@@ -113,6 +113,14 @@ export class Voice {
     })));
   }
 
+  /** The bird at the window. */
+  tweet(): void {
+    const pitch = this.rng.range(0.9, 1.15);
+    this.sound.synth([0, 0.11, 0.2, 0.42, 0.5].map((delay, i) => ({
+      wave: 'sine' as const, freq: 3100 + (i % 2) * 700, freqEnd: 3900 - (i % 2) * 500, duration: 0.08, delay, volume: 0.05,
+    })), { pitch });
+  }
+
   cough(): void {
     this.sound.synth([0, 0.22].flatMap((delay) => [
       { wave: 'noise' as const, freq: 1, duration: 0.11, delay, volume: 0.16 },

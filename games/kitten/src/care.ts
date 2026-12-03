@@ -1,6 +1,7 @@
 import { clamp, haptics } from '@appslab/core';
 import { Vector3 } from 'three';
 import { NEED_ICONS } from './hud.ts';
+import type { CoatId } from './kitten/coats.ts';
 import type { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
 import { WISH_ICONS } from './menus.ts';
@@ -236,6 +237,7 @@ export class Care {
     kitten.grow(grown(life));
     const collar = (life.decor.collar as CollarId | undefined) ?? 'teal';
     kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05);
+    kitten.dye((life.decor.fur as CoatId | undefined) ?? 'ginger');
     const coming = sign(life.risk);
     const shows = (id: IllnessId) => (life.ill?.id === id ? 1 - (life.ill?.progress ?? 0) * 0.5 : coming === id ? 0.4 : 0);
     kitten.wear(dt, {

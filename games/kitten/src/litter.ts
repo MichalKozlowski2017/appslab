@@ -1,6 +1,7 @@
 import { approach, type Rng } from '@appslab/core';
 import { Group, Mesh, MeshStandardMaterial, type Ray, SphereGeometry, Vector3 } from 'three';
 import { Flies } from './effects.ts';
+import { fuse } from './models.ts';
 import { roomX } from './sim/home.ts';
 
 /** Height of the sand in the box. */
@@ -27,9 +28,10 @@ export class Litter {
         layer.castShadow = layer.receiveShadow = true;
         mesh.add(layer);
       }
-      mesh.position.set(x, SAND, z);
-      this.group.add(mesh);
-      this.clumps.push({ mesh, here: false, shown: 0 });
+      const pile = fuse(mesh);
+      pile.position.set(x, SAND, z);
+      this.group.add(pile);
+      this.clumps.push({ mesh: pile, here: false, shown: 0 });
     }
     this.flies.group.position.y = 0.38;
     this.group.add(this.flies.group);

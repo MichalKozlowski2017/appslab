@@ -14,7 +14,7 @@ import { Gadgets } from './gadgets.ts';
 import { Garland } from './garland.ts';
 import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
-import { PITCH, type Placed, type PropId, PROPS, type RoomId, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
+import { PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
 import { skyAt, type View } from './sim/weather.ts';
 import { Sunlight } from './sunlight.ts';
 import { contact, corners, floor, glowing, type Ground, lamplight, rug, wall } from './surfaces.ts';
@@ -30,7 +30,7 @@ const STYLES: Record<RoomId, Style> = {
 
 /** Furniture the shop can change, and what is not there until it is bought. */
 const SLOTS = [...new Set(Object.values(FURNITURE).map((f) => f.slot))] as PropId[];
-const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder'] as const;
+const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat'] as const;
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
@@ -39,7 +39,10 @@ const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: numbe
   'mushroom-house': { scale: 0.78, turn: 0.3, z: -0.06, thin: true },
 };
 
+/** Warm light turns blue tiles grey, so the bathroom has whiter lamps. */
+const LAMPS: Record<RoomId, string> = { living: '#ffdfb4', kitchen: '#ffe6c6', bath: '#fff4ee', bedroom: '#ffe0c8' };
 const WINDOW_Y = 2.06;
+const WINDOWS = [{ room: 'living', x: -0.36, cloth: '#ff9f8d' }, { room: 'bedroom', x: 0.42, cloth: '#b9a4e6' }] as const;
 
 interface Prop { placed: Placed; model: Object3D; box: Box3 }
 
@@ -108,9 +111,8 @@ export class Flat {
     const end = partition(STYLES.bedroom, WALLS.lilac[1]);
     end.position.x = roomX('bedroom') + PITCH;
     scene.add(end);
-    const windows = [{ room: 'living', x: -0.36, cloth: '#ff9f8d' }, { room: 'bedroom', x: 0.42, cloth: '#b9a4e6' }] as const;
-    for (const { room, x, cloth } of windows) this.addWindow(room, x, cloth);
-    this.weather = new Precipitation(rng, windows.map(({ room, x }) => [roomX(room) + x, WINDOW_Y, WALL_Z + 0.02]));
+    for (const { room, x, cloth } of WINDOWS) this.addWindow(room, x, cloth);
+    this.weather = new Precipitation(rng, WINDOWS.map(({ room, x }) => [roomX(room) + x, WINDOW_Y, WALL_Z + 0.02]));
     scene.add(this.weather.points);
     this.place(table(TABLE.width, TABLE.depth, TABLE.top), 'living', TABLE.x, TABLE.z);
   }
@@ -238,6 +240,12 @@ export class Flat {
     return prop;
   }
 
+  /** Where a bird can land, if the room has a window and the weather is nice. */
+  sill(room: RoomId): Vector3 | null {
+    const x = WINDOWS.find((w) => w.room === room)?.x;
+    return x === undefined || this.dark || this.weather.raining ? null : new Vector3(roomX(room) + x, WINDOW_Y - 0.745, WALL_Z + 0.2);
+  }
+
   /** Something moves in there. */
   shake(id: PropId): void {
     if (this.shaken) this.shaken.model.rotation.z = 0;
@@ -260,6 +268,11 @@ export class Flat {
   update(dt: number, x: number): void {
     this.sun.position.set(x - 2.2, 4.6, 3.6);
     this.sun.target.position.set(x, 0, -0.3);
+    const seen = roomAt(x);
+    if (seen !== this.seen) {
+      this.seen = seen;
+      this.shine();
+    }
     if (this.shaken) {
       const { model } = this.shaken;
       this.shaken.time += dt;
@@ -287,6 +300,7 @@ export class Flat {
   private open = 0;
   private shaken: { model: Object3D; time: number } | null = null;
   private settling: { model: Object3D; scale: number; time: number } | null = null;
+  private seen: RoomId = 'living';
   private dim = 1;
   private day = 1;
   private sunny = false;
@@ -323,8 +337,8 @@ export class Flat {
   private async look(view: View): Promise<void> {
     if (this.view === view) return;
     this.view = view;
-    const picture = await new TextureLoader().loadAsync(`art/${view}.webp`).catch(() => null);
-    // The garden stays as it was.
+    const load = (name: View) => new TextureLoader().loadAsync(`art/${name}.webp`);
+    const picture = await load(view).catch(() => load('garden')).catch(() => null);
     if (!picture || this.view !== view) return;
     picture.colorSpace = SRGBColorSpace;
     this.garden.map?.dispose();
@@ -335,11 +349,12 @@ export class Flat {
   private shine(): void {
     const { day, dim } = this;
     const mix = (night: string, light: string) => new Color(night).lerp(new Color(light), day);
-    this.sun.color.copy(mix('#ffdfb4', '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
+    this.sun.color.copy(mix(LAMPS[this.seen], '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
     this.sun.intensity = (1.35 + 1.15 * day) * dim;
     this.sky.color.copy(mix('#fdf0e8', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
     this.sky.intensity = (1.06 - 0.01 * day) * (0.35 + 0.65 * dim);
     this.scene.environmentIntensity = (0.24 + 0.14 * day) * dim;
+    for (const lamp of this.glow) lamp.visible = day < 1;
     this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.42;
     for (const { group } of this.sunlight) group.visible = day > 0.5 && this.sunny;
   }

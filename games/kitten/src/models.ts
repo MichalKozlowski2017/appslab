@@ -1,5 +1,6 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, LatheGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  type BufferGeometry, type Material, type Mesh, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, LatheGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { matte, part } from './furniture.ts';
 import type { ThingId } from './sim/things.ts';
@@ -11,7 +12,21 @@ const lathe = (points: [number, number][], segments = 40) => new LatheGeometry(p
 const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, yarn, glasses, mitten, shell, teddy, pinecone, spoon, ball, mug };
 
 export function buildThing(id: ThingId): Group {
-  return BUILD[id]();
+  return fuse(BUILD[id]());
+}
+
+/** One mesh for each material: a phone draws a dozen of these things at once. */
+export function fuse(model: Group): Group {
+  model.updateMatrixWorld(true);
+  const parts = new Map<Material, BufferGeometry[]>();
+  model.traverse((o) => {
+    const { geometry, material } = o as Mesh<BufferGeometry, Material>;
+    if (!geometry) return;
+    parts.set(material, [...(parts.get(material) ?? []), geometry.clone().applyMatrix4(o.matrixWorld)]);
+  });
+  const group = new Group();
+  for (const [material, shapes] of parts) part(group, mergeGeometries(shapes), material);
+  return group;
 }
 
 function ball(): Group {

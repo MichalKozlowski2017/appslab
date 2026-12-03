@@ -31,6 +31,10 @@ export class Precipitation {
     this.points.visible = false;
   }
 
+  get raining(): boolean {
+    return this.kind === 'rain';
+  }
+
   set falling(kind: Falling | null) {
     if (kind === this.kind) return;
     this.kind = kind;

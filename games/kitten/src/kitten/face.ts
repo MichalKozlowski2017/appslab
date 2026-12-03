@@ -1,4 +1,5 @@
-import { type MeshStandardMaterial, Vector2 } from 'three';
+import { Color, type MeshStandardMaterial, Vector2 } from 'three';
+import { type CoatId, COATS } from './coats.ts';
 
 /** What the face shows. The eyes, eyelids, mouth and cheeks are drawn by the fur material, so they bend with the head. */
 export interface Face {
@@ -14,7 +15,11 @@ export interface Face {
   sad: { value: number };
   /** A tear on its way down the cheek, 0..1. */
   tear: { value: number };
+  /** Another coat than ginger. */
+  dye: { on: { value: number }; colors: [Color, Color, Color, Color] };
 }
+
+const GINGER_EYES = '#a25f30';
 
 /** What care and illness do to the fur, each 0..1 except `fat`. */
 export interface Coat {
@@ -44,6 +49,11 @@ uniform float uWet;
 uniform float uBald;
 uniform float uQueasy;
 uniform float uFoam;
+uniform float uDyed;
+uniform vec3 uCream;
+uniform vec3 uBack;
+uniform vec3 uStripe;
+uniform vec3 uEye;
 
 float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float noise(vec3 p) {
@@ -76,8 +86,8 @@ vec4 drawEye(vec2 p, float open, float dir, out float light) {
   vec2 look = uGaze * vec2(0.24, 0.2);
   vec2 q = p - look;
   float r = length(q);
-  vec3 iris = mix(vec3(0.36, 0.115, 0.03), vec3(0.06, 0.014, 0.008), smoothstep(-0.75, 0.45, q.y));
-  iris = mix(iris, vec3(0.62, 0.24, 0.06), 0.65 * smoothstep(0.42, 0.75, r) * smoothstep(0.2, -0.7, q.y));
+  vec3 iris = mix(uEye, uEye * 0.17, smoothstep(-0.75, 0.45, q.y));
+  iris = mix(iris, uEye * 1.85, 0.65 * smoothstep(0.42, 0.75, r) * smoothstep(0.2, -0.7, q.y));
   iris *= 1.0 - 0.75 * smoothstep(0.78, 1.0, r);
   vec3 color = mix(iris, vec3(0.006, 0.003, 0.004), disc(q, vec2(0.0), vec2(0.56 * uPupil)));
   // Shadow of the upper lid.
@@ -92,6 +102,30 @@ vec4 drawEye(vec2 p, float open, float dir, out float light) {
 const COLOR = /* glsl */ `
 float eyeLight = 0.0;
 float eyeMask = 0.0;
+// The back of the head, painted anew: its stripes come down from the forehead and fade out.
+vec3 skull = (vRest - vec3(0.0, 0.145, 0.19)) / vec3(0.39, 0.29, 0.28);
+float nape = smoothstep(0.16, -0.1, skull.z) * smoothstep(1.16, 1.06, length(skull)) * smoothstep(-0.14, -0.09, vRest.y);
+if (nape > 0.0) {
+  float across = abs(skull.x);
+  float width = 0.02 + 0.075 * smoothstep(-0.45, 0.6, skull.y);
+  float stripes = smoothstep(width, width - 0.035, across) * smoothstep(-0.42, -0.3, skull.y);
+  float second = 0.25 + 0.06 * (1.0 - skull.y);
+  stripes = max(stripes, smoothstep(0.055, 0.02, abs(across - second)) * smoothstep(0.02, 0.22, skull.y));
+  float third = skull.y + 0.12 + 0.35 * (across - 0.8) * (across - 0.8);
+  stripes = max(stripes, smoothstep(0.065, 0.025, abs(third)) * smoothstep(0.48, 0.66, across));
+  stripes = max(stripes, smoothstep(0.06, 0.02, abs(third + 0.28)) * smoothstep(0.42, 0.6, across));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.69, 0.3, 0.105), vec3(0.44, 0.135, 0.02), stripes), nape);
+}
+// Another coat: every shade of ginger has its counterpart, pink skin stays.
+if (uDyed > 0.5) {
+  vec3 c = diffuseColor.rgb;
+  float top = max(c.r, 1e-3);
+  float rich = (c.r - c.b) / top;
+  float back = smoothstep(0.56, 0.8, rich);
+  float stripe = back * smoothstep(0.62, 0.38, c.r);
+  vec3 dyed = mix(uCream * clamp(c.r / 0.86, 0.6, 1.1), mix(uBack * clamp(c.r / 0.7, 0.8, 1.15), uStripe, stripe), back);
+  diffuseColor.rgb = mix(c, dyed, smoothstep(0.02, 0.12, (c.g - c.b) / top));
+}
 float spots = noise(vRest * 11.0) * 0.7 + noise(vRest * 27.0) * 0.3;
 // Dust all over and soft smudges, mostly on the legs, the belly and the chin.
 float low = smoothstep(0.1, -0.45, vRest.y) * 0.16;
@@ -164,12 +198,14 @@ export function fitTo(material: MeshStandardMaterial, { fat }: Coat): void {
 export function addFace(material: MeshStandardMaterial): Face & Coat {
   const face: Face & Coat = {
     open: new Vector2(1, 1), gaze: new Vector2(), happy: { value: 0 }, pupil: { value: 1 }, mouth: { value: 0 }, blush: { value: 0 },
+    dye: { on: { value: 0 }, colors: [new Color(), new Color(), new Color(), new Color()] },
     sad: { value: 0 }, tear: { value: 0 }, fat: { value: 0 }, dirt: { value: 0 }, wet: { value: 0 }, bald: { value: 0 }, queasy: { value: 0 }, foam: { value: 0 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uOpen: { value: face.open }, uGaze: { value: face.gaze }, uHappy: face.happy, uPupil: face.pupil, uMouth: face.mouth, uBlush: face.blush,
       uSad: face.sad, uTear: face.tear, uFat: face.fat, uDirt: face.dirt, uWet: face.wet, uBald: face.bald, uQueasy: face.queasy, uFoam: face.foam,
+      uDyed: face.dye.on, uCream: { value: face.dye.colors[0] }, uBack: { value: face.dye.colors[1] }, uStripe: { value: face.dye.colors[2] }, uEye: { value: face.dye.colors[3] },
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nuniform float uFat;')
@@ -180,5 +216,12 @@ export function addFace(material: MeshStandardMaterial): Face & Coat {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.3, uWet * 0.8), 1.0, eyeMask);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${GLOW}`);
   };
+  dye(face, 'ginger');
   return face;
+}
+
+export function dye({ dye: { on, colors } }: Face, id: CoatId): void {
+  const coat = COATS[id];
+  on.value = coat ? 1 : 0;
+  for (const [i, color] of colors.entries()) color.set(coat?.[i] ?? GINGER_EYES);
 }

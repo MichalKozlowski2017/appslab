@@ -1,3 +1,5 @@
+import { haptics } from '@appslab/core';
+import { type CoatId, COAT_IDS } from './kitten/coats.ts';
 import { pl } from './locales/pl.ts';
 import type { RoomId } from './sim/home.ts';
 import type { Need } from './sim/life.ts';
@@ -68,6 +70,8 @@ export class Hud {
   private cuddle: HTMLElement | null = null;
   /** The gift card comes back after other messages. */
   private asked: [string, string] | null = null;
+  /** The kitten is not here to hear the answer. */
+  waits = false;
   /** The room on the screen. */
   viewed: RoomId = 'living';
 
@@ -205,6 +209,11 @@ export class Hud {
     this.cuddle = null;
   }
 
+  /** The message that was about the last room goes away. A question stays. */
+  hush(): void {
+    if (this.hideNote !== Infinity) this.hideNote = Math.min(this.hideNote, 0.01);
+  }
+
   /** No message on the screen. */
   get quiet(): boolean {
     return this.hideNote <= 0;
@@ -300,10 +309,10 @@ export class Hud {
   update(dt: number): void {
     if (this.hideNote > 0 && (this.hideNote -= dt) <= 0) {
       this.note.classList.remove('shown');
-      if (this.asked) {
-        this.ask(...this.asked);
-        this.shrinkIn = 0.01;
-      }
+    }
+    if (this.asked && this.hideNote <= 0 && !this.waits) {
+      this.ask(...this.asked);
+      this.shrinkIn = 0.01;
     }
     if (this.shrinkIn > 0 && (this.shrinkIn -= dt) <= 0) this.note.classList.add('small');
     if (this.hideBubble > 0 && (this.hideBubble -= dt) <= 0) this.bubble.classList.remove('shown');
@@ -314,7 +323,7 @@ export class Hud {
 export interface Point { x: number; y: number }
 
 /** First start: the kitten needs a name. */
-export function askName(): Promise<string> {
+export function askName(wear: (coat: CoatId) => void): Promise<string> {
   const card = element('form', 'card');
   const input = document.createElement('input');
   Object.assign(input, { maxLength: 12, autocomplete: 'off', spellcheck: false, ariaLabel: pl.nameLabel, placeholder: pl.names[0], enterKeyHint: 'done' });
@@ -329,7 +338,21 @@ export function askName(): Promise<string> {
   done.type = 'submit';
   const portrait = element('img', 'portrait');
   Object.assign(portrait, { src: 'art/welcome.webp', alt: '' });
-  card.append(portrait, element('strong', '', pl.askName), input, ideas, done);
+  const coats = element('div', 'coats');
+  for (const id of COAT_IDS) {
+    const face = element('img', '');
+    Object.assign(face, { src: `art/coats/${id}.webp`, alt: '' });
+    const coat = element('button', id === 'ginger' ? 'chosen' : '', face);
+    Object.assign(coat, { type: 'button', ariaLabel: pl.coats[id] });
+    coat.addEventListener('click', () => {
+      for (const other of coats.children) other.classList.toggle('chosen', other === coat);
+      Object.assign(portrait, { src: id === 'ginger' ? 'art/welcome.webp' : `art/welcome-${id}.webp` });
+      wear(id);
+      haptics.tap();
+    });
+    coats.append(coat);
+  }
+  card.append(portrait, coats, element('strong', '', pl.askName), input, ideas, done);
   document.body.append(card);
   return new Promise((resolve) => {
     card.addEventListener('submit', (e) => {

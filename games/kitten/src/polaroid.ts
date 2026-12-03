@@ -40,6 +40,8 @@ export function showPhoto(photo: Photo, name: string, remove: () => void): void 
   document.body.append(veil);
 }
 
+export const photoOpen = (): boolean => open !== null;
+
 export function hidePhoto(): void {
   open?.remove();
   open = null;
@@ -52,7 +54,7 @@ export function flash(): void {
   document.body.append(light);
 }
 
-const caption = ({ at, day }: Photo): string => `${new Date(at).toLocaleDateString('pl', { day: 'numeric', month: 'long' })} · ${pl.dayNumber(day)}`;
+const caption = ({ at, day }: Photo): string => `${new Date(at).toLocaleDateString(pl.language, { day: 'numeric', month: 'long' })} · ${pl.dayNumber(day)}`;
 
 function bytes(src: string): Uint8Array<ArrayBuffer> {
   const text = atob(src.slice(src.indexOf(',') + 1));
