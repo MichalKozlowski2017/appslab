@@ -1,18 +1,18 @@
 {
   "workflow": "flux2-ref.json",
-  "IMAGE": "ref-head.png",
-  "PROMPT": "Front view close-up of the same orange tabby kitten as in the reference image: huge glossy amber eyes, three orange stripes on the forehead, pink blush cheeks, small pink nose, soft rounded toy-like 3D render. Teal sea-green collar with a small golden bell. The head is large and fills almost the whole square frame. Solid flat saturated teal-mint background color #58b0a5 (plain, uniform, edge to edge, no vignette, no frame, no rounded corners, no border), no text.",
+  "IMAGE": "ref-ginger.png",
+  "PROMPT": "Mobile game app icon artwork, full bleed square, soft toy-like 3D render, smooth vinyl toy surface without real fur. Close-up of the same ginger and cream kitten as in the reference image (huge glossy amber eyes, orange forehead stripes, small open happy smile, white whiskers, pink blush cheeks), big head fills most of the frame, one little paw waves at the viewer, teal collar with golden bell. Simple bright teal to mint gradient background, soft studio light, high contrast, no text, no letters, no frame, no border.",
   "NEGATIVE": "",
-  "SEED": 401,
+  "SEED": 510,
   "WIDTH": 1024,
   "HEIGHT": 1024,
-  "PREFIX": "teal",
+  "PREFIX": "i-icon",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-03T21:41:54.991Z",
-  "EDITED": "Background recoloured to a soft teal gradient by hand after generation"
+  "created": "2026-12-03T23:00:32.018Z",
+  "EDITED": "Rounded white corners filled with the background, 2% cropped"
 }

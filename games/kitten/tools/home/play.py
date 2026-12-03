@@ -16,8 +16,9 @@ def can():
     meat = lathe([(0, 0.05), (0.086, 0.07), (0.07, 0.088, 0.02), (0, 0.092)], 16, 2).warp(lambda x, y, z: (x, y + 0.004 * np.sin(x * 130) * np.cos(z * 120), z))
     p.add(meat, "#d98a78", crease=180)
     lid = lathe([(0, 0), (0.092, 0, 0.004), (0.092, 0.008, 0.004), (0, 0.008)], 20, 1)
-    p.add(lid.turn(x=72).move(0, 0.16, -0.122), "#f6e3b5", True)
-    p.add(ring(0.026, 0.007, 12, 5).turn(x=72).move(0, 0.175, -0.104), BRASS, True)
+    p.add(lid.turn(x=72).move(0, 0.16, -0.122), CORAL, True)
+    p.add(lathe([(0, 0), (0.076, 0, 0.003), (0.076, 0.004, 0.003), (0, 0.004)], 20, 1).turn(x=72).move(0, 0.161, -0.1135), "#ffe9c4", True)
+    p.add(ring(0.024, 0.007, 14, 6).turn(x=72).move(0, 0.176, -0.103), BRASS, True)
     return p
 
 
