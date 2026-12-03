@@ -298,7 +298,9 @@ export class Play {
     count(this.world.life, 'gift');
     this.save();
     this.mind.answered();
-    this.hud.say(pl.answered[reaction], pl.tomorrow(story.save.name), 7);
+    const first = !story.yesterday;
+    if (first) this.hud.nudge('wand');
+    this.hud.say(pl.answered[reaction], (first ? pl.nowPlay : pl.tomorrow)(story.save.name), 7);
     haptics.success();
   }
 
@@ -473,7 +475,8 @@ export class Play {
       life.tricks[trick] = skill + 1;
       this.chews = 2;
       this.chewIn = 2;
-      if (skill === 2) this.tell(pl.trickLearned(pl.trickNames[trick]));
+      const title = pl.trickNames[trick];
+      this.tell(skill === 2 ? pl.trickLearned(title) : pl.trickStep(title, skill + 1));
     }
     exercise(life, EFFORT.trick);
     this.grant('trick');
@@ -529,7 +532,7 @@ export class Play {
   /** A long goal is reached. Other news first. */
   private celebrate(): void {
     const { world, hud, kitten, puffs, voice } = this;
-    if (!this.started || !world.name || !hud.quiet || this.tool || this.seek.on || this.care.away || sheetHeight() > 0) return;
+    if (!this.started || !world.name || !hud.quiet || this.tool || this.seek.on || this.care.away || sheetHeight() > 0 || photoOpen() || this.touch || this.toybox.held) return;
     if (this.feast()) return;
     const id = award(world.life);
     if (!id) return;
@@ -545,9 +548,10 @@ export class Play {
     const { save } = this.story;
     const today = this.story.today?.date;
     const { life } = this.world;
-    const id = today && today !== save.feast && holiday(today, life);
-    if (!id) return false;
-    save.feast = today;
+    const due = today && holiday(today, life, save.feasts);
+    if (!due) return false;
+    const { id } = due;
+    save.feasts.push(due.key);
     const { hat, piece, buttons } = unwrap(life, id);
     const [title, text] = pl.holidays[id](this.world.name);
     const shown = () => {
@@ -918,10 +922,16 @@ export class Play {
     this.flat.update(dt, this.shot.x);
   }
 
+  /** In the mood for a visitor. */
+  private get keen(): boolean {
+    const { mood } = this.mind;
+    return this.flat.lit && (mood === 'content' || mood === 'happy' || mood === 'bored');
+  }
+
   /** A bird at the window. The kitten stares at it and goes to the seat, if it has one there. */
   private watchBird(dt: number): Vector3 | null {
     const { mind, bird, flat, room, stage } = this;
-    const calm = !this.tool && !this.seek.on && !this.care.away && !mind.busy && !mind.asleep;
+    const calm = !this.tool && !this.seek.on && !this.care.away && !mind.busy && !mind.asleep && this.keen;
     this.birdIn -= dt;
     if (this.birdIn < 0) {
       this.birdIn = VISITOR_EVERY * stage.rng.range(1, 2.4);
@@ -929,7 +939,7 @@ export class Play {
       if (sill) {
         bird.come(sill);
         this.tweetIn = 0.8;
-        if (room === 'bedroom' && !mind.closed.has('window-seat')) mind.goUse('window-seat');
+        if (room === 'bedroom' && !mind.heavy && !mind.closed.has('window-seat')) mind.goUse('window-seat');
       }
     }
     const at = bird.update(dt);
@@ -950,7 +960,7 @@ export class Play {
     this.visitorIn -= dt;
     if (this.visitorIn < 0 && !this.tool && !this.seek.on) {
       this.visitorIn = VISITOR_EVERY * this.stage.rng.range(0.8, 2);
-      if (!mind.busy && !mind.asleep && this.flat.lit && (mind.mood === 'content' || mind.mood === 'happy' || mind.mood === 'bored')) butterfly.come(mind.base, this.flat.dark);
+      if (!mind.busy && !mind.asleep && this.keen) butterfly.come(mind.base, this.flat.dark);
     }
     const sense = butterfly.update(dt);
     if (mind.holding && !this.tool) {

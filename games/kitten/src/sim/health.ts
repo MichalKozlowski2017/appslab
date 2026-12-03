@@ -29,13 +29,15 @@ export interface Ailing {
   progress: number;
   /** Time of the last dose, ms. */
   dosed: number;
+  /** Medicines that were wrong. Each one costs time only once. */
+  wrong?: Remedy[];
 }
 
 /** Above this the kitten already shows a sign. */
 export const SIGN = 0.55;
 /** An untreated kitten goes to the vet after this long. */
 const VET_HOURS = 120;
-/** Looked after, it also gets well by itself. */
+/** Love helps, but alone it is slower than the way to the vet. */
 const NATURAL_HOURS = 190;
 
 type Risks = Partial<Record<IllnessId, number>>;
@@ -69,7 +71,6 @@ export function suffer(patient: { risk: Risks; ill: Ailing | null; love: number 
   return ill.progress < 1 && ill.hours > VET_HOURS;
 }
 
-/** The wrong medicine does no harm, it just does not work. */
 export function treat(ill: Ailing, remedy: Remedy, now: number): 'cured' | 'better' | 'wrong' | 'too-soon' {
   const course = REMEDIES[remedy];
   const general = remedy === 'warmth';

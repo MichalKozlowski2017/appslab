@@ -335,6 +335,9 @@ export function medicate(life: Life, remedy: Remedy): Cure {
   if (result === 'too-soon') return result;
   if (result === 'wrong') {
     // The bottle stays full, but time was lost and the kitten did not like the taste.
+    const tried = (life.ill.wrong ??= []);
+    if (tried.includes(remedy)) return result;
+    tried.push(remedy);
     life.ill.hours += WRONG_LOSS;
     life.love = Math.max(0, life.love - 0.03);
     return result;

@@ -87,7 +87,10 @@ export class Hud {
       for (const id of tools) {
         if (this.tools.has(id)) continue;
         const tool = element('button', '', icon(ICONS[id]), element('span', '', pl.tools[id]));
-        tool.addEventListener('click', () => actions.use(id));
+        tool.addEventListener('click', () => {
+          tool.classList.remove('nudge');
+          actions.use(id);
+        });
         this.tools.set(id, tool);
         this.bar.append(tool);
       }
@@ -142,6 +145,11 @@ export class Hud {
     const [text, button] = this.finish.children;
     if (task !== null) text!.textContent = task;
     button!.textContent = task === null ? pl.done : pl.giveUp;
+  }
+
+  /** Points at a button until it is used. */
+  nudge(tool: ToolId): void {
+    this.tools.get(tool)!.classList.add('nudge');
   }
 
   setOn(tool: ToolId, on: boolean): void {

@@ -22,13 +22,24 @@ export interface Present {
   buttons: number;
 }
 
-/** What is celebrated on this day (`dayKey`): a feast, or another month together. */
-export function holiday(day: string, life: Life): HolidayId | null {
-  const together = Math.floor(age(life));
-  return CALENDAR[day.slice(5) as keyof typeof CALENDAR] ?? (together > 0 && together % MONTH === 0 ? 'birthday' : null);
+/** A present that was missed waits this many days. */
+const PATIENCE = 4;
+
+/** What there is to celebrate on this day (`dayKey`). `key` goes to `claimed` with the present, so that each one comes once. */
+export function holiday(day: string, life: Life, claimed: readonly string[]): { id: HolidayId; key: string } | null {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  for (let late = 0; late <= Math.min(PATIENCE, age(life)); late++) {
+    const then = new Date(Date.UTC(year, month - 1, date - late)).toISOString();
+    const id = CALENDAR[then.slice(5, 10) as keyof typeof CALENDAR];
+    const key = `${then.slice(0, 4)}:${id}`;
+    if (id && !claimed.includes(key)) return { id, key };
+  }
+  const months = Math.floor(age(life) / MONTH);
+  const key = `birthday:${months}`;
+  return months > 0 && !claimed.includes(key) ? { id: 'birthday', key } : null;
 }
 
-/** Gives today's present and puts it on or up. */
+/** Gives the present and puts it on or up. */
 export function unwrap(life: Life, id: HolidayId): Present {
   const present = PRESENTS[id];
   const hat = 'hat' in present ? present.hat : null;

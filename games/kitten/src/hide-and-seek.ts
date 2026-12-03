@@ -70,7 +70,7 @@ export class HideAndSeek {
     world.flat.shake(prop);
     haptics.hit();
     world.voice.thud();
-    world.hud.say(...pl.hide.wrong(++this.looked), 2.5);
+    world.hud.say(pl.hide.wrong(++this.looked), this.where, 2.5);
     return false;
   }
 
@@ -112,8 +112,12 @@ export class HideAndSeek {
     this.hintIn = HINT_EVERY;
     voice.meow(0.6);
     flat.shake(spot.prop);
-    if (hud.viewed === spot.room) return;
-    const where = ROOMS.indexOf(spot.room) < ROOMS.indexOf(hud.viewed) ? 'left' : 'right';
-    hud.say(...pl.hide.hint[where], 2.5);
+    if (hud.viewed !== spot.room) hud.say(pl.hide.meow, this.where, 2.5);
+  }
+
+  /** Where the meowing comes from. */
+  private get where(): string {
+    const way = ROOMS.indexOf(this.spot!.room) - ROOMS.indexOf(this.world.hud.viewed);
+    return pl.hide.where[way < 0 ? 'left' : way > 0 ? 'right' : 'here'];
   }
 }

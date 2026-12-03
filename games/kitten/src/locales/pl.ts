@@ -14,7 +14,7 @@ import type { ToolId } from '../hud.ts';
 type Pair = [string, string];
 type Exam = Record<'magnifier' | 'thermometer' | 'stethoscope', string>;
 
-interface Hide { task(name: string): string; gaveUp(name: string): Pair; count: Pair; seek: Pair; found: Pair; wrong(tries: number): Pair; hint: { left: Pair; right: Pair } }
+interface Hide { task(name: string): string; gaveUp(name: string): Pair; count: Pair; seek: Pair; found: Pair; wrong(tries: number): string; meow: string; where: Record<'left' | 'right' | 'here', string> }
 
 const GIFTS = {
   sock: 'skarpetkę', duck: 'kaczuszkę', hat: 'czapeczkę', bell: 'dzwoneczek', key: 'czyjś klucz', yarn: 'kłębek wełny',
@@ -54,10 +54,11 @@ export const pl = {
     gaveUp: (name) => ['Koniec zabawy', `${name} wychodzi z kryjówki i biegnie do Ciebie.`],
     task: (name) => `Gdzie jest ${name}?`,
     count: ['Raz, dwa, trzy…', 'Kotek się chowa.'],
-    seek: ['Szukam!', 'Zajrzyj za meble. Widać czasem uszy.'],
+    seek: ['Szukam!', 'Dotykaj mebli, także w innych pokojach.'],
     found: ['Mam Cię!', 'Kotek skacze z radości.'],
-    wrong: (tries) => [tries > 2 ? 'Znowu pudło' : 'Nie tutaj', 'Nasłuchuj miauczenia.'],
-    hint: { left: ['Miau!', 'Słychać z lewej strony.'], right: ['Miau!', 'Słychać z prawej strony.'] },
+    wrong: (tries) => (tries > 2 ? 'Znowu pudło' : 'Nie tutaj'),
+    meow: 'Miau!',
+    where: { left: 'Miauczenie słychać z lewej strony.', right: 'Miauczenie słychać z prawej strony.', here: 'Miauczenie słychać gdzieś blisko.' },
   } as Hide,
   giveUp: 'Poddaję się',
   dreams: (name: string) => `${name} ma ochotę na coś miłego`,
@@ -82,7 +83,7 @@ export const pl = {
     'new-year': (name) => ['Szczęśliwego Nowego Roku!', `${name} też świętuje.`],
     'cat-day': (name) => ['Światowy Dzień Kota!', `${name} dziś rządzi.`],
     'animal-day': (name) => ['Światowy Dzień Zwierząt!', `${name} świętuje z Tobą.`],
-    birthday: (name) => ['Razem już okrągły miesiąc!', `${name} mruczy z radości.`],
+    birthday: (name) => ['Kolejny miesiąc razem!', `${name} mruczy z radości.`],
   } satisfies Record<HolidayId, (name: string) => Pair>,
   newSticker: (title: string) => `Naklejka: ${title}`,
   sticker: {
@@ -126,6 +127,7 @@ export const pl = {
   noTreats: ['Nie ma przysmaków', 'Kupisz je w sklepie za guziki.'] as Pair,
   trickNames: { paw: 'Daj łapę', spin: 'Obrót', jump: 'Hop!' } satisfies Record<TrickId, string>,
   tricksHint: (treats: number) => `Nauka kosztuje jeden przysmak. Masz: ${treats}`,
+  trickStep: (trick: string, skill: number): Pair => [`${trick} ${'★'.repeat(skill)}${'☆'.repeat(3 - skill)}`, 'Powtórz, aż wszystkie gwiazdki będą pełne.'],
   trickLearned: (trick: string): Pair => [trick, 'Ta sztuczka jest już opanowana!'],
   instruments: { magnifier: 'Lupa', thermometer: 'Termometr', stethoscope: 'Stetoskop' } satisfies Exam,
   notChecked: 'jeszcze nie sprawdzone',
@@ -171,7 +173,7 @@ export const pl = {
   on: 'włączone',
   off: 'wyłączone',
   undecided: 'jeszcze nie wiadomo',
-  found: ['Znalezisko!', 'W zakamarku leżał guzik.'] as Pair,
+  found: ['Znalezisko!', 'Guzik z zakamarka jest Twój.'] as Pair,
   owns: 'schowane',
   shopFurniture: 'Meble',
   shopCollars: 'Chusty',
@@ -209,8 +211,8 @@ export const pl = {
   messes: {
     'spilled-bowl': ['Miska przewrócona', 'To z głodu. Zetrzyj palcem.'],
     'torn-bag': ['Worek rozerwany!', 'Głód wygrał. Zetrzyj palcem.'],
-    'rug-poop': ['Ups, na dywanie', 'Kuweta była pełna. Zetrzyj palcem.'],
-    'plant-poop': ['Ups, w doniczce', 'Kuweta była pełna. Zetrzyj palcem.'],
+    'rug-poop': ['Ups, na dywanie', 'To przez pełną kuwetę. Zetrzyj palcem.'],
+    'plant-poop': ['Ups, w doniczce', 'To przez pełną kuwetę. Zetrzyj palcem.'],
     'scratched-sofa': ['Kanapa podrapana', 'To z nudów. Pozbieraj kłaczki palcem.'],
     paper: ['Papier rozwinięty', 'To z nudów. Pozbieraj palcem.'],
     books: ['Książki na podłodze', 'To z nudów. Pozbieraj palcem.'],
@@ -218,14 +220,14 @@ export const pl = {
   } satisfies Record<Mess, Pair>,
   atVet: (name: string, hours: number): Pair => [`${name} jest u weterynarza`, `Powrót za ${hours} godz. Kotek zdrowieje.`],
   backHome: (name: string): Pair => [`${name} już w domu!`, 'Zdrowie wróciło. Teraz odpoczynek i czułość.'],
-  stale: ['Karma się zepsuła', 'Nasyp świeżej, zanim zaboli brzuszek.'] as Pair,
-  wrecking: ['Pazury w ruchu!', 'Dotknij kotka, żeby przestał.'] as Pair,
-  occupied: ['Teraz nie', 'Kotek jest czymś zajęty. Stuknij w podłogę, żeby przyszedł.'] as Pair,
+  stale: ['Karma jest nieświeża', 'Nasyp świeżej, zanim zaboli brzuszek.'] as Pair,
+  wrecking: ['Pazury w ruchu!', 'Dotknij kotka, a przestanie.'] as Pair,
+  occupied: ['Teraz nie', 'Kotek jest czymś zajęty. Stuknij w podłogę, a przybiegnie.'] as Pair,
   stuck: ['Utknęło!', 'Za dużo brzuszka. Pociągnij kotka.'] as Pair,
   heavy: ['Za wysoko', 'Z takim brzuszkiem ani rusz.'] as Pair,
   brings: (name: string, gift: GiftId) => `${name} przynosi ${GIFTS[gift]}`,
   choices: { cuddle: 'Przytul', play: 'Rzuć', take: 'Do koszyka' } satisfies Record<Reaction, string>,
-  firstGift: 'Od Ciebie zależy, jaki kotek z tego wyrośnie.',
+  firstGift: 'Przytulanie wychowa pieszczocha, a zabawa łobuza.',
   stolenBack: 'Prosto z koszyka!',
   remembers: {
     play: [
@@ -247,10 +249,11 @@ export const pl = {
   answered: {
     play: 'Ale zabawa!', cuddle: 'Ile czułości!', take: 'Schowane. Na jak długo?',
   } satisfies Record<Reaction, string>,
+  nowPlay: (name: string) => `A teraz weź wędkę. ${name} tylko na to czeka!`,
   tomorrow: (name: string) => `${name} to zapamięta. Jutro rano znów coś przyniesie.`,
   pranks: {
-    push: ['Kubek w niebezpieczeństwie!', 'Dotknij kotka, żeby przestał.'],
-    steal: ['Złodziejaszek!', 'Złap kotka, żeby oddał.'],
+    push: ['Kubek w niebezpieczeństwie!', 'Dotknij kotka, a przestanie.'],
+    steal: ['Złodziejaszek!', 'Złap kotka, a odda łup.'],
     topple: ['Bęc!', 'Stuknij w kubek, żeby go odstawić.'],
     stopped: ['Nic z tego!', ''],
     caught: ['Mam Cię!', ''],
