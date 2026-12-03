@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>body { margin: 0; background: #f3d9c3; font: 600 15px system-ui; color: #7a5a50 } div { position: absolute; width: 480px; text-align: center } canvas { display: block }</style>
+<script type="module">
+  // Contact sheet of home props in the same light and tone mapping as the game: ?ids=sofa,bed&yaw=25&cols=4&kitten=1
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { clone } from 'three/addons/utils/SkeletonUtils.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  const query = new URLSearchParams(location.search);
+  const num = (key, fallback) => Number(query.get(key) ?? fallback);
+  const ids = query.get('ids').split(',');
+  const cols = num('cols', 4);
+  const tile = num('tile', 480);
+  const rows = Math.ceil(ids.length / cols);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(cols * tile, rows * tile);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.setScissorTest(true);
+  document.body.append(renderer.domElement);
+  const environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const loader = new GLTFLoader();
+  const kitten = num('kitten', 0) ? (await loader.loadAsync('/models/kitten.glb')).scene : null;
+  for (const [i, id] of ids.entries()) {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#f6dcc8');
+    scene.environment = environment;
+    scene.environmentIntensity = 0.38;
+    scene.add(new THREE.HemisphereLight('#fffaf3', '#ffd9bd', 1.35));
+    const prop = (await loader.loadAsync(`/models/home/${id}.glb?${Date.now()}`)).scene;
+    prop.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+    if (query.get('pose') === 'open') for (const [n, a] of [['door-left', -1.9], ['door-right', 1.9]]) { const d = prop.getObjectByName(n); if (d) d.rotation.y = a; }
+    scene.add(prop);
+    const box = new THREE.Box3().setFromObject(prop);
+    const wall = box.min.y < -0.02;
+    if (kitten && !wall) {
+      const cat = clone(kitten);
+      const b = new THREE.Box3().setFromObject(cat);
+      cat.position.set(box.max.x + 0.45, -b.min.y, 0);
+      scene.add(cat);
+      box.expandByObject(cat);
+    }
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: '#f7dcc6', roughness: 0.9 }));
+    ground.receiveShadow = true;
+    if (!wall) ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+    const center = box.getCenter(new THREE.Vector3());
+    const radius = box.getSize(new THREE.Vector3()).length() / 2;
+    const sun = new THREE.DirectionalLight('#fff0d6', 2.1);
+    sun.position.copy(center).add(new THREE.Vector3(-2.2, 4.4, 3.4));
+    sun.target.position.copy(center);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.radius = 5;
+    sun.shadow.normalBias = 0.025 * Math.min(1, radius);
+    Object.assign(sun.shadow.camera, { left: -radius * 1.2, right: radius * 1.2, top: radius * 1.2, bottom: -radius * 1.2, near: 1, far: 10 });
+    scene.add(sun, sun.target);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 40);
+    const yaw = THREE.MathUtils.degToRad(num('yaw', 25));
+    const pitch = THREE.MathUtils.degToRad(num('pitch', 18));
+    const far = (radius / Math.sin(Math.PI / 12)) * num('zoom', 0.92);
+    camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(far).add(center);
+    camera.lookAt(center);
+    const x = (i % cols) * tile;
+    const y = (rows - 1 - Math.floor(i / cols)) * tile;
+    renderer.setViewport(x, y, tile, tile);
+    renderer.setScissor(x, y, tile, tile);
+    renderer.render(scene, camera);
+    const label = document.createElement('div');
+    label.textContent = id;
+    Object.assign(label.style, { left: `${x}px`, top: `${Math.floor(i / cols) * tile + 8}px`, width: `${tile}px` });
+    document.body.append(label);
+  }
+  document.body.dataset.ready = '1';
+</script>

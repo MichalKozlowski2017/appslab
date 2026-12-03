@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "garden-41.png",
+  "PROMPT": "the same scene at sunset: peach and pink sky, low golden sun, warm rim light on the trees, exactly the same garden, same camera, same trees and hills in the same places, smooth stylized 3D animated movie background, soft pastel colors, gently out of focus, no window frame, no text, no animals",
+  "NEGATIVE": "",
+  "SEED": 42,
+  "WIDTH": 768,
+  "HEIGHT": 896,
+  "PREFIX": "garden-sunset",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-03T21:06:34.210Z"
+}
