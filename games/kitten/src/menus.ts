@@ -10,7 +10,7 @@ import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
-import { count, progress, STICKER_IDS, STICKER_PAY, STICKERS } from './sim/stickers.ts';
+import { count, progress, STAR_COUNT, stars, STICKER_IDS, STICKER_PAY, STICKERS, target } from './sim/stickers.ts';
 import type { Story } from './sim/story.ts';
 import { Treating } from './tools/care-tools.ts';
 import type { Tool, World } from './tools/tool.ts';
@@ -82,7 +82,7 @@ export class Menus {
     const { life } = this.world;
     const cards = (['paw', 'spin', 'jump'] as const).map((id): Card => {
       const skill = life.tricks[id] ?? 0;
-      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'spin' : 'hoop', title: pl.trickNames[id], text: '★'.repeat(skill) + '☆'.repeat(3 - skill), pick: () => this.actions.trick(id) };
+      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'spin' : 'hoop', title: pl.trickNames[id], stars: [skill, 3], pick: () => this.actions.trick(id) };
     });
     showSheet(pl.sheets.tricks, [{ label: pl.tricksHint(life.stock.treat ?? 0), cards }]);
   }
@@ -204,7 +204,7 @@ export class Menus {
     }, {
       label: pl.keepsakes,
       cards: [
-        { icon: 'trophy', title: pl.stickers, text: pl.outOf(life.stickers.length, STICKER_IDS.length), pick: () => this.stickers() },
+        { icon: 'trophy', title: pl.stickers, text: pl.outOf(life.stickers.length, STAR_COUNT), pick: () => this.stickers() },
         { ...(this.album.latest ? { photo: this.album.latest.src } : { icon: 'camera' }), title: pl.album, text: pl.photos(this.album.photos.length), pick: () => this.gallery() },
         { icon: 'star', title: pl.ageTitle, text: pl.days(days) },
         { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
@@ -223,9 +223,13 @@ export class Menus {
     showSheet(pl.stickers, [{
       label: pl.stickersHint,
       cards: STICKER_IDS.map((id): Card => {
-        const has = life.stickers.includes(id);
+        const has = stars(life, id);
+        const all = STICKERS[id].targets.length;
         const [title, text] = pl.sticker[id];
-        return { icon: STICKERS[id].icon, title, text, chosen: has, ...(has ? { badge: '✓' } : { badge: String(STICKER_PAY), coin: true, meter: progress(life, id) }) };
+        return {
+          icon: STICKERS[id].icon, title, text: text(target(life, id)), chosen: has > 0, ...(all > 1 ? { stars: [has, all] as const } : {}),
+          ...(has === all ? { badge: '✓' } : { badge: String(STICKER_PAY * (has + 1)), coin: true, meter: progress(life, id) }),
+        };
       }),
     }]);
   }

@@ -6,7 +6,7 @@ import {
 import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { dream, fulfil, WISH_PAY } from './wishes.ts';
-import { award, count, type StickerId, STICKER_PAY } from './stickers.ts';
+import { award, count, type StickerId } from './stickers.ts';
 
 const HOUR = 3_600_000;
 
@@ -433,9 +433,9 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
   }
   // Now and then a photo for the album, a sticker when a long goal is reached.
   if (p.cleans && dice.chance(0.06)) count(life, 'photo');
-  for (let id = award(life); id; id = award(life)) {
-    run.earned += STICKER_PAY;
-    run.stickers.push({ day, id });
+  for (let won = award(life); won; won = award(life)) {
+    run.earned += won.pay;
+    run.stickers.push({ day, id: won.id });
   }
   if (life.bladder >= 1) relieve(life);
   const left = wants(life).length + life.messes.length + +(life.ill !== null);

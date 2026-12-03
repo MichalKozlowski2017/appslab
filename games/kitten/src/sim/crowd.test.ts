@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CROWD, HUMANS, trapReport, withAbsence } from './crowd.ts';
 import { mean, play, type Run, type Visit } from './bot.ts';
 import { medicate, newLife, pass, wants } from './life.ts';
+import { STAR_COUNT } from './stickers.ts';
 
 const HOUR = 3_600_000;
 const seeds = Array.from({ length: 24 }, (_, i) => i + 1);
@@ -165,14 +166,14 @@ describe('illness and the vet', () => {
 });
 
 describe('long goals', () => {
-  it('stickers keep coming for the ordinary player: a few in the first week, most within two months, never all at once', () => {
+  it('stickers keep coming for the ordinary player: a few in the first week, then about one every two days, and some left after two months', () => {
     const rs = humans('typical', 60);
     const by = (n: number): number => mean(rs.map((r) => r.stickers.filter((s) => s.day < n).length));
     expect(by(7)).toBeGreaterThan(2);
-    expect(by(7)).toBeLessThan(6);
-    expect(by(60)).toBeGreaterThan(9);
-    expect(by(60)).toBeLessThan(16);
-    for (const r of rs) expect(new Set(r.stickers.map((s) => s.id)).size).toBe(r.stickers.length);
+    expect(by(7)).toBeLessThan(8);
+    expect(by(30) - by(14)).toBeGreaterThan(3);
+    expect(by(60) - by(30)).toBeGreaterThan(4);
+    expect(by(60)).toBeLessThan(STAR_COUNT * 0.8);
   });
 });
 

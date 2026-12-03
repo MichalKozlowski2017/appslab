@@ -132,7 +132,7 @@ describe('balance goals', () => {
     }
     const income = mean(runs.map((run) => run.earned / 90));
     expect(income).toBeGreaterThan(10);
-    expect(income).toBeLessThan(16);
+    expect(income).toBeLessThan(18);
     expect(SHOP_TOTAL / income).toBeLessThan(91);
   });
 

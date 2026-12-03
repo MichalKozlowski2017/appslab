@@ -14,6 +14,8 @@ export interface Card {
   chosen?: boolean;
   /** Two colours of the swatch. */
   tint?: readonly [string, string];
+  /** How many stars it has, and how many there are. */
+  stars?: readonly [number, number];
   /** A bar instead of a button, 0..1. */
   meter?: number;
   pick?(): void;
@@ -56,8 +58,13 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
       if (card.meter !== undefined) {
         const bar = element('u', '');
         bar.style.setProperty('--fill', `${Math.round(card.meter * 100)}%`);
-        bar.style.setProperty('--bar', card.meter < 0.34 ? '#f2604f' : card.meter < 0.6 ? '#f5a93b' : '#58b48a');
+        bar.style.setProperty('--bar', card.coin ? '#f5a93b' : card.meter < 0.34 ? '#f2604f' : card.meter < 0.6 ? '#f5a93b' : '#58b48a');
         button.append(bar);
+      }
+      if (card.stars) {
+        const row = element('span', 'stars');
+        for (let i = 0; i < card.stars[1]; i++) row.append(Object.assign(icon('star'), { className: i < card.stars[0] ? '' : 'missing' }));
+        button.append(row);
       }
       if (card.text) button.append(element('small', '', card.text));
       if (card.badge) button.append(element('em', '', ...(card.coin ? [icon('button-coin')] : []), card.badge));

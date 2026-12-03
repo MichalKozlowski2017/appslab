@@ -25,7 +25,7 @@ import { age, cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, r
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { chore, pick, type PlantId, PLANTS, ripe, sow, wait, water } from './sim/garden.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
-import { award, count, STICKER_PAY, STICKERS } from './sim/stickers.ts';
+import { award, count, STICKERS } from './sim/stickers.ts';
 import { DAWN, type Reaction, type Story } from './sim/story.ts';
 import type { GiftId, Thing } from './sim/things.ts';
 import type { Pointer, Stage } from './stage.ts';
@@ -590,9 +590,10 @@ export class Play {
     const { world, hud, kitten, puffs, voice } = this;
     if (!this.started || !world.name || !hud.quiet || this.tool || this.seek.on || this.care.away || sheetHeight() > 0 || photoOpen() || this.touch || this.toybox.held) return;
     if (this.feast()) return;
-    const id = award(world.life);
-    if (!id) return;
-    hud.say(pl.newSticker(pl.sticker[id][0]), pl.dreamPay(STICKER_PAY), 5, STICKERS[id].icon);
+    const won = award(world.life);
+    if (!won) return;
+    const { id, pay } = won;
+    hud.say(pl.newSticker(pl.sticker[id][0]), pl.dreamPay(pay), 5, STICKERS[id].icon);
     for (const color of ['#ff8fa0', '#ffd76a', '#7fc8bd']) puffs.spawn(kitten.headPoint(), { color, count: 14, size: 0.022, up: 1.6, speed: 0.9, lasts: 1.4 });
     voice.jingle();
     haptics.success();
