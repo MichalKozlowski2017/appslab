@@ -22,8 +22,8 @@ export interface Card {
 let open: HTMLElement | null = null;
 let scrolled = 0;
 
-/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet. `again` opens it where the last one was scrolled to. */
-export function showSheet(title: string, groups: { label?: string; cards: Card[] }[], again = false): void {
+/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet. Groups with an icon get a button at the top. `again` opens it where the last one was scrolled to. */
+export function showSheet(title: string, groups: { label?: string; icon?: string; cards: Card[] }[], again = false): void {
   open?.remove();
   const close = () => {
     scrolled = panel.scrollTop;
@@ -35,8 +35,16 @@ export function showSheet(title: string, groups: { label?: string; cards: Card[]
   const shut = element('button', 'shut', '×');
   shut.addEventListener('click', close);
   panel.append(shut, element('strong', '', title));
-  for (const { label, cards } of groups) {
-    if (label) panel.append(element('p', '', label));
+  const jumps = element('div', 'jumps');
+  if (groups.some((g) => g.icon)) panel.append(jumps);
+  for (const { label, icon: sign, cards } of groups) {
+    const heading = element('p', '', label ?? '');
+    if (label) panel.append(heading);
+    if (sign) {
+      const jump = element('button', '', icon(sign, label));
+      jump.addEventListener('click', () => panel.scrollTo({ top: heading.offsetTop - jumps.offsetHeight - 4, behavior: 'smooth' }));
+      jumps.append(jump);
+    }
     const grid = element('div', 'cards');
     for (const card of cards) {
       const swatch = element('i', '');

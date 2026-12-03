@@ -203,6 +203,7 @@ export const pl = {
   /** What was there before the shop. */
   standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', carton: 'Karton' } as Partial<Record<PropId, string>>,
   collars: { teal: 'Sama obroża', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
+  insteadOf: (name: string) => `zamiast: ${name}`,
   shopHats: 'Na głowę',
   hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,
   walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Bez', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,

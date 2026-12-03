@@ -243,7 +243,7 @@ export class Care {
     const coming = sign(life.risk);
     const shows = (id: IllnessId) => (life.ill?.id === id ? 1 - (life.ill?.progress ?? 0) * 0.5 : coming === id ? 0.4 : 0);
     kitten.wear(dt, {
-      fat: Math.max(life.weight / 2, shows('bellyache') * 0.75), dirt: clamp((life.dirt - 0.2) / 0.7, 0, 1), wet: life.wet, foam: this.world.foam, bald: shows('ringworm'), queasy: shows('poison'),
+      fat: Math.max(life.weight / 2, shows('bellyache') * 0.75), dirt: clamp((life.dirt - 0.2) / 0.7, 0, 1), wet: life.wet, foam: this.world.foam, bald: shows('ringworm'), queasy: shows('poison'), runny: shows('cold'),
     });
     kitten.scratchy(dt, shows('fleas'));
   }

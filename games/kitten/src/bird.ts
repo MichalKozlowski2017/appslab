@@ -1,5 +1,6 @@
 import { damp, type Rng } from '@appslab/core';
-import { ConeGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, type Vector3 } from 'three';
+import { Group, type Object3D, type Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const STAYS = 34;
 
@@ -7,7 +8,7 @@ const STAYS = 34;
 export class Bird {
   readonly group = new Group();
   private readonly body = new Group();
-  private readonly wings: Mesh[] = [];
+  private readonly wings: Object3D[] = [];
   private readonly rng: Rng;
   private left = 0;
   private time = 0;
@@ -21,36 +22,11 @@ export class Bird {
 
   constructor(rng: Rng) {
     this.rng = rng;
-    const brown = new MeshStandardMaterial({ color: '#a2785a', roughness: 0.9 });
-    const red = new MeshStandardMaterial({ color: '#f2703d', roughness: 0.9 });
-    const cream = new MeshStandardMaterial({ color: '#fff1dd', roughness: 0.9 });
-    const dark = new MeshStandardMaterial({ color: '#2d1a14', roughness: 0.25 });
-    const gold = new MeshStandardMaterial({ color: '#f5b04a', roughness: 0.5 });
-    const ball = new SphereGeometry(1, 22, 16);
-    const add = (material: MeshStandardMaterial, size: [number, number, number], at: [number, number, number], to: Group = this.body) => {
-      const mesh = new Mesh(ball, material);
-      mesh.scale.set(...size);
-      mesh.position.set(...at);
-      mesh.castShadow = true;
-      to.add(mesh);
-      return mesh;
-    };
-    add(brown, [0.066, 0.062, 0.07], [0, 0.085, 0]);
-    add(red, [0.054, 0.055, 0.05], [0, 0.092, 0.027]);
-    add(cream, [0.046, 0.034, 0.05], [0, 0.055, 0.012]);
-    for (const side of [-1, 1]) {
-      add(dark, [0.0095, 0.011, 0.0095], [side * 0.03, 0.118, 0.052]);
-      const wing = add(brown, [0.014, 0.034, 0.052], [side * 0.064, 0.085, -0.014]);
-      this.wings.push(wing);
-      const leg = new Mesh(new ConeGeometry(0.0045, 0.03, 6), gold);
-      leg.position.set(side * 0.018, 0.013, 0.01);
-      this.body.add(leg);
-    }
-    const beak = new Mesh(new ConeGeometry(0.011, 0.028, 10), gold);
-    beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 0.104, 0.084);
-    add(brown, [0.02, 0.009, 0.05], [0, 0.092, -0.085]).rotation.x = 0.4;
-    this.body.add(beak);
+    void new GLTFLoader().loadAsync('models/home/robin.glb').then(({ scene }) => {
+      scene.traverse((o) => (o.castShadow = true));
+      this.body.add(scene);
+      for (const side of [-1, 1]) this.wings.push(scene.getObjectByName(`wing${side}`)!);
+    });
     this.body.scale.setScalar(1.25);
     this.group.add(this.body);
     this.group.visible = false;
@@ -105,7 +81,6 @@ export class Bird {
     this.wings.forEach((wing, i) => {
       const side = i ? 1 : -1;
       wing.rotation.z = flying ? side * (1.1 + Math.sin(this.time * 46) * 0.8) : 0;
-      wing.position.x = side * (flying ? 0.085 : 0.064);
     });
     return this.group.position;
   }

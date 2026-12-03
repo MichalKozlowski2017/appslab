@@ -122,8 +122,9 @@ export class Menus {
     const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'tint'>, price: number): Card => {
       const has = price === 0 || owns(life, slot, piece);
       const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
+      const other = life.decor[slot] as FurnitureId | undefined;
       return {
-        ...look, title, chosen: up, ...(has ? { badge: up ? '✓' : pl.owns } : { badge: String(price), coin: true, off: life.buttons < price }),
+        ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { badge: String(price), coin: true, off: life.buttons < price }),
         pick: () => this.bought(furnish(life, slot, piece, price), slot),
       };
     };
@@ -132,7 +133,7 @@ export class Menus {
     const pieces = Object.keys(FURNITURE) as FurnitureId[];
     showSheet(pl.sheets.shop(life.buttons), [
       {
-        label: pl.shopHats,
+        label: pl.shopHats, icon: 'shop/hat-bow',
         cards: (Object.keys(HATS) as HatId[]).map((id) => {
           const card = decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]);
           // Tapped again, it comes off.
@@ -140,19 +141,19 @@ export class Menus {
         }),
       },
       {
-        label: pl.shopFurniture,
+        label: pl.shopFurniture, icon: 'sofa',
         cards: [
           ...pieces.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price)),
           ...[...new Set(pieces.map(standard))].filter((slot) => pl.standard[slot] && life.decor[slot] && life.decor[slot] !== slot).map((slot) => decor(slot, slot, pl.standard[slot]!, { icon: `shop/${slot}` }, 0)),
         ],
       },
-      { label: pl.shopCollars, cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { tint: [COLLARS[id], COLLARS[id]] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
+      { label: pl.shopCollars, icon: 'collar', cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { tint: [COLLARS[id], COLLARS[id]] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
       ...(here === 'balcony' ? [] : [{
-        label: pl.shopWalls(pl.rooms[here]),
+        label: pl.shopWalls(pl.rooms[here]), icon: 'wallpaper',
         cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { tint: WALLS[id] }, id === DEFAULT_WALL[here] ? 0 : WALL_PRICE)),
       }]),
-      { label: pl.shopFood, cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
-      { label: pl.shopCare, cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
+      { label: pl.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
+      { label: pl.shopCare, icon: 'pill-jar', cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
     ], again);
   }
 

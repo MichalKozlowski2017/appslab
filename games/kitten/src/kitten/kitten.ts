@@ -101,7 +101,10 @@ export class Kitten {
     // The muzzle and the top of the skull, measured from the neck.
     this.mouth.position.set(0, 0.105, 0.275);
     this.crown.position.set(0, 0.53, 0.02);
-    cone.position.set(0, 0.14, 0.03);
+    // A flower behind the face: low under the chin, high behind the ears.
+    cone.position.set(0, 0.17, 0.02);
+    cone.rotation.x = -0.4;
+    cone.scale.setScalar(1.18);
     cone.visible = false;
     this.cone = cone;
     this.hat.position.copy(this.crown.position);
@@ -237,6 +240,7 @@ export class Kitten {
     this.shade.material.opacity = 0.5 / (1 + Math.max(0, lift) * 4);
     this.bellSwing.target = Math.sin(step) * 0.35 * walking;
     this.bell.rotation.z = this.bellSwing.update(dt);
+    this.bell.position.z = 0.25 + Math.max(0, this.face.fat.value) * 0.05;
   }
 
   private poseHead(dt: number, mind: Mind, { look, touch }: Attention): void {
@@ -385,6 +389,7 @@ export class Kitten {
     this.scarf.material.color.set(collar);
     this.scarf.visible = scarf && !cone;
     this.cone.visible = cone;
+    this.bell.visible = !cone;
     if (this.worn !== hat) void this.putOn(hat);
     this.hat.visible = !cone && !bare;
   }
@@ -420,17 +425,18 @@ export class Kitten {
   }
 
   private addCollar(): Mesh {
-    const band = new Mesh(new TorusGeometry(0.142, 0.021, 14, 56), this.band);
+    // The chest bone rests at (0, -0.24, 0.1) in model space, and the band is drawn there, so that it fits a chubby neck.
+    const ring = new TorusGeometry(0.152, 0.022, 14, 56).rotateX(Math.PI / 2 + 0.26).translate(0, -0.136, 0.186);
+    const band = new Mesh(ring, this.band);
     const gold = new MeshStandardMaterial({ color: '#ffc547', roughness: 0.28, metalness: 0.35 });
     const bell = new Mesh(new SphereGeometry(0.034, 24, 18), gold);
     bell.geometry.translate(0, -0.03, 0);
     const slot = new Mesh(new SphereGeometry(0.012, 12, 10), new MeshStandardMaterial({ color: '#7c4a14' }));
     slot.position.set(0, -0.04, 0.026);
     bell.add(slot);
-    // The chest bone rests at (0, -0.24, 0.10) in model space.
-    band.position.set(0, 0.108, 0.082);
-    band.rotation.x = Math.PI / 2 + 0.1;
-    bell.position.set(0, 0.098, 0.235);
+    band.position.set(0, 0.24, -0.1);
+    fitTo(this.band, this.face);
+    bell.position.set(0, 0.068, 0.25);
     for (const part of [band, bell]) part.castShadow = part.receiveShadow = true;
     this.body.bones.chest.add(band, bell);
     return bell;

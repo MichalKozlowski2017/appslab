@@ -31,6 +31,8 @@ export interface Coat {
   bald: { value: number };
   /** Green around the nose. */
   queasy: { value: number };
+  /** A red nose with a drop under it. */
+  runny: { value: number };
   foam: { value: number };
 }
 
@@ -48,6 +50,7 @@ uniform float uDirt;
 uniform float uWet;
 uniform float uBald;
 uniform float uQueasy;
+uniform float uRunny;
 uniform float uFoam;
 uniform float uDyed;
 uniform vec3 uCream;
@@ -161,6 +164,11 @@ if (vRest.z > 0.2) {
   vec3 throat = mix(vec3(0.2, 0.02, 0.025), vec3(0.9, 0.22, 0.24), disc(m, vec2(0.0, -0.75), vec2(0.8, 0.7)));
   diffuseColor.rgb = mix(diffuseColor.rgb, throat, mouth);
   diffuseColor.rgb = mix(diffuseColor.rgb, eye.rgb, eye.a);
+  vec2 nose = (vRest.xy - vec2(0.0, 0.043)) / vec2(0.044, 0.032);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.07, 0.08), uRunny * 0.8 * exp(-dot(nose, nose)));
+  vec2 drip = vRest.xy - vec2(0.014, 0.018);
+  float snot = cover(1.0 - length(drip / vec2(0.0085, drip.y > 0.0 ? 0.02 : 0.0105))) * step(0.3, uRunny);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.82, 1.0), snot * 0.9);
   vec2 drop = vec2(abs(vRest.x), vRest.y) - vec2(0.175, 0.035 - 0.12 * uTear);
   float tear = cover(1.0 - length(drop / vec2(0.013, drop.y > 0.0 ? 0.03 : 0.015))) * step(0.01, uTear) * (1.0 - smoothstep(0.75, 1.0, uTear));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.82, 1.0), tear * 0.85);
@@ -180,7 +188,7 @@ const INFLATE = /* glsl */ `
 vec3 belly = (position - vec3(0.0, -0.27, 0.05)) / vec3(0.3, 0.19, 0.34);
 float soft = exp(-dot(belly, belly) * 1.1) * smoothstep(-0.5, -0.36, position.y) * smoothstep(-0.3, -0.16, position.z);
 vec3 outward = normalize(vec3(position.x, (position.y + 0.25) * 0.75, (position.z - 0.02) * 0.45) + 1e-4);
-transformed += outward * soft * uFat * (uFat > 0.0 ? 0.17 : 0.085);
+transformed += outward * soft * uFat * (uFat > 0.0 ? 0.17 : 0.105);
 vec3 jowl = (vec3(abs(position.x), position.yz) - vec3(0.26, -0.03, 0.22)) / vec3(0.16, 0.12, 0.2);
 transformed += vec3(sign(position.x), -0.35, 0.15) * exp(-dot(jowl, jowl)) * uFat * 0.045;
 `;
@@ -199,12 +207,12 @@ export function addFace(material: MeshStandardMaterial): Face & Coat {
   const face: Face & Coat = {
     open: new Vector2(1, 1), gaze: new Vector2(), happy: { value: 0 }, pupil: { value: 1 }, mouth: { value: 0 }, blush: { value: 0 },
     dye: { on: { value: 0 }, colors: [new Color(), new Color(), new Color(), new Color()] },
-    sad: { value: 0 }, tear: { value: 0 }, fat: { value: 0 }, dirt: { value: 0 }, wet: { value: 0 }, bald: { value: 0 }, queasy: { value: 0 }, foam: { value: 0 },
+    sad: { value: 0 }, tear: { value: 0 }, fat: { value: 0 }, dirt: { value: 0 }, wet: { value: 0 }, bald: { value: 0 }, queasy: { value: 0 }, runny: { value: 0 }, foam: { value: 0 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uOpen: { value: face.open }, uGaze: { value: face.gaze }, uHappy: face.happy, uPupil: face.pupil, uMouth: face.mouth, uBlush: face.blush,
-      uSad: face.sad, uTear: face.tear, uFat: face.fat, uDirt: face.dirt, uWet: face.wet, uBald: face.bald, uQueasy: face.queasy, uFoam: face.foam,
+      uSad: face.sad, uTear: face.tear, uFat: face.fat, uDirt: face.dirt, uWet: face.wet, uBald: face.bald, uQueasy: face.queasy, uRunny: face.runny, uFoam: face.foam,
       uDyed: face.dye.on, uCream: { value: face.dye.colors[0] }, uBack: { value: face.dye.colors[1] }, uStripe: { value: face.dye.colors[2] }, uEye: { value: face.dye.colors[3] },
     });
     shader.vertexShader = shader.vertexShader

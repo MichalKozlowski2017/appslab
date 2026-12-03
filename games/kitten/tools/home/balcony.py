@@ -221,7 +221,36 @@ def bubble_bottle():
     return p
 
 
+def robin():
+    """Looks towards +z. The wings are nodes with their hinges at the shoulders."""
+    p = Prop("robin", floor=False)
+    back, breast, belly = rgb("#9c7a62"), rgb("#ff7f42"), rgb("#fff4e2")
+
+    def plumage(v):
+        near = np.linalg.norm((v - (0, 0.108, 0.062)) / (0.05, 0.062, 0.062), axis=1)
+        red = np.clip((1.12 - near) / 0.16, 0, 1)[:, None]
+        low = np.clip((0.062 + v[:, 2] * 0.22 - v[:, 1]) / 0.016, 0, 1)[:, None]
+        c = back * (1 - low) + belly * low
+        return c * (1 - red) + breast * red
+
+    p.add(egg(0.064, 0.058, 0.078, 26, 18).turn(x=-12).move(0, 0.072, -0.004), plumage, crease=180, ao=0.4)
+    p.add(egg(0.053, 0.05, 0.05, 26, 18).move(0, 0.132, 0.028), plumage, crease=180, ao=0.4)
+    for side in (-1, 1):
+        p.add(egg(0.0105, 0.0125, 0.007, 12, 8).turn(y=side * 34).move(side * 0.0325, 0.141, 0.066), "#26150f", True, ao=0, crease=180)
+        p.add(egg(0.0036, 0.0036, 0.003, 8, 5).move(side * 0.0325 + 0.001, 0.146, 0.0725), "#ffffff", True, ao=0, crease=180)
+        p.pivot(f"wing{side}", side * 0.056, 0.098, 0.016)
+        p.add(egg(0.012, 0.03, 0.056, 14, 10).turn(x=14, y=side * 10).move(side * 0.061, 0.08, -0.022), ("#7f604b", "#a5826a"), node=f"wing{side}", crease=180, ao=0.2)
+        p.add(egg(0.007, 0.018, 0.045, 10, 7).turn(x=18, y=side * 8).move(side * 0.063, 0.07, -0.052), "#6f523f", node=f"wing{side}", crease=180, ao=0.2)
+        p.add(tube([(side * 0.02, 0.03, 0.004), (side * 0.021, 0.004, 0.008)], 0.0032, 6), "#c9803f", ao=0)
+        for toe in (-1, 0, 1):
+            p.add(tube([(side * 0.021, 0.003, 0.006), (side * 0.021 + toe * 0.009, 0.002, 0.022)], 0.0026, 5), "#c9803f", ao=0)
+    p.add(egg(0.0095, 0.0075, 0.02, 10, 8).move(0, 0.131, 0.081), "#5d4030", True, ao=0, crease=180)
+    p.add(egg(0.02, 0.0065, 0.052, 12, 8).turn(x=22).move(0, 0.078, -0.102), "#7f604b", crease=180, ao=0.3)
+    return p
+
+
 PROPS = {
+    "robin": robin,
     "railing": railing, "awning": awning, "plant-bench": plant_bench,
     "pot-coral": lambda: pot("pot-coral", CORAL_LIGHT, CORAL), "pot-mint": lambda: pot("pot-mint", "#bfe7da", MINT_DEEP), "pot-honey": lambda: pot("pot-honey", "#ffe0a3", HONEY),
     "sprout": sprout, "grass": grass, "catnip": catnip, "sunflower": sunflower,

@@ -134,14 +134,14 @@ def folded(name, colors, w, d, layers, mark):
 
 
 def cone():
-    """Origin in the middle of the neck opening; the wide side points towards +z."""
+    """A soft recovery collar in the shape of a flower. Faces +z, origin in the middle of the neck opening."""
     p = Prop("cone", floor=False)
-    prof = [(0.15, 0), (0.158, -0.004), (0.43, 0.285), (0.437, 0.3), (0.425, 0.3), (0.15, 0.012)]
-    s = sweep(lambda r, _: circle(32)(0, r), curve([(a, b) for a, b in prof], 1), closed=True).turn(x=90)
-    p.add(s, "#e3f4f8", True, ao=0.35)
-    p.add(ring(0.154, 0.022, 26, 7).turn(x=90), CORAL)
-    p.add(ring(0.431, 0.012, 32, 6).turn(x=90).move(0, 0, 0.296), SKY_DEEP)
-    p.add(badge(heart(0.06), 0.02).move(0, -0.165, 0.02), HONEY, True)
+    for i in range(9):
+        a = i * 40
+        petal = ball(0.112, 0.135, 0.05, 3).move(0, 0.345, 0)
+        p.add(petal.turn(z=a), PINK if i % 2 else "#ffc9cf", True, ao=0.5)
+    p.add(ring(0.262, 0.05, 32, 8).turn(x=90).scale(1, 1, 0.9).move(0, 0, 0.02), MILK, True)
+    p.add(stitches([(0.262 * math.sin(math.radians(k * 15)), 0.262 * math.cos(math.radians(k * 15)), 0.066) for k in range(25)]), CORAL)
     return p
 
 
