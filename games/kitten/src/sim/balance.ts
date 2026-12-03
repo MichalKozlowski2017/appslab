@@ -220,6 +220,7 @@ export function economyReport(days = 90, runs = RUNS): Record<string, number | s
     'whole shop in weeks': f(mean(complete) / 7, 1),
     'items bought by week 1/2/4/6': [1, 2, 4, 6].map((w) => f(week(w), 0)).join('/'),
     'last item day (mean over all)': f(mean(doneDay), 0),
+    'stickers by day 7/14/30/90': [7, 14, 30, 90].map((n) => f(mean(all.map((r) => r.stickers.filter((x) => x.day < n).length)), 1)).join('/'),
   };
 }
 

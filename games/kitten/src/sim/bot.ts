@@ -5,6 +5,7 @@ import {
 import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { dream, fulfil, WISH_PAY } from './wishes.ts';
+import { award, count, type StickerId, STICKER_PAY } from './stickers.ts';
 
 const HOUR = 3_600_000;
 
@@ -140,6 +141,16 @@ export interface Player {
   scoops?: boolean;
   /** Pays for medicine. Without it only the free home remedies are used. */
   buysMedicine?: boolean;
+  /** Chance per visit that the litter box is emptied (1 when missing). A person forgets now and then. */
+  scoopChance?: number;
+  /** Chance per visit that a mess is tidied (1 when missing). */
+  tidyChance?: number;
+  /** Chance that the kitten is dried after a bath (0.8 when missing). */
+  dries?: number;
+  /** Medicines are picked blindly: the share of illnesses treated with the wrong one first. */
+  guesses?: number;
+  /** Looks at an illness only after this many days (the player who ignores it). */
+  healsAfter?: number;
 }
 
 export const PLAYERS = {
@@ -159,7 +170,7 @@ export const PLAYERS = {
 
 /** What is waiting for the player when it opens the game: things to do, as the kitten shows them. */
 export function chores(life: Life, now = life.at): {
-  food: boolean; litter: boolean; fun: boolean; love: boolean; messes: number; ill: boolean; total: number;
+  food: boolean; litter: boolean; fun: boolean; love: boolean; messes: number; ill: boolean; total: number; grubby: boolean; wish: boolean;
   felt: { hungry: boolean; sad: boolean; offended: boolean; wrong: boolean };
 } {
   const food = life.food < 0.6 || life.bowl.amount === 0;
@@ -174,7 +185,7 @@ export function chores(life: Life, now = life.at): {
     hungry: need.includes('food'), sad: need.includes('fun') || need.includes('love'), offended: mood(life, now) === 'offended',
     wrong: need.length > 0 || life.messes.length > 0 || life.ill !== null,
   };
-  return { food, litter, fun, love, messes: life.messes.length, ill: life.ill !== null, total, felt };
+  return { food, litter, fun, love, messes: life.messes.length, ill: life.ill !== null, total, felt, grubby: grooming > 0, wish: life.wish.id !== null };
 }
 
 export interface Visit {
@@ -191,6 +202,9 @@ export interface Visit {
   offended: boolean;
   /** Anything at all that was wrong: a need, a mess or an illness. */
   wrong: boolean;
+  /** A rough coat or a grubby kitten was visible, and a wish was waiting. */
+  grubby: boolean;
+  wish: boolean;
   /** Things still wrong when the player left, and how many of them are needs and messes (not an illness being treated). */
   left: number;
   undone: number;
@@ -213,6 +227,13 @@ export interface Run {
   found: number;
   /** Wishes made true. */
   wishes: number;
+  /** Day on which each sticker came, and the buttons they paid. */
+  stickers: { day: number; id: StickerId }[];
+  /** Which illness broke out, in order. */
+  sickIds: string[];
+  /** Medicine given: the wrong one, and the doses of any kind. */
+  wrong: number;
+  doses: number;
 }
 
 /** Part of the kitten's wishes that a player makes come true. */
@@ -238,6 +259,7 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'cat-shelf', piece: 'cat-shelf', price: FURNITURE['cat-shelf'].price },
   { slot: 'pet-bed', piece: 'mushroom-house', price: FURNITURE['mushroom-house'].price },
   { slot: 'aquarium', piece: 'piano', price: FURNITURE.piano.price },
+  { slot: 'window-seat', piece: 'window-seat', price: FURNITURE['window-seat'].price },
   { slot: 'garland', piece: 'garland', price: FURNITURE.garland.price },
   { slot: 'feeder', piece: 'feeder', price: FURNITURE.feeder.price },
   { slot: 'cat-tree', piece: 'cat-tree-castle', price: FURNITURE['cat-tree-castle'].price },
@@ -256,7 +278,7 @@ export const SHOP_TOTAL = WISHES.reduce((sum, w) => sum + w.price, 0);
 export function play(who: Player | ((day: number, life: Life) => Player), days: number, seed = 1, start = new Date(2026, 0, 5, 7).getTime(), from?: Life): Run {
   const rng = new Rng(seed);
   const life = from ?? newLife(start);
-  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0, wishes: 0 };
+  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0, wishes: 0, stickers: [], sickIds: [], wrong: 0, doses: 0 };
   let wish = 0;
   for (let day = 0; day < days; day++) {
     const player = typeof who === 'function' ? who(day, life) : who;
@@ -273,7 +295,10 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
         const had = life.ill;
         const fresh = pass(life, now);
         messes += fresh.length;
-        if (life.ill && life.ill !== had) run.sick.push(day);
+        if (life.ill && life.ill !== had) {
+          run.sick.push(day);
+          run.sickIds.push(life.ill.id);
+        }
         vet ||= life.vetUntil > now;
         ill ||= life.ill?.id ?? '';
         if (life.vetUntil > now) continue;
@@ -307,15 +332,22 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
   advance(20);
   if (p.cleans) {
     for (const mess of [...life.messes]) {
+      if (p.tidyChance !== undefined && !rng.chance(p.tidyChance)) continue;
       tidy(life, mess);
+      count(life, 'tidy');
       life.buttons++;
       run.earned++;
       advance(10);
     }
-    if (p.scoops ?? true) while (life.litter > 0) scoop(life);
+    if ((p.scoops ?? true) && (p.scoopChance === undefined || rng.chance(p.scoopChance))) while (life.litter > 0) {
+      scoop(life);
+      count(life, 'scoop');
+    }
     advance(10);
   }
-  if (p.heals && life.ill) healPlayer(life, run, p.buysMedicine ?? true);
+  // The morning gift is answered on the first visit of a day.
+  if (!run.visits.some((v) => v.day === day)) count(life, 'gift');
+  if (p.heals && life.ill && day >= (p.healsAfter ?? 0) + (run.sick.at(-1) ?? 0)) healPlayer(life, run, p.buysMedicine ?? true, p.guesses ?? 0, rng);
   if (p.gorges) {
     // Every tap on the food: as long as the kitten takes it, treats included.
     for (let i = 0; i < 4; i++) {
@@ -347,6 +379,9 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
   }
   const length = p.minutes[0] === p.minutes[1] ? p.minutes[0] : rng.range(p.minutes[0], p.minutes[1]);
   if (length > 0) playFor(life, (p.toys[rng.int(0, p.toys.length - 1)] ?? 'wand'), length, advance);
+  // The events of play are counted the way the game counts them.
+  for (let n = 0; n < length * 6 && p.toys.includes('wand'); n++) count(life, 'catch');
+  for (let n = 0; n < length && p.toys.includes('hide'); n++) count(life, 'hide');
   minutes += length;
   if (p.petting > 0) {
     for (let s = 0; s < p.petting; s++) cuddle(life, PETTING.touch + BLISS * PETTING.bliss);
@@ -358,12 +393,14 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
     const warning = sign(life.risk);
     if ((life.coat < 0.4 || warning === 'hairball') && rng.chance(warning === 'hairball' ? 0.6 : p.grooms)) {
       brush(life, 1);
+      count(life, 'brush');
       minutes += 0.3;
     }
     if ((life.dirt > 0.6 || warning === 'fleas') && rng.chance(warning === 'fleas' ? 0.6 : p.grooms * 0.8)) {
       wash(life, 1);
+      count(life, 'bath');
       life.dirt = 0;
-      if (rng.chance(0.8)) dry(life, 1);
+      if (rng.chance(p.dries ?? 0.8)) dry(life, 1);
       minutes += 1;
     }
   }
@@ -374,14 +411,22 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
   // Its own dice, so the rest of the visit stays the same with and without wishes.
   const dice = new Rng(Math.floor(clock / 1000));
   dream(life, clock, dice);
-  if (length > 0 && p.cleans && life.wish.id && dice.chance(WISHES_GRANTED) && fulfil(life, life.wish.id, clock)) {
+  const wished = life.wish.id;
+  if (length > 0 && p.cleans && wished && dice.chance(WISHES_GRANTED) && fulfil(life, wished, clock)) {
     run.earned += WISH_PAY;
     run.wishes++;
+    if (wished === 'photo') count(life, 'photo');
+  }
+  // Now and then a photo for the album, a sticker when a long goal is reached.
+  if (p.cleans && dice.chance(0.06)) count(life, 'photo');
+  for (let id = award(life); id; id = award(life)) {
+    run.earned += STICKER_PAY;
+    run.stickers.push({ day, id });
   }
   if (life.bladder >= 1) relieve(life);
   const left = wants(life).length + life.messes.length + +(life.ill !== null);
   const undone = wants(life).length + life.messes.length;
-  return { day, chores: arrival.total, messes: arrival.messes, ill: arrival.ill, minutes, ...arrival.felt, left, undone };
+  return { day, chores: arrival.total, messes: arrival.messes, ill: arrival.ill, minutes, ...arrival.felt, grubby: arrival.grubby, wish: arrival.wish, left, undone };
 }
 
 /** Events of one toy, minute by minute. */
@@ -397,12 +442,24 @@ function playFor(life: Life, toy: Toy, minutes: number, advance: (s: number) => 
   }
 }
 
-function healPlayer(life: Life, run: Run, buys: boolean): void {
-  const remedy = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
+function healPlayer(life: Life, run: Run, buys: boolean, guesses: number, rng: Rng): void {
+  const right = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
+  // A guess is a wrong medicine from the shelf; the examination would have told which one.
+  const others = (Object.keys(REMEDIES) as Remedy[]).filter((r) => r !== 'warmth' && r !== right);
+  const remedy = guesses > 0 && rng.chance(guesses) ? rng.pick(others) : right;
+  if (remedy !== right) {
+    // Tried first, noticed it did nothing, then the right one.
+    run.wrong++;
+    const cost = REMEDIES[remedy].price;
+    if (buys && cost > 0 && !life.stock[remedy] && life.buttons >= cost + 4 && buy(life, remedy)) run.medicine += cost;
+    medicate(life, remedy);
+  }
   const price = REMEDIES[remedy].price;
   // Medicine is bought only from what is left over, never at the cost of a shop wish; with nothing to spare, the home remedy.
   if (buys && price > 0 && !life.stock[remedy] && life.buttons >= price + 4 && buy(life, remedy)) run.medicine += price;
-  medicate(life, (life.stock[remedy] ?? 0) > 0 || price === 0 ? remedy : 'warmth');
+  const result = medicate(life, (life.stock[remedy] ?? 0) > 0 || price === 0 ? remedy : 'warmth');
+  if (result === 'cured') count(life, 'cure');
+  if (result === 'cured' || result === 'better') run.doses++;
 }
 
 function shop(life: Life, wish: number, day: number, run: Run): number {

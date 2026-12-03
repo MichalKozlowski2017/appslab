@@ -1,4 +1,4 @@
-import { mean, play, type Player, PLAYERS, type Run, SHOP_TOTAL, type Visit } from './bot.ts';
+import { mean, play, type Player, PLAYERS, quantile, type Run, SHOP_TOTAL, type Visit } from './bot.ts';
 import { isNight, type Life, newLife, pass, wants } from './life.ts';
 
 // node games/kitten/src/sim/crowd.ts [runs]   (many kinds of players: what the kitten looks like when they open the game)
@@ -23,6 +23,22 @@ export const CROWD: Record<string, Player> = {
   'ignores litter': { ...base, name: 'ignores litter', scoops: false },
   'no medicine': { ...base, name: 'no medicine', buysMedicine: false },
   careless: PLAYERS.careless,
+};
+
+/** People rather than ideals: they forget things, skip visits and guess at medicine. Used by the second report. */
+const human: Player = { ...base, name: 'typical', visits: [{ at: 8, chance: 0.8 }, { at: 13, chance: 0.4 }, { at: 19.5, chance: 0.85 }], scoopChance: 0.75, tidyChance: 0.85, minutes: [1, 2], grooms: 0.15, dries: 0.65 };
+export const HUMANS: Record<string, Player> = {
+  flawless: { ...base, name: 'flawless', grooms: 1, dries: 1 },
+  careful: { ...base, name: 'careful', grooms: 0.5, dries: 0.95 },
+  regular: base,
+  typical: human,
+  'typical, guesses': { ...human, name: 'guesses', guesses: 0.5 },
+  'ignores illness 3 d': { ...human, name: 'ignores 3', healsAfter: 3 },
+  'ignores illness 5 d': { ...human, name: 'ignores 5', healsAfter: 5 },
+  'ignores illness 7 d': { ...human, name: 'ignores 7', healsAfter: 7 },
+  'every 2nd day': { ...human, name: 'every 2nd', every: 2, visits: at(19), scoopChance: 0.9 },
+  'dry, no play': { ...human, name: 'dry, no play', minutes: [0, 0], toys: [], petting: 20 },
+  'treat feeder': { ...human, name: 'treats', treats: 2, feedBelow: 9 },
 };
 
 export const away = (p: Player): Player => ({ ...p, visits: [] });
@@ -147,6 +163,92 @@ function speeds(): Record<string, string> {
   return out;
 }
 
+/** What happens to a person who forgets things: how often something is wrong, and illness in detail. */
+function humanReport(p: Player, days: number, runs: number): Record<string, string> {
+  const all: Run[] = [];
+  for (let seed = 1; seed <= runs; seed++) all.push(play(p, days, seed));
+  const visits = visitsOf(all);
+  const per = (n: number): string => f(n / runs / (days / 10), 2);
+  const mess = visits.filter((v) => v.messes > 0).length;
+  const sick = all.flatMap((r) => r.sick);
+  const gaps = all.flatMap((r) => r.sick.slice(1).map((d, i) => d - r.sick[i]!));
+  const days_ = all.flatMap((r) => r.days);
+  const flips = all.map((r) => r.days.slice(1).filter((d, i) => d.build !== r.days[i]!.build).length / (days / 10));
+  const things = visits.map((v) => v.chores);
+  return {
+    'visits/day': f(visits.length / runs / days, 1),
+    'chores/visit': f(mean(things), 2),
+    'chores 0 / 1-3 / 4+ %': [0, 1, 4].map((lo, i) => pct(things.map((c) => (i === 0 ? c === 0 : i === 1 ? c >= 1 && c <= 3 : c >= 4)))).join(' / '),
+    'mess seen %': f((mess / visits.length) * 100, 0),
+    'grubby fur seen %': pct(visits.map((v) => v.grubby)),
+    'wish waiting %': pct(visits.map((v) => v.wish)),
+    'ill when opened %': pct(visits.map((v) => v.ill)),
+    'illnesses/10d': per(sick.length),
+    'which (of all)': Object.entries(all.flatMap((r) => r.sickIds).reduce<Record<string, number>>((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), {})).map(([k, n]) => `${k.slice(0, 4)}${f((n / Math.max(1, sick.length)) * 100, 0)}`).join(' '),
+    'days between illnesses': gaps.length ? f(mean(gaps), 1) : '-',
+    'runs with no illness %': pct(all.map((r) => r.sick.length === 0)),
+    'vet runs %': pct(all.map((r) => r.days.some((d) => d.vet))),
+    'vet visits/30d': f(all.reduce((n, r) => n + r.days.filter((d, i) => d.vet && !(i > 0 && r.days[i - 1]!.vet)).length, 0) / runs / (days / 30), 2),
+    'wrong medicine/run': f(mean(all.map((r) => r.wrong)), 1),
+    'build changes/10d': f(mean(flips), 1),
+    'chubby+fat days %': pct(days_.map((d) => d.build === 'fat' || d.build === 'chubby')),
+    'fat days %': pct(days_.map((d) => d.build === 'fat')),
+    'skinny+slim days %': pct(days_.map((d) => d.build === 'skinny' || d.build === 'slim')),
+    'income/day': f(mean(all.map((r) => r.earned / days)), 1),
+    'stickers by day 7/14/30': [7, 14, 30].map((n) => f(mean(all.map((r) => r.stickers.filter((s) => s.day < n).length)), 1)).join(' / '),
+    'stickers by day 90': f(mean(all.map((r) => r.stickers.length)), 1),
+  };
+}
+
+/** The first days of an ordinary player: buttons, what was bought, stickers. */
+function startReport(p: Player, runs: number): Record<string, string> {
+  const all: Run[] = [];
+  for (let seed = 1; seed <= runs; seed++) all.push(play(p, 30, seed));
+  const row = (n: number): string => {
+    const d = (r: Run) => r.days[n]!;
+    return `${f(mean(all.map((r) => r.days.slice(0, n + 1).reduce((t, d) => t + d.income, 0))), 0)} earned, ${f(mean(all.map((r) => r.bought.filter((b) => b.day <= n).length)), 1)} items, ${f(mean(all.map((r) => r.stickers.filter((s) => s.day <= n).length)), 1)} stickers, ${f(mean(all.map((r) => d(r).buttons)), 0)} in hand`;
+  };
+  const out: Record<string, string> = {};
+  for (const n of [0, 2, 6, 13, 29]) out[`day ${n + 1}`] = row(n);
+  return out;
+}
+
+/** A trap and the way out: `bad` until the kitten is fat (or `limit` days), then sensible care until it is fit again. */
+export function trapReport(bad: Player, runs: number, limit = 20): Record<string, string> {
+  const sensible: Player = { ...HUMANS.careful!, visits: at(8, 14, 20), minutes: [2, 2], toys: ['wand'] };
+  const chubby: number[] = [], fat: number[] = [], peak: number[] = [], back: number[] = [], sick: number[] = [], mess: number[] = [], offended: number[] = [];
+  for (let seed = 1; seed <= runs; seed++) {
+    let fatDay = -1;
+    const run = play((day, life) => {
+      if (fatDay < 0 && (life.weight >= 1.2 || day >= limit)) fatDay = day;
+      return fatDay >= 0 ? sensible : bad;
+    }, limit + 25, seed);
+    const c = run.days.findIndex((d) => d.build === 'chubby' || d.build === 'fat');
+    const g = run.days.findIndex((d) => d.build === 'fat');
+    const top = run.days.reduce((m, d, i) => (d.weight > run.days[m]!.weight ? i : m), 0);
+    const fit = run.days.findIndex((d, i) => i > top && d.weight < 0.5);
+    chubby.push(c < 0 ? 99 : c + 1);
+    fat.push(g < 0 ? 99 : g + 1);
+    peak.push(run.days[top]!.weight);
+    back.push(fit < 0 ? 99 : fit - top);
+    sick.push(run.sick.filter((d) => d <= (fatDay < 0 ? limit : fatDay)).length);
+    mess.push(run.days.filter((d, i) => i < (fatDay < 0 ? limit : fatDay) && d.messes > 0).length);
+    offended.push(run.days.filter((d) => d.mood === 'offended').length);
+  }
+  const q = (xs: number[]): string => `${f(quantile(xs, 0.1), 0)}..${f(quantile(xs, 0.9), 0)}`;
+  return {
+    'chubby after day (mean)': f(mean(chubby), 1),
+    'fat after day (mean)': f(mean(fat), 1),
+    'fat after day p10..p90': q(fat),
+    'peak weight (mean)': f(mean(peak), 2),
+    'days back to fit (mean)': f(mean(back), 1),
+    'days back p10..p90': q(back),
+    'illnesses on the way in (mean)': f(mean(sick), 2),
+    'days with a mess on the way in': f(mean(mess), 1),
+    'offended days (mean)': f(mean(offended), 1),
+  };
+}
+
 export function crowdReport(runs = RUNS): void {
   const table: Record<string, Record<string, string>> = {};
   const shops: Record<string, Record<string, string>> = {};
@@ -171,6 +273,20 @@ export function crowdReport(runs = RUNS): void {
   const keys = Object.keys(Object.values(back_)[0]!);
   console.log(`${''.padEnd(26)}| ${Object.keys(back_).map((n) => n.padStart(16)).join(' ')}`);
   for (const k of keys) console.log(`${k.padEnd(26)}| ${Object.values(back_).map((r) => String(r[k]).padStart(16)).join(' ')}`);
+  const humans: Record<string, Record<string, string>> = {};
+  for (const [name, p] of Object.entries(HUMANS)) humans[name] = humanReport(p, 60, runs);
+  console.log('\n== people, 60 days ==');
+  rows(humans);
+  console.log(`\n== the first month of the typical player (${Object.keys(HUMANS).length} kinds above) ==`);
+  console.table(startReport(HUMANS.typical!, runs));
+  const traps: Record<string, Record<string, string>> = {
+    'treats and wet food (kid)': trapReport(CROWD.kid!, runs),
+    'spoiling 5x/day': trapReport(PLAYERS.spoiling, runs),
+    'dry, no play': trapReport(HUMANS['dry, no play']!, runs),
+    'treats 2 per visit': trapReport(HUMANS['treat feeder']!, runs),
+  };
+  console.log('\n== two traps and the way out ==');
+  rows(traps);
   console.log('\n== night and speed ==');
   console.table({ ...nightReport(), ...speeds() });
 }

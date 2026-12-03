@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROWD, withAbsence } from './crowd.ts';
+import { CROWD, HUMANS, trapReport, withAbsence } from './crowd.ts';
 import { mean, play, type Run, type Visit } from './bot.ts';
 import { medicate, newLife, pass, wants } from './life.ts';
 
@@ -15,8 +15,9 @@ describe('who plays', () => {
     expect(share(visits, (v) => v.hungry)).toBeLessThan(0.1);
     expect(share(visits, (v) => v.sad)).toBeLessThan(0.2);
     expect(share(visits, (v) => v.offended)).toBeLessThan(0.03);
-    expect(share(visits, (v) => v.ill)).toBeLessThan(0.1);
-    expect(share(visits, (v) => v.wrong)).toBeLessThan(0.3);
+    // One illness in 10 to 13 days, and one visit a day means two days to cure it (two doses).
+    expect(share(visits, (v) => v.ill)).toBeLessThan(0.25);
+    expect(share(visits, (v) => v.wrong)).toBeLessThan(0.35);
   });
 
   it('5 minutes morning and evening, and ten short visits: the kitten is almost always fine, and not fat or skinny', () => {
@@ -40,7 +41,7 @@ describe('who plays', () => {
     for (const gone of [1, 2]) {
       const visits = seeds.map((seed) => withAbsence(gone, seed)[0]!);
       expect(share(visits, (v) => v.offended), `${gone} d`).toBe(0);
-      expect(share(visits, (v) => v.ill), `${gone} d`).toBeLessThan(0.1);
+      expect(share(visits, (v) => v.ill), `${gone} d`).toBeLessThan(0.2);
       expect(share(visits, (v) => v.undone === 0 || v.undone <= 0), `${gone} d`).toBe(1);
     }
   });
@@ -126,6 +127,60 @@ describe('hours', () => {
       pass(night, evening + 8.9 * HOUR);
       expect(night.messes, `food ${food}`).toEqual([]);
       expect(night.food).toBeGreaterThan(food - 0.3);
+    }
+  });
+});
+
+const humans = (name: string, days = 60, n = 60): Run[] => Array.from({ length: n }, (_, i) => play(HUMANS[name]!, days, i + 1));
+const perTen = (rs: Run[], days: number): number => mean(rs.map((r) => r.sick.length)) / (days / 10);
+
+describe('illness and the vet', () => {
+  it('an ordinary person who forgets things is ill every 8 to 20 days, a careful one rarely, a flawless one hardly ever', () => {
+    const typical = perTen(humans('typical'), 60);
+    expect(typical).toBeGreaterThan(0.5);
+    expect(typical).toBeLessThan(1.25);
+    expect(perTen(humans('careful'), 60)).toBeLessThan(0.2);
+    expect(perTen(humans('flawless'), 60)).toBeLessThan(0.05);
+  });
+
+  it('plain feeding never makes the kitten ill: only too many treats do', () => {
+    for (const run of [...humans('careful'), ...humans('dry, no play'), ...humans('typical')]) expect(run.sickIds).not.toContain('bellyache');
+    expect(humans('treat feeder').flatMap((r) => r.sickIds)).not.toContain('poison');
+  });
+
+  it('whoever leaves an illness for five days sees the vet, and whoever waits three days does not', () => {
+    const vet = (rs: Run[]): number => rs.filter((r) => r.days.some((d) => d.vet)).length / rs.length;
+    expect(vet(humans('ignores illness 5 d'))).toBeGreaterThan(0.5);
+    expect(vet(humans('ignores illness 3 d'))).toBeLessThan(0.15);
+    expect(vet(humans('typical'))).toBeLessThan(0.05);
+  });
+
+  it('a wrong guess at the medicine does not cost the player the bottle, only a little time', () => {
+    const guessing = humans('typical, guesses');
+    expect(mean(guessing.map((r) => r.wrong))).toBeGreaterThan(1);
+    expect(mean(guessing.map((r) => r.medicine))).toBeLessThan(mean(guessing.map((r) => r.wrong)) * 5 + 40);
+  });
+});
+
+describe('long goals', () => {
+  it('stickers keep coming for the ordinary player: a few in the first week, most within two months, never all at once', () => {
+    const rs = humans('typical', 60);
+    const by = (n: number): number => mean(rs.map((r) => r.stickers.filter((s) => s.day < n).length));
+    expect(by(7)).toBeGreaterThan(2);
+    expect(by(7)).toBeLessThan(6);
+    expect(by(60)).toBeGreaterThan(9);
+    expect(by(60)).toBeLessThan(16);
+    for (const r of rs) expect(new Set(r.stickers.map((s) => s.id)).size).toBe(r.stickers.length);
+  });
+});
+
+describe('two traps', () => {
+  it('too many treats and dry food without play both fatten, are felt, and are undone in 3 to 6 days of sensible care', () => {
+    for (const [name, bad] of [['treats', HUMANS['treat feeder']!], ['kid', CROWD.kid!], ['dry, no play', HUMANS['dry, no play']!]] as const) {
+      const report = trapReport(bad, 24);
+      expect(Number(report['peak weight (mean)']), name).toBeGreaterThan(0.9);
+      expect(Number(report['days back to fit (mean)']), name).toBeGreaterThanOrEqual(3);
+      expect(Number(report['days back to fit (mean)']), name).toBeLessThanOrEqual(6);
     }
   });
 });

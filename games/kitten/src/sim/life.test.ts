@@ -301,6 +301,9 @@ describe('health', () => {
       for (const r of Object.keys(REMEDIES) as Remedy[]) life.stock[r] = 9;
       const wrong = id === 'poison' ? 'drops' : 'charcoal';
       expect(medicate(life, wrong)).toBe('wrong');
+      // The bottle stays full, the kitten only loses time.
+      expect(life.stock[wrong]).toBe(9);
+      expect(life.ill?.hours).toBeGreaterThan(0);
       expect(medicate(life, cures[0]!)).toBe('better');
       expect(medicate(life, cures[0]!)).toBe('too-soon');
       for (let i = 0; i < 3 && life.ill; i++) {

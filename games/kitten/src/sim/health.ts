@@ -34,9 +34,9 @@ export interface Ailing {
 /** Above this the kitten already shows a sign. */
 export const SIGN = 0.55;
 /** An untreated kitten goes to the vet after this long. */
-const VET_HOURS = 150;
+const VET_HOURS = 120;
 /** Looked after, it also gets well by itself. */
-const NATURAL_HOURS = 110;
+const NATURAL_HOURS = 190;
 
 type Risks = Partial<Record<IllnessId, number>>;
 

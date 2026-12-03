@@ -89,7 +89,10 @@ const FAT_PER_DAY = 0.62;
 const WEIGHT_PER_FAT = 0.32;
 const STUFFED = 1.45;
 /** Neglect illnesses grow this much slower while the player is away. */
-const ALONE_RISK = 0.7;
+const ALONE_RISK = 0.55;
+/** Hours of absence after which the neglect illnesses nearly stop growing, and by how much. */
+const LONG_AWAY = 20;
+const LONG_AWAY_RISK = 0.15;
 export const LITTER_FULL = 4;
 const MAX_MESSES = 3;
 const MAX_FOUND = 5;
@@ -141,7 +144,7 @@ export function pass(life: Life, now: number, alone = true): Mess[] {
   for (let left = hours; left > 0; left -= STEP) {
     const h = Math.min(STEP, left);
     time += h * HOUR;
-    hour(life, time, h, alone);
+    hour(life, time, h, alone, hours - left);
   }
   life.at = now;
   return life.messes.slice(before);
@@ -154,7 +157,7 @@ function mendDates(life: Life, now: number): void {
   if (life.cone > now + DAY) life.cone = now + DAY;
 }
 
-function hour(life: Life, time: number, h: number, alone: boolean): void {
+function hour(life: Life, time: number, h: number, alone: boolean, gone = 0): void {
   if (life.vetUntil > time) return;
   if (life.vetUntil > 0) home(life);
   const pace = isNight(time) ? 1 / 3 : 1;
@@ -179,10 +182,11 @@ function hour(life: Life, time: number, h: number, alone: boolean): void {
     sicken(life.risk, 'cold', h * 0.9);
   }
   // The player being away is not neglect on the same scale as ignoring the kitten while it is there.
-  const away = alone ? ALONE_RISK : 1;
-  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 40) * away);
-  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 44) * away);
-  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 40) * away);
+  // And after a day of silence it hardly counts at all: a weekend is not a failure.
+  const away = alone ? (gone > LONG_AWAY ? LONG_AWAY_RISK : ALONE_RISK) : 1;
+  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 26) * away);
+  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 34) * away);
+  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 22) * away);
   const fine = wants(life).length === 0 && !life.ill && life.messes.length === 0;
   life.good = clamp(life.good + (fine ? h : -h), 0, 24);
   if (suffer(life, h)) {
@@ -319,6 +323,9 @@ export function dry(life: Life, amount: number): void {
   if (life.wet === 0) life.risk.cold = 0;
 }
 
+/** Hours of illness a wrong medicine costs. */
+const WRONG_LOSS = 4;
+
 export type Cure = 'cured' | 'better' | 'wrong' | 'too-soon' | 'healthy' | 'none';
 
 export function medicate(life: Life, remedy: Remedy): Cure {
@@ -326,6 +333,12 @@ export function medicate(life: Life, remedy: Remedy): Cure {
   if (REMEDIES[remedy].price > 0 && (life.stock[remedy] ?? 0) <= 0) return 'none';
   const result = treat(life.ill, remedy, life.at);
   if (result === 'too-soon') return result;
+  if (result === 'wrong') {
+    // The bottle stays full, but time was lost and the kitten did not like the taste.
+    life.ill.hours += WRONG_LOSS;
+    life.love = Math.max(0, life.love - 0.03);
+    return result;
+  }
   if (REMEDIES[remedy].price > 0) use(life, remedy);
   if (result === 'cured') {
     life.risk[life.ill.id] = 0;
