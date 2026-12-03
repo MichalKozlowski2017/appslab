@@ -187,6 +187,7 @@ export class Flat {
 
   /** Something moves in there. */
   shake(id: PropId): void {
+    if (this.shaken) this.shaken.model.rotation.z = 0;
     this.shaken = { model: this.get(id), time: 0 };
   }
 
@@ -233,6 +234,10 @@ export class Flat {
 
   get lit(): boolean {
     return this.lights === 1;
+  }
+
+  get dark(): boolean {
+    return this.day < 0.5;
   }
 
   setHour(now: Date): void {

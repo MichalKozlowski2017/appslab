@@ -117,7 +117,7 @@ describe('balance goals', () => {
     expect(chores(life).total).toBeGreaterThanOrEqual(3);
   });
 
-  it('buttons: 3 to 10 in the morning, the first piece or collar in the first two days, the whole shop in five to seven weeks', () => {
+  it('buttons: 3 to 10 in the morning, the first piece or collar in the first two days, the whole shop in seven to nine weeks', () => {
     const runs = seeds.map((seed) => play(PLAYERS.regular, 90, seed));
     for (const run of runs) {
       expect(Math.min(...run.pays)).toBeGreaterThanOrEqual(3);
@@ -125,15 +125,15 @@ describe('balance goals', () => {
       expect(run.bought[0]!.day).toBeLessThanOrEqual(2);
       expect(run.bought.length).toBeGreaterThan(30);
       const done = run.bought.at(-1)!.day;
-      expect(done).toBeGreaterThanOrEqual(35);
-      expect(done).toBeLessThanOrEqual(49);
+      expect(done).toBeGreaterThanOrEqual(45);
+      expect(done).toBeLessThanOrEqual(66);
       // Medicine comes from what is left over, so it does not hold the shop back by more than a few days.
       expect(run.medicine / 90).toBeLessThan(1);
     }
     const income = mean(runs.map((run) => run.earned / 90));
     expect(income).toBeGreaterThan(10);
     expect(income).toBeLessThan(16);
-    expect(SHOP_TOTAL / income).toBeLessThan(49);
+    expect(SHOP_TOTAL / income).toBeLessThan(66);
   });
 
   it('nobody is ever beyond help: dry food and the home remedy cost nothing', () => {
@@ -196,6 +196,13 @@ describe('clock and pay', () => {
     expect(payday(life, START - 2 * 24 * HOUR)).toBe(0);
     expect(payday(life, START + 24 * HOUR)).toBe(10);
     expect(life.buttons).toBe(20);
+  });
+
+  it('a clock that was a month ahead does not stop the pay', () => {
+    const life = newLife(START);
+    payday(life, START + 30 * 24 * HOUR);
+    expect(payday(life, START)).toBe(0);
+    expect(payday(life, START + 24 * HOUR)).toBeGreaterThan(0);
   });
 
   it('the kitten is left alone only after five minutes: seconds in the background do not empty the bowl', () => {

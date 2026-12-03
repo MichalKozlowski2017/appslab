@@ -12,7 +12,7 @@ import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
 import { Robot } from './robot.ts';
-import { hideSheet } from './sheet.ts';
+import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
 import { cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
@@ -35,6 +35,8 @@ const GESTURE_AFTER = 4;
 const VISITOR_EVERY = 70;
 /** A finger that rests this long on the kitten picks it up. */
 const LIFT_AFTER = 0.55;
+/** Let go closer than this to where it was picked up, it lands on the floor. */
+const CARRIED = 60;
 const CARRY_PLANE = new Plane(new Vector3(0, 0, 1), -0.2);
 const DAWN_CHECK_SECONDS = 20;
 const SAVE_SECONDS = 15;
@@ -43,8 +45,11 @@ const BOWL_POINT = new Vector3(FOOD_BOWL.x, 0.1, FOOD_BOWL.z);
 const SWIPE = 110;
 /** A tap on furniture sends the kitten there. */
 const TAPPED: Partial<Record<PropId, StationId>> = {
+  'cat-shelf': 'cat-shelf',
   sofa: 'sofa', 'sofa-scratched': 'sofa', 'cat-tree': 'tree-top', carton: 'carton', counter: 'counter', fridge: 'fridge', washer: 'washer-top', bed: 'bed', wardrobe: 'wardrobe', robot: 'robot', 'pet-bed': 'cat-bed', aquarium: 'aquarium', tunnel: 'tunnel',
 };
+/** Not for an ill kitten. */
+const PLAY: ReadonlySet<ToolId> = new Set<ToolId>(['wand', 'laser', 'ball', 'mouse', 'hide']);
 /** It looks at what it does. */
 const DOWN: ReadonlySet<Activity> = new Set<Activity>(['drink', 'dig']);
 const WATCH: Shot = { x: 0, y: 0.86, z: -0.1, width: 2.1, tilt: 0.2 };
@@ -74,6 +79,8 @@ export class Play {
   private visitorIn = VISITOR_EVERY;
   private pressed = 0;
   private carrying = false;
+  /** Where the finger was when it picked the kitten up. */
+  private lifted: Pointer | null = null;
   private room: RoomId = 'living';
   private tool: Tool | null = null;
   private started = false;
@@ -129,12 +136,15 @@ export class Play {
       go: (room) => this.time > this.freeAt && this.go(room),
       needs: () => {
         this.hud.showNeeds(6);
-        this.menus.profile(this.story.wild);
+        this.menus.profile(story);
       },
       shop: () => this.menus.shop(),
       finish: () => {
         this.freeAt = this.time + 0.5;
-        this.begin(null);
+        if (this.seek.on) {
+          this.seek.end(false);
+          this.tell(pl.hide.gaveUp(this.world.name));
+        } else this.begin(null);
       },
     });
     this.world = {
@@ -282,7 +292,7 @@ export class Play {
   /** Said once. */
   private tip(room: RoomId): void {
     const { tips } = this.world.life;
-    if (tips.includes(room) || this.mind.gift) return;
+    if (tips.includes(room) || this.mind.gift || this.seek.on) return;
     tips.push(room);
     this.hud.say(...pl.tips[room], 7);
   }
@@ -291,6 +301,7 @@ export class Play {
     const { world, mind } = this;
     haptics.tap();
     if (this.care.away && id !== 'scoop' && id !== 'lamp') return this.tellMood();
+    if (mind.mood === 'sick' && PLAY.has(id)) return this.tellMood();
     switch (id) {
       case 'feed': return this.menus.food();
       case 'treat': return this.treat();
@@ -311,6 +322,8 @@ export class Play {
 
   private begin(tool: Tool | null): void {
     if (tool) this.seek.end(false);
+    this.butterfly.leave();
+    if (this.carrying) this.putDown(false);
     const { hud, mind } = this;
     this.tool?.stop();
     if (this.tool) this.save();
@@ -320,6 +333,8 @@ export class Play {
     hud.carry(tool?.icon ?? null);
     if (!tool) return;
     this.voice.pop();
+    // The bowl can wait.
+    mind.food = 0;
     if (!tool.seat) return;
     mind.leave();
     mind.call({ x: mind.base + tool.seat.x, z: tool.seat.z });
@@ -419,8 +434,7 @@ export class Play {
     ray.setFromCamera(pointer.ndc, this.stage.camera);
     if (this.toybox.held) return this.dragThing(kind, pointer);
     if (kind === 'up') return this.lift(pointer);
-    const hit = this.care.away ? null : this.kitten.hit(ray.ray);
-    if (kind === 'down' && hit && this.seek.on) return this.seek.end(true);
+    const hit = this.care.away || this.seek.on ? null : this.kitten.hit(ray.ray);
     if (kind === 'down') {
       this.start = this.finger = pointer;
       this.moved = 0;
@@ -469,9 +483,11 @@ export class Play {
     const { start, mind } = this;
     if (this.carrying) {
       this.finger = this.start = this.touch = null;
-      return this.putDown();
+      return this.putDown(Math.hypot(pointer.x - this.lifted!.x, pointer.y - this.lifted!.y) > CARRIED);
     }
     const wiping = this.wiping !== null;
+    // Poking at a mess helps a little too.
+    if (start && wiping && Math.hypot(pointer.x - start.x, pointer.y - start.y) < 16) this.wipe(90);
     const petted = this.touch !== null || this.moved > 0;
     if (this.touch && this.moved < 0.06 && this.touch.kind === 'nose') this.boop();
     this.finger = this.start = this.touch = this.wiping = null;
@@ -487,10 +503,10 @@ export class Play {
     if (Math.hypot(dx, pointer.y - start.y) > 30) return;
     const { ray } = this.stage.raycaster;
     const prop = this.flat.under(ray);
-    if (this.seek.look(prop) || this.seek.on) return;
+    if (this.seek.on) return this.seek.look(prop, this.kitten.hit(ray) !== null);
     if (prop === 'litter-box') return this.use('scoop');
     if (prop === 'bathtub') return this.use('wash');
-    const station = prop && TAPPED[prop];
+    const station = this.stationAt(prop);
     if (station && !mind.busy && mind.mood !== 'offended') {
       this.voice.pop();
       return mind.goUse(station);
@@ -501,13 +517,19 @@ export class Play {
     this.look.copy(this.spot);
   }
 
+  private stationAt(prop: PropId | null): StationId | null {
+    // The piano stands where the aquarium would.
+    if (prop === 'aquarium' && this.world.life.decor.aquarium === 'piano') return 'piano';
+    return (prop && TAPPED[prop]) ?? null;
+  }
+
   private wipe(travel: number): void {
     const { wiping, world } = this;
     if (travel < 3) return;
     this.hud.carry('towel');
     this.hud.moveHand(this.css(this.finger!), 1 - wiping!.left);
     this.puffs.spawn(wiping!.at, { color: '#fffaf0', count: 1, size: 0.02, up: 0.3, gravity: 0.2, spread: 0.2 });
-    if (!this.messes.rub(wiping!, Math.min(travel, 40) / 150)) return;
+    if (!this.messes.rub(wiping!, Math.min(travel, 90) / 150)) return;
     tidy(world.life, wiping!.mess);
     world.life.buttons++;
     this.messes.sync(world.life.messes);
@@ -670,14 +692,15 @@ export class Play {
     if (away && this.tool && !(this.tool instanceof Scooping)) this.begin(null);
     const { tool } = this;
     this.feel();
-    const toy = tool ? tool.update(dt) : this.visitor(dt);
+    const visitor = this.visitor(dt);
+    const toy = tool ? tool.update(dt) : visitor;
     this.work(dt);
     const busy = tool !== null || this.toybox.held !== null || away;
     this.flat.ajar = mind.station === 'wardrobe' ? 1 : 0;
     this.robot.update(dt, mind);
-    this.care.before(busy);
+    this.care.before(busy || this.seek.on);
     const { food } = mind;
-    if (!away) mind.update(dt, { touch: this.touch?.kind ?? null, stroke: this.stroke, toy });
+    if (!away && !this.seek.hidden) mind.update(dt, { touch: this.touch?.kind ?? null, stroke: this.stroke, toy });
     this.seek.update(dt);
     this.care.after(dt, food, busy || this.seek.on);
     this.pickUp(dt);
@@ -700,16 +723,16 @@ export class Play {
   private visitor(dt: number): ToySense | null {
     const { mind, butterfly } = this;
     this.visitorIn -= dt;
-    if (this.visitorIn < 0) {
+    if (this.visitorIn < 0 && !this.tool && !this.seek.on) {
       this.visitorIn = VISITOR_EVERY * this.stage.rng.range(0.8, 2);
       if (!mind.busy && !mind.asleep && this.flat.lit && (mind.mood === 'content' || mind.mood === 'happy' || mind.mood === 'bored')) butterfly.come(mind.base);
     }
     const sense = butterfly.update(dt);
-    if (mind.holding) {
+    if (mind.holding && !this.tool) {
       mind.holding = false;
       butterfly.dodge();
     }
-    return this.touch || this.carrying || this.seek.on || mind.mouth || mind.food > 0 ? null : sense;
+    return this.touch || this.carrying || this.seek.on || mind.mouth || mind.occupied || mind.food > 0 ? null : sense;
   }
 
   /** A finger that rests on the kitten lifts it. Let go over furniture, it stays there. */
@@ -721,6 +744,7 @@ export class Play {
       this.pressed = this.touch && !this.tool && still && !mind.mouth && mind.activity !== 'leap' ? this.pressed + dt : 0;
       if (this.pressed < LIFT_AFTER) return;
       this.carrying = true;
+      this.lifted = finger;
       this.touch = null;
       this.kitten.bounce(1.2);
       this.kitten.meow();
@@ -734,12 +758,13 @@ export class Play {
     mind.carry(damp(pos.x, clamp(this.spot.x, mind.base - 1.3, mind.base + 1.3), 14, dt), damp(pos.y, clamp(this.spot.y - 0.62, 0.05, 1.7), 14, dt), damp(pos.z, 0.2, 8, dt));
   }
 
-  private putDown(): void {
+  /** Onto the furniture, when the finger carried it there. */
+  private putDown(onto: boolean): void {
     const { mind } = this;
     this.carrying = false;
     this.pressed = 0;
-    const prop = this.flat.under(this.stage.raycaster.ray);
-    mind.put((prop && (prop === 'bathtub' ? 'tub' : TAPPED[prop])) ?? null);
+    const prop = onto ? this.flat.under(this.stage.raycaster.ray) : null;
+    mind.put(prop === 'bathtub' ? 'tub' : this.stationAt(prop));
     if (prop === 'bathtub') this.begin(new Bathing(this.world));
   }
 
@@ -835,6 +860,8 @@ export class Play {
     const { mind } = this;
     const level = this.touch && mind.activity === 'enjoy' ? mind.bliss : mind.bliss * 0.4;
     this.voice.purr(level > 0.12 ? level : 0);
+    const { music, sounds } = this.story.save;
+    this.voice.play(!music ? null : this.flat.dark ? 'evening' : 'day', sounds);
     if (!this.touch || mind.bliss < 0.2) return;
     // Purring under the finger: light ticks that swell and fade like breath.
     this.buzzIn -= dt;
@@ -854,11 +881,17 @@ export class Play {
     const { mind, tool, touch } = this;
     if (tool?.shot) return tool.shot;
     const base = roomX(this.room);
-    const near = roomAt(mind.pos.x) === this.room ? clamp(mind.pos.x - base, -0.8, 0.8) : 0;
+    const near = roomAt(mind.pos.x) === this.room ? clamp(mind.pos.x - base, -1.2, 1.2) : 0;
+    const covered = sheetHeight();
+    if (covered > 0.4) {
+      // The kitten stays in sight above the cards.
+      const width = 2 + covered;
+      return { x: base + near, y: mind.pos.y + 0.62 - (covered / 2) * (width / Math.min(this.stage.camera.aspect, 0.62)), z: 0, width, tilt: 0.26 };
+    }
     const close = touch || (tool?.rub && near) ? 1 : 0;
     const width = close ? 1.3 : mind.flopped ? 1.5 : mind.activity === 'eat' && near ? 1.8 : tool ? 1.95 : WATCH.width;
     return {
-      x: base + near * (close ? 0.85 : 0.5) + this.pan,
+      x: base + near * (close ? 0.85 : 0.6) + this.pan,
       y: close ? 0.6 + mind.pos.y : WATCH.y + Math.max(0, mind.ground - 0.6) * 0.4,
       z: close ? mind.pos.z * 0.7 : WATCH.z,
       width,

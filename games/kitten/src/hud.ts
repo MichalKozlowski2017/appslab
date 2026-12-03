@@ -113,6 +113,14 @@ export class Hud {
     if (hint !== null) this.finish.firstElementChild!.textContent = hint;
   }
 
+  /** Hide-and-seek: the rooms stay within reach. */
+  setSearch(task: string | null): void {
+    document.body.classList.toggle('seeking', task !== null);
+    const [text, button] = this.finish.children;
+    if (task !== null) text!.textContent = task;
+    button!.textContent = task === null ? pl.done : pl.giveUp;
+  }
+
   setOn(tool: ToolId, on: boolean): void {
     this.tools.get(tool)!.classList.toggle('on', on);
   }

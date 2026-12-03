@@ -378,7 +378,9 @@ export function find(life: Life): boolean {
 export function payday(life: Life, now: number = Date.now()): number {
   const d = new Date(now);
   const day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  if (day <= life.paid) return 0;
+  // The clock was set back: pays again from tomorrow.
+  life.paid = Math.min(life.paid, day);
+  if (day === life.paid) return 0;
   life.paid = day;
   life.found = 0;
   const pay = 3 + Math.round((life.good / 24) * 7);

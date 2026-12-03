@@ -1,5 +1,5 @@
 import type { IllnessId, Remedy } from '../sim/health.ts';
-import type { CollarId, FurnitureId, WallId } from '../sim/decor.ts';
+import type { CollarId, FurnitureId, HatId, WallId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
 import type { TrickId } from '../sim/resident.ts';
@@ -10,7 +10,7 @@ import type { ToolId } from '../hud.ts';
 type Pair = [string, string];
 type Exam = Record<'magnifier' | 'thermometer' | 'stethoscope', string>;
 
-interface Hide { count: Pair; seek: Pair; found: Pair; wrong(tries: number): Pair; hint: { left: Pair; right: Pair } }
+interface Hide { task(name: string): string; gaveUp(name: string): Pair; count: Pair; seek: Pair; found: Pair; wrong(tries: number): Pair; hint: { left: Pair; right: Pair } }
 
 /** Present tense everywhere: the name may be of any gender. */
 export const pl = {
@@ -40,12 +40,15 @@ export const pl = {
     bedroom: ['Sypialnia', 'Zgaś lampę, gdy oczy same się zamykają.'],
   } satisfies Record<RoomId, Pair>,
   hide: {
+    gaveUp: (name) => ['Koniec zabawy', `${name} wychodzi z kryjówki i biegnie do Ciebie.`],
+    task: (name) => `Gdzie jest ${name}?`,
     count: ['Raz, dwa, trzy…', 'Kotek się chowa.'],
     seek: ['Szukam!', 'Zajrzyj za meble. Widać czasem uszy.'],
     found: ['Mam Cię!', 'Kotek skacze z radości.'],
     wrong: (tries) => [tries > 2 ? 'Znowu pudło' : 'Nie tutaj', 'Nasłuchuj miauczenia.'],
     hint: { left: ['Miau!', 'Słychać z lewej strony.'], right: ['Miau!', 'Słychać z prawej strony.'] },
   } as Hide,
+  giveUp: 'Poddaję się',
   clean: 'Czyściutko!',
   combed: 'Futro lśni!',
   done: 'Gotowe',
@@ -105,20 +108,27 @@ export const pl = {
   days: (days: number) => (days === 1 ? '1 dzień' : `${days} dni`),
   weight: 'Waga',
   character: 'Charakter',
+  settings: 'Ustawienia',
+  music: 'Muzyka',
+  sounds: 'Dźwięki',
+  on: 'włączone',
+  off: 'wyłączone',
   undecided: 'jeszcze nie wiadomo',
   found: ['Znalezisko!', 'W zakamarku leżał guzik.'] as Pair,
-  owns: 'masz',
+  owns: 'schowane',
   shopFurniture: 'Meble',
   shopCollars: 'Obroże',
   shopWalls: (room: string) => `Tapety: ${room.toLowerCase()}`,
   furniture: {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
     'bed-mint': 'Miętowe łóżko', 'bed-honey': 'Miodowe łóżko', 'pet-bed-mint': 'Miętowe legowisko', lamp: 'Lampa', fountain: 'Fontanna', tunnel: 'Tunel', aquarium: 'Akwarium',
-    lantern: 'Lampa księżyc', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'rug-cat': 'Koci dywanik',
+    lantern: 'Lampa księżyc', 'xmas-tree': 'Choinka', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'rug-cat': 'Koci dywanik',
   } satisfies Record<FurnitureId, string>,
   /** What was there before the shop. */
   standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', carton: 'Karton' } as Partial<Record<PropId, string>>,
   collars: { teal: 'Morska', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
+  shopHats: 'Na głowę',
+  hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,
   walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Bez', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,
   shopFood: 'Jedzenie',
   shopCare: 'Apteczka',

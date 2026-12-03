@@ -3,10 +3,11 @@ import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
 import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
-import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
+import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
 import type { RoomId } from './sim/home.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
 import type { TrickId } from './sim/resident.ts';
+import type { Story } from './sim/story.ts';
 import { Treating } from './tools/care-tools.ts';
 import type { Tool, World } from './tools/tool.ts';
 
@@ -110,6 +111,14 @@ export class Menus {
     const pieces = Object.keys(FURNITURE) as FurnitureId[];
     showSheet(pl.sheets.shop(life.buttons), [
       {
+        label: pl.shopHats,
+        cards: (Object.keys(HATS) as HatId[]).map((id) => {
+          const card = decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]);
+          // Tapped again, it comes off.
+          return card.chosen ? { ...card, pick: () => this.bought(delete life.decor.hat) } : card;
+        }),
+      },
+      {
         label: pl.shopFurniture,
         cards: [
           ...pieces.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price)),
@@ -137,8 +146,17 @@ export class Menus {
   }
 
   /** Everything about the kitten on one card. */
-  profile(wild: number): void {
-    const { life, name, mind } = this.world;
+  profile(story: Story, again = false): void {
+    const { life, name, mind, save } = this.world;
+    const { wild } = story;
+    const toggle = (key: 'music' | 'sounds', icon: string): Card => ({
+      icon, title: pl[key], text: story.save[key] ? pl.on : pl.off, chosen: story.save[key],
+      pick: () => {
+        story.save[key] = !story.save[key];
+        save();
+        this.profile(story, true);
+      },
+    });
     const [mood, advice] = pl.moods[mind.mood](name);
     const days = Math.floor(age(life)) + 1;
     showSheet(name, [{
@@ -154,7 +172,7 @@ export class Menus {
         { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
         { icon: 'paw', title: pl.character, text: wild > 0.65 ? pl.test.rascal : wild < 0.35 ? pl.test.cuddler : pl.undecided },
       ],
-    }]);
+    }, { label: pl.settings, cards: [toggle('music', 'note'), toggle('sounds', 'bell')] }], again);
   }
 
   private examined(id: Instrument): void {

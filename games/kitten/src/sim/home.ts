@@ -51,7 +51,7 @@ export const PROPS: readonly Placed[] = [
   prop('bed', 'bedroom', 0.42, -1.34, [1.75, 0.85, 1.05]),
   prop('nightstand', 'bedroom', 1.56, -1.62, [0.5, 0.75, 0.42]),
   prop('pet-bed', 'bedroom', -1.0, -0.52, [0.88, 0.37, 0.87]),
-  prop('tunnel', 'bedroom', 0.15, -0.46, [1, 0.45, 0.45]),
+  prop('tunnel', 'bedroom', 0.15, -0.28, [1, 0.45, 0.45]),
   prop('rug-cat', 'bedroom', 0.05, 0.1, [1.47, 0.02, 1.18], 0.03),
   prop('robot', 'bedroom', 1.1, -0.45, [0.56, 0.13, 0.56]),
 ];
@@ -112,7 +112,7 @@ export const STATIONS: readonly Station[] = [
   station('tub', 'bath', 'bath', [-0.72, 0.17, -1.5], [-0.4, -0.62], 0.1, ['sit'], 30),
   station('bed', 'bedroom', 'nap', [0.3, 0.47, -1.15], [0.2, -0.4], 0.1, ['knead', 'loaf', 'sleep'], 16),
   station('wardrobe', 'bedroom', 'fun', [-1.06, 0.12, -1.42], [-0.7, -0.6], 0.2, ['sit', 'loaf'], 9, { tight: true }),
-  station('tunnel', 'bedroom', 'fun', [0.15, 0.02, -0.46], [0.15, -0.05], 1.45, ['loaf'], 8, { needs: 'tunnel', tight: true }),
+  station('tunnel', 'bedroom', 'fun', [0.15, 0.02, -0.28], [0.15, 0.13], 1.45, ['loaf'], 8, { needs: 'tunnel', tight: true }),
   station('robot', 'bedroom', 'fun', [1.1, 0.13, -0.45], [0.7, -0.2], 0, ['sit'], 14),
   station('cat-bed', 'bedroom', 'nap', [-1.0, 0.12, -0.52], [-0.45, -0.3], 0.3, ['loaf', 'sleep'], 18),
 ];

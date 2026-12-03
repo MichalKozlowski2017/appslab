@@ -62,6 +62,11 @@ export class Resident extends Mind {
     return this.trip !== null && this.trip.route.length === 0;
   }
 
+  /** Has something to do, or was sent somewhere. */
+  get occupied(): boolean {
+    return this.errand !== null;
+  }
+
   get stuck(): boolean {
     return this.ready && this.trip!.stuck;
   }
@@ -82,7 +87,10 @@ export class Resident extends Mind {
   /** Goes and uses something. */
   goUse(id: StationId, stay?: number): void {
     const station = stationOf(id);
-    if (this.trip?.station.id === id && this.errand?.kind === 'use') return;
+    if (this.trip?.station.id === id && this.errand?.kind === 'use') {
+      if (stay) this.trip.stay = stay;
+      return;
+    }
     this.drop();
     const route = [station];
     for (let s = station; s.via; ) {
@@ -117,7 +125,6 @@ export class Resident extends Mind {
   /** Jumps out onto the floor. */
   reveal(x: number, z: number): void {
     this.errand = this.trip = this.goal = null;
-    this.base = roomX(roomAt(x));
     this.hop({ x, z }, 0);
   }
 

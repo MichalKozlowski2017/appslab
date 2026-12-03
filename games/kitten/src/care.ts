@@ -3,7 +3,7 @@ import { NEED_ICONS } from './hud.ts';
 import type { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
 import type { Messes } from './messes.ts';
-import { COLLARS, type CollarId } from './sim/decor.ts';
+import { COLLARS, type CollarId, type HatId } from './sim/decor.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
 import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
 import { sign } from './sim/health.ts';
@@ -209,7 +209,7 @@ export class Care {
     kitten.crying = !soothed && (look.crying ?? false);
     kitten.group.visible = !this.away;
     kitten.grow(grown(life));
-    kitten.dress(COLLARS[(life.decor.collar as CollarId | undefined) ?? 'teal'], life.cone > Date.now());
+    kitten.dress(COLLARS[(life.decor.collar as CollarId | undefined) ?? 'teal'], life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05);
     const coming = sign(life.risk);
     const shows = (id: 'ringworm' | 'poison') => (life.ill?.id === id ? 1 - life.ill.progress * 0.5 : coming === id ? 0.4 : 0);
     kitten.wear(dt, {

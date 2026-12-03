@@ -321,7 +321,25 @@ def icon_shower():
     return p
 
 
+def icon_note():
+    p = Prop("icon-note", floor=False)
+    for x in (-0.1, 0.16):
+        p.add(egg(0.085, 0.065, 0.06, 18, 12).turn(z=20).move(x - 0.07, 0.1 + (x + 0.1) * 0.16, 0), CORAL, True, ao=0.2)
+        p.add(tube(spline([(x, 0.11 + (x + 0.1) * 0.16, 0), (x, 0.28 + (x + 0.1) * 0.16, 0), (x, 0.44 + (x + 0.1) * 0.16, 0)], 3), 0.024, 12), CORAL, True, ao=0)
+    p.add(box(0.31, 0.085, 0.07, 0.03, 2).turn(z=9).move(0.03, 0.4, 0), CORAL, True, ao=0)
+    return p
+
+
+def icon_bell():
+    p = Prop("icon-bell", floor=False)
+    p.add(egg(0.05, 0.05, 0.05, 14, 10).move(0, 0.05, 0), "#e0902f", True)
+    p.add(lathe([(0, 0.08), (0.2, 0.08, 0.02), (0.205, 0.115, 0.02), (0.15, 0.19, 0.05), (0.135, 0.32, 0.06), (0.06, 0.42, 0.04), (0, 0.43)], 32, 4), GOLD, True, ao=0.3)
+    p.add(ring(0.042, 0.016, 20, 10).turn(x=90).move(0, 0.455, 0), "#f5b636", True)
+    return p
+
+
 PROPS = {
+    "icon-note": icon_note, "icon-bell": icon_bell,
     "can": can, "fish": fish, "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
     "poop": poop, "kibble-box": kibble_box, "icon-heart": icon_heart, "icon-paw": icon_paw, "icon-star": icon_star, "icon-gift": icon_gift, "icon-moon": icon_moon,
     "icon-collar": icon_collar, "icon-wallpaper": icon_wallpaper, "icon-trophy": icon_trophy, "icon-shower": icon_shower, "icon-lamp": icon_lamp, "icon-bowl": icon_bowl, "icon-wand": icon_wand, "icon-bag": icon_bag, "icon-basket": icon_basket,

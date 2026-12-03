@@ -13,3 +13,8 @@ test('the weather holds all day and snow falls only in winter', () => {
     if (morning === 'garden-snow') expect([0, 1, 11]).toContain(new Date(2026, 0, 1 + i).getMonth());
   }
 });
+
+test('the drawn weather stays the same for a given day', () => {
+  const views = Array.from({ length: 8 }, (_, i) => skyAt(new Date(2026, 11, 1 + i, 11)).view);
+  expect(views.map((v) => v === 'garden-snow')).toEqual([true, false, true, true, true, true, false, false]);
+});

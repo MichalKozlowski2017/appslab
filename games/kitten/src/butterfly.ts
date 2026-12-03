@@ -52,6 +52,10 @@ export class Butterfly {
     this.y = 1.7;
   }
 
+  leave(): void {
+    this.left = Math.min(this.left, 1.2);
+  }
+
   /** A paw almost had it. The third time it has enough. */
   dodge(): void {
     this.y += 0.8;

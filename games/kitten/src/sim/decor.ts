@@ -15,6 +15,7 @@ export const FURNITURE = {
   tunnel: { slot: 'tunnel', price: 22 },
   aquarium: { slot: 'aquarium', price: 28 },
   lantern: { slot: 'lamp', price: 12 },
+  'xmas-tree': { slot: 'lamp', price: 20 },
   'cat-shelf': { slot: 'cat-shelf', price: 16 },
   'rug-cat': { slot: 'rug-cat', price: 10 },
   piano: { slot: 'aquarium', price: 60 },
@@ -25,6 +26,10 @@ export type FurnitureId = keyof typeof FURNITURE;
 export const COLLARS = { teal: '#4fa69b', coral: '#ff7d6b', sun: '#ffb52e', violet: '#8f7fd0', navy: '#3f5f9e', rose: '#f58bb0' } as const;
 export type CollarId = keyof typeof COLLARS;
 export const COLLAR_PRICE = 6;
+
+/** Worn on the head. */
+export const HATS = { bow: 12, wreath: 14, party: 14, chef: 16, santa: 18, strawberry: 22, wizard: 26, crown: 40 } as const;
+export type HatId = keyof typeof HATS;
 
 /** Wallpapers: the wall and its stripe. */
 export const WALLS = {

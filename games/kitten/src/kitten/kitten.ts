@@ -4,6 +4,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Activity, Mind, Touch } from '../sim/mind.ts';
+import { discard } from '../discard.ts';
+import type { HatId } from '../sim/decor.ts';
 import { paintTexture } from '../textures.ts';
 import { Body, type Hit, type Leg } from './body.ts';
 import { addFace, type Coat, type Face } from './face.ts';
@@ -39,6 +41,8 @@ export class Kitten {
   readonly mouth = new Object3D();
   readonly crown = new Object3D();
   private readonly cone: Group;
+  private readonly hat = new Group();
+  private worn: HatId | null = null;
   private readonly band = new MeshStandardMaterial({ color: '#4fa69b', roughness: 0.45 });
   private readonly rig = new Group();
   private readonly bell: Mesh;
@@ -91,7 +95,8 @@ export class Kitten {
     cone.position.set(0, 0.14, 0.03);
     cone.visible = false;
     this.cone = cone;
-    this.body.bones.head.add(this.mouth, this.crown, cone);
+    this.hat.position.copy(this.crown.position);
+    this.body.bones.head.add(this.mouth, this.crown, cone, this.hat);
     model.position.y = 0.5;
     this.rig.add(model);
     this.group.add(this.rig, this.shade);
@@ -352,10 +357,23 @@ export class Kitten {
     for (const key of Object.keys(look) as (keyof Coat)[]) this.face[key].value = damp(this.face[key].value, look[key], 2.5, dt);
   }
 
-  /** What it wears around the neck. */
-  dress(collar: string, cone: boolean): void {
+  /** What it wears. A thing carried on the head pushes the hat off. */
+  dress(collar: string, cone: boolean, hat: HatId | null, bare: boolean): void {
     this.band.color.set(collar);
     this.cone.visible = cone;
+    if (this.worn !== hat) void this.putOn(hat);
+    this.hat.visible = !cone && !bare;
+  }
+
+  private async putOn(id: HatId | null): Promise<void> {
+    this.worn = id;
+    const hat = id && (await new GLTFLoader().loadAsync(`models/home/hat-${id}.glb`)).scene;
+    if (this.worn !== id) return;
+    for (const old of [...this.hat.children]) discard(old);
+    if (!hat) return;
+    hat.traverse((o) => (o.castShadow = o.receiveShadow = true));
+    this.hat.add(hat);
+    this.squash.kick(-1);
   }
 
   /** 0 a tiny kitten, 1 a young cat. */

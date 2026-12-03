@@ -2,7 +2,7 @@ import { Rng } from '@appslab/core';
 import {
   bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wash, willEat,
 } from './life.ts';
-import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, WALL_PRICE } from './decor.ts';
+import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 
 const HOUR = 3_600_000;
@@ -191,6 +191,7 @@ export interface Run {
 const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'collar', piece: 'coral', price: COLLAR_PRICE },
   { slot: 'pet-bed', piece: 'pet-bed-mint', price: FURNITURE['pet-bed-mint'].price },
+  { slot: 'hat', piece: 'bow', price: HATS.bow },
   { slot: 'lamp', piece: 'lamp', price: FURNITURE.lamp.price },
   { slot: 'sofa', piece: 'sofa-teal', price: FURNITURE['sofa-teal'].price },
   { slot: 'collar', piece: 'sun', price: COLLAR_PRICE },
@@ -202,12 +203,14 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'aquarium', piece: 'aquarium', price: FURNITURE.aquarium.price },
   { slot: 'rug-cat', piece: 'rug-cat', price: FURNITURE['rug-cat'].price },
   { slot: 'lamp', piece: 'lantern', price: FURNITURE.lantern.price },
+  { slot: 'lamp', piece: 'xmas-tree', price: FURNITURE['xmas-tree'].price },
   { slot: 'cat-shelf', piece: 'cat-shelf', price: FURNITURE['cat-shelf'].price },
   { slot: 'pet-bed', piece: 'mushroom-house', price: FURNITURE['mushroom-house'].price },
   { slot: 'aquarium', piece: 'piano', price: FURNITURE.piano.price },
   { slot: 'cat-tree', piece: 'cat-tree-castle', price: FURNITURE['cat-tree-castle'].price },
   { slot: 'sofa', piece: 'sofa-honey', price: FURNITURE['sofa-honey'].price },
   { slot: 'bed', piece: 'bed-honey', price: FURNITURE['bed-honey'].price },
+  ...(Object.keys(HATS) as (keyof typeof HATS)[]).filter((h) => h !== 'bow').map((h) => ({ slot: 'hat', piece: h, price: HATS[h] })),
   ...(Object.keys(COLLARS) as (keyof typeof COLLARS)[]).filter((c) => !['teal', 'coral', 'sun'].includes(c)).map((c) => ({ slot: 'collar', piece: c, price: COLLAR_PRICE })),
   ...(['living', 'kitchen', 'bath', 'bedroom'] as const).flatMap((room) =>
     (['peach', 'mint', 'sky', 'lilac', 'honey', 'rose'] as const).filter((w) => !(room === 'living' && w === 'sky') && w !== { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' }[room])

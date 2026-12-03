@@ -1,15 +1,26 @@
 import { clamp, type Rng, Sound } from '@appslab/core';
 import type { ThingId } from './sim/things.ts';
 
-/** Every sound of the kitten is computed here, so the prototype needs no recordings. */
+export type Track = 'day' | 'evening';
+
+/** Seconds of the recording that repeat without a seam. */
+const LOOPS: Record<Track, readonly [number, number]> = { day: [0.005, 54.862], evening: [0.005, 42.358] };
+const MUSIC_LEVEL = 0.3;
+const FADE = 2.5;
+
+/** Every sound of the kitten is computed here; only the music is recorded. */
 export class Voice {
   private readonly sound = new Sound();
   private readonly rng: Rng;
   private purrGain: GainNode | null = null;
   private calls: AudioBuffer[] = [];
+  private music: { track: Track | null; gain: GainNode | null; source: AudioBufferSourceNode | null } = { track: null, gain: null, source: null };
+  private heard: BaseAudioContext | null = null;
+  private loud = true;
 
   constructor(rng: Rng) {
     this.rng = rng;
+    for (const track of ['day', 'evening'] as const) this.sound.add(track, `sound/music-${track}.m4a`);
     // After a night in the background iOS leaves the old audio context mute.
     this.sound.recoverAfterBackground = true;
   }
@@ -31,6 +42,46 @@ export class Voice {
       source.start();
     }
     this.purrGain.gain.setTargetAtTime(level * 0.85, ctx.currentTime, 0.25);
+  }
+
+  /** Background music, null for none. Call every frame: after a night in the background the audio starts anew. */
+  play(wanted: Track | null, sounds: boolean): void {
+    const ctx = this.sound.audio;
+    if (!ctx || ctx.state !== 'running') return;
+    if (this.heard !== ctx || this.loud !== sounds) {
+      if (this.heard !== ctx) this.music = { track: null, gain: null, source: null };
+      this.heard = ctx;
+      this.loud = sounds;
+      this.sound.setVolume(sounds ? 1 : 0);
+    }
+    const track = sounds ? wanted : null;
+    const old = this.music;
+    if (track === old.track) return;
+    this.music = { track, gain: null, source: null };
+    if (old.gain) {
+      old.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE / 4);
+      old.source!.stop(ctx.currentTime + FADE);
+    }
+    if (old.track) this.sound.unload([old.track]);
+    if (track) void this.start(track);
+  }
+
+  private async start(track: Track): Promise<void> {
+    const music = this.music;
+    const buffer = await this.sound.buffer(track);
+    const ctx = this.sound.audio;
+    const output = this.sound.output;
+    if (!buffer || !ctx || !output || this.music !== music) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    [source.loopStart, source.loopEnd] = LOOPS[track];
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, FADE / 2);
+    source.connect(gain).connect(output);
+    source.start(0, source.loopStart);
+    Object.assign(music, { gain, source });
   }
 
   meow(volume = 1): void {

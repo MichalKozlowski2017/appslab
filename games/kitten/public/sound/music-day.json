@@ -1,0 +1,24 @@
+{
+  "engine": "ACE-Step 1.5 turbo (ComfyUI workflow ace15, Legion), instrumental",
+  "license": "MIT",
+  "prompt": "calm bright cozy instrumental, music box and kalimba melody, soft felt piano, very light gentle acoustic guitar, warm and tender, no drums, lo-fi lullaby game background, slow, spacious, simple repeating motif, quiet and unobtrusive",
+  "lyrics": "[Instrumental]",
+  "seed": 1100,
+  "requestedBpm": 88,
+  "requestedKey": "C major",
+  "sourceVariant": "day-1100.flac",
+  "measuredTempoBpm": 87.5,
+  "loop": {
+    "sourceStartSec": 5.486,
+    "lengthSec": 54.857,
+    "crossfadeSec": 2,
+    "bars": "20 bars 4/4",
+    "loopStart": 0.005,
+    "loopEnd": 54.862,
+    "loopStartIfEditListIgnored": 0.0529,
+    "note": "Values refer to the decoded AAC buffer; content begins 0.005 s after buffer start when the decoder honors the edit list."
+  },
+  "loudnessLufs": -23,
+  "codec": "AAC-LC 96 kbps stereo 44.1 kHz (aac_at)",
+  "created": "2026-12-03T21:35:25.130Z"
+}

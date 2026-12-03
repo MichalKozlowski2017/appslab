@@ -47,6 +47,9 @@
       .finish p { margin: 0 auto 12px; width: fit-content; padding: 9px 18px; border-radius: 18px; background: #fffaf2; font-size: 17px; font-weight: 700; box-shadow: 0 4px 12px rgb(94 48 20 / 0.2); }
       .finish button { width: 180px; height: 54px; border-radius: 27px; background: #ff8473; color: #fff; font-size: 19px; font-weight: 700; box-shadow: 0 5px 0 #d9604f; pointer-events: auto; }
       .busy .finish { transform: none; }
+      .seeking .finish { transform: none; bottom: calc(env(safe-area-inset-bottom) + 84px); }
+      .seeking .tools { transform: translateY(170px); opacity: 0; }
+      .seeking .finish button { width: auto; height: 44px; padding: 0 22px; font-size: 17px; }
       .busy .tools, .busy .rooms { transform: translateY(170px); opacity: 0; }
       .busy .bubble { opacity: 0; }
       .busy .status, .busy .purse { opacity: 0; pointer-events: none; }
@@ -62,7 +65,7 @@
       .in-hand.shown { opacity: 1; }
       .in-hand.resting { transition: translate 0.35s; animation: beat 1.4s ease-in-out infinite; }
       .sheet { position: fixed; inset: 0; z-index: 3; display: flex; align-items: flex-end; background: rgb(94 48 20 / 0); transition: background 0.25s; }
-      .sheet.shown { background: rgb(94 48 20 / 0.28); }
+      .sheet.shown { background: rgb(94 48 20 / 0.14); }
       .sheet:not(.shown) { pointer-events: none; }
       .panel { position: relative; box-sizing: border-box; width: 100%; max-width: 560px; max-height: 82vh; margin: 0 auto; overflow-y: auto; touch-action: pan-y; padding: 16px 14px calc(env(safe-area-inset-bottom) + 18px); border-radius: 30px 30px 0 0; background: #fff4e6; transform: translateY(105%); transition: transform 0.32s cubic-bezier(0.2, 1, 0.4, 1); }
       .shown .panel { transform: none; }
@@ -91,8 +94,9 @@
       .note.shown { opacity: 1; transform: none; }
       .note p { margin: 0; }
       .note.small { width: fit-content; padding: 6px 10px; border-radius: 22px; box-shadow: 0 4px 10px rgb(94 48 20 / 0.2); }
-      .note.small > strong, .note.small > p { display: none; }
-      .note.small .choices { margin: 0; gap: 5px; }
+      .note.small > p { display: none; }
+      .note.small > strong { font-size: 14px; margin-bottom: 3px; }
+      .note.small .choices { margin: 0; gap: 5px; justify-content: center; }
       .note.small .choices span { width: 46px; padding: 4px; font-size: 0; }
       .note.small .choices img { width: 32px; height: 32px; }
       .busy .note.shown { opacity: 0; }

@@ -28,9 +28,11 @@ export interface Save {
   opened: string[];
   /** Test builds can move on to the next morning. */
   skip: number;
+  music: boolean;
+  sounds: boolean;
 }
 
-export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0 };
+export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0, music: true, sounds: true };
 
 /** A day starts at 4 in the morning, so playing after midnight does not use up the next gift. */
 const DAWN = 4;

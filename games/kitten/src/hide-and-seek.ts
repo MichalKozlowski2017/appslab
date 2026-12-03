@@ -37,6 +37,11 @@ export class HideAndSeek {
     return this.spot !== null;
   }
 
+  /** Behind the furniture already. */
+  get hidden(): boolean {
+    return this.spot !== null && this.dark <= 0;
+  }
+
   start(): void {
     const { stage, flat, hud, mind } = this.world;
     this.spot = this.last = stage.rng.pick(HIDEOUTS.filter((h) => h !== this.last && flat.get(h.prop).visible));
@@ -45,19 +50,21 @@ export class HideAndSeek {
     this.looked = 0;
     flat.lit = false;
     mind.drop();
+    mind.food = 0;
     hud.say(...pl.hide.count, 3);
   }
 
-  /** The player looks behind something. True when that was a guess. */
-  look(prop: PropId | null): boolean {
+  /** The player looks behind something, or sees the kitten itself. */
+  look(prop: PropId | null, seen: boolean): void {
     const { spot, world } = this;
-    if (!spot || this.dark > 0 || !prop || !HIDEOUTS.some((h) => h.prop === prop)) return false;
+    if (!spot || this.dark > 0) return;
+    if (seen) return this.end(true);
+    if (!prop || !HIDEOUTS.some((h) => h.prop === prop)) return;
     world.flat.shake(prop);
     haptics.hit();
     world.voice.thud();
     if (prop === spot.prop) this.end(true);
     else world.hud.say(...pl.hide.wrong(++this.looked), 2.5);
-    return true;
   }
 
   end(found: boolean): void {
@@ -66,6 +73,8 @@ export class HideAndSeek {
     const { mind, kitten, hearts, voice, hud, life, flat } = world;
     this.spot = null;
     flat.lit = true;
+    hud.setOn('lamp', false);
+    hud.setSearch(null);
     mind.reveal(roomX(spot.room) + Math.max(-0.5, Math.min(0.5, spot.x)), -0.2);
     if (!found) return;
     exercise(life, EFFORT.hide);
@@ -87,6 +96,7 @@ export class HideAndSeek {
       if (this.dark > 0) return;
       flat.lit = true;
       hud.say(...pl.hide.seek, 4);
+      hud.setSearch(pl.hide.task(world.name));
     }
     mind.hide(roomX(spot.room) + spot.x, spot.y, spot.z);
     this.hintIn -= dt;

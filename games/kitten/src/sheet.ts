@@ -72,6 +72,11 @@ export function showSheet(title: string, groups: { label?: string; cards: Card[]
   if (again) panel.scrollTop = scrolled;
 }
 
+/** The part of the screen it covers, 0..1. */
+export function sheetHeight(): number {
+  return open ? (open.firstElementChild as HTMLElement).offsetHeight / innerHeight : 0;
+}
+
 export function hideSheet(): void {
   open?.remove();
   open = null;

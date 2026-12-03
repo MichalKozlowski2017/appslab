@@ -5,12 +5,12 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
 game="$root/games/kitten/public/models/home" extra="$root/assets-raw/kitten/home/icon-models"
-all="icon-bowl kibble-box can fish treats litter-box scoop brush shampoo pill-jar ointment paste drops thermometer stethoscope magnifier blanket towel laser ball mouse hoop button-coin carton sofa bed bathtub cat-tree icon-lamp fridge cone icon-wand icon-heart icon-bag icon-basket icon-paw icon-shower icon-star icon-gift icon-moon icon-collar icon-wallpaper icon-trophy fountain aquarium tunnel lantern sofa-teal sofa-honey bed-honey bed-mint cat-tree-castle cat-tree-mint pet-bed pet-bed-mint plant armchair bookshelf wardrobe nightstand robot table washer"
+all="icon-bowl kibble-box can fish treats litter-box scoop brush shampoo pill-jar ointment paste drops thermometer stethoscope magnifier blanket towel laser ball mouse hoop button-coin carton sofa bed bathtub cat-tree icon-lamp fridge cone icon-wand icon-heart icon-bag icon-basket icon-paw icon-shower icon-star icon-gift icon-moon icon-collar icon-wallpaper icon-trophy icon-note icon-bell fountain aquarium tunnel lantern sofa-teal sofa-honey bed-honey bed-mint cat-tree-castle cat-tree-mint pet-bed pet-bed-mint plant armchair bookshelf wardrobe nightstand robot table washer"
 out="$root/games/kitten/public/art/icons" size=128
 if [ "${1:-}" = --shop ]; then
   shift
   out="$out/shop" size=192
-  all="sofa sofa-teal sofa-honey cat-tree cat-tree-mint cat-tree-castle bed bed-mint bed-honey pet-bed pet-bed-mint lamp bowl-water fountain tunnel aquarium lantern mushroom-house piano pouf cat-shelf wall-clock rug-cat armchair bookshelf plant table"
+  all="sofa sofa-teal sofa-honey cat-tree cat-tree-mint cat-tree-castle bed bed-mint bed-honey pet-bed pet-bed-mint lamp bowl-water fountain tunnel aquarium lantern mushroom-house piano pouf cat-shelf wall-clock rug-cat armchair bookshelf plant table xmas-tree hat-bow hat-wreath hat-party hat-crown hat-wizard hat-santa hat-strawberry hat-chef"
 fi
 tmp="$(mktemp -d)"
 ids="${*:-$all}"

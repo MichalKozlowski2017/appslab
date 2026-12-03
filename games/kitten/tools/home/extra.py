@@ -355,6 +355,28 @@ def lantern():
     return p
 
 
+def xmas_tree():
+    """Branches in four plump layers; the lights, baubles and star glow in the evening."""
+    p = Prop("xmas-tree")
+    p.add(lathe([(0, 0), (0.125, 0, 0.02), (0.15, 0.16, 0.02), (0.13, 0.16, 0.01), (0, 0.15)], 26, 2), CORAL)
+    p.add(tube([(0, 0.1, 0), (0, 0.4, 0)], 0.035, 9), WOOD_DEEP)
+    layers = [(0.29, 0.26, 0.34), (0.245, 0.52, 0.32), (0.19, 0.76, 0.3), (0.13, 0.98, 0.28)]
+    for k, (r, y, h) in enumerate(layers):
+        wave = lambda x, y_, z, r=r, k=k: (x * (1 + 0.07 * np.cos(np.arctan2(z, x) * 9 + k)), y_ + 0.022 * np.cos(np.arctan2(z, x) * 9 + k) * np.hypot(x, z) / r, z * (1 + 0.07 * np.cos(np.arctan2(z, x) * 9 + k)))
+        p.add(lathe([(0, y + 0.03), (r * 0.9, y, 0.03), (r, y + 0.035, 0.03), (r * 0.32, y + h, 0.05), (0, y + h)], 45, 3).warp(wave), ["#5fae86", "#69b88e", "#74c297", "#80cba1"][k], ao=0.7)
+    p.pivot("glow", 0, 0.7, 0)
+    for k, (r, y, h) in enumerate(layers):
+        n = [9, 8, 6, 4][k]
+        for i in range(n):
+            a = (i + 0.5 * k) * 2 * math.pi / n + 0.35
+            big = (i + k) % 2 == 0
+            size = 0.036 if big else 0.019
+            x, z = r * math.cos(a), r * math.sin(a)
+            p.add(egg(size, size * 1.1, size, 12, 9).move(x * 1.02, y + (0.0 if big else 0.055), z * 1.02), [CORAL, HONEY, "#fff0c4", LAVENDER_DEEP, "#f4586a"][(i * 2 + k) % 5] if big else "#fff3c9", True, "glow", ao=0)
+    p.add(badge(star(0.17), 0.04, 0.03, dome=0.02, back=True).move(0, 1.33, 0), "#ffcf52", True, "glow", ao=0)
+    return p
+
+
 def mushroom_house():
     """Hideout: round room, doorway 0.78 wide and 0.95 high, floor at y = 0.03."""
     p = Prop("mushroom-house")
@@ -504,7 +526,7 @@ def rug_cat():
 
 PROPS = {
     "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "wall-clock": wall_clock, "rug-cat": rug_cat,
-    "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern,
+    "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern, "xmas-tree": xmas_tree,
     "food-dry": food_dry, "food-wet": food_wet, "food-fish": food_fish, "food-spoiled": food_spoiled,
     "puddle": puddle, "hairball": hairball,
     "pet-bed": lambda: pet_bed("pet-bed", CORAL_LIGHT, CREAM, CORAL),

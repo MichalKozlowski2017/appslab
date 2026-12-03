@@ -8,3 +8,4 @@
 - **Meble, rzeczy do opieki i zabawki** (`public/models/home/`): modelowane w Blenderze skryptami z `tools/home/`, bez cudzych modeli. Szkice z Flux 2 służyły tylko za wzór.
 - **Ikony i miniatury do sklepiku** (`public/art/icons/`): rendery tych samych modeli.
 - **Noc, deszcz, zachód słońca i śnieg za oknem** (`public/art/garden-*.webp`): Flux 2 z `garden` jako wzorem, opisy w plikach `.json`.
+- **Muzyka w tle** (`public/sound/music-day.m4a`, `music-evening.m4a`): wygenerowana modelem ACE-Step 1.5 (licencja MIT, instrumentalna) na Legionie; prompty i seedy w plikach `.json` obok, surowe warianty w `assets-raw/kitten/music/`. Pętle i normalizacja w ffmpeg.

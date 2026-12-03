@@ -32,6 +32,16 @@ describe('kitten at home', () => {
     expect(kitten.done).toBe(id);
   });
 
+  it('comes back to the player after hiding in another room', () => {
+    const { kitten, run } = home();
+    kitten.follow('bath');
+    run(6);
+    kitten.hide(roomX('bedroom') + 0.9, 0.2, -1.6);
+    kitten.reveal(roomX('bedroom') + 0.5, -0.2);
+    run(14);
+    expect(kitten.room).toBe('bath');
+  });
+
   it('follows the player to another room', () => {
     const { kitten, run } = home();
     kitten.follow('bath');

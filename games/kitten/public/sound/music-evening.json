@@ -1,0 +1,24 @@
+{
+  "engine": "ACE-Step 1.5 turbo (ComfyUI workflow ace15, Legion), instrumental",
+  "license": "MIT",
+  "prompt": "gentle lullaby instrumental, music box and warm soft synth pad, very slow, sleepy, tender, no drums, no vocals, simple repeating melody, quiet and unobtrusive, cozy night",
+  "lyrics": "[Instrumental]",
+  "seed": 2204,
+  "requestedBpm": 68,
+  "requestedKey": "F major",
+  "sourceVariant": "evening-2204.flac",
+  "measuredTempoBpm": 68,
+  "loop": {
+    "sourceStartSec": 15,
+    "lengthSec": 42.353,
+    "crossfadeSec": 2,
+    "bars": "12 bars 4/4",
+    "loopStart": 0.005,
+    "loopEnd": 42.358,
+    "loopStartIfEditListIgnored": 0.0529,
+    "note": "Values refer to the decoded AAC buffer; content begins 0.005 s after buffer start when the decoder honors the edit list."
+  },
+  "loudnessLufs": -23,
+  "codec": "AAC-LC 96 kbps stereo 44.1 kHz (aac_at)",
+  "created": "2026-12-03T21:35:25.132Z"
+}
