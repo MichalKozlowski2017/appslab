@@ -304,7 +304,7 @@ export class Mind extends Walker {
         }
         this.turn(dt, near ? aim : clamp(Math.sign(side) * 1.1, -1.2, 1.2), 7);
         this.speed = damp(this.speed, near ? 0 : pace, 10, dt);
-        this.pos.x = this.inside(this.pos.x + Math.sign(side) * this.speed * dt, 0.1);
+        this.pos.x = this.inside(this.pos.x + Math.sign(side) * this.speed * dt, 0.25);
         this.pos.z = damp(this.pos.z, -0.1, 2, dt);
         if (near && toy.speed < 1.4 && this.time > 0.7) {
           this.wiggleFor = this.rng.range(0.55, 1.15);

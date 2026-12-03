@@ -30,6 +30,8 @@ export function choices(life: Life): WishId[] {
 /** Comes up with a wish when it is time. Never the same one twice in a row. */
 export function dream(life: Life, now: number, rng: Rng): WishId | null {
   const { wish } = life;
+  // The piece is gone, or it is too fat for it by now.
+  if (wish.id && !(wish.id in PLAYS) && !choices(life).includes(wish.id)) wish.id = null;
   if (wish.next > now + NEXT_AFTER[2]) wish.next = now;
   if (wish.id || now < wish.next || life.ill || life.vetUntil > now) return null;
   wish.id = rng.pick(choices(life).filter((id) => id !== wish.last));

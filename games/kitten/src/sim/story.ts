@@ -35,7 +35,7 @@ export interface Save {
 export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0, music: true, sounds: true };
 
 /** A day starts at 4 in the morning, so playing after midnight does not use up the next gift. */
-const DAWN = 4;
+export const DAWN = 4;
 const TRAIT = { play: 0.6, cuddle: -0.6, take: 0 } satisfies Record<Reaction, number>;
 const PRANK = 0.1;
 /** Opening the game again within a few minutes is the same visit. */

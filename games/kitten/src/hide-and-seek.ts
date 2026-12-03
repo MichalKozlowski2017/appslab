@@ -17,6 +17,8 @@ const HIDEOUTS: readonly Hideout[] = [
   { prop: 'wardrobe', room: 'bedroom', x: -1.08, y: 0.12, z: -1.56 },
   { prop: 'bed', room: 'bedroom', x: 0.9, y: -0.06, z: WALL_Z + 0.06 },
 ];
+/** The same place, after a prank. */
+const TORN: Partial<Record<PropId, PropId>> = { 'sofa-scratched': 'sofa', 'food-bag-torn': 'food-bag' };
 const DARK_SECONDS = 1.7;
 const HINT_EVERY = 8;
 
@@ -58,6 +60,7 @@ export class HideAndSeek {
   look(prop: PropId | null, seen: boolean): boolean {
     const { spot, world } = this;
     if (!spot || this.dark > 0) return false;
+    if (prop) prop = TORN[prop] ?? prop;
     if (seen || prop === spot.prop) {
       if (prop) world.flat.shake(prop);
       this.end(true);
@@ -75,11 +78,12 @@ export class HideAndSeek {
     const { spot, world } = this;
     if (!spot) return;
     const { mind, kitten, hearts, voice, hud, life, flat } = world;
+    const { hidden } = this;
     this.spot = null;
     flat.lit = true;
     hud.setOn('lamp', false);
     hud.setSearch(null);
-    mind.reveal(roomX(spot.room) + Math.max(-0.5, Math.min(0.5, spot.x)), -0.2);
+    if (hidden) mind.reveal(roomX(spot.room) + Math.max(-0.5, Math.min(0.5, spot.x)), -0.2);
     if (!found) return;
     exercise(life, EFFORT.hide);
     life.love = Math.min(1, life.love + 0.05);

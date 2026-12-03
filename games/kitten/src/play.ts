@@ -18,7 +18,7 @@ import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type Station
 import { cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
-import type { Reaction, Story } from './sim/story.ts';
+import { DAWN, type Reaction, type Story } from './sim/story.ts';
 import type { GiftId, Thing } from './sim/things.ts';
 import type { Pointer, Stage } from './stage.ts';
 import { Bathing, Brushing, Scooping } from './tools/care-tools.ts';
@@ -123,7 +123,8 @@ export class Play {
     this.save = save;
     const { rng } = stage;
     const mind = this.mind = new Resident(rng, (event) => this.react(event));
-    mind.wild = story.wild;
+    // No pranks before it has a name.
+    mind.wild = story.save.name ? story.wild : 0.3;
     mind.dish = FOOD_BOWL;
     this.hearts = new Hearts(rng);
     this.puffs = new Puffs(rng);
@@ -163,7 +164,10 @@ export class Play {
       this.hud.say(...pl.messes[mess]);
       this.voice.thud();
     };
-    this.care.onHome = () => this.story.today?.reaction === null && this.greet();
+    this.care.onHome = (news) => {
+      if (this.story.today?.reaction === null) this.greet(news[0]);
+      else this.hud.say(...news, 8);
+    };
     this.care.onFound = () => {
       this.tell(pl.found);
       this.puffs.spawn(this.kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
@@ -197,14 +201,20 @@ export class Play {
     const morning = this.dawn();
     this.save();
     // Right after the start, a gift that nobody has answered yet is brought again.
+    if (this.care.returning) return;
     if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet();
     else if (news.length) this.hud.say(...pl.messes[news[0]!]);
   }
 
   private dawn(): boolean {
     if (!this.story.visit(new Date())) return false;
-    if (this.story.yesterday) payday(this.world.life, Date.now() + this.story.save.skip * 86_400_000);
+    if (this.story.yesterday) this.pay();
     return true;
+  }
+
+  /** Pay comes with the new day of the story, not at midnight. */
+  private pay(): void {
+    payday(this.world.life, Date.now() + (this.story.save.skip * 24 - DAWN) * 3_600_000);
   }
 
   /** The game goes to the background. */
@@ -216,7 +226,7 @@ export class Play {
   skipNight(): void {
     this.story.save.skip++;
     if (this.story.dawn(new Date())) {
-      payday(this.world.life, Date.now() + this.story.save.skip * 86_400_000);
+      this.pay();
       this.greet();
     }
     this.save();
@@ -235,7 +245,7 @@ export class Play {
     this.save();
   }
 
-  private greet(): void {
+  private greet(news?: string): void {
     const { story, mind, hud } = this;
     if (this.care.away) return;
     const { gift } = story.today!;
@@ -249,7 +259,7 @@ export class Play {
     mind.arrive(this.toybox.get(gift));
     const { name } = story.save;
     const before = story.yesterday?.reaction;
-    hud.ask(pl.brings(name, gift), story.today!.stolenBack ? pl.stolenBack : before ? pl.remembers[before](name) : story.yesterday ? '' : pl.firstGift);
+    hud.ask(pl.brings(name, gift), news ?? (story.today!.stolenBack ? pl.stolenBack : before ? pl.remembers[before](name) : story.yesterday ? '' : pl.firstGift));
     this.refreshBasket();
   }
 
@@ -356,10 +366,10 @@ export class Play {
     if (!care.serve(food)) return;
     this.voice.pour();
     haptics.tap();
-    if (mind.mood !== 'sick' && willEat(world.life)) mind.fillBowl();
+    if (willEat(world.life)) mind.fillBowl();
     else {
       mind.food = 0;
-      this.tell(mind.mood === 'sick' ? pl.noAppetite : pl.fullBelly);
+      this.tell(pl.fullBelly);
     }
     this.save();
   }
@@ -383,6 +393,7 @@ export class Play {
     const { life } = world;
     const skill = life.tricks[trick] ?? 0;
     if (skill < 3 && !life.stock.treat) return this.tell(pl.noTreats);
+    if (skill < 3 && !willEat(life)) return this.tell(pl.fullBelly);
     if (!mind.perform(trick)) return mind.mood === 'happy' || mind.mood === 'content' ? this.tell(pl.occupied) : this.tellMood();
     this.voice.trill();
     haptics.success();
@@ -563,7 +574,8 @@ export class Play {
     world.life.buttons++;
     this.messes.sync(world.life.messes);
     this.puffs.spawn(wiping!.at, { color: '#ffd76a', count: 18, size: 0.018, up: 1.2, speed: 0.7, lasts: 1 });
-    this.wiping = null;
+    // This finger has done its work: lifting it is neither a tap nor a swipe.
+    this.wiping = this.start = this.finger = null;
     this.hud.carry(null);
     this.voice.pop();
     haptics.success();
@@ -584,7 +596,7 @@ export class Play {
     const over = thing.place === 'hand' && thing.id !== 'mug' && thing.id !== 'ball' && hud.inBasket(x, y);
     if (kind !== 'up') {
       const hit = this.kitten.hit(ray);
-      toybox.drag(ray, hit?.touch === 'head' && mind.activity !== 'walk');
+      toybox.drag(ray, hit?.touch === 'head' && mind.activity !== 'walk' && !this.care.away);
       // It holds on for a moment: tug of war.
       if (thing.place === 'mouth' && toybox.pull > 0.12 + mind.wild * 0.1) {
         mind.lose();

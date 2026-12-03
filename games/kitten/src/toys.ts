@@ -1,11 +1,12 @@
 import { approach, clamp, damp, type Rng, Spring } from '@appslab/core';
 import {
-  Color, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape,
+  Box3, Color, CylinderGeometry, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Shape,
   SphereGeometry, Vector2, Vector3,
 } from 'three';
 import { Flies } from './effects.ts';
 import { FOOD_BOWL } from './sim/home.ts';
 import type { Food } from './sim/life.ts';
+import { contact } from './surfaces.ts';
 
 const KIBBLES = 34;
 const POUR_SECONDS = 1.1;
@@ -36,6 +37,7 @@ export class Bowl {
       new MeshStandardMaterial({ color: '#5fb3a8', roughness: 0.35, side: 2 }),
     );
     dish.castShadow = dish.receiveShadow = true;
+    this.group.add(contact(new Box3().setFromObject(dish)));
     this.kibble = new InstancedMesh(new SphereGeometry(0.024, 10, 8), new MeshStandardMaterial({ roughness: 0.7 }), KIBBLES);
     this.kibble.castShadow = this.kibble.receiveShadow = true;
     this.kibble.frustumCulled = false;

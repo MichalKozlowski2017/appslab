@@ -18,7 +18,9 @@ const [save, flat, kitten] = await Promise.all([
 ]);
 save.life = reviveLife(save.life, Date.now());
 const story = new Story(save);
-const play = new Play(stage, kitten, flat, story, () => void store.save(save));
+/** The save was wiped: the farewell of this page must not write it again. */
+let over = false;
+const play = new Play(stage, kitten, flat, story, () => void (over || store.save(save)));
 const query = new URLSearchParams(location.search);
 if (query.has('diag') || import.meta.env.VITE_DIAG) showDiagnostics(stage);
 if (query.has('debug')) Object.assign(window, { play, kitten, story });
@@ -27,7 +29,10 @@ if (query.has('test') || import.meta.env.VITE_TEST) {
     morning: () => play.skipNight(),
     hours: (count) => play.skipHours(count),
     wild: (value) => play.setWild(value),
-    reset: () => void store.clear().then(() => location.reload()),
+    reset: () => {
+      over = true;
+      void store.clear().then(() => location.reload());
+    },
   });
 }
 stage.start();

@@ -36,7 +36,6 @@ export class Stage {
   readonly loop: Loop;
   onUpdate: (dt: number) => void = () => {};
   onPointer: (kind: PointerKind, pointer: Pointer) => void = () => {};
-  onResize: (view: View) => void = () => {};
   private readonly hook: PlaytestHook;
   private readonly screen = { width: 0, height: 0 };
   private activePointer: number | null = null;
@@ -85,7 +84,6 @@ export class Stage {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.onResize(this.view);
   }
 
   private listen(): void {

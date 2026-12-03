@@ -255,7 +255,7 @@ export class Resident extends Mind {
       return;
     }
     // The toy is in another room: it comes running first.
-    if (senses.toy && !senses.touch && this.ground === 0 && this.activity !== 'leap' && Math.abs(this.pos.x - this.base) > ROOM.x + 0.1) {
+    if (senses.toy && !senses.touch && this.ground === 0 && this.activity !== 'leap' && Math.abs(this.pos.x - this.base) > ROOM.x + 0.3) {
       this.drop();
       this.time += dt;
       this.moveTo(dt, { x: this.base, z: 0 }, RUN * 1.5);

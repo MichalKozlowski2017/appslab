@@ -40,10 +40,6 @@ export class Butterfly {
     this.group.visible = false;
   }
 
-  get here(): boolean {
-    return this.left > 0;
-  }
-
   come(base: number): void {
     this.base = base;
     this.left = STAYS;

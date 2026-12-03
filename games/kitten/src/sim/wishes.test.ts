@@ -39,3 +39,13 @@ test('a clock set back does not stop the wishes', () => {
   life.wish.next = START + 40 * 24 * HOUR;
   expect(dream(life, START, new Rng(1))).not.toBeNull();
 });
+
+test('a wish that became impossible makes room for another', () => {
+  const life = newLife(START);
+  life.decor.aquarium = 'aquarium';
+  life.wish.id = 'aquarium';
+  expect(dream(life, START, new Rng(1))).toBeNull();
+  life.decor.aquarium = 'piano';
+  expect(dream(life, START, new Rng(1))).not.toBeNull();
+  expect(life.wish.id).not.toBe('aquarium');
+});

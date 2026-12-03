@@ -50,6 +50,15 @@ describe('kitten at home', () => {
     expect(Math.abs(kitten.pos.x - roomX('bath'))).toBeLessThan(1.7);
   });
 
+  it('catches a toy at the edge of the screen as well as in the middle', () => {
+    const caught = (x: number) => {
+      const { events, run } = home(5);
+      run(60, { touch: null, stroke: 0, toy: { x, y: 0.03, z: 0.3, speed: 0.2, floor: true } });
+      return events.filter((e) => e === 'catch').length;
+    };
+    expect(caught(0.9)).toBeGreaterThan(caught(0) * 0.7);
+  });
+
   it('gives up a prank when the player leaves the room', () => {
     const { kitten, run } = home(3);
     kitten.wild = 0.9;

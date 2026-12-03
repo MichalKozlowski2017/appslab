@@ -60,7 +60,6 @@ export class Hud {
   private readonly inHand = element('div', 'in-hand');
   private carried: string | null = null;
   private hideNote = 0;
-  private hideNeeds = 0;
   private shrinkIn = 0;
   private hideBubble = 0;
   private cuddle: HTMLElement | null = null;
@@ -159,11 +158,6 @@ export class Hud {
     this.wish.dataset.icon = name ?? '';
     this.wish.replaceChildren(...(name ? [icon(name)] : []));
     this.wish.classList.toggle('low', name !== null);
-  }
-
-  showNeeds(seconds = 5): void {
-    this.hideNeeds = seconds;
-    this.status.classList.add('open');
   }
 
   /** The basket grows while something is dragged, and more so when it would fall in. */
@@ -270,7 +264,6 @@ export class Hud {
       }
     }
     if (this.shrinkIn > 0 && (this.shrinkIn -= dt) <= 0) this.note.classList.add('small');
-    if (this.hideNeeds > 0 && (this.hideNeeds -= dt) <= 0) this.status.classList.remove('open');
     if (this.hideBubble > 0 && (this.hideBubble -= dt) <= 0) this.bubble.classList.remove('shown');
   }
 }

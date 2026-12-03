@@ -109,7 +109,7 @@ export function newLife(now: number): Life {
 export function reviveLife(saved: Partial<Life> | null | undefined, now: number): Life {
   const life = { ...newLife(now), ...saved };
   if (!Number.isFinite(life.at) || life.at > now) life.at = now;
-  if (life.vetUntil > now + DAY) life.vetUntil = 0;
+  mendDates(life, now);
   return life;
 }
 
@@ -367,6 +367,8 @@ export function rewind(life: Life, hours: number): void {
   life.born -= hours * HOUR;
   if (life.vetUntil > 0) life.vetUntil -= hours * HOUR;
   if (life.ill) life.ill.dosed -= hours * HOUR;
+  life.cone -= hours * HOUR;
+  life.wish.next -= hours * HOUR;
 }
 
 /** It finds a button now and then, a few a day. */

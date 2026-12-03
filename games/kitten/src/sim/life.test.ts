@@ -198,6 +198,15 @@ describe('clock and pay', () => {
     expect(life.buttons).toBe(20);
   });
 
+  it('a save from a clock that was ahead is mended when it is read', () => {
+    const now = Date.UTC(2026, 5, 1);
+    const ahead = now + 7 * 86_400_000;
+    const saved = { ...newLife(ahead), cone: ahead, ill: { id: 'cold' as const, progress: 0, dosed: ahead } };
+    const life = reviveLife(JSON.parse(JSON.stringify(saved)), now);
+    expect(life.ill!.dosed).toBeLessThanOrEqual(now);
+    expect(life.cone).toBeLessThanOrEqual(now + 86_400_000);
+  });
+
   it('a clock that was a month ahead does not stop the pay', () => {
     const life = newLife(START);
     payday(life, START + 30 * 24 * HOUR);

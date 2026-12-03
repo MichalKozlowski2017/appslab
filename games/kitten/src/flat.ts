@@ -1,6 +1,6 @@
 import { damp, type Rng } from '@appslab/core';
 import {
-  AdditiveBlending, Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, type Material, Mesh,
+  Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, type Material, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PMREMGenerator, type Ray, type Scene, SphereGeometry, SRGBColorSpace, TextureLoader,
   Vector3, type WebGLRenderer,
 } from 'three';
@@ -14,9 +14,10 @@ import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { PITCH, type Placed, type PropId, PROPS, type RoomId, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
 import { skyAt, type View } from './sim/weather.ts';
-import { paintTexture } from './textures.ts';
+import { Sunlight } from './sunlight.ts';
+import { contact, corners, floor, glowing, type Ground, lamplight, rug, wall } from './surfaces.ts';
 
-interface Style { board: string; groove: string; floor: 'planks' | 'checks' | 'tiles'; tint: [number, number]; rug: string[] }
+interface Style extends Ground { board: string; groove: string; rug: string[] }
 
 const STYLES: Record<RoomId, Style> = {
   living: { board: '#fff5ea', groove: '#e8cdb4', floor: 'planks', tint: [29, 62], rug: ['#ea8577', '#f79d8e', '#fff6ea', '#ffc3b0', '#fff6ea'] },
@@ -44,9 +45,12 @@ export class Flat {
   private readonly sun = new DirectionalLight('#fff0d6', 2.1);
   private readonly sky = new HemisphereLight('#fffaf3', '#ffd9bd', 1.35);
   private readonly garden = new MeshBasicMaterial({ toneMapped: false });
-  private readonly patches: Object3D[] = [];
+  private readonly sunlight: Sunlight[] = [];
+  /** Ceiling lamps, only in the evening. */
+  private readonly glow = [glowing('#ffc27c'), glowing('#8a6340')] as const;
   private readonly gadgets: Gadgets;
   private readonly scene: Scene;
+  private readonly rng: Rng;
   private readonly rooms = new Map<RoomId, Group>();
   private readonly rugs = new Map<RoomId, Group>();
   private readonly papers = new Map<RoomId, { id: WallId; parts: Object3D }>();
@@ -66,10 +70,16 @@ export class Flat {
 
   private constructor(scene: Scene, renderer: WebGLRenderer, rng: Rng) {
     this.scene = scene;
+    this.rng = rng;
     this.gadgets = new Gadgets(scene);
-    const pmrem = new PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    const surround = () => {
+      const pmrem = new PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    };
+    surround();
+    // Three.js brings back everything but this after the phone took the graphics card away.
+    renderer.domElement.addEventListener('webglcontextrestored', surround);
     const { sun } = this;
     sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536);
@@ -83,7 +93,7 @@ export class Flat {
       group.position.x = roomX(room);
       const carpet = rug(style.rug, room === 'living' ? 1.28 : 1.02);
       this.rugs.set(room, carpet);
-      group.add(floor(style, rng), panelling(style), carpet);
+      group.add(floor(style, rng), corners(), lamplight(...this.glow), panelling(style), carpet);
       this.rooms.set(room, group);
       this.paper(room, DEFAULT_WALL[room]);
       scene.add(group);
@@ -104,10 +114,10 @@ export class Flat {
   private addWindow(room: RoomId, x: number, cloth: string): void {
     const view = windowView(this.garden, cloth);
     view.position.set(roomX(room) + x, 2.06, WALL_Z + 0.01);
-    const patch = sunPatch();
-    patch.position.x = roomX(room) + 0.1;
-    this.patches.push(patch);
-    this.scene.add(view, patch);
+    const light = new Sunlight(this.rng, x);
+    light.group.position.x = roomX(room);
+    this.sunlight.push(light);
+    this.scene.add(view, light.group);
   }
 
   private async furnish(): Promise<void> {
@@ -120,13 +130,15 @@ export class Flat {
     // Another piece was chosen while this one was loading.
     if ((this.worn.get(placed.id) ?? placed.id) !== file) return discard(model);
     const { turn = placed.turn, scale = 1, x = 0, z = 0 } = FIT[file] ?? {};
-    model.position.set(roomX(placed.room) + placed.x + x, placed.y, placed.z + z);
-    model.rotation.y = turn;
-    model.scale.setScalar(scale);
     model.traverse((o) => {
       if ((o as Mesh).isMesh) o.castShadow = o.receiveShadow = true;
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });
     });
+    const box = new Box3().setFromObject(model);
+    if (placed.y < 0.1) model.add(contact(box));
+    model.position.set(roomX(placed.room) + placed.x + x, placed.y, placed.z + z);
+    model.rotation.y = turn;
+    model.scale.setScalar(scale);
     const before = this.props.get(placed.id)?.model;
     if (before) {
       model.visible = before.visible;
@@ -135,7 +147,7 @@ export class Flat {
     this.gadgets.add(placed.id, model);
     this.scene.add(model);
     model.updateMatrixWorld(true);
-    this.props.set(placed.id, { placed, model, box: new Box3().setFromObject(model) });
+    this.props.set(placed.id, { placed, model, box: box.applyMatrix4(model.matrixWorld) });
   }
 
   /** Puts up what the player has chosen in the shop. */
@@ -166,8 +178,7 @@ export class Flat {
     if (before?.id === id) return;
     if (before) discard(before.parts);
     const parts = new Group();
-    const [base, stripe] = WALLS[id];
-    parts.add(wall(base, stripe), partition(STYLES[room], stripe));
+    parts.add(wall(id), partition(STYLES[room], WALLS[id][1]));
     this.rooms.get(room)!.add(parts);
     this.papers.set(room, { id, parts });
   }
@@ -214,6 +225,7 @@ export class Flat {
       model.rotation.z = left > 0 ? Math.sin(this.shaken.time * 34) * 0.035 * left : 0;
       if (left <= 0) this.shaken = null;
     }
+    for (const light of this.sunlight) light.update(dt);
     this.open = damp(this.open, this.ajar, 6, dt);
     for (const { part, way } of this.doors) part.rotation.y = way * this.open * 1.7;
     this.dim = damp(this.dim, this.lights, 3, dt);
@@ -266,12 +278,13 @@ export class Flat {
   private shine(): void {
     const { day, dim } = this;
     const mix = (night: string, light: string) => new Color(night).lerp(new Color(light), day);
-    this.sun.color.copy(mix('#ffc27a', '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
-    this.sun.intensity = (1.35 + 0.75 * day) * dim;
-    this.sky.color.copy(mix('#ffd6b0', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
-    this.sky.intensity = (0.95 + 0.4 * day) * (0.35 + 0.65 * dim);
+    this.sun.color.copy(mix('#ffd39a', '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
+    this.sun.intensity = (1.35 + 1.15 * day) * dim;
+    this.sky.color.copy(mix('#ffe6d0', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
+    this.sky.intensity = (1 + 0.05 * day) * (0.35 + 0.65 * dim);
     this.scene.environmentIntensity = (0.24 + 0.14 * day) * dim;
-    for (const patch of this.patches) patch.visible = day > 0.5 && this.view === 'garden';
+    this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.42;
+    for (const { group } of this.sunlight) group.visible = day > 0.5 && this.view === 'garden';
   }
 }
 
@@ -282,49 +295,6 @@ function standIn({ size: [w, h, d], room }: Placed): Object3D {
   block.position.y = h / 2;
   group.add(block);
   return group;
-}
-
-function floor({ floor: kind, tint: [hue, sat] }: Style, rng: Rng): Mesh {
-  const map = paintTexture(512, (ctx) => {
-    const tiles = kind === 'planks' ? 6 : kind === 'checks' ? 4 : 8;
-    const size = 512 / tiles;
-    for (let row = 0; row < tiles; row++) {
-      if (kind === 'planks') {
-        ctx.fillStyle = `hsl(${rng.range(hue - 2, hue + 2)} ${sat}% ${rng.range(70, 74)}%)`;
-        ctx.fillRect(0, row * size, 512, size);
-        ctx.fillStyle = 'rgb(150 90 50 / 0.3)';
-        ctx.fillRect(0, row * size, 512, 3);
-        ctx.fillRect(rng.range(0, 512), row * size, 3, size);
-        continue;
-      }
-      for (let col = 0; col < tiles; col++) {
-        const dark = (row + col) % 2 === 0;
-        ctx.fillStyle = kind === 'checks' ? (dark ? `hsl(${hue} ${sat}% 76%)` : '#fff8ec') : `hsl(${hue} ${sat}% ${rng.range(86, 91)}%)`;
-        ctx.fillRect(col * size, row * size, size, size);
-        ctx.strokeStyle = 'rgb(110 130 130 / 0.22)';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(col * size, row * size, size, size);
-      }
-    }
-  }, [PITCH / 3, 2.4]);
-  const mesh = new Mesh(new PlaneGeometry(PITCH, 7.2), new MeshStandardMaterial({ map, roughness: kind === 'planks' ? 0.6 : 0.42 }));
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.z = WALL_Z + 3.6;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function wall(base: string, stripe: string): Mesh {
-  const stripes = paintTexture(128, (ctx) => {
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = stripe;
-    ctx.fillRect(0, 0, 64, 128);
-  }, [6, 1]);
-  const back = new Mesh(new PlaneGeometry(PITCH, 7), new MeshStandardMaterial({ map: stripes, roughness: 1 }));
-  back.position.set(0, 3.5, WALL_Z);
-  back.receiveShadow = true;
-  return back;
 }
 
 function panelling(style: Style): Group {
@@ -356,36 +326,6 @@ function partition(style: Style, color: string): Group {
   post.position.set(-PITCH / 2, 3.5, WALL_Z + depth);
   for (const part of [slab, post]) part.castShadow = part.receiveShadow = true;
   group.add(slab, post);
-  return group;
-}
-
-function rug(colors: string[], radius: number): Group {
-  const group = new Group();
-  [1, 0.94, 0.8, 0.48].forEach((share, i) => {
-    const ring = new Mesh(new CircleGeometry(radius * share, 64), matte(colors[i + 1]!, 1));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.021 + i * 0.002;
-    ring.receiveShadow = true;
-    group.add(ring);
-  });
-  const edge = new Mesh(new CylinderGeometry(radius, radius + 0.02, 0.02, 64), matte(colors[0]!, 1));
-  edge.position.y = 0.01;
-  group.add(edge);
-  return group;
-}
-
-/** Light of the window lying on the floor. */
-function sunPatch(): Group {
-  const group = new Group();
-  const glow = new MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.11, blending: AdditiveBlending, depthWrite: false });
-  for (const [x, z] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
-    const pane = new Mesh(new PlaneGeometry(0.4, 0.52), glow);
-    pane.rotation.x = -Math.PI / 2;
-    pane.position.set(x * 0.45, 0, z * 0.58);
-    group.add(pane);
-  }
-  group.position.set(0, 0.031, 0.1);
-  group.rotation.y = 0.35;
   return group;
 }
 

@@ -36,7 +36,7 @@ export const pl = {
   },
   tips: {
     living: ['Salon', 'Dotknij mebla, a kotek tam pójdzie.'],
-    kitchen: ['Kuchnia', 'Za mało karmy złości, za dużo tuczy.'],
+    kitchen: ['Kuchnia', 'Za mało karmy i kotek się złości, za dużo i tyje.'],
     bath: ['Łazienka', 'Kuweta, kąpiel i apteczka. Sprzątaj, zanim kotek poszuka doniczki.'],
     bedroom: ['Sypialnia', 'Zgaś lampę, gdy oczy same się zamykają.'],
   } satisfies Record<RoomId, Pair>,
@@ -73,7 +73,6 @@ export const pl = {
     fish: ['Ryba', 'Syci i prawie nie tuczy'],
     treat: ['Przysmak', 'Na zgodę i do sztuczek, tuczy'],
   } satisfies Record<Food, Pair>,
-  noAppetite: ['Nie ma apetytu', 'Najpierw zdrowie. Karma poczeka w misce.'] as Pair,
   fullBelly: ['Brzuszek pełny', 'Karma poczeka w misce.'] as Pair,
   noTreats: ['Nie ma przysmaków', 'Kupisz je w sklepie za guziki.'] as Pair,
   trickNames: { paw: 'Daj łapę', spin: 'Obrót', jump: 'Hop!' } satisfies Record<TrickId, string>,

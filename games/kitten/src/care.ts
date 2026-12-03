@@ -56,7 +56,7 @@ export class Care {
   onSoiled: (mess: Mess) => void = () => {};
   onFound: () => void = () => {};
   /** The vet has brought it back. */
-  onHome: () => void = () => {};
+  onHome: (news: [string, string]) => void = () => {};
 
   constructor(world: World, bowl: Bowl, litter: Litter, messes: Messes) {
     this.world = world;
@@ -80,6 +80,11 @@ export class Care {
     return this.world.life.vetUntil > Date.now();
   }
 
+  /** Out of the vet's hands, about to come in. */
+  get returning(): boolean {
+    return this.gone && !this.away;
+  }
+
   private get stale(): boolean {
     const { amount, age, kind } = this.world.life.bowl;
     return amount > 0.02 && age > FOODS[kind].spoils;
@@ -97,7 +102,7 @@ export class Care {
     const eaten = foodBefore - mind.food;
     if (eaten > 0 && mind.activity !== 'walk') bite(life, mind.food === 0 ? life.bowl.amount : eaten);
     this.tick += dt;
-    this.dreamIn -= dt;
+    if (this.world.name) this.dreamIn -= dt;
     if (this.tick > 1) {
       this.tick = 0;
       pass(life, Date.now(), false);
@@ -197,9 +202,8 @@ export class Care {
     if (away && !this.gone) mind.drop();
     if (away && (!this.gone || hud.quiet)) hud.say(...pl.atVet(name, Math.ceil((life.vetUntil - Date.now()) / 3_600_000)), 3600);
     if (!away && this.gone) {
-      hud.say(...pl.backHome(name), 8);
       mind.reveal(mind.base, 0);
-      this.onHome();
+      this.onHome(pl.backHome(name));
     }
     this.gone = away;
     if (this.stale && !this.warned && hud.viewed === 'kitchen' && hud.quiet) hud.say(...pl.stale, 5);
