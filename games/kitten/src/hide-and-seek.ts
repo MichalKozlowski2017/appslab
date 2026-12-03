@@ -9,7 +9,7 @@ interface Hideout { prop: PropId; room: RoomId; x: number; y: number; z: number 
 /** Only the ears stick out, if anything. */
 const HIDEOUTS: readonly Hideout[] = [
   { prop: 'sofa', room: 'living', x: -0.95, y: 0.2, z: WALL_Z - 0.1 },
-  { prop: 'carton', room: 'living', x: -1.1, y: -0.2, z: -0.74 },
+  { prop: 'carton', room: 'living', x: -1.14, y: -0.2, z: -0.76 },
   { prop: 'counter', room: 'kitchen', x: 0.5, y: 0.04, z: WALL_Z - 0.14 },
   { prop: 'food-bag', room: 'kitchen', x: 1.22, y: -0.16, z: -1.72 },
   { prop: 'bathtub', room: 'bath', x: -0.72, y: -0.12, z: -1.5 },

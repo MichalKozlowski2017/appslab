@@ -70,8 +70,8 @@ const BORED_AFTER = 9;
 /** A kitten that slipped away cannot be caught again at once. */
 const SLIP_SECONDS = 0.9;
 const REACH = 0.36;
-const TABLE_FOOT: Spot = { x: 0.42, z: -0.3 };
-const TABLE_SEAT: Spot = { x: 0.74, z: -0.98 };
+const TABLE_FOOT: Spot = { x: 0.5, z: -0.35 };
+const TABLE_SEAT: Spot = { x: TABLE.x + 0.2, z: TABLE.z - 0.04 };
 /** Moments at which the mug gets a push, with a look at the player before each of them. */
 const SHOVES = [1.5, 3.1, 4.6];
 

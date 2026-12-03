@@ -2,6 +2,9 @@ import { angleDelta, clamp, damp } from '@appslab/core';
 
 export interface Spot { x: number; z: number }
 
+/** Further back than this stands the furniture. */
+const AISLE = -0.66;
+
 interface Jump extends Spot { fromX: number; fromY: number; fromZ: number; toY: number; height: number; duration: number }
 
 /** A body that walks, turns and jumps. */
@@ -14,12 +17,20 @@ export class Walker {
   ground = 0;
   private jump: Jump = { x: 0, z: 0, fromX: 0, fromY: 0, fromZ: 0, toY: 0, height: 0, duration: 1 };
 
+  /** Between pieces of furniture it goes straight in and straight out. */
+  private way(to: Spot): Spot {
+    const from = this.pos;
+    if (Math.min(from.z, to.z) > AISLE || Math.abs(to.x - from.x) < 0.12) return to;
+    return { x: from.z < AISLE ? from.x : to.x, z: AISLE + 0.1 };
+  }
+
   /** Walks towards a spot. True when it is there. */
   protected moveTo(dt: number, spot: Spot, pace: number, near = 0.03): boolean {
-    const dx = spot.x - this.pos.x;
-    const dz = spot.z - this.pos.z;
-    const gap = Math.hypot(dx, dz);
-    if (gap < near) return true;
+    if (Math.hypot(spot.x - this.pos.x, spot.z - this.pos.z) < near) return true;
+    const next = this.way(spot);
+    const dx = next.x - this.pos.x;
+    const dz = next.z - this.pos.z;
+    const gap = Math.max(0.001, Math.hypot(dx, dz));
     // On the way to another room it runs.
     if (gap > 1.3) pace = Math.max(pace, 2.4);
     const off = this.turn(dt, Math.atan2(dx, dz), 8);

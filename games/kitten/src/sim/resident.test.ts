@@ -1,6 +1,6 @@
 import { Rng } from '@appslab/core';
 import { describe, expect, it } from 'vitest';
-import { roomX, STATIONS } from './home.ts';
+import { PROPS, roomX, STATIONS, TABLE } from './home.ts';
 import type { MindEvent, Senses } from './mind.ts';
 import { Resident } from './resident.ts';
 import { MUG_HOME, type Thing } from './things.ts';
@@ -31,6 +31,32 @@ describe('kitten at home', () => {
     expect(used).toBe(true);
     expect(kitten.ground).toBe(0);
     expect(kitten.done).toBe(id);
+  });
+
+  it('walks around the furniture, not through it', () => {
+    const low = new Set(['rug-cat', 'bowl-water', 'feeder', 'litter-box', 'pet-bed']);
+    const solid = [
+      ...PROPS.filter((p) => p.y < 0.3 && !low.has(p.id) && !p.id.startsWith('plant') && !p.id.endsWith('-torn')).map((p) => ({ id: p.id as string, x: roomX(p.room) + p.x, z: p.z, w: p.size[0] / 2, d: p.size[2] / 2 })),
+      { id: 'table', x: TABLE.x, z: TABLE.z, w: TABLE.width / 2, d: TABLE.depth / 2 },
+    ];
+    for (const { id, room } of STATIONS) {
+      for (let seed = 1; seed < 5; seed++) {
+        const { kitten, run } = home(seed);
+        kitten.follow(room);
+        run(5);
+        Object.assign(kitten.pos, { x: roomX(room) + (seed - 2.5) * 0.5, z: 0.1 });
+        kitten.goUse(id, 2);
+        for (let i = 0; i < 60 * 12; i++) {
+          kitten.update(1 / 60, nothing);
+          if (kitten.pos.y > 0.01) continue;
+          for (const p of solid) {
+            // The middle of its body never gets more than a little into the box around a thing.
+            const deep = Math.min(p.w - Math.abs(kitten.pos.x - p.x), p.d - Math.abs(kitten.pos.z - p.z));
+            expect(deep, `${id}: ${p.id}`).toBeLessThan(0.08);
+          }
+        }
+      }
+    }
   });
 
   it('comes back to the player after hiding in another room', () => {

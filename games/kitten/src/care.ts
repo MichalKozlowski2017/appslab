@@ -8,7 +8,7 @@ import { WISH_ICONS } from './menus.ts';
 import { dream } from './sim/wishes.ts';
 import type { Messes } from './messes.ts';
 import { COLLARS, type CollarId, type HatId } from './sim/decor.ts';
-import { chore } from './sim/garden.ts';
+import { ripe, thirsty } from './sim/garden.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
 import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
 import { type IllnessId, sign } from './sim/health.ts';
@@ -207,7 +207,7 @@ export class Care {
       bath: life.litter >= LITTER_FULL - 1 || life.ill !== null || life.dirt > 0.6,
       living: life.fun < 0.28,
       bedroom: life.tired > 0.8,
-      balcony: ['pick', 'water'].includes(chore(life.garden)!),
+      balcony: life.garden.some((pot) => ripe(pot) || thirsty(pot)),
     };
     for (const room of ROOMS) hud.setCall(room, calls[room] || this.messes.in(room));
   }

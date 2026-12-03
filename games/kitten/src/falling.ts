@@ -54,11 +54,12 @@ export class Precipitation {
     const { speed, sway } = LOOKS[this.kind];
     const { half } = this;
     const at = this.points.geometry.getAttribute('position');
-    this.home.forEach(([x, y, pace, phase], i) => {
+    let spot = 0;
+    for (const [x, y, pace, phase] of this.home) {
       const fallen = (y + this.time * speed * pace) % (half.y * 2);
-      const side = Math.sin(this.time * 0.9 + phase) * sway;
-      this.windows.forEach(([wx, wy, wz], w) => at.setXYZ(i * this.windows.length + w, wx + Math.max(-half.x, Math.min(half.x, x + side)), wy + half.y - fallen, wz));
-    });
+      const side = Math.max(-half.x, Math.min(half.x, x + Math.sin(this.time * 0.9 + phase) * sway));
+      for (const [wx, wy, wz] of this.windows) at.setXYZ(spot++, wx + side, wy + half.y - fallen, wz);
+    }
     at.needsUpdate = true;
   }
 }

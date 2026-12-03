@@ -96,7 +96,7 @@ export const pl = {
     grass: ['Chrup, chrup!', 'Futro od razu gładsze.'], catnip: ['Kocimiętka!', 'Teraz nic innego się nie liczy.'], sunflower: ['Słonecznik!', 'Z pestek są trzy przysmaki.'],
   } satisfies Record<PlantId, Pair>,
   watered: ['Podlane', 'Rośliny mają wodę na cały dzień.'] as Pair,
-  growing: (hours: number): Pair => ['Rośnie!', hours < 1 ? 'Już prawie gotowe.' : `Następny zbiór za ${hours} godz.`],
+  growing: ({ hours, dries }: { hours: number; dries: boolean }): Pair => ['Rośnie!', hours < 1 ? 'Już prawie gotowe.' : `Następny zbiór za ${Math.ceil(hours)} godz.${dries ? ' Po drodze trzeba podlać.' : ''}`],
   newSticker: (title: string) => `Naklejka: ${title}`,
   sticker: {
     gift: ['Pierwszy podarunek', 'Odpowiedz na prezent kotka'],

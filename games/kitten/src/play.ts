@@ -499,7 +499,7 @@ export class Play {
     const pots = life.garden;
     const next = chore(pots);
     if (next === 'sow') return this.menus.seeds();
-    if (!next) return this.tell(pl.growing(Math.ceil(wait(pots))));
+    if (!next) return this.tell(pl.growing(wait(pots)));
     if (next === 'water') {
       water(pots);
       garden.pour();

@@ -45,7 +45,7 @@ export interface Thing {
   vz: number;
 }
 
-export const MUG_HOME = { x: 0.31, y: TABLE.top + 0.08, z: -0.84 };
+export const MUG_HOME = { x: TABLE.x - 0.1, y: TABLE.top + 0.08, z: TABLE.z + 0.13 };
 
 /** Thrown things stay where the player can see and reach them. */
 const YARD = { x: 0.52, back: -0.5, front: 0.55 };

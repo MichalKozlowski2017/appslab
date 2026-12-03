@@ -195,6 +195,8 @@ describe('clock and pay', () => {
     expect(payday(life, START)).toBe(0);
     expect(payday(life, START - 2 * 24 * HOUR)).toBe(0);
     expect(payday(life, START + 24 * HOUR)).toBe(10);
+    expect(payday(life, START)).toBe(0);
+    expect(payday(life, START + 24 * HOUR)).toBe(0);
     expect(life.buttons).toBe(20);
   });
 

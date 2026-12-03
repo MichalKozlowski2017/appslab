@@ -27,6 +27,8 @@ export class Bubbles implements Tool {
   private blowing = false;
   private nextIn = 0;
   private prey: Bubble | null = null;
+  /** Where it caught the last one, until it lets go. */
+  private caught: ToySense | null = null;
   private time = 0;
 
   constructor(world: World) {
@@ -60,6 +62,7 @@ export class Bubbles implements Tool {
       this.nextIn = EVERY;
       this.blow();
     }
+    this.bubbles = this.bubbles.filter((b) => b.age < Infinity);
     for (const b of this.bubbles) {
       b.age += dt;
       b.at.x += (b.drift + Math.sin(this.time * 1.3 + b.phase) * 0.12) * dt;
@@ -68,13 +71,16 @@ export class Bubbles implements Tool {
       if (b.age > b.lasts || b.at.y < b.size) this.pop(b, true);
     }
     this.bubbles = this.bubbles.filter((b) => b.age < Infinity);
-    if (mind.holding && this.prey) {
-      mind.holding = false;
+    if (mind.holding && this.prey && !this.caught) {
+      const { at } = this.prey;
+      this.caught = { x: at.x, y: at.y, z: TOY_Z, speed: 0.5 };
       this.pop(this.prey);
-      this.bubbles = this.bubbles.filter((b) => b.age < Infinity);
+      this.bubbles = this.bubbles.filter((b) => b !== this.prey);
       this.prey = null;
     }
     this.draw();
+    if (!mind.holding) this.caught = null;
+    if (this.caught) return this.caught;
     if (!this.prey || !this.bubbles.includes(this.prey)) {
       this.prey = this.bubbles.reduce<Bubble | null>((best, b) => (b.at.y < 1.25 && (!best || Math.abs(b.at.x - mind.pos.x) < Math.abs(best.at.x - mind.pos.x)) ? b : best), null);
     }

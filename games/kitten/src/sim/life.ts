@@ -414,11 +414,14 @@ export function find(life: Life): boolean {
 
 /** Morning: buttons for a day in balance. */
 export function payday(life: Life, now: number = Date.now()): number {
-  const d = new Date(now);
-  const day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  // The clock was set back: pays again from tomorrow.
-  life.paid = Math.min(life.paid, day);
-  if (day === life.paid) return 0;
+  const key = (at: number) => {
+    const d = new Date(at);
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  };
+  const day = key(now);
+  // The clock was far ahead: pays again from tomorrow. A day there and back pays nothing.
+  if (life.paid > key(now + 7 * DAY)) life.paid = day;
+  if (day <= life.paid) return 0;
   life.paid = day;
   life.found = 0;
   const pay = 3 + Math.round((life.good / 24) * 7);

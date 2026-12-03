@@ -179,7 +179,7 @@ describe('kitten and its things', () => {
           mind.chase(thing);
         }
         live(3, senses);
-        expect(Math.abs(mind.pos.x)).toBeLessThan(TABLE.x + 0.2);
+        expect(Math.abs(mind.pos.x)).toBeLessThan(TABLE.x + 0.21);
         expect(mind.pos.y).toBeGreaterThanOrEqual(0);
         expect(things.filter((t) => t.place === 'mouth')).toEqual(mind.mouth ? [mind.mouth] : []);
       }

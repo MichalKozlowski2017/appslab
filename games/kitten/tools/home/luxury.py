@@ -97,8 +97,8 @@ def cat_tree_blossom():
             n += 1
             place = lambda s: s.turn(x=-math.degrees(math.asin(max(-1, min(1, up)))) * 0.8, y=math.degrees(math.atan2(nx, nz + 1e-3))).move(x + nx * r, y + up * r * 0.9, z + nz * r * 0.8)
             for q in range(5):
-                p.add(place(egg(size * 0.5, size * 0.62, size * 0.2, 5, 3).move(0, size * 0.62, 0).turn(z=q * 72)), "#fff4f8", crease=180, ao=0)
-            p.add(place(egg(size * 0.34, size * 0.34, size * 0.3, 5, 3)), HONEY, crease=180, ao=0)
+                p.add(place(egg(size * 0.5, size * 0.62, size * 0.2, 5, 2).move(0, size * 0.62, 0).turn(z=q * 72)), "#fff4f8", crease=180, ao=0)
+            p.add(place(egg(size * 0.34, size * 0.34, size * 0.3, 5, 2)), HONEY, crease=180, ao=0)
     # Two cherries on a string.
     px, py, pz = 0.36, 1.0, 0.17
     p.pivot("pompom", px, py, pz)

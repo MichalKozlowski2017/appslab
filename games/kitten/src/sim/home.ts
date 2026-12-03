@@ -12,7 +12,7 @@ export const roomX = (room: RoomId): number => (ROOMS.indexOf(room) - 2) * PITCH
 export const roomAt = (x: number): RoomId => ROOMS[Math.min(ROOMS.length - 1, Math.max(0, Math.round(x / PITCH) + 2))]!;
 export const WALL_Z = -1.9;
 /** The low table in the living room, where the kitten must not be. */
-export const TABLE = { x: 0.64, z: -0.98, width: 1.02, depth: 0.5, top: 0.3 };
+export const TABLE = { x: 0.99, z: -0.98, width: 0.78, depth: 0.48, top: 0.3 };
 
 export type PropId =
   | 'sofa' | 'plant' | 'plant-dug' | 'aquarium' | 'sofa-scratched' | 'cat-tree' | 'carton' | 'bookshelf' | 'lamp'
@@ -31,11 +31,11 @@ export const PROPS: readonly Placed[] = [
   prop('sofa', 'living', -0.62, -1.46, [1.5, 0.85, 0.72]),
   prop('sofa-scratched', 'living', -0.62, -1.46, [1.5, 0.85, 0.72]),
   prop('cat-tree', 'living', 1.15, -1.5, [0.95, 2.1, 0.62]),
-  prop('carton', 'living', -1.12, -0.6, [0.78, 0.42, 0.62], 0, 0.25),
+  prop('carton', 'living', -1.16, -0.62, [0.78, 0.42, 0.62], 0, 0.25),
   prop('plant', 'living', -1.42, -1.02, [0.89, 1.15, 0.9]),
   prop('plant-dug', 'living', -1.42, -1.02, [0.94, 1.15, 1.37]),
   prop('lamp', 'living', 0.36, -1.66, [0.44, 1.2, 0.43]),
-  prop('aquarium', 'living', 1.34, -0.5, [0.6, 0.75, 0.6]),
+  prop('aquarium', 'living', 1.36, -0.42, [0.6, 0.75, 0.6]),
   prop('garland', 'living', 0, WALL_Z + 0.26, [3.3, 0.44, 0.06], 2.62),
   prop('fridge', 'kitchen', -1.18, -1.55, [0.8, 1.8, 0.6]),
   prop('counter', 'kitchen', 0.12, -1.56, [1.7, 0.8, 0.6]),
@@ -59,7 +59,7 @@ export const PROPS: readonly Placed[] = [
   prop('nightstand', 'bedroom', 1.56, -1.62, [0.5, 0.75, 0.42]),
   prop('window-seat', 'bedroom', 0.72, WALL_Z + 0.02, [0.8, 0.71, 0.66], 1.24),
   prop('pet-bed', 'bedroom', -1.0, -0.52, [0.88, 0.37, 0.87]),
-  prop('tunnel', 'bedroom', 0.15, -0.28, [1, 0.45, 0.45]),
+  prop('tunnel', 'bedroom', 0.42, -0.6, [1, 0.45, 0.45], 0, 0.45),
   prop('rug-cat', 'bedroom', 0.05, 0.1, [1.47, 0.02, 1.18], 0.03),
   prop('robot', 'bedroom', 1.1, -0.45, [0.56, 0.13, 0.56]),
   prop('railing', 'balcony', 0, WALL_Z + 0.1, [3.26, 1.02, 0.31]),
@@ -107,13 +107,13 @@ const station = (id: StationId, room: RoomId, why: Station['why'], at: [number, 
 
 export const STATIONS: readonly Station[] = [
   station('sofa', 'living', 'nap', [-0.6, 0.4, -1.3], [-0.4, -0.62], 0.2, ['knead', 'loaf', 'sleep'], 14),
-  station('sofa-side', 'living', 'naughty', [0.2, 0, -0.98], [0.2, -0.98], -2.2, ['scratch'], 5),
+  station('sofa-side', 'living', 'naughty', [0.4, 0, -1.16], [0.4, -1.16], -1.75, ['scratch'], 5),
   station('tree-low', 'living', 'fun', [0.9, 0.55, -1.48], [0.3, -0.62], 0.1, ['sit', 'loaf'], 6),
   station('tree-mid', 'living', 'fun', [1.37, 1.1, -1.48], [0.3, -0.62], -0.4, ['sit', 'lick'], 6, { via: 'tree-low' }),
   station('tree-top', 'living', 'nap', [1.0, 1.7, -1.48], [0.3, -0.62], 0, ['sit', 'loaf', 'sleep'], 14, { via: 'tree-mid' }),
-  station('post', 'living', 'fun', [0.58, 0, -1.02], [0.58, -0.98], 2.4, ['scratch'], 4.5),
-  station('carton', 'living', 'fun', [-1.1, 0.04, -0.74], [-0.45, -0.35], 0.35, ['loaf', 'sit'], 10, { tight: true }),
-  station('table', 'living', 'fun', [TABLE.x + 0.12, TABLE.top, TABLE.z], [0.42, -0.3], 0, ['sit', 'lick'], 5),
+  station('post', 'living', 'fun', [0.38, 0, -1.2], [0.38, -1.2], 1.95, ['scratch'], 4.5),
+  station('carton', 'living', 'fun', [-1.14, 0.04, -0.76], [-0.5, -0.32], 0.35, ['loaf', 'sit'], 10, { tight: true }),
+  station('table', 'living', 'fun', [TABLE.x + 0.15, TABLE.top, TABLE.z], [0.5, -0.35], 0, ['sit', 'lick'], 5),
   station('aquarium', 'living', 'fun', [0.92, 0, -0.42], [0.92, -0.4], 1.5, ['watch'], 9, { needs: 'aquarium' }),
   station('piano', 'living', 'fun', [1.2, 0.43, -0.42], [0.75, -0.25], -0.9, ['knead'], 9, { needs: 'piano' }),
   station('water', 'kitchen', 'drink', [0.42, 0, 0.06], [0.42, 0.06], 0, ['drink'], 4.5),
@@ -127,12 +127,12 @@ export const STATIONS: readonly Station[] = [
   station('paper', 'bath', 'naughty', [0.7, 0.85, -1.52], [0.3, -0.7], 2.8, ['scratch'], 4, { via: 'washer-top' }),
   station('cat-shelf', 'bath', 'nap', [-0.42, 1.35, -1.68], [0.3, -0.7], 0.1, ['loaf', 'sleep'], 14, { via: 'washer-top', needs: 'cat-shelf' }),
   station('tub', 'bath', 'bath', [-0.72, 0.17, -1.5], [-0.4, -0.62], 0.1, ['sit'], 30),
-  station('bed', 'bedroom', 'nap', [0.3, 0.47, -1.15], [0.2, -0.4], 0.1, ['knead', 'loaf', 'sleep'], 16),
-  station('window-seat', 'bedroom', 'fun', [0.72, 1.3, -1.4], [0.2, -0.4], 2.75, ['watch', 'loaf'], 18, { via: 'bed', needs: 'window-seat' }),
+  station('bed', 'bedroom', 'nap', [0.3, 0.47, -1.15], [-0.36, -0.42], 0.1, ['knead', 'loaf', 'sleep'], 16),
+  station('window-seat', 'bedroom', 'fun', [0.72, 1.3, -1.4], [-0.36, -0.42], 2.75, ['watch', 'loaf'], 18, { via: 'bed', needs: 'window-seat' }),
   station('wardrobe', 'bedroom', 'fun', [-1.06, 0.12, -1.42], [-0.7, -0.6], 0.2, ['sit', 'loaf'], 9, { tight: true }),
-  station('tunnel', 'bedroom', 'fun', [0.15, 0.02, -0.28], [0.15, 0.13], 1.45, ['loaf'], 8, { needs: 'tunnel', tight: true }),
-  station('robot', 'bedroom', 'fun', [1.1, 0.13, -0.45], [0.7, -0.2], 0, ['sit'], 14),
-  station('cat-bed', 'bedroom', 'nap', [-1.0, 0.12, -0.52], [-0.45, -0.3], 0.3, ['loaf', 'sleep'], 18),
+  station('tunnel', 'bedroom', 'fun', [-0.04, 0.02, -0.38], [-0.3, 0.02], -1.1, ['loaf'], 8, { needs: 'tunnel', tight: true }),
+  station('robot', 'bedroom', 'fun', [1.1, 0.13, -0.45], [0.75, -0.1], 0, ['sit'], 14),
+  station('cat-bed', 'bedroom', 'nap', [-1.0, 0.12, -0.36], [-0.45, -0.1], 0.15, ['loaf', 'sleep'], 18),
   station('view', 'balcony', 'fun', [0.36, 0, -0.85], [0.36, -0.82], back, ['watch'], 9),
   station('hammock', 'balcony', 'nap', [1.06, 0.31, -0.95], [0.5, -0.45], 0.1, ['loaf', 'sleep'], 18, { needs: 'hammock' }),
 ];

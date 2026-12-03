@@ -185,6 +185,8 @@ export class Flat {
     else this.gadgets.add(placed.id, model);
     this.scene.add(model);
     model.updateMatrixWorld(true);
+    // A finger on a plant means its pot.
+    if (placed.id.startsWith('pot-')) box.max.y += 0.5;
     this.props.set(placed.id, { placed, model, box: box.applyMatrix4(model.matrixWorld) });
   }
 

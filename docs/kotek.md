@@ -65,7 +65,7 @@ Choroba prawie zawsze ma przyczynę w opiece i dzień wcześniej daje znak. Nara
 
 ### Mieszkanie
 
-Cztery połączone pomieszczenia. Przesuwasz palcem po tle, żeby się rozejrzeć; kotek chodzi sam wszędzie.
+Cztery połączone pomieszczenia i balkon. Przesuwasz palcem po tle, żeby się rozejrzeć; kotek chodzi sam wszędzie.
 
 | Pomieszczenie | Przedmioty i co kotek z nimi robi |
 |---|---|
@@ -73,6 +73,7 @@ Cztery połączone pomieszczenia. Przesuwasz palcem po tle, żeby się rozejrze�
 | Kuchnia | miski, szafka z karmą (próbuje otworzyć), blat (kradnie jedzenie), zlew (pije kapiącą wodę) |
 | Łazienka | kuweta, pralka (patrzy, jak się kręci), papier toaletowy (rozwija) |
 | Sypialnia | łóżko (śpi na Twojej poduszce), szafa (wchodzi do środka), robot sprzątający (jeździ na nim) |
+| Balkon | ogródek w trzech doniczkach, barierka (ogląda okolicę), hamak, bańki mydlane |
 
 ### Zabawy
 
@@ -92,7 +93,9 @@ Wędka (jest), laser, aportowanie piłki, chowany w kartonie, mysz pod kołdrą,
 | Poranne rzeczy | 12 podarunków; na podłodze leży 5 ostatnich, starsze są w koszyku |
 | Zdjęcia i album | 12 zdjęć, najnowsze wisi na lodówce |
 | Naklejki | 16 celów na ok. 3 miesiące, każda daje guziki |
-| Czapki, chustki, tapety, karmnik, girlanda | sklep za guziki, cały w ok. 7 tygodni |
+| Czapki, chustki, tapety, karmnik, girlanda | sklep za guziki, cały w ok. 11 tygodni |
+| Drogie meble | tęczowa kanapa, wanna muszla, królewskie łóżko, kwitnąca wiśnia (70–120 guzików): cel na trzeci miesiąc |
+| Ogródek | trawka 20 godz., kocimiętka 36 godz., słonecznik 60 godz.; nic nie usycha na zawsze |
 | Pory roku i pogoda | widok za oknem, śnieg i deszcz, w dzień rudzik na parapecie |
 | Dni specjalne | Mikołajki, Wigilia, Nowy Rok, Dzień Kota, Dzień Zwierząt, każdy okrągły miesiąc razem |
 
@@ -120,7 +123,7 @@ Ostrzeżenie: w próbce z polskiego App Store żadna z 21 podobnych gier wydanyc
 ## Zarabianie
 
 - **Za darmo na zawsze:** pierwszy kotek, całe mieszkanie z opieką i zabawami oraz codzienne rzeczy.
-- **Od 3. dnia jednorazowo „Koci dom”, 29,99 zł:** drugi kotek, balkon z ogródkiem i umaszczenia. Później jednorazowe pakiety po 9,99–14,99 zł. Bez abonamentu i bez reklam.
+- **Od 3. dnia jednorazowo „Koci dom”, 29,99 zł:** drugi kotek, balkon z ogródkiem i umaszczenia (w wersji z nocy oba są darmowe; podział ustala właściciel). Później jednorazowe pakiety po 9,99–14,99 zł. Bez abonamentu i bez reklam.
 - Oferta w 30. dniu nie miałaby komu się pokazać: mediana gier ma po 28 dniach 0,85% graczy (GameAnalytics, I kw. 2024).
 - Założenie do sprawdzenia: przy 1% kupujących z 10 000 pobrań zostaje ok. 2000 zł. Płatna reklama się nie zwróci, więc gra musi roznosić się sama (nagrania kotka do wysłania znajomym).
 
