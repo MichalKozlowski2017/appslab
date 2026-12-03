@@ -1,6 +1,6 @@
 # Kotek: koncepcja gry
 
-Stan: propozycja z 2026-12-03 po niezależnej krytyce, właściciel przyjął prototyp z psotami (2026-12-03). Test techniczny (jeden pokój: głaskanie, karmienie, wędka) jest gotowy w `games/kitten/` i działa na iPhonie 15 Pro Max w 60 kl./s. Właściciel po teście: „Super, rozwijamy”. Jego decyzji o rozgrywce z poprzednich gier tu nie trzymamy.
+Stan na 2026-12-04: cały ekosystem z planu poniżej działa w `games/kitten/` (nocna zmiana, raport: `docs/night/2026-12-03-kitten/report.md`). Czeka na ocenę właściciela na telefonie. Jego decyzji o rozgrywce z poprzednich gier tu nie trzymamy.
 
 ## W jednym zdaniu
 
@@ -58,9 +58,9 @@ Choroba prawie zawsze ma przyczynę w opiece i dzień wcześniej daje znak. Nara
 | Kłaczek | brak szczotkowania | kaszle | pasta i szczotkowanie |
 | Przeziębienie | niewysuszony po kąpieli, otwarte okno | kicha, szkliste oczy | krople, koc i spokój |
 
-- **Badanie:** gracz ogląda kotka lupą, termometrem i stetoskopem, a potem sam wybiera lek. Zły lek nie szkodzi, tylko nie działa.
+- **Badanie:** gracz ogląda kotka lupą, termometrem i stetoskopem, a potem sam wybiera lek. Zły lek nie zużywa się, ale choroba trwa 4 godziny dłużej.
 - **Apteczka:** leki kupuje się za guziki. Darmowy domowy sposób działa zawsze, tylko wolniej, więc brak guzików nie blokuje leczenia. Leków nigdy nie sprzedajemy za prawdziwe pieniądze.
-- **Nieleczony kotek** po kilku dniach jedzie na dobę do weterynarza i wraca w kołnierzu.
+- **Nieleczony kotek** po pięciu dniach jedzie na dobę do weterynarza i wraca w kołnierzu.
 - **Smutek** to nie choroba i nie ma na niego leku: kotek siedzi w kącie, ma klapnięte uszy, nie chce jeść. Przyczyny: samotność, nuda, choroba. Pomaga czas razem i ulubiona zabawka.
 
 ### Mieszkanie
@@ -83,14 +83,27 @@ Wędka (jest), laser, aportowanie piłki, chowany w kartonie, mysz pod kołdrą,
 - **Guziki** zamiast monet: kotek znajduje je w mieszkaniu i przynosi w pyszczku, więcej po dniu w równowadze. Kupujesz za nie lepszą karmę, meble i zabawki. Guzików nie sprzedajemy za pieniądze.
 - Kotek rośnie: po kilku tygodniach z malucha robi się młody kot. Poranna rzecz w pyszczku zostaje.
 
-### Etapy (każdy kończy się wersją na iPhonie)
+### Co jest w grze, a nie było w planie
+
+| Element | Jak działa |
+|---|---|
+| Futerka | sześć do wyboru na karcie z imieniem; które będą płatne, decyduje właściciel |
+| Życzenia | dwa przy pierwszej wizycie dnia, trzecie później; spełnione dają 2 guziki |
+| Poranne rzeczy | 12 podarunków; na podłodze leży 5 ostatnich, starsze są w koszyku |
+| Zdjęcia i album | 12 zdjęć, najnowsze wisi na lodówce |
+| Naklejki | 16 celów na ok. 3 miesiące, każda daje guziki |
+| Czapki, chustki, tapety, karmnik, girlanda | sklep za guziki, cały w ok. 7 tygodni |
+| Pory roku i pogoda | widok za oknem, śnieg i deszcz, w dzień rudzik na parapecie |
+| Dni specjalne | Mikołajki, Wigilia, Nowy Rok, Dzień Kota, Dzień Zwierząt, każdy okrągły miesiąc razem |
+
+### Etapy (wszystkie cztery mają działającą wersję)
 
 1. **Opieka:** salon, kuchnia i łazienka, cztery potrzeby, kuweta ze sprzątaniem, cztery karmy, waga widoczna na kotku, psoty z głodu, nudy i brudu, smutek.
 2. **Zdrowie:** sześć chorób, badanie, apteczka, kąpiel i szczotkowanie, guziki na leki i karmę.
 3. **Życie w mieszkaniu:** sypialnia, pozostałe przedmioty i zabawy, sztuczki.
 4. **Postęp:** sklep z meblami, dorastanie.
 
-Najtrudniejsze: tycie na modelu 3D i animacje kotka z przedmiotami. Przed etapem 1 sprawdzić tycie na samym modelu i równowagę botem.
+Liczby pilnuje bot: `node src/sim/crowd.ts 150` (gracze i ich błędy) i `node src/sim/balance.ts 150` (ekonomia).
 
 ## Rynek (sprawdzone 2026-12-03)
 
