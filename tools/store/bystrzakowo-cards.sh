@@ -59,10 +59,10 @@ text() {
     en-7) echo "Creative play|Coloring pages and sticker pictures" ;;
     de-7) echo "Kreatives Spielen|Ausmalbilder und Stickerbilder" ;;
     es-7) echo "Juego creativo|Dibujos para colorear y calcomanías" ;;
-    pl-8) echo "Dziecko gra samo, Ty masz spokój|Lektor czyta każde polecenie, nie trzeba umieć czytać|Gdzie jest mama cielaczka?|Bez reklam|Bez zbierania danych|Działa offline" ;;
-    en-8) echo "They play on their own, you get a break|Every instruction is read aloud, no reading needed|Where is the calf's mommy?|No ads|No data collected|Works offline" ;;
-    de-8) echo "Ihr Kind spielt allein, Sie haben Ruhe|Alle Anweisungen werden vorgelesen, Lesen nicht nötig|Wo ist die Mama vom Kälbchen?|Ohne Werbung|Keine Datensammlung|Funktioniert offline" ;;
-    es-8) echo "Tu hijo juega solo y tú descansas|Todas las instrucciones se leen en voz alta|¿Dónde está la mamá del ternero?|Sin anuncios|Sin recopilar datos|Funciona sin internet" ;;
+    pl-8) echo "Dziecko gra samo, Ty masz spokój|Lektor czyta każde polecenie, nie trzeba umieć czytać|Gdzie jest mama cielaczka?|Bez reklam|Bez śledzenia|Działa offline" ;;
+    en-8) echo "They play on their own, you get a break|Every instruction is read aloud, no reading needed|Where is the calf's mommy?|No ads|No tracking|Works offline" ;;
+    de-8) echo "Ihr Kind spielt allein, Sie haben Ruhe|Alle Anweisungen werden vorgelesen, Lesen nicht nötig|Wo ist die Mama vom Kälbchen?|Ohne Werbung|Kein Tracking|Funktioniert offline" ;;
+    es-8) echo "Tu hijo juega solo y tú descansas|Todas las instrucciones se leen en voz alta|¿Dónde está la mamá del ternero?|Sin anuncios|Sin seguimiento|Funciona sin internet" ;;
   esac
 }
 
