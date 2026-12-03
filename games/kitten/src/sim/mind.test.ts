@@ -19,6 +19,22 @@ describe('kitten mind', () => {
     expect(events).toContain('finished-food');
   });
 
+  it('washes after a meal, and facing the player again after it ran round its tail', () => {
+    const mind = new Mind(new Rng(1));
+    mind.fillBowl();
+    const seen = new Set<string>();
+    for (let t = 0; t < 40; t += 1 / 60) {
+      mind.update(1 / 60, nothing);
+      seen.add(mind.activity);
+    }
+    expect(seen).toContain('wash');
+    mind.activity = 'whirl';
+    mind.time = 0;
+    live(mind, 6);
+    expect(mind.activity).not.toBe('whirl');
+    expect(Math.abs(Math.atan2(Math.sin(mind.heading), Math.cos(mind.heading)))).toBeLessThan(1.6);
+  });
+
   it('likes having its head stroked more than its tail', () => {
     const head = new Mind(new Rng(1));
     const tail = new Mind(new Rng(1));

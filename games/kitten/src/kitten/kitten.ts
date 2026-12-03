@@ -28,6 +28,7 @@ const POSE_OF: Record<Activity, Partial<Record<Pose, number>>> = {
   offer: { sit: 1 }, grab: { eat: 0.9 }, push: { sit: 1 }, knead: { sit: 0.7 },
   scratch: { rear: 1 }, beg: { rear: 0.75 }, dig: { crouch: 0.5 }, squat: { sit: 0.7, crouch: 0.6 }, watch: { sit: 1 }, drink: { eat: 1 },
   sulk: { loaf: 1, droop: 0.6 }, mope: { sit: 1, droop: 1 }, itch: { sit: 1 }, trick: { sit: 0.8 }, dangle: { air: 0.5, droop: 0.4 },
+  wash: { sit: 1 }, whirl: { crouch: 0.4 }, roll: { flop: 1 },
 };
 
 export interface Attention {
@@ -217,7 +218,9 @@ export class Kitten {
     const digging = activity === 'dig' ? 1 : 0;
     const handshake = activity === 'trick' && mind.showing === 'paw' ? Math.sin(clamp(mind.time / 1.9, 0, 1) * Math.PI) ** 0.5 : 0;
     const itch = activity === 'itch' ? Math.sin(clamp(mind.time / 2.2, 0, 1) * Math.PI) ** 0.4 : 0;
-    paw('FL', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + bat * 0.16 + grab * 0.05 + Math.max(0, knead) * 0.06 + shove * 0.1 + up + Math.max(0, claw) * 0.09 + handshake * (0.2 + Math.sin(t * 9) * 0.03), front - tuck + bat * 0.08 + grab * 0.1 + shove * 0.17 + (rear + digging) * 0.05 + digging * claw * 0.07 + handshake * 0.16, -0.5 * air - 0.6 * (bat + shove) - 0.5 * rear - 0.8 * handshake);
+    // First the paw is licked, then it goes over the cheek and behind the ear.
+    const { lifted, rub } = washing(mind);
+    paw('FL', -tuck - 0.05 * lifted - 0.03 * grab, (0.05 + 0.03 * rising) * air + bat * 0.16 + grab * 0.05 + Math.max(0, knead) * 0.06 + shove * 0.1 + up + Math.max(0, claw) * 0.09 + handshake * (0.2 + Math.sin(t * 9) * 0.03) + lifted * (0.24 + rub * 0.1), front - tuck + bat * 0.08 + grab * 0.1 + shove * 0.17 + (rear + digging) * 0.05 + digging * claw * 0.07 + handshake * 0.16 + lifted * 0.15, -0.5 * air - 0.6 * (bat + shove) - 0.5 * rear - 0.8 * handshake - 1.1 * lifted);
     paw('FR', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + grab * 0.05 + Math.max(0, -knead) * 0.06 + up + Math.max(0, -claw) * 0.09, front - tuck + grab * 0.1 + (rear + digging) * 0.05 - digging * claw * 0.07, -0.5 * air - 0.5 * rear);
     const back = 0.13 * sit + 0.04 * loaf - 0.14 * air + 0.03 * rear;
     paw('BL', 0.035 * sit + itch * 0.1, 0.02 * air + itch * (0.2 + Math.sin(t * 34) * 0.035), back + itch * 0.16, 0.7 * air - itch);
@@ -265,6 +268,16 @@ export class Kitten {
       wantRoll += Math.sin(t * 2.2) * 0.05 * mind.bliss;
     }
     if (mind.activity === 'lick') wantRoll += Math.sin(mind.time * 6) * 0.06;
+    if (mind.activity === 'wash') {
+      const { lifted, rub } = washing(mind);
+      wantYaw = 0.22 * lifted;
+      wantPitch = 0.3 * lifted + rub * 0.12;
+      wantRoll += (0.12 + rub * 0.2) * lifted;
+    }
+    if (mind.activity === 'whirl') {
+      wantYaw = 0.85;
+      wantPitch = 0.2;
+    }
     if (mind.activity === 'itch') {
       wantRoll += 0.42;
       wantYaw = 0.35;
@@ -328,7 +341,7 @@ export class Kitten {
     this.cry = Math.max(0, this.cry - dt / 0.5);
 
     const enjoying = mind.activity === 'enjoy' && touch !== null;
-    const content = enjoying ? clamp(mind.bliss * 5 - 1.2, 0, 1) : mind.activity === 'lick' || mind.activity === 'catch' || mind.activity === 'eat' || mind.activity === 'knead' ? 1 : 0;
+    const content = enjoying ? clamp(mind.bliss * 5 - 1.2, 0, 1) : mind.activity === 'lick' || mind.activity === 'catch' || mind.activity === 'eat' || mind.activity === 'knead' || (mind.activity === 'wash' && mind.time > 1.9 && mind.time < 4.4) ? 1 : 0;
     const yawn = this.pose.stretch * Math.sin(clamp((mind.time - 0.3) / 1.2, 0, 1) * Math.PI);
     const drowsy = this.pose.loaf * 0.15 + this.weary;
     const open = mind.asleep ? 0 : clamp(1 - content - this.wince * 1.6 - drowsy - yawn, 0, 1);
@@ -342,7 +355,7 @@ export class Kitten {
     // The smile outlasts the closed eyes: lids that open from a frown look annoyed.
     this.face.happy.value = damp(this.face.happy.value, smiling ? 1 : 0, smiling ? 20 : 3, dt);
     this.face.pupil.value = damp(this.face.pupil.value, hunting || mind.naughty ? 1.4 : 1, 8, dt);
-    const tongue = mind.activity === 'lick' ? Math.max(0, Math.sin(mind.time * 9)) * 0.45 : 0;
+    const tongue = mind.activity === 'lick' || (mind.activity === 'wash' && mind.time > 0.4 && mind.time < 1.8) ? Math.max(0, Math.sin(mind.time * 9)) * 0.45 : 0;
     const mouth = Math.max(Math.sin(this.chew * Math.PI) * 0.6, yawn * 1.5, Math.sin(this.cry * Math.PI) * 0.9, tongue);
     this.face.mouth.value = damp(this.face.mouth.value, mouth, 30, dt);
     this.face.blush.value = damp(this.face.blush.value, Math.max(content, mind.bliss), 4, dt);
@@ -448,6 +461,12 @@ function contactShadow(): Mesh<PlaneGeometry, MeshBasicMaterial> {
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.z = 0.06;
   return mesh;
+}
+
+/** Washing: how far the paw is up, and where it is between the mouth (-1) and the ear (1). */
+function washing({ activity, time }: Mind): { lifted: number; rub: number } {
+  if (activity !== 'wash') return { lifted: 0, rub: 0 };
+  return { lifted: clamp(Math.min(time, 4.6 - time) * 3, 0, 1), rub: time > 1.9 ? Math.sin((time - 1.9) * 5) : 0 };
 }
 
 const reused = new Vector3();

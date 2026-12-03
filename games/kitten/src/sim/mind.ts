@@ -11,7 +11,8 @@ export type Activity =
   | 'enjoy' | 'eat' | 'lick'
   | 'stalk' | 'wiggle' | 'leap' | 'catch'
   | 'offer' | 'grab' | 'push' | 'knead'
-  | 'scratch' | 'dig' | 'squat' | 'watch' | 'drink' | 'sulk' | 'mope' | 'itch' | 'beg' | 'trick' | 'dangle';
+  | 'scratch' | 'dig' | 'squat' | 'watch' | 'drink' | 'sulk' | 'mope' | 'itch' | 'beg' | 'trick' | 'dangle'
+  | 'wash' | 'whirl' | 'roll';
 
 export type MindEvent = 'munch' | 'leap' | 'land' | 'catch' | 'miss' | 'finished-food' | 'greet' | 'wake' | 'boop' | 'annoyed'
   | 'ask' | 'sneeze' | 'use' | 'left' | 'stuck' | 'refuse'
@@ -54,7 +55,9 @@ const EAT_SECONDS = 7;
 /** The kitten watches the kibble pour before it runs, or the food would land on its head. */
 const POUR_SECONDS = 1.15;
 const SLEEPY_AFTER = 45;
-const CALM: ReadonlySet<Activity> = new Set(['sit', 'loaf', 'sleep', 'lick', 'stretch', 'knead']);
+const CALM: ReadonlySet<Activity> = new Set(['sit', 'loaf', 'sleep', 'lick', 'stretch', 'knead', 'wash', 'roll']);
+/** Runs after its own tail this long. */
+const WHIRL_SECONDS = 2.6;
 /** Where it sits down to show what it brought. */
 const FRONT: Spot = { x: 0, z: 0.2 };
 /** As near to the player as it can get. */
@@ -265,6 +268,8 @@ export class Mind extends Walker {
     if (this.activity !== 'enjoy') {
       if (this.activity === 'sleep') this.emit('wake');
       if (touch === 'tail') this.emit('annoyed');
+      // It lay down for exactly this.
+      if (this.activity === 'roll') this.flopped = true;
       this.enter('enjoy');
     }
     this.time = 0;
@@ -563,6 +568,14 @@ export class Mind extends Walker {
       }
       return;
     }
+    if (this.activity === 'whirl') {
+      const fade = Math.min(1, (WHIRL_SECONDS - this.time) * 2);
+      this.speed = 0.5 * fade;
+      this.heading += dt * 7 * fade;
+      if (this.time < WHIRL_SECONDS) return;
+      this.heading %= Math.PI * 2;
+      return this.enter('sit');
+    }
     if (!CALM.has(this.activity)) this.enter('sit');
     this.speed = damp(this.speed, 0, 10, dt);
     this.turn(dt, 0, 3);
@@ -576,11 +589,14 @@ export class Mind extends Walker {
     if (!alone && (this.prankIn -= dt) < 0 && this.prank()) return;
     if (this.time < this.plan || this.activity === 'sleep') return;
     if (alone) return this.enter(this.activity === 'loaf' ? 'sleep' : 'loaf');
+    // A cat washes after a meal.
+    if (this.activity === 'lick') return this.enter('wash');
     this.amuse();
   }
 
   /** Awake, with nothing to do. */
   protected amuse(): void {
+    if (this.rng.next() < 0.24) return this.enter(this.rng.pick(this.wild > 0.65 ? (['whirl', 'whirl', 'wash'] as const) : (['wash', 'roll', 'whirl'] as const)));
     if (this.wild < 0.35) this.cuddleUp();
     else if (this.wild > 0.65) this.romp();
     else this.potter();
@@ -634,7 +650,7 @@ export class Mind extends Walker {
   protected enter(activity: Activity): void {
     this.activity = activity;
     this.time = 0;
-    this.plan = activity === 'stretch' ? 1.8 : activity === 'lick' ? 2.6 : this.rng.range(3.5, 7) * (1.4 - this.wild);
+    this.plan = activity === 'stretch' ? 1.8 : activity === 'lick' ? 2.6 : activity === 'wash' ? 4.8 : activity === 'roll' ? 6 : this.rng.range(3.5, 7) * (1.4 - this.wild);
   }
 
   protected care(): void {
