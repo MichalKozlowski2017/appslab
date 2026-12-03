@@ -14,13 +14,13 @@ Oba sklepy są wypełnione. Zostały tylko kroki, które wymagają Twojej akcept
 | 4. Rankingi | gotowe, publikacja PGS Twoja | bez kodu |
 | 5. App Store Connect | gotowe, Publish etykiet i Add for Review Twoje | bez kodu |
 | 6. Google Play | gotowe, IARC, status przedsiębiorcy i wysyłka zmian Twoje | bez kodu |
-| 7. Kontrola zgodności + zrzuty iPada | gotowe | `290be3f` |
+| 7. Kontrola zgodności + zrzuty iPada | gotowe; rano zamienione na build 7 tylko na iPhone'a | `290be3f` |
 
 ## Rano, w tej kolejności
 
-1. **Decyzja: iPad.** Gra jest oznaczona jako działająca na iPadzie (`TARGETED_DEVICE_FAMILY = "1,2"`, jak Bystrzakowo; Glut ma tylko iPhone'a). Domyślnie wgrałem zrzuty iPada 13″ (zadanie 7). Druga droga: build 7 tylko na iPhone'a. Gra na iPadzie wyświetla się wtedy w trybie zgodności, a dodać iPada można w każdej kolejnej wersji, w drugą stronę już nie.
+1. ~~**Decyzja: iPad.**~~ Rozstrzygnięte rano (2026-12-03): tylko iPhone. Build 7 z `TARGETED_DEVICE_FAMILY = 1` jest podpięty pod wersję 1.0.0, zestaw zrzutów iPada usunięty z App Store Connect (szczegóły w zadaniu 7).
 2. **App Store Connect → App Privacy → Publish** (sprawdź odpowiedzi, Apple prosi o oświadczenie).
-3. **App Store Connect → wersja 1.0 → Add for Review:** zaznacz też zakup `letters.noads` i ranking `letters.school.weekly`, potem Submit. Warto dołączyć krótkie nagranie pierwszej minuty (formularz RODO, pytanie ATT, runda), bo Glut dostał „Information Needed”.
+3. **App Store Connect → wersja 1.0.0 → Add for Review:** zaznacz też zakup `letters.noads` i ranking `letters.school.weekly`, potem Submit. Warto dołączyć krótkie nagranie pierwszej minuty (formularz RODO, pytanie ATT, runda), bo Glut dostał „Information Needed”.
 4. **AdMob:** ustaw maksymalną ocenę treści reklam na G albo PG (App Store ma ocenę 4+ z reklamami); w nocy nie ruszałem Twojej karty AdMob.
 5. **Play Console:** ocena treści (gotowe odpowiedzi w zadaniu 6), status przedsiębiorcy, potem „Przegląd publikowanych zmian” → wyślij do sprawdzenia, potem wydanie produkcyjne buildu 6 w Polsce.
 6. **Play Games Services:** Publikowanie → Opublikuj; ekran zgody OAuth w Google Cloud przełącz na produkcję.
@@ -39,7 +39,7 @@ Oba sklepy są wypełnione. Zostały tylko kroki, które wymagają Twojej akcept
 
 ### 2. Zrzuty w sklepach: gotowe
 
-- **Zrobione:** nowe narzędzie `tools/store/upload-screens.ts` (App Store Connect i Google Play, tryb próbny bez `--confirm`). Wgrane: App Store 6,9" i 6,5" po 7 kart (Apple: wszystkie COMPLETE), Google Play telefon 7 kart (sumy SHA-256 w Play zgodne z plikami). Nagłówek strony produktu wgrany w App Store Connect (wersja 1.0, „1 of 1 Header Asset”).
+- **Zrobione:** nowe narzędzie `tools/store/upload-screens.ts` (App Store Connect i Google Play, tryb próbny bez `--confirm`). Wgrane: App Store 6,9" i 6,5" po 7 kart (Apple: wszystkie COMPLETE), Google Play telefon 7 kart (sumy SHA-256 w Play zgodne z plikami). Nagłówek strony produktu wgrany w App Store Connect (wersja 1.0.0, „1 of 1 Header Asset”).
 - **Bramki:** recenzja kodu: dwa błędy w obsłudze porażek (niepełny zestaw po przerwanym wgrywaniu, FAILED kończył się kodem 0) poprawione; kontrola typów zestawów i duplikatów numerów dodana.
 - **Commit:** `32095ed`.
 
@@ -54,16 +54,16 @@ Oba sklepy są wypełnione. Zostały tylko kroki, które wymagają Twojej akcept
 
 ### 4. Rankingi w sklepach: gotowe (publikacja PGS czeka na Ciebie)
 
-- **Game Center:** ranking `letters.school.weekly` z polską lokalizacją; Game Center włączone w wersji 1.0 (`gameCenterAppVersions`, enabled). Przyrostek zostaje „pkt” bez spacji na początku: App Store Connect obcina spację z przodu i w API, i w przeglądarce, więc „ pkt” nie da się zapisać. Na telefonie liczba i „pkt” mogą stać bez odstępu, do obejrzenia w TestFlight.
+- **Game Center:** ranking `letters.school.weekly` z polską lokalizacją; Game Center włączone w wersji 1.0.0 (`gameCenterAppVersions`, enabled). Przyrostek: App Store Connect obcina zwykłą spację z przodu (w API i w przeglądarce). Rano (2026-12-03) zapisany z twardą spacją (U+00A0) przed „pkt”, którą Apple zostawia; jak wygląda na telefonie, do obejrzenia w TestFlight.
 - **Play Games Services (projekt 998253322098):** konfiguracja 5 z 6 kroków; dane logowania i tablica „Szkoła: rekord tygodnia” (`CgkI8r6j5IYdEAIQAA`) mają stan „Gotowe do publikacji”. Brakuje tylko „Opublikuj projekt”, czyli Twojego kroku.
 
-### 5. App Store Connect, wersja 1.0: gotowe (oprócz Twoich kroków)
+### 5. App Store Connect, wersja 1.0.0: gotowe (oprócz Twoich kroków)
 
 - **Ustawione przez API:** copyright „2026 Michał Kozłowski”; wsparcie i marketing https://www.mkdev.com.pl/apps/letters; polityka prywatności https://www.mkdev.com.pl/privacy-letters; prawa do treści (`USES_THIRD_PARTY_CONTENT`); ocena wieku (z reklamami, bez treści dla dorosłych); dostępność tylko w Polsce (`availableInNewTerritories: false`); cena darmowa; dane dla recenzenta (kontakt jak w Bystrzakowie, notatki zgodne z kodem: reklama pełnoekranowa co trzeci pojedynek w Szkole, nigdy w rundzie ani po nowym rekordzie, tablica wyników na podsumowaniu pojedynku, prywatność w Ustawieniach); build 6 podpięty; Game Center włączone.
 - **Ustawione w przeglądarce:** nagłówek strony produktu; etykieta App Privacy zapisana jako szkic (dane według strony AdMob: przybliżona lokalizacja, identyfikator urządzenia, interakcje, dane reklamowe, wydajność powiązane i do śledzenia; dzienniki awarii, inna diagnostyka, historia zakupów, inne treści użytkownika niepowiązane).
 - **Nie zrobione, bo wymaga Ciebie:**
   - „Publish” etykiety App Privacy (Apple prosi o oświadczenie, że odpowiedzi są prawdziwe).
-  - „Add for Review”: wersja 1.0 razem z zakupem `letters.noads` i rankingiem, potem „Submit”. W nowym App Store Connect zakup i ranking dodaje się w tym samym oknie, nie na stronie wersji.
+  - „Add for Review”: wersja 1.0.0 razem z zakupem `letters.noads` i rankingiem, potem „Submit”. W nowym App Store Connect zakup i ranking dodaje się w tym samym oknie, nie na stronie wersji.
 - **Stan „CANNOT_SELL”** w dostępności jest normalny przed pierwszym wydaniem (Glut miał to samo).
 
 ### 6. Google Play: gotowe (oprócz Twoich kroków)
@@ -82,7 +82,7 @@ Oba sklepy są wypełnione. Zostały tylko kroki, które wymagają Twojej akcept
 
 ### 7. Kontrola zgodności i zrzuty iPada: gotowe
 
-- **Kontrola (`publisher`, tylko odczyt API i kodu, porównanie z poradnikiem app-store-compliance):** wersja 1.0 kompletna. Szczegóły:
+- **Kontrola (`publisher`, tylko odczyt API i kodu, porównanie z poradnikiem app-store-compliance):** wersja 1.0.0 kompletna. Szczegóły:
   - build 6 VALID, bez szyfrowania, metadane pl, 4+ z reklamami, tylko POL, darmowa;
   - dane dla recenzenta, Game Center włączone;
   - `letters.noads` READY_TO_SUBMIT (zrzut do recenzji COMPLETE);
@@ -95,7 +95,7 @@ Oba sklepy są wypełnione. Zostały tylko kroki, które wymagają Twojej akcept
   - wgrane jako iPad 13″ (`APP_IPAD_PRO_3GEN_129`), wszystkie COMPLETE;
   - rozmiar `ipad-13` dopisany do domyślnych w `letters-shots.sh` i `letters-cards.sh`.
 
-  Decyzja „iPad czy tylko iPhone” jest Twoja (punkt 1 listy na rano).
+  Rano (2026-12-03) właściciel wybrał tylko iPhone'a: build 7 z `TARGETED_DEVICE_FAMILY = 1`, zestaw iPada usunięty z App Store Connect, karty `ipad-13` i rozmiar `ipad-13` usunięte ze skryptów. Android zostaje przy buildzie 6.
 - **Ryzyka wskazane przez kontrolę, do Twojej oceny:**
   - nagranie ekranu dla recenzenta (Glut dostał „Information Needed”);
   - filtr treści reklam G/PG w AdMob przy ocenie 4+;
@@ -126,5 +126,5 @@ git switch main && git merge night/2026-12-02
 
 - Ocena treści IARC w Play: samo wypełnienie oznacza akceptację warunków IARC, więc ją zostawiłem.
 - App Privacy „Publish”: Apple prosi o oświadczenie, więc anulowałem i zostawiłem szkic.
-- Przyrostek „ pkt” w Game Center: App Store Connect obcina spację z przodu.
+- Przyrostek „ pkt” w Game Center: App Store Connect obcina zwykłą spację z przodu; rozwiązane rano twardą spacją (U+00A0).
 - W nocy nic nie zostało odrzucone przez uprawnienia.

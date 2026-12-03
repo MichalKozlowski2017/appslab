@@ -9,7 +9,7 @@ SEEN="eval:(async()=>{const st=await import('/src/state.ts');st.progress.intro=[
 TYPE="eval:window.__type=async(col,words)=>{const s=__ff.game.scenes.current;for(const w of words){if(col!==null&&s.sheet)s.handle(s.sheet.select(col));for(const ch of w)s.onKey({kind:'char',ch});await new Promise(r=>setTimeout(r,850));}}"
 # A month of the letter of the day with grades, a streak and today graded (dates relative to today).
 MONTH="eval:(async()=>{const st=await import('/src/state.ts');const p=st.progress;const L='KMPSBTRDLGAWZCF';const g=[5,6,4,5,6,5,6,4,5,6,5,5,6,3,5,6,5,4,6,5,6,5,4,6,5,6,5,5,6,6];const t=new Date();for(let i=0;i<30;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');p.days[k]={letter:L[i%L.length],categories:['country','city','name','animal'],score:300+i*5,max:400,answers:['','','',''],levels:[2,1,0,1],done:true,grade:g[i],lists:[{category:'city',words:[],score:400,done:true,startedAt:0,seconds:60},{category:'name',words:[],score:350,done:true,startedAt:0,seconds:60}],par:900};}p.streak={last:Object.keys(p.days).sort().pop(),count:30,best:30,freeDay:''};p.school={...p.school,level:4,wins:2,streak:3,bestStreak:7,duels:41,won:29};st.persist();})()"
-for size in ${SIZES:-"ios-6.9:440x956@3" "ios-6.5:414x896@3" "ipad-13:1032x1376@2" "android:360x640@3"}; do
+for size in ${SIZES:-"ios-6.9:440x956@3" "ios-6.5:414x896@3" "android:360x640@3"}; do
   name=${size%%:*}; dim=${size#*:}
   dir=$OUT/$name-pl; mkdir -p $dir
   run() {

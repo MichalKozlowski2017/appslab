@@ -96,6 +96,8 @@ xcodebuild -exportArchive -archivePath ../../release/glut/Glut.xcarchive \
 
 Przed każdą kolejną wersją podbij: `version` w `games/glut/package.json` (widać ją w ustawieniach), `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` w projekcie Xcode oraz `versionName` / `versionCode` w `android/app/build.gradle`.
 
+Numer wersji zawsze w trzech częściach (`1.0.0`, `1.1.0`, nigdy `1.0`): w projekcie, w Google Play i w wersji App Store Connect (decyzja właściciela, 2026-12-03). App Store Connect zakłada pierwszą wersję jako „1.0”, więc przed wysyłką zmień ją na `1.0.0`.
+
 Zrzuty do sklepów: `tools/store/glut-shots.sh` (8 scen: rozgrywka, syrop, mroczny świat, fabryka, nowy rekord, wyzwanie dnia, szafa, osiągnięcia; iOS 6,9″ i 6,5″ oraz Android, PL i EN), potem `tools/store/glut-cards.sh` składa karty z tłami z Fluxa i podpisami do `games/glut/store/screens/`. Karta 5 (ranking) pokazuje ekran nowego rekordu; po uruchomieniu Game Center można ją podmienić na zrzut prawdziwej tablicy.
 
 ## Kolejność i podział pracy

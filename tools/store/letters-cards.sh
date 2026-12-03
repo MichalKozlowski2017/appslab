@@ -7,7 +7,7 @@ R=assets-raw/letters-store/shots
 OUT=games/letters/store/screens
 # Captions: the same list as games/letters/store/listing.md ("Podpisy kart").
 PL=("Ile słów zdążysz w minutę?" "Pojedynek o następną klasę" "Litera dnia: ta sama dla wszystkich" "Marki, zawody, sport, potrawy" "Dziennik ocen jak w szkole" "Świadectwo z czerwonym paskiem" "Ponad 50 tysięcy słów w słowniku")
-for spec in ${SPECS:-"ios-6.9:1320:2868" "ios-6.5:1242:2688" "ipad-13:2064:2752" "android:1080:1920"}; do
+for spec in ${SPECS:-"ios-6.9:1320:2868" "ios-6.5:1242:2688" "android:1080:1920"}; do
   IFS=: read -r name W H <<<"$spec"
   dir=$OUT/$name
   rm -rf "$dir"; mkdir -p "$dir"
