@@ -78,18 +78,20 @@ export const FOODS: Record<Food, Dish> = {
 };
 
 /** Per waking hour. Asleep everything runs at a third of the pace. */
-const HUNGER = 1 / 14;
-const BOREDOM = 1 / 32;
-const LONELINESS = 1 / 32;
-const FAT_PER_DAY = 0.9;
+const HUNGER = 1 / 20;
+const BOREDOM = 1 / 48;
+const LONELINESS = 1 / 60;
+const FAT_PER_DAY = 0.62;
 const WEIGHT_PER_FAT = 0.32;
 const STUFFED = 1.45;
+/** Neglect illnesses grow this much slower while the player is away. */
+const ALONE_RISK = 0.7;
 export const LITTER_FULL = 4;
 const MAX_MESSES = 3;
 const MAX_FOUND = 5;
 const STEP = 0.25;
 /** A longer absence than this changes nothing more: nobody should be afraid to come back. */
-const MAX_HOURS = 60;
+const MAX_HOURS = 96;
 const HOUR = 3_600_000;
 /** Hours (5 minutes) before the kitten counts as left alone. */
 const ALONE_AFTER = 5 / 60;
@@ -165,15 +167,17 @@ function hour(life: Life, time: number, h: number, alone: boolean): void {
   if (alone) {
     if (life.food < 0.6 && life.bowl.amount > 0) bite(life, life.bowl.amount);
     if (life.bladder >= 1) relieve(life);
-    misbehave(life, h);
+    misbehave(life, h, time);
   }
   if (life.wet > 0) {
     life.wet = Math.max(0, life.wet - h / 1.5);
     sicken(life.risk, 'cold', h * 0.9);
   }
-  if (life.dirt > 0.6) sicken(life.risk, 'fleas', h / 40);
-  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', h / 44);
-  if (life.coat < 0.3) sicken(life.risk, 'hairball', h / 40);
+  // The player being away is not neglect on the same scale as ignoring the kitten while it is there.
+  const away = alone ? ALONE_RISK : 1;
+  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 40) * away);
+  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 44) * away);
+  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 40) * away);
   const fine = wants(life).length === 0 && !life.ill && life.messes.length === 0;
   life.good = clamp(life.good + (fine ? h : -h), 0, 24);
   if (suffer(life, h)) {
@@ -277,7 +281,7 @@ export function tidy(life: Life, mess: Mess): void {
 }
 
 /** Something it does instead of asking again. */
-function misbehave(life: Life, h: number): void {
+function misbehave(life: Life, h: number, time: number): void {
   life.calm = Math.max(0, life.calm - h);
   if (life.food <= 0.01) {
     // It feeds itself rather than starve, and far too much.
@@ -285,7 +289,8 @@ function misbehave(life: Life, h: number): void {
     else life.food = 0.2;
     return;
   }
-  if (life.calm > 0) return;
+  // A sleeping kitten gets up to nothing; only real hunger wakes it.
+  if (life.calm > 0 || isNight(time)) return;
   const trick: Mess | null = life.food < 0.12 ? 'spilled-bowl'
     : life.fun < 0.14 ? (['paper', 'scratched-sofa', 'books'] as const).find((m) => !life.messes.includes(m)) ?? null : null;
   if (trick && soil(life, trick)) life.calm = 8;

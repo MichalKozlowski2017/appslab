@@ -1,6 +1,6 @@
 import { Rng } from '@appslab/core';
 import {
-  bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wash, willEat,
+  bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wants, wash, willEat,
 } from './life.ts';
 import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
@@ -132,6 +132,14 @@ export interface Player {
   seeks: number;
   /** Leaves a portion of dry food in the bowl. */
   stocks: boolean;
+  /** Days of the week (0 = Monday) it plays on. Every day when missing. */
+  weekdays?: number[];
+  /** Clicks the food as many times as the kitten allows, treats included. */
+  gorges?: boolean;
+  /** Empties the litter box. Same as `cleans` when missing. */
+  scoops?: boolean;
+  /** Pays for medicine. Without it only the free home remedies are used. */
+  buysMedicine?: boolean;
 }
 
 export const PLAYERS = {
@@ -150,7 +158,10 @@ export const PLAYERS = {
 } satisfies Record<string, Player>;
 
 /** What is waiting for the player when it opens the game: things to do, as the kitten shows them. */
-export function chores(life: Life): { food: boolean; litter: boolean; fun: boolean; love: boolean; messes: number; ill: boolean; total: number } {
+export function chores(life: Life, now = life.at): {
+  food: boolean; litter: boolean; fun: boolean; love: boolean; messes: number; ill: boolean; total: number;
+  felt: { hungry: boolean; sad: boolean; offended: boolean; wrong: boolean };
+} {
   const food = life.food < 0.6 || life.bowl.amount === 0;
   const litter = life.litter >= 1;
   const fun = life.fun < 0.65;
@@ -158,7 +169,12 @@ export function chores(life: Life): { food: boolean; litter: boolean; fun: boole
   // A rough coat and a grubby kitten are visible too.
   const grooming = +(life.coat < 0.4 || life.dirt > 0.6);
   const total = +food + +litter + +fun + +love + grooming + life.messes.length + +(life.ill !== null);
-  return { food, litter, fun, love, messes: life.messes.length, ill: life.ill !== null, total };
+  const need = wants(life);
+  const felt = {
+    hungry: need.includes('food'), sad: need.includes('fun') || need.includes('love'), offended: mood(life, now) === 'offended',
+    wrong: need.length > 0 || life.messes.length > 0 || life.ill !== null,
+  };
+  return { food, litter, fun, love, messes: life.messes.length, ill: life.ill !== null, total, felt };
 }
 
 export interface Visit {
@@ -169,6 +185,15 @@ export interface Visit {
   ill: boolean;
   /** Minutes spent. */
   minutes: number;
+  /** What the kitten showed on arrival. */
+  hungry: boolean;
+  sad: boolean;
+  offended: boolean;
+  /** Anything at all that was wrong: a need, a mess or an illness. */
+  wrong: boolean;
+  /** Things still wrong when the player left, and how many of them are needs and messes (not an illness being treated). */
+  left: number;
+  undone: number;
 }
 
 export interface Run {
@@ -186,6 +211,8 @@ export interface Run {
   pays: number[];
   /** Buttons found in the flat. */
   found: number;
+  /** Wishes made true. */
+  wishes: number;
 }
 
 /** Part of the kitten's wishes that a player makes come true. */
@@ -227,7 +254,7 @@ export const SHOP_TOTAL = WISHES.reduce((sum, w) => sum + w.price, 0);
 export function play(who: Player | ((day: number, life: Life) => Player), days: number, seed = 1, start = new Date(2026, 0, 5, 7).getTime(), from?: Life): Run {
   const rng = new Rng(seed);
   const life = from ?? newLife(start);
-  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0 };
+  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0, wishes: 0 };
   let wish = 0;
   for (let day = 0; day < days; day++) {
     const player = typeof who === 'function' ? who(day, life) : who;
@@ -235,7 +262,8 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
     let messes = 0;
     let vet = false;
     let ill = '';
-    if (day % player.every === 0) {
+    let paid = false;
+    if (day % player.every === 0 && (player.weekdays?.includes(day % 7) ?? true)) {
       for (const v of player.visits) {
         if (!rng.chance(v.chance)) continue;
         const now = start + (day * 24 + v.at - 7 + rng.range(-0.4, 0.4)) * HOUR;
@@ -247,13 +275,17 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
         vet ||= life.vetUntil > now;
         ill ||= life.ill?.id ?? '';
         if (life.vetUntil > now) continue;
+        // As in the game: the first opening of a day pays for the one before, never on the very first day, and a day without opening pays nothing.
+        if (!paid && day > 0) {
+          paid = true;
+          const pay = payday(life, now);
+          run.pays.push(pay);
+          run.earned += pay;
+        }
         run.visits.push(visit2(life, player, rng, day, now, run));
         if (player.shops) wish = shop(life, wish, day, run);
       }
     }
-    const pay = payday(life, start + day * 24 * HOUR);
-    run.pays.push(pay);
-    run.earned += pay;
     run.days.push({
       day, weight: +life.weight.toFixed(2), build: build(life), mood: mood(life), buttons: life.buttons, income: run.earned - before, ill, messes, vet,
     });
@@ -263,7 +295,7 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
 
 /** Time during the visit: the kitten lives on while the player plays. Returns the time at the end. */
 function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: Run): Visit {
-  const arrival = chores(life);
+  const arrival = chores(life, now);
   let clock = now;
   const advance = (seconds: number): void => {
     clock += seconds * 1000;
@@ -278,11 +310,21 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
       run.earned++;
       advance(10);
     }
-    while (life.litter > 0) scoop(life);
+    if (p.scoops ?? true) while (life.litter > 0) scoop(life);
     advance(10);
   }
-  if (p.heals && life.ill) healPlayer(life, run);
-  if (willEat(life) && life.food < p.feedBelow) {
+  if (p.heals && life.ill) healPlayer(life, run, p.buysMedicine ?? true);
+  if (p.gorges) {
+    // Every tap on the food: as long as the kitten takes it, treats included.
+    for (let i = 0; i < 4; i++) {
+      if (life.stock.wet || buy(life, 'wet')) serve(life, 'wet');
+      else serve(life, 'dry');
+      bite(life, 1);
+    }
+    for (let i = 0; i < p.treats; i++) if ((life.stock.treat || buy(life, 'treat')) && giveTreat(life)) minutes += 0.05;
+    advance(30);
+    minutes += 0.5;
+  } else if (willEat(life) && life.food < p.feedBelow) {
     if (p.food === 'wet') {
       life.stock.wet = Math.max(life.stock.wet ?? 0, 1);
       serve(life, 'wet');
@@ -297,7 +339,7 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
     minutes += 0.3;
   }
   if (p.stocks && life.bowl.amount === 0) serve(life, 'dry');
-  for (let i = 0; i < p.treats; i++) {
+  if (!p.gorges) for (let i = 0; i < p.treats; i++) {
     life.stock.treat = Math.max(life.stock.treat ?? 0, 1);
     giveTreat(life);
   }
@@ -330,9 +372,14 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
   // Its own dice, so the rest of the visit stays the same with and without wishes.
   const dice = new Rng(Math.floor(clock / 1000));
   dream(life, clock, dice);
-  if (length > 0 && p.cleans && life.wish.id && dice.chance(WISHES_GRANTED) && fulfil(life, life.wish.id, clock)) run.earned += WISH_PAY;
+  if (length > 0 && p.cleans && life.wish.id && dice.chance(WISHES_GRANTED) && fulfil(life, life.wish.id, clock)) {
+    run.earned += WISH_PAY;
+    run.wishes++;
+  }
   if (life.bladder >= 1) relieve(life);
-  return { day, chores: arrival.total, messes: arrival.messes, ill: arrival.ill, minutes };
+  const left = wants(life).length + life.messes.length + +(life.ill !== null);
+  const undone = wants(life).length + life.messes.length;
+  return { day, chores: arrival.total, messes: arrival.messes, ill: arrival.ill, minutes, ...arrival.felt, left, undone };
 }
 
 /** Events of one toy, minute by minute. */
@@ -348,11 +395,11 @@ function playFor(life: Life, toy: Toy, minutes: number, advance: (s: number) => 
   }
 }
 
-function healPlayer(life: Life, run: Run): void {
+function healPlayer(life: Life, run: Run, buys: boolean): void {
   const remedy = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
   const price = REMEDIES[remedy].price;
   // Medicine is bought only from what is left over, never at the cost of a shop wish; with nothing to spare, the home remedy.
-  if (price > 0 && !life.stock[remedy] && life.buttons >= price + 4 && buy(life, remedy)) run.medicine += price;
+  if (buys && price > 0 && !life.stock[remedy] && life.buttons >= price + 4 && buy(life, remedy)) run.medicine += price;
   medicate(life, (life.stock[remedy] ?? 0) > 0 || price === 0 ? remedy : 'warmth');
 }
 
