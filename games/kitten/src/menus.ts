@@ -159,7 +159,7 @@ export class Menus {
         ],
       },
       {
-        label: pl.shopParty,
+        label: pl.shopParty, icon: 'shop/balloons',
         cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies], ['stars', STARS, FallingStars]] as const).map(([id, count, Treat]) => ({
           icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), badge: String(PARTY[id]), coin: true, off: life.buttons < PARTY[id],
           pick: () => {
@@ -191,7 +191,7 @@ export class Menus {
       }]),
       { label: pl.shopRugs, cards: (Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { swatch: rings(RUGS[id]) }, id === DEFAULT_RUG[here] ? 0 : RUG_PRICE, 'rug')) },
       { label: pl.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
-      { label: pl.shopCare, icon: 'pill-jar', cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
+      { label: pl.shopCare, cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
     ], again);
   }
 

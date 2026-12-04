@@ -227,7 +227,7 @@ export class Play {
         this.using = null;
         this.begin(tool);
       },
-      playful: () => this.playful(),
+      playful: () => this.playful() && this.free(),
       served: (food) => this.feed(food),
       trick: (trick) => this.teach(trick),
       sow: (plant) => this.sow(plant),
@@ -449,6 +449,14 @@ export class Play {
     return fit;
   }
 
+  /** Not with a gift in its mouth: then it waits for an answer. */
+  private free(): boolean {
+    const { gift, mouth } = this.mind;
+    const free = !gift || mouth !== gift;
+    if (!free) this.hud.remind();
+    return free;
+  }
+
   use(id: ToolId): void {
     const { world, mind } = this;
     haptics.tap();
@@ -456,8 +464,7 @@ export class Play {
     this.pounces = 0;
     if (this.care.away && id !== 'scoop' && id !== 'lamp' && id !== 'garden') return this.tellMood();
     if (PLAY.has(id) && !this.playful()) return;
-    // With a gift in its mouth it waits for an answer.
-    if (GAMES[id as GameId] && mind.gift && mind.mouth === mind.gift) return this.hud.remind();
+    if (GAMES[id as GameId] && !this.free()) return;
     switch (id) {
       case 'feed': return this.menus.food();
       case 'treat': return this.treat();
