@@ -169,10 +169,10 @@ export class Hud {
     if (this.coins.textContent === text) return;
     const gain = count - Number(this.coins.textContent || count);
     if (gain !== 0) this.purse.animate([{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], 320);
-    if (gain > 0) {
-      const plus = element('span', 'gain', `+${gain}`);
-      this.purse.append(plus);
-      plus.addEventListener('animationend', () => plus.remove());
+    if (gain !== 0) {
+      const change = element('span', gain > 0 ? 'gain' : 'gain loss', gain > 0 ? `+${gain}` : `−${-gain}`);
+      this.purse.append(change);
+      change.addEventListener('animationend', () => change.remove());
     }
     this.coins.textContent = text;
   }

@@ -132,6 +132,14 @@ export class Voice {
     this.sound.synth([{ wave: 'sine', freq: 420, freqEnd: 760, duration: 0.1, volume: 0.22 }]);
   }
 
+  /** Buttons roll out of the purse and the new thing rings. */
+  buy(): void {
+    this.sound.synth([
+      ...Array.from({ length: 5 }, (_, i) => ({ wave: 'triangle' as const, freq: 1250 + i * 130, freqEnd: 1000 + i * 130, duration: 0.05, delay: i * 0.06, volume: 0.12 })),
+      ...[1319, 1760, 2637].map((freq, i) => ({ wave: 'sine' as const, freq, duration: 0.4, delay: 0.45 + i * 0.07, volume: 0.1 })),
+    ]);
+  }
+
   jingle(): void {
     this.sound.synth([2637, 3520, 4186].map((freq, i) => ({ wave: 'sine' as const, freq, duration: 0.35, delay: i * 0.03, volume: 0.07 })));
   }

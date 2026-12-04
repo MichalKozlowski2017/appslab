@@ -3,6 +3,7 @@ import type { Album, Photo } from './album.ts';
 import { allowCalls, callBack, callsBack } from './calls.ts';
 import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
+import type { Price } from './purchase.ts';
 import { type Card, showSheet } from './sheet.ts';
 import { cureOf, dosesLeft, dueAt, FADING_HOURS, type IllnessId, isGeneral, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
@@ -79,6 +80,10 @@ export class Menus {
     this.album = album;
   }
 
+  private price(cost: number): Price {
+    return { cost, left: this.world.life.buttons - cost };
+  }
+
   food(): void {
     const { life } = this.world;
     const cards = (['dry', 'wet', 'fish'] as const).map((id): Card => {
@@ -86,7 +91,7 @@ export class Menus {
       const left = life.stock[id] ?? 0;
       return {
         icon: FOOD_ICONS[id], title: pl.foods[id][0], text: pl.foods[id][1],
-        ...(price === 0 ? {} : left > 0 ? { badge: `×${left}` } : { badge: String(price), coin: true, off: life.buttons < price }),
+        ...(price === 0 ? {} : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
         pick: () => {
           if (price > 0 && left === 0 && !buy(life, id)) return;
           this.actions.served(id);
@@ -134,7 +139,7 @@ export class Menus {
         icon: REMEDY_ICONS[id], title: pl.remedies[id][0], text: useless ? pl.useless : wait ? pl.again(hour(due)) : id === cure ? pl.now : pl.remedies[id][1],
         chosen: id === cure,
         ...(life.ill && id === cure ? { stars: [doses - dosesLeft(life.ill, id), doses] } : {}),
-        ...(price === 0 ? { badge: pl.free } : left > 0 ? { badge: `×${left}` } : { badge: String(price), coin: true, off: life.buttons < price }),
+        ...(price === 0 ? { badge: pl.free } : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
         pick: () => {
           if (price > 0 && left === 0 && !buy(life, id)) return;
           this.actions.work(treatment(this.world, id, REMEDY_ICONS[id], () => this.cured(id)));
@@ -156,16 +161,18 @@ export class Menus {
   shop(again = false): void {
     const { life } = this.world;
     const supply = (id: Food | Remedy, name: string, icon: string, price: number): Card => ({
-      icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', badge: String(price), coin: true, off: life.buttons < price,
-      pick: () => this.bought(buy(life, id)),
+      icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', price: this.price(price),
+      stay: true,
+      pick: () => this.bought(buy(life, id), '', price),
     });
     const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'swatch'>, price: number, kind = slot): Card => {
       const has = price === 0 || owns(life, kind, piece);
       const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
       const other = life.decor[slot] as FurnitureId | undefined;
       return {
-        ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { badge: String(price), coin: true, off: life.buttons < price }),
-        pick: () => this.bought(furnish(life, slot, piece, price, kind), slot),
+        ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { price: this.price(price) }),
+        stay: true,
+        pick: () => this.bought(furnish(life, slot, piece, price, kind), slot, has ? 0 : price),
       };
     };
     // Tapped again, it comes off.
@@ -185,7 +192,7 @@ export class Menus {
       {
         label: pl.shopParty, icon: 'shop/balloons',
         cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies], ['stars', STARS, FallingStars]] as const).map(([id, count, Treat]) => ({
-          icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), badge: String(PARTY[id]), coin: true, off: life.buttons < PARTY[id],
+          icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), price: this.price(PARTY[id]),
           pick: () => {
             if (!this.actions.playful() || !party(life, id)) return;
             if (id === 'stars') this.actions.go('balcony', false);
@@ -219,17 +226,27 @@ export class Menus {
     ], again);
   }
 
-  private bought(done: boolean, slot = ''): void {
+  private bought(done: boolean, slot = '', cost = 0): void {
     if (!done) return;
-    const { life, flat, voice, save } = this.world;
+    const { life, flat, hud, voice, save, kitten, mind, hearts } = this.world;
     const ready = flat.dress(life);
-    voice.pop();
+    if (cost) voice.buy();
+    else voice.pop();
     haptics.success();
+    hud.setCoins(life.buttons);
     save();
     const prop = PROPS.find((p) => p.id === slot);
-    // Furniture is shown in its place, the rest can be seen above the cards.
-    if (prop) void ready.then(() => this.actions.present(prop.id));
-    else this.shop(true);
+    // Furniture is shown in its place, also in another room.
+    if (prop) {
+      this.actions.go(prop.room, false);
+      void ready.then(() => this.actions.present(prop.id));
+    } else if (['hat', 'back', 'collar'].includes(slot) && !mind.asleep && kitten.group.visible) {
+      // It turns around in its new clothes.
+      if (mind.perform('spin')) voice.trill();
+      kitten.bounce(1);
+      for (let i = 0; i < 3; i++) hearts.spawn(kitten.headPoint());
+    }
+    this.shop(true);
   }
 
   /** Everything about the kitten on one card. */
@@ -237,7 +254,7 @@ export class Menus {
     const { life, name, mind, save } = this.world;
     const { wild } = story;
     const toggle = (key: 'music' | 'sounds', icon: string): Card => ({
-      icon, title: pl[key], text: story.save[key] ? pl.on : pl.off, chosen: story.save[key],
+      icon, title: pl[key], text: story.save[key] ? pl.on : pl.off, chosen: story.save[key], stay: true,
       pick: () => {
         story.save[key] = !story.save[key];
         save();
@@ -272,7 +289,7 @@ export class Menus {
     }, {
       label: pl.settings,
       cards: [toggle('music', 'note'), toggle('sounds', 'bell'), {
-        icon: 'heart', title: pl.calls.title, text: calling ? pl.on : pl.off, chosen: calling,
+        icon: 'heart', title: pl.calls.title, text: calling ? pl.on : pl.off, chosen: calling, stay: true,
         pick: () => {
           if (!calling) return void this.allowCalls(story).then((allowed) => allowed && this.profile(story, true));
           story.save.calls = false;

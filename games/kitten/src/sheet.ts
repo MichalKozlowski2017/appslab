@@ -1,4 +1,5 @@
 import { element, icon } from './hud.ts';
+import { offer, pay, type Price } from './purchase.ts';
 
 export interface Card {
   /** Without an icon it shows a colour swatch. */
@@ -7,7 +8,9 @@ export interface Card {
   photo?: string;
   title: string;
   text?: string;
-  /** In the corner: how many are left, or the price. */
+  /** Paid with buttons: it asks first. */
+  price?: Price;
+  /** In the corner, when there is no price: how many are left. */
   badge?: string;
   coin?: boolean;
   off?: boolean;
@@ -18,17 +21,21 @@ export interface Card {
   stars?: readonly [number, number];
   /** A bar instead of a button, 0..1. */
   meter?: number;
+  /** The sheet stays open: `pick` shows it again with what has changed. */
+  stay?: boolean;
   pick?(): void;
 }
 
 let open: HTMLElement | null = null;
-let scrolled = 0;
+/** The card that brought the changes. */
+let picked: { key: string; price: Price | undefined } | null = null;
 
-/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet. Groups with an icon get a button at the top. `again` opens it where the last one was scrolled to, `dismissed` hears that the player chose nothing. */
+/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet, unless it is one to `stay`. Groups with an icon get a button at the top. `again` changes the cards of the open sheet and nothing moves, `dismissed` hears that the player chose nothing. */
 export function showSheet(title: string, groups: { label?: string; icon?: string; cards: Card[] }[], again = false, dismissed?: () => void): void {
-  open?.remove();
+  const last = again ? open : null;
+  if (!last) open?.remove();
+  const sheet = last ?? element('div', 'sheet');
   const close = () => {
-    scrolled = panel.scrollTop;
     sheet.classList.remove('shown');
     sheet.addEventListener('transitionend', () => sheet.remove(), { once: true });
     if (open === sheet) open = null;
@@ -44,6 +51,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   const jumps = element('div', 'jumps');
   if (groups.some((g) => g.icon)) panel.append(jumps);
   const shelves: [HTMLElement, HTMLElement][] = [];
+  let fresh: { button: HTMLElement; cost: number } | null = null;
   for (const { label, icon: sign, cards } of groups) {
     const heading = element('p', '', label ?? '');
     if (label) panel.append(heading);
@@ -57,8 +65,8 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
     for (const card of cards) {
       const swatch = element('i', '');
       swatch.style.background = card.swatch ?? '';
-      const picture = card.photo ? Object.assign(element('img', 'photo'), { src: card.photo, alt: '' }) : card.icon ? icon(card.icon) : swatch;
-      const button = element('button', card.chosen ? 'chosen' : '', picture, element('b', '', card.title));
+      const show = () => (card.photo ? Object.assign(element('img', 'photo'), { src: card.photo, alt: '' }) : card.icon ? icon(card.icon) : (swatch.cloneNode() as HTMLElement));
+      const button = element('button', card.chosen ? 'chosen' : '', show(), element('b', '', card.title));
       if (card.meter !== undefined) {
         const bar = element('u', '');
         bar.style.setProperty('--fill', `${Math.round(card.meter * 100)}%`);
@@ -71,13 +79,26 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
         button.append(row);
       }
       if (card.text) button.append(element('small', '', card.text));
-      if (card.badge) button.append(element('em', '', ...(card.coin ? [icon('button-coin')] : []), card.badge));
-      button.disabled = card.off ?? false;
-      const { pick } = card;
+      const { pick, price } = card;
+      const badge = price ? String(price.cost) : card.badge;
+      if (badge) button.append(element('em', '', ...(price || card.coin ? [icon('button-coin')] : []), badge));
+      button.disabled = card.off || (price !== undefined && price.left < 0);
+      const key = `${label}/${card.title}`;
+      if (picked?.key === key) {
+        button.classList.add(picked.price ? 'bought' : 'picked');
+        fresh = { button, cost: picked.price?.cost ?? 0 };
+      }
       if (pick) {
-        button.addEventListener('click', () => {
-          close();
+        const choose = () => {
+          if (!card.stay) close();
+          picked = card.stay ? { key, price } : null;
           pick();
+          picked = null;
+        };
+        button.addEventListener('click', () => {
+          if (!price) return choose();
+          const text = card.text || (card.swatch && label);
+          sheet.append(offer({ picture: show(), title: card.title, price, ...(text ? { text } : {}) }, choose));
         });
       } else button.classList.add('fact');
       grid.append(button);
@@ -90,17 +111,26 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
     shelves.forEach(([, jump], i) => jump.classList.toggle('on', i === Math.max(0, at)));
   };
   panel.addEventListener('scroll', mark);
-  const sheet = element('div', 'sheet', panel);
-  sheet.addEventListener('click', (e) => {
+  sheet.onclick = (e) => {
     if (e.target === sheet) dismiss();
-  });
-  open = sheet;
-  document.body.append(sheet);
-  // Two styles in a row, so the panel slides in.
-  sheet.getBoundingClientRect();
-  sheet.classList.add('shown');
-  if (again) panel.scrollTop = scrolled;
+  };
+  if (last) {
+    const before = last.firstElementChild!;
+    const { scrollTop } = before;
+    // Without a blink of empty pictures.
+    for (const img of panel.querySelectorAll('img')) img.decoding = 'sync';
+    before.replaceWith(panel);
+    panel.scrollTop = scrollTop;
+  } else {
+    sheet.append(panel);
+    open = sheet;
+    document.body.append(sheet);
+    // Two styles in a row, so the panel slides in.
+    sheet.getBoundingClientRect();
+    sheet.classList.add('shown');
+  }
   mark();
+  if (fresh?.cost) pay(fresh.button, fresh.cost);
 }
 
 /** The part of the screen it covers, 0..1. */
@@ -113,8 +143,13 @@ export function hideSheet(): void {
   open = null;
 }
 
-/** The player goes back without choosing. True when there was a sheet. */
+/** The player goes back without choosing, first from the question about the price. True when there was a sheet. */
 export function dismissSheet(): boolean {
+  const question = open?.querySelector('.offer');
+  if (question) {
+    question.remove();
+    return true;
+  }
   const shown = open !== null;
   open?.querySelector<HTMLElement>('.shut')!.click();
   return shown;

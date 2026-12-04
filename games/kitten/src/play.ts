@@ -141,7 +141,7 @@ export class Play {
   private buzzIn = 0;
   private curious = 0;
   private pan = 0;
-  private posing = false;
+  private posing: RoomId | null = null;
   private presented: { prop: PropId; left: number } | null = null;
   private chews = 0;
   private chewIn = 0;
@@ -455,13 +455,10 @@ export class Play {
     if (tip) this.tip(room);
   }
 
-  /** New furniture: the camera goes there and it drops into place. */
+  /** New furniture drops into place, in sight above the shop. */
   private present(prop: PropId): void {
     const { placed, box } = this.flat.arrive(prop);
-    this.go(placed.room, false);
-    hideSheet();
-    this.presented = { prop, left: 2.6 };
-    this.hud.say(pl.placed, (pl.furniture as Record<string, string>)[this.world.life.decor[prop]!] ?? pl.standard[prop] ?? '', 3);
+    this.presented = { prop, left: 3.4 };
     const size = box.getSize(this.spot);
     const floor = new Vector3(roomX(placed.room) + placed.x, placed.y, placed.z + size.z / 2);
     this.puffs.spawn(floor, { color: '#fff1dd', count: 16, size: 0.035, speed: 0.9, up: 0.25, gravity: 0.3, spread: 0.16, lasts: 0.8 });
@@ -1188,13 +1185,13 @@ export class Play {
   /** It comes to show itself while a tall sheet of cards covers the room: there may be new clothes. */
   private pose(): void {
     const { mind } = this;
-    const posing = !this.tool && sheetHeight() > 0.5;
+    const posing = !this.tool && sheetHeight() > 0.5 ? this.room : null;
     if (posing === this.posing) return;
     this.posing = posing;
     if (this.tool) return;
     mind.attend = null;
     if (!posing || this.seek.on || this.care.away || mind.asleep || mind.mood === 'offended') return;
-    if (mind.ground > 0) mind.leave();
+    mind.leave();
     mind.attend = { x: mind.base, z: 0.1 };
   }
 
@@ -1430,6 +1427,13 @@ export class Play {
       const { placed, box } = this.flat.where(this.presented.prop);
       const size = box.getSize(this.spot);
       // What hangs from the ceiling is looked up at, the more the shorter the screen, or the message would cover it.
+      const covered = sheetHeight();
+      if (covered > 0.4) {
+        // It fits between the top of the screen and the cards. The string of what hangs from the ceiling does not have to.
+        const tall = placed.y > 1.9 ? Math.min(size.y, 0.9) : size.y;
+        const width = clamp(Math.max(size.x * 1.5, tall * 2.7), 2, 4.4);
+        return { x: roomX(placed.room) + placed.x * 0.9, y: box.min.y + tall / 2 - (covered / 2 - 0.05) * (width / Math.min(this.stage.camera.aspect, NARROW)), z: placed.z * 0.4, width, tilt: 0.26 };
+      }
       const y = placed.y > 1.9 ? placed.y - 0.35 + clamp((this.stage.camera.aspect - 0.46) * 4, 0, 0.75) : clamp(placed.y + size.y * 0.5, 0.62, 1.2);
       return { x: roomX(placed.room) + placed.x * 0.85, y, z: placed.z * 0.4, width: clamp(Math.max(size.x, size.y * 0.62) * 1.75, 1.5, 2.6), tilt: WATCH.tilt };
     }
@@ -1460,7 +1464,7 @@ export class Play {
     const rate = want.rate ?? Math.abs(want.x - shot.x) > 1.5 ? 5 : this.pan !== 0 ? 14 : 2.6;
     for (const key of ['x', 'y', 'z', 'width', 'tilt'] as const) shot[key] = damp(shot[key], want[key], key === 'x' ? rate : 2.4, dt);
     const half = Math.tan((stage.camera.fov * Math.PI) / 360) * Math.min(stage.camera.aspect, NARROW);
-    const distance = clamp(shot.width / 2 / half, 2.6, 12);
+    const distance = clamp(shot.width / 2 / half, 2.6, 20);
     // On short screens the buttons cover the floor, so the picture moves up.
     const y = shot.y - clamp((stage.camera.aspect - 0.47) * 1.4, 0, 0.2);
     stage.camera.position.set(shot.x, y + Math.sin(shot.tilt) * distance, shot.z + Math.cos(shot.tilt) * distance);
