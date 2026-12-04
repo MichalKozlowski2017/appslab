@@ -179,13 +179,13 @@ describe('kitten at home', () => {
     let frames = 0;
     for (; frames < 60 * 8 && Math.abs(kitten.pos.x - roomX('balcony')) > 1; frames++) {
       kitten.update(1 / 60, nothing);
-      kitten.hurry(roomX('balcony'));
+      kitten.hurry(roomX('balcony'), 2);
     }
     expect(frames).toBeLessThan(90);
     kitten.goUse('litter', 3);
     for (let i = 0; i < 60; i++) {
       kitten.update(1 / 60, nothing);
-      kitten.hurry(roomX('balcony'));
+      kitten.hurry(roomX('balcony'), 2);
     }
     expect(kitten.pos.x).toBeGreaterThan(roomX('balcony') - 3);
   });

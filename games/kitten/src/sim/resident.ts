@@ -5,8 +5,6 @@ import type { Spot } from './walker.ts';
 import { type Errand, Mind, type MindEvent, ROOM, RUN, WALK } from './mind.ts';
 
 const DASH = 2.2;
-/** This far from the middle of the picture nobody sees it. */
-const UNSEEN = 2;
 
 /** On the way to a station, then on it. */
 interface Trip {
@@ -95,11 +93,16 @@ export class Resident extends Mind {
     this.goTo(this.base + (this.pos.x > this.base ? 0.35 : -0.35), 0.1);
   }
 
-  /** Running to the player from afar, it skips the way nobody sees: `view` is the middle of the picture. */
-  hurry(view: number): void {
+  /** Running to the player from afar, it skips the way nobody sees: more than `unseen` from `view`, the middle of the picture. */
+  hurry(view: number, unseen: number): void {
     const off = this.pos.x - view;
-    if (Math.abs(off) <= UNSEEN || this.ground > 0 || this.activity !== 'walk' || Math.abs(this.base - view) > 1) return;
-    if (Math.sin(this.heading) * -Math.sign(off) > 0.5) this.pos.x = view + Math.sign(off) * UNSEEN;
+    const side = Math.sign(off);
+    if (Math.abs(off) <= unseen || this.ground > 0 || this.activity !== 'walk' || Math.abs(this.base - view) > 1) return;
+    // Not past the place it wants to get to.
+    const next = this.trip?.route[0];
+    const goal = next ? roomX(next.room) + next.foot.x : (this.goal?.x ?? view);
+    const to = view + side * Math.max(unseen, (goal - view) * side);
+    if ((to - this.pos.x) * side < 0) this.pos.x = to;
   }
 
   /** Goes and uses something. */

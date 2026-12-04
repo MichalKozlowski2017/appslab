@@ -72,6 +72,8 @@ const TAPPED: Partial<Record<PropId, StationId>> = {
 const PLAY: ReadonlySet<ToolId> = new Set<ToolId>(['bubbles', 'fish', 'cups', 'wand', 'laser', 'ball', 'mouse', 'hide']);
 /** It looks at what it does. */
 const DOWN: ReadonlySet<Activity> = new Set<Activity>(['drink', 'dig']);
+/** Screens wider than this, as width to height, show more of the flat instead of a bigger kitten. */
+const NARROW = 0.62;
 const WATCH: Shot = { x: 0, y: 0.86, z: -0.1, width: 2.1, tilt: 0.2 };
 
 /** Puts the player's finger, the kitten's mind and its body together. */
@@ -253,7 +255,7 @@ export class Play {
     // Right after the start, a gift that nobody has answered yet is brought again.
     if (this.care.returning) return;
     if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet(gone > LONG_AWAY ? pl.missed[this.mind.mood === 'offended' ? 'offended' : 'fond'](this.world.name) : undefined);
-    else if (news.length) this.hud.say(...this.messes.news(news[0]!, this.room, this.world.life.frolic));
+    else if (news.length) this.hud.say(...this.messes.news(news.find((mess) => mess !== this.world.life.frolic) ?? news[0]!, this.room, this.world.life.frolic));
     else if (gone >= AWAY) this.welcome();
   }
 
@@ -1020,7 +1022,7 @@ export class Play {
     this.pose();
     const { food } = mind;
     if (!away && !this.seek.hidden) mind.update(dt, { touch: this.touch?.kind ?? null, stroke: this.stroke, toy });
-    if (!away && !this.seek.on) mind.hurry(this.shot.x);
+    if (!away && !this.seek.on) mind.hurry(this.shot.x, this.shot.width * 0.55 * Math.max(1, this.stage.camera.aspect / NARROW) + 0.8);
     this.seek.update(dt);
     this.care.after(dt, food, busy || this.seek.on);
     this.pickUp(dt);
@@ -1286,13 +1288,13 @@ export class Play {
     if (covered > 0.4) {
       // The kitten stays in sight above the cards.
       const width = 2 + covered;
-      return { x: base + near, y: mind.pos.y + 0.62 - (covered / 2) * (width / Math.min(this.stage.camera.aspect, 0.62)), z: 0, width, tilt: 0.26 };
+      return { x: base + near, y: mind.pos.y + 0.62 - (covered / 2) * (width / Math.min(this.stage.camera.aspect, NARROW)), z: 0, width, tilt: 0.26 };
     }
     const close = touch || (tool?.rub && near) ? 1 : 0;
     const width = close ? 1.3 : mind.flopped ? 1.5 : mind.activity === 'eat' && near ? 1.8 : tool ? 1.95 : WATCH.width;
     return {
       x: base + near * (close ? 0.85 : 0.6) + this.pan,
-      y: close ? 0.6 + mind.pos.y : WATCH.y + Math.max(0, mind.ground - 0.6) * 0.4,
+      y: close ? 0.6 + mind.pos.y : WATCH.y + (this.seek.hidden ? 0 : Math.max(0, mind.ground - 0.6) * 0.4),
       z: close ? mind.pos.z * 0.7 : WATCH.z,
       width,
       tilt: WATCH.tilt,
@@ -1305,7 +1307,7 @@ export class Play {
     const want = this.frame();
     const rate = Math.abs(want.x - shot.x) > 1.5 ? 5 : this.pan !== 0 ? 14 : 2.6;
     for (const key of ['x', 'y', 'z', 'width', 'tilt'] as const) shot[key] = damp(shot[key], want[key], key === 'x' ? rate : 2.4, dt);
-    const half = Math.tan((stage.camera.fov * Math.PI) / 360) * Math.min(stage.camera.aspect, 0.62);
+    const half = Math.tan((stage.camera.fov * Math.PI) / 360) * Math.min(stage.camera.aspect, NARROW);
     const distance = clamp(shot.width / 2 / half, 2.6, 12);
     // On short screens the buttons cover the floor, so the picture moves up.
     const y = shot.y - clamp((stage.camera.aspect - 0.47) * 1.4, 0, 0.2);

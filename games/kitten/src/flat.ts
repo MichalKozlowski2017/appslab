@@ -455,8 +455,10 @@ function partition(style: Style, color: string): Group {
   slab.position.set(-PITCH / 2, 3.5, WALL_Z + depth / 2);
   const post = new Mesh(new RoundedBoxGeometry(0.2, 7, 0.1, 3, 0.04), matte(style.board, 0.6));
   post.position.set(-PITCH / 2, 3.5, WALL_Z + depth);
-  for (const part of [slab, post]) part.castShadow = part.receiveShadow = true;
-  group.add(slab, post);
+  const foot = new Mesh(new RoundedBoxGeometry(0.25, 0.2, 0.15, 3, 0.04), post.material);
+  foot.position.set(-PITCH / 2, 0.1, WALL_Z + depth);
+  for (const part of [slab, post, foot]) part.castShadow = part.receiveShadow = true;
+  group.add(slab, post, foot);
   return group;
 }
 
