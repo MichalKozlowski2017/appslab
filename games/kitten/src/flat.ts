@@ -1,7 +1,7 @@
 import { damp, type Rng } from '@appslab/core';
 import {
   Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, type Material, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping, Object3D, PlaneGeometry, PMREMGenerator, type Ray, type Scene, SphereGeometry, SRGBColorSpace, TextureLoader,
+  MeshStandardMaterial, MirroredRepeatWrapping, Object3D, PlaneGeometry, PMREMGenerator, type Ray, type Scene, SphereGeometry, SRGBColorSpace, TextureLoader,
   Vector3, type WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,6 +15,7 @@ import { garland, railLights, type Twinkle } from './garland.ts';
 import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { type InnerRoom, PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
+import { Scenery } from './scenery.ts';
 import { seasonOf, skyAt, type View } from './sim/weather.ts';
 import { Sunlight } from './sunlight.ts';
 import { contact, corners, floor, glowing, lamplight, rug, wall } from './surfaces.ts';
@@ -58,8 +59,8 @@ export class Flat {
   private readonly props = new Map<PropId, Prop>();
   private readonly sun = new DirectionalLight('#fff0d6', 2.1);
   private readonly sky = new HemisphereLight('#fffaf3', '#ffd9bd', 1.35);
-  private readonly garden = new MeshBasicMaterial({ toneMapped: false });
-  private readonly panorama = new MeshBasicMaterial({ toneMapped: false });
+  private readonly garden = new Scenery();
+  private readonly panorama = new Scenery();
   private readonly sunlight: Sunlight[] = [];
   private readonly weather: Precipitation[];
   /** Ceiling lamps, only in the evening. */
@@ -330,11 +331,15 @@ export class Flat {
       if (t >= 1) this.settling = null;
     }
     for (const light of this.sunlight) light.update(dt);
+    this.garden.update(dt);
+    this.panorama.update(dt);
     for (const w of this.weather) w.update(dt);
     this.open = damp(this.open, this.ajar, 6, dt);
     for (const { part, way } of this.doors) part.rotation.y = way * this.open * 1.7;
     this.dim = damp(this.dim, this.lights, 3, dt);
-    if (Math.abs(this.dim - this.lights) > 0.002) this.shine();
+    const moving = Math.abs(this.day - this.daylight) > 0.002;
+    if (moving) this.daylight = damp(this.daylight, this.day, 3, dt);
+    if (moving || Math.abs(this.dim - this.lights) > 0.002) this.shine();
     this.gadgets.update(dt, (1 - this.day) * (this.lights === 1 ? 1 : 0.25), x);
     // It stays on when the lamp goes out.
     for (const lights of this.lamplets.values()) lights.update(dt, 1 - this.day);
@@ -346,6 +351,8 @@ export class Flat {
   private seen: RoomId = 'living';
   private dim = 1;
   private day = 1;
+  /** Follows `day` slowly. */
+  private daylight = -1;
   private now = new Date();
   private conjured = false;
   private sunny = false;
@@ -380,6 +387,7 @@ export class Flat {
     this.now = now;
     const { day, view, sunny, falling } = skyAt(this.conjured ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 30) : now);
     this.day = day;
+    if (this.daylight < 0) this.daylight = day;
     this.sunny = sunny;
     for (const w of this.weather) w.falling = falling;
     if (view !== this.view) void this.look(view);
@@ -404,7 +412,7 @@ export class Flat {
   private async look(view: View): Promise<void> {
     if (this.view === view) return;
     this.view = view;
-    const load = async (glass: MeshBasicMaterial, name: string) => {
+    const load = async (glass: Scenery, name: string) => {
       const file = (picture: string) => new TextureLoader().loadAsync(`art/${picture}.webp`);
       const picture = await file(name + view).catch(() => file(`${name}garden`)).catch(() => null);
       if (!picture || this.view !== view) return;
@@ -415,15 +423,13 @@ export class Flat {
         picture.repeat.set(PANORAMA.width / SCENERY.width, PANORAMA.height / SCENERY.height);
         picture.offset.set((1 - picture.repeat.x) / 2, (PANORAMA.y - PANORAMA.height / 2 - SCENERY.bottom) / SCENERY.height);
       }
-      glass.map?.dispose();
-      glass.map = picture;
-      glass.needsUpdate = true;
+      glass.change(picture);
     };
     await Promise.all([load(this.garden, ''), load(this.panorama, 'balcony-')]);
   }
 
   private shine(): void {
-    const { day, dim } = this;
+    const { daylight: day, dim } = this;
     const mix = (night: string, light: string) => new Color(night).lerp(new Color(light), day);
     this.sun.color.copy(mix(LAMPS[this.seen], '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
     this.sun.intensity = (1.42 + 1.08 * day) * dim;
@@ -489,7 +495,7 @@ function partition(style: Style, color: string): Group {
   return group;
 }
 
-function windowView(glass: MeshBasicMaterial, color: string): Group {
+function windowView(glass: Material, color: string): Group {
   const group = new Group();
   group.add(new Mesh(new PlaneGeometry(1.3, 1.5), glass));
   const frame = matte('#fffaf2', 0.5);
