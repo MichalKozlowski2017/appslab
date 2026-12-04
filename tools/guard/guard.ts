@@ -113,6 +113,18 @@ const rules: Rule[] = [
     },
   },
   {
+    id: 'android-back',
+    source: 'retro 2026-12-04 (Kotek lost 18 s of play; tried in the emulator: "back" destroys every game without its own handling)',
+    fix: 'handle "back" in MainActivity.java with OnBackPressedCallback, see games/kitten/android',
+    applies: (f) => /^games\/[^/]+\/src\/main\.ts$/.test(f),
+    file: (_text, file) => {
+      const java = join(repo, file.split('/src/')[0]!, 'android/app/src/main/java');
+      if (!existsSync(java)) return false;
+      const activity = readdirSync(java, { recursive: true, encoding: 'utf8' }).find((n) => n.endsWith('MainActivity.java'));
+      return !!activity && !readFileSync(join(java, activity), 'utf8').includes('OnBackPressedCallback');
+    },
+  },
+  {
     id: 'package-imports-game',
     source: 'CLAUDE.md rule 2',
     fix: 'packages must not import from games or lab',
