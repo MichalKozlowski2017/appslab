@@ -306,6 +306,7 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
         const now = start + (day * 24 + v.at - 7 + rng.range(-0.4, 0.4)) * HOUR;
         if (now <= life.at) continue;
         const had = life.ill;
+        const gap = (now - life.at) / HOUR;
         const fresh = pass(life, now);
         messes += fresh.length;
         if (life.ill && life.ill !== had) {
@@ -321,6 +322,10 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
           const pay = payday(life, now);
           run.pays.push(pay);
           run.earned += pay;
+        } else if (gap >= 3 && find(life)) {
+          // Later in the day it brings a button it has found.
+          run.earned++;
+          run.found++;
         }
         run.visits.push(visit2(life, player, rng, day, now, run));
         if (player.shops) wish = shop(life, wish, day, run);

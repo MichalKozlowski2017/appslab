@@ -21,7 +21,7 @@ import { holiday, unwrap } from './sim/holidays.ts';
 import { fulfil, WISH_PAY, type WishId } from './sim/wishes.ts';
 import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
-import { age, cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
+import { age, cuddle, EFFORT, exercise, find, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { type GameId, GAMES, reward } from './sim/arcade.ts';
 import { chore, pick, type PlantId, PLANTS, ripe, sow, wait, water } from './sim/garden.ts';
@@ -54,6 +54,9 @@ const CARRIED = 60;
 /** Jumps that make a game. */
 const POUNCES = 3;
 const CARRY_PLANE = new Plane(new Vector3(0, 0, 1), -0.2);
+/** Hours after which the kitten comes running, and after which it has really missed the player. */
+const AWAY = 3;
+const LONG_AWAY = 36;
 const DAWN_CHECK_SECONDS = 20;
 const SAVE_SECONDS = 15;
 const BOWL_POINT = new Vector3(FOOD_BOWL.x, 0.1, FOOD_BOWL.z);
@@ -231,13 +234,32 @@ export class Play {
     this.started = true;
     this.world.name = this.story.save.name;
     this.flat.setHour(new Date());
+    const gone = (Date.now() - this.world.life.at) / 3_600_000;
     const news = this.care.catchUp();
     const morning = this.dawn();
     this.save();
     // Right after the start, a gift that nobody has answered yet is brought again.
     if (this.care.returning) return;
-    if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet();
+    if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet(gone > LONG_AWAY ? pl.missed(this.world.name) : undefined);
     else if (news.length) this.hud.say(...this.messes.news(news[0]!, this.room));
+    else if (gone >= AWAY) this.welcome();
+  }
+
+  /** After a few hours it comes running, with a button it has found. */
+  private welcome(): void {
+    const { mind, kitten, hearts, voice, puffs, hud, world } = this;
+    if (this.care.away || mind.asleep || mind.mood === 'offended' || mind.mood === 'sick' || hud.asking) return;
+    const button = find(world.life);
+    this.save();
+    this.begin(null);
+    if (mind.ground > 0) mind.leave();
+    mind.call({ x: mind.base, z: 0.4 });
+    voice.trill();
+    haptics.success();
+    for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
+    if (button) puffs.spawn(kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
+    const tale = pl.meanwhile[this.stage.rng.int(0, pl.meanwhile.length - 1)]!;
+    hud.say(pl.welcome(world.name), button ? `${tale} ${pl.underSofa}` : tale, 7);
   }
 
   private dawn(): boolean {
@@ -530,7 +552,10 @@ export class Play {
       if (!this.care.away) {
         for (let i = 0; i < 3; i++) this.hearts.spawn(kitten.headPoint());
         if (plant === 'catnip') mind.revel();
-        else kitten.bounce(0.8);
+        else {
+          kitten.bounce(0.8);
+          if (roomAt(mind.pos.x) !== this.room || Math.abs(mind.pos.x - mind.base) > 0.6) mind.call({ x: mind.base - 0.2, z: 0.15 });
+        }
       }
       garden.sync(pots);
     }

@@ -80,14 +80,14 @@ export class Bathing implements Tool {
     if (splash) this.drip = 0;
     switch (this.phase) {
       case 'soap':
-        this.world.foam = Math.min(1, this.world.foam + work * 0.42);
-        wash(life, work * 0.4);
+        this.world.foam = Math.min(1, this.world.foam + work * 0.55);
+        wash(life, work * 0.52);
         this.progress = this.world.foam;
         if (splash) puffs.spawn(point, { color: '#ffffff', count: 3, size: 0.035, up: 0.15, gravity: -0.1, speed: 0.12, lasts: 1.3 });
         if (this.world.foam >= 1) this.enter('rinse');
         return;
       case 'rinse':
-        this.world.foam = Math.max(0, this.world.foam - work * 0.5);
+        this.world.foam = Math.max(0, this.world.foam - work * 0.65);
         this.progress = 1 - this.world.foam;
         if (splash) {
           puffs.spawn(point, { color: '#9fdcff', count: 6, size: 0.018, up: 0.4, gravity: 3, speed: 0.5 });
@@ -100,7 +100,7 @@ export class Bathing implements Tool {
         return;
       case 'towel':
         if (mind.ground > 0) return;
-        dry(life, work * 0.4);
+        dry(life, work * 0.52);
         this.progress = 1 - life.wet;
         if (splash) puffs.spawn(point, { color: '#bfe8ff', count: 2, size: 0.012 });
         if (life.wet === 0) this.enter('wait');

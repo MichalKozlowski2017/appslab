@@ -259,6 +259,18 @@ export const pl = {
   choices: { cuddle: 'Przytul', play: 'Rzuć', take: 'Do koszyka' } satisfies Record<Reaction, string>,
   firstGift: 'Przytulanie wychowa pieszczocha, a zabawa łobuza.',
   stolenBack: 'Prosto z koszyka!',
+  welcome: (name: string) => `${name} już biegnie!`,
+  missed: (name: string) => `${name} bardzo tęskni i nie odstępuje Cię na krok.`,
+  underSofa: 'A spod kanapy wyturlał się guzik!',
+  meanwhile: [
+    'Za oknem ani jednego ptaka. Sprawdzone.',
+    'Dwie drzemki i jedna pogoń za ogonem.',
+    'Plan na dziś: drzemka, drzemka i Ty.',
+    'Skarpetka próbowała uciec. Bez szans.',
+    'Było tu cicho. Teraz będzie ciekawie!',
+    'Karton nadal jest najlepszy na świecie.',
+    'Poduszka ugnieciona, można się bawić.',
+  ],
   remembers: {
     play: [
       (name) => `Ostatnio była zabawa, więc ${name} rozrabia.`,
