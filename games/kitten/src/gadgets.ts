@@ -9,6 +9,7 @@ const MOVING: ReadonlySet<string> = new Set(['drum', 'pompom', 'fish1', 'fish2',
 /** These hang from the ceiling and only glow: the room has its light from them anyway. */
 export const CEILING: Readonly<Record<string, string>> = { pendant: '#ffcf7a', bubbles: '#ffe3b8' };
 const LAMP_LIGHT = 0.8;
+const TORCH_LIGHT = 1.1;
 
 /** Parts of the furniture that move by themselves: fish, clock hands, the drum of the washer, lamps at dusk. */
 export class Gadgets {
@@ -16,6 +17,8 @@ export class Gadgets {
   private readonly lamps = new Map<string, Mesh>();
   private readonly light = new PointLight('#ffb765', 0, 3.4, 1.4);
   private readonly keys: { part: Object3D; down: number }[] = [];
+  /** Carries the light of the lamp away from it. */
+  torch: Vector3 | null = null;
   private time = 0;
   private hour = 0;
 
@@ -71,6 +74,11 @@ export class Gadgets {
       if (Math.abs(at.x - x) >= nearest) continue;
       nearest = Math.abs(at.x - x);
       this.light.position.set(at.x, at.y + 0.05, at.z + 0.34);
+    }
+    if (this.torch) {
+      this.light.position.copy(this.torch);
+      this.light.intensity = damp(this.light.intensity, TORCH_LIGHT, 2, dt);
+      return;
     }
     const here = Math.max(0, 1 - Math.max(0, nearest - 1.4) / 0.8);
     this.light.intensity = damp(this.light.intensity, LAMP_LIGHT * night * here, 4, dt);

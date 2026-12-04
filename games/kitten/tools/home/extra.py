@@ -631,8 +631,31 @@ def icon_balloons():
     return p
 
 
+def jar_of_light(p, lid):
+    """A jar of night sky with fireflies in it and a cloth cap."""
+    glass = p.add(lathe([(0, 0), (0.07, 0, 0.022), (0.085, 0.05, 0.03), (0.084, 0.155, 0.03), (0.056, 0.187, 0.01), (0.056, 0.205, 0.006), (0.046, 0.205, 0.004), (0.044, 0.185), (0, 0.185)], 26, 3), ("#39508f", "#7d93dc"), True, ao=0.15)
+    for x, y, r, lean in ((-0.018, 0.088, 0.034, 8), (0.04, 0.123, 0.021, -14), (0.047, 0.056, 0.026, 12), (-0.056, 0.135, 0.018, 0), (-0.056, 0.04, 0.019, -16), (0.004, 0.03, 0.016, 20)):
+        p.add(stick(badge(smooth(star(r * 2), 1), 0.005, 0.002).turn(z=lean).move(x, y), glass), "#ffe27a", ao=0)
+    p.add(tube([(0.058 * math.cos(i * math.pi / 12), 0.193, 0.058 * math.sin(i * math.pi / 12)) for i in range(24)], 0.006, 7, loop=True), HONEY, ao=0)
+    if lid:
+        p.add(lathe([(0.072, 0.178), (0.078, 0.181, 0.004), (0.063, 0.2, 0.004), (0.052, 0.226, 0.012), (0, 0.234)], 26, 3), CORAL, ao=0.2)
+        p.add(egg(0.014, 0.012, 0.014, 12, 8).move(0, 0.238, 0), CREAM, ao=0)
+
+
+def firefly_jar():
+    p = Prop("firefly-jar")
+    jar_of_light(p, False)
+    return p
+
+
+def icon_fireflies():
+    p = Prop("icon-fireflies", floor=False)
+    jar_of_light(p, True)
+    return p
+
+
 PROPS = {
-    "balloon": balloon, "icon-balloons": icon_balloons,
+    "balloon": balloon, "icon-balloons": icon_balloons, "firefly-jar": firefly_jar, "icon-fireflies": icon_fireflies,
     "garland": garland, "feeder": feeder, "pendant": pendant, "bubbles": bubbles,
     "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "window-seat": window_seat, "wall-clock": wall_clock, "rug-cat": rug_cat,
     "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern, "xmas-tree": xmas_tree,

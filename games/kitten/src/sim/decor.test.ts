@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { furnish, party, PARTY_PRICE } from './decor.ts';
+import { furnish, party, PARTY } from './decor.ts';
 import { newLife } from './life.ts';
 
 it('a rug bought once fits every room, and the bedroom shows it instead of the cat rug', () => {
@@ -16,7 +16,7 @@ it('a rug bought once fits every room, and the bedroom shows it instead of the c
 
 it('a party costs buttons every time and nothing without them', () => {
   const life = newLife(0);
-  life.buttons = PARTY_PRICE * 2 + 1;
-  expect([party(life), party(life), party(life)]).toEqual([true, true, false]);
+  life.buttons = PARTY.balloons * 2 + 1;
+  expect([party(life, 'balloons'), party(life, 'balloons'), party(life, 'balloons')]).toEqual([true, true, false]);
   expect(life.buttons).toBe(1);
 });

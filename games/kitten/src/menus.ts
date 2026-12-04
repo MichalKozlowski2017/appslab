@@ -4,9 +4,10 @@ import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
 import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
-import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY_PRICE, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
+import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { BALLOONS, Balloons } from './tools/balloons.ts';
+import { Fireflies, FLIES } from './tools/fireflies.ts';
 import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, height, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
@@ -156,12 +157,12 @@ export class Menus {
       },
       {
         label: pl.shopParty,
-        cards: [{
-          icon: 'shop/balloons', title: pl.balloons, text: pl.pieces(BALLOONS), badge: String(PARTY_PRICE), coin: true, off: life.buttons < PARTY_PRICE,
+        cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies]] as const).map(([id, count, Treat]) => ({
+          icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), badge: String(PARTY[id]), coin: true, off: life.buttons < PARTY[id],
           pick: () => {
-            if (party(life)) this.actions.work(new Balloons(this.world));
+            if (party(life, id)) this.actions.work(new Treat(this.world));
           },
-        }],
+        })),
       },
       {
         label: pl.shopFurniture, icon: 'sofa',

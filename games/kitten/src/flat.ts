@@ -346,6 +346,8 @@ export class Flat {
   private seen: RoomId = 'living';
   private dim = 1;
   private day = 1;
+  private now = new Date();
+  private conjured = false;
   private sunny = false;
   private view: View | null = null;
 
@@ -362,8 +364,21 @@ export class Flat {
     return this.day < 0.5;
   }
 
+  /** A night sky at any hour. */
+  set midnight(on: boolean) {
+    if (on === this.conjured) return;
+    this.conjured = on;
+    this.setHour(this.now);
+  }
+
+  /** The bedside lamp lends its light to something that flies about. */
+  set torch(at: Vector3 | null) {
+    this.gadgets.torch = at;
+  }
+
   setHour(now: Date): void {
-    const { day, view, sunny, falling } = skyAt(now);
+    this.now = now;
+    const { day, view, sunny, falling } = skyAt(this.conjured ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 30) : now);
     this.day = day;
     this.sunny = sunny;
     for (const w of this.weather) w.falling = falling;

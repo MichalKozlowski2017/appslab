@@ -1,7 +1,7 @@
 import type { PlantId } from '../sim/garden.ts';
 import type { CoatId } from '../kitten/coats.ts';
 import type { IllnessId, Remedy } from '../sim/health.ts';
-import type { CollarId, FloorId, FurnitureId, HatId, RugId, WallId, WingsId } from '../sim/decor.ts';
+import type { CollarId, FloorId, FurnitureId, HatId, PartyId, RugId, WallId, WingsId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
 import type { HolidayId } from '../sim/holidays.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
@@ -38,6 +38,7 @@ export const pl = {
     laser: 'Prowadź kropkę po podłodze',
     bubbles: 'Przytrzymaj palec i puszczaj bańki',
     balloons: 'Przebijaj balony palcem',
+    fireflies: 'Prowadź świetliki palcem',
     fish: 'Przesuwaj palcem i łap rybki',
     mouse: 'Przesuwaj myszkę pod kocem',
     scoop: 'Wybierz grudki ze żwirku',
@@ -221,8 +222,8 @@ export const pl = {
   insteadOf: (name: string) => `zamiast: ${name}`,
   shopHats: 'Przebrania',
   shopParty: 'Na przyjęcie',
-  balloons: 'Balony',
-  pieces: (count: number) => `${count} sztuk`,
+  party: { balloons: 'Balony', fireflies: 'Słoik świetlików' } satisfies Record<PartyId, string>,
+  partyText: { balloons: (count: number) => `${count} sztuk`, fireflies: (count: number) => `${count} światełek` } satisfies Record<PartyId, (count: number) => string>,
   hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,
   wings: { butterfly: 'Skrzydła motyla', bat: 'Skrzydła nietoperza', angel: 'Anielskie skrzydła', rainbow: 'Tęczowe skrzydła' } satisfies Record<WingsId, string>,
   walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Wrzos', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,

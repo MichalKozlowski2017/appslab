@@ -74,12 +74,13 @@ export type FloorId = keyof typeof FLOORS;
 export const FLOOR_PRICE = 10;
 export const DEFAULT_FLOOR: Record<InnerRoom, FloorId> = { living: 'oak', kitchen: 'mint', bath: 'tiles', bedroom: 'walnut' };
 
-/** A bunch of balloons lasts for one party. */
-export const PARTY_PRICE = 8;
+/** A treat lasts for one evening and can be bought again. */
+export const PARTY = { balloons: 8, fireflies: 10 } as const;
+export type PartyId = keyof typeof PARTY;
 
-export function party(life: Life): boolean {
-  if (life.buttons < PARTY_PRICE) return false;
-  life.buttons -= PARTY_PRICE;
+export function party(life: Life, id: PartyId): boolean {
+  if (life.buttons < PARTY[id]) return false;
+  life.buttons -= PARTY[id];
   return true;
 }
 
