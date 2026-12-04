@@ -140,6 +140,7 @@ Gdy któryś lek pomoże, gabinet pokazuje już tylko jego i ciepły koc: ile da
 Kotek woła gracza z powrotem, gdy czegoś potrzebuje. Plan na najbliższe dni liczy ta sama symulacja, która steruje grą (`src/sim/calls.ts`), więc wiadomość mówi prawdę: głód, nuda, samotność, kuweta, bałagan, dawka leku, powrót od weterynarza, poranny prezent, dojrzała roślina, nowe życzenie.
 
 - **Rytm:** pierwsza wiadomość najwcześniej 4 godziny po wyjściu z gry, najwyżej dwie w ciągu pierwszej doby, potem coraz rzadziej. Po około tygodniu cisza. Tylko między 9:00 a 20:30 (Android może spóźnić się do godziny).
+- **Choroba nie czeka na swoją kolej:** wiadomość przychodzi do pół godziny po tym, jak kotek zachoruje, a w nocy dopiero rano. Zastępuje wtedy najbliższą zaplanowaną, więc wszystkich nadal jest najwyżej sześć.
 - **Każde otwarcie i zamknięcie gry układa plan od nowa.** Kto zagląda często, dostaje mniej wiadomości.
 - **Zgoda:** po ponad minucie pierwszej wizyty kotek pyta raz. Pytanie systemowe pojawia się dopiero po „Tak”. Przełącznik jest w ustawieniach pod łapką.
 - **Stuknięcie** otwiera pokój, w którym kotek czegoś potrzebuje.

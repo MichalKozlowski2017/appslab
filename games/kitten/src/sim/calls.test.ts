@@ -16,14 +16,15 @@ it.each(states)('calls come in daylight, ever more rarely, and stop after about 
   const calls = planned(life);
   expect(calls.length).toBeGreaterThan(2);
   let last = life.at;
-  for (const { at } of calls) {
+  for (const { at, id } of calls) {
     const hour = new Date(at).getHours();
     expect(hour).toBeGreaterThanOrEqual(9);
     expect(hour).toBeLessThan(21);
-    expect(at - last).toBeGreaterThanOrEqual(4 * HOUR);
+    // Only an illness does not wait.
+    if (id !== 'ill') expect(at - last).toBeGreaterThanOrEqual(4 * HOUR);
     last = at;
   }
-  expect(calls.filter((c) => c.at < life.at + DAY).length).toBeLessThanOrEqual(2);
+  expect(calls.filter((c) => c.at < life.at + DAY && c.id !== 'ill').length).toBeLessThanOrEqual(2);
   expect(last - life.at).toBeLessThan(10 * DAY);
   expect(new Set(calls.map((c) => c.id)).size).toBeGreaterThan(2);
 });
@@ -38,6 +39,19 @@ it.each(states)('the kitten really needs what it calls for: $name', ({ life }) =
     if (id === 'ill') expect(then.ill).not.toBeNull();
     if (id === 'mess') expect(then.messes.length).toBeGreaterThan(life.messes.length);
   }
+});
+
+it.each([1, 3, 7, 15, 30])('an illness is called at once, or in the morning: %i h after the player left', (hours) => {
+  // Fed, so that nothing else is wrong, and ill as soon as the last medicine stops protecting it.
+  const life = { ...newLife(MORNING + 2 * HOUR), risk: { cold: 1.9 }, hardy: hours };
+  const call = planned(life).find((c) => c.id === 'ill')!;
+  const well = structuredClone(life);
+  pass(well, call.at - HOUR);
+  const then = structuredClone(life);
+  pass(then, call.at);
+  expect(then.ill?.id).toBe('cold');
+  const morning = new Date(call.at).getHours() === 9;
+  expect(well.ill === null || morning).toBe(true);
 });
 
 it('says nothing while the kitten is at the vet, then that it is back', () => {
