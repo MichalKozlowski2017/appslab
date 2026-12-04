@@ -1,5 +1,6 @@
 import type { Rng } from '@appslab/core';
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial } from 'three';
+import { halo } from './garland.ts';
 import { WALL_Z } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
@@ -28,7 +29,7 @@ export class Sunlight {
       this.home.push([(x - 0.5 + across) * (1 - down) + (across * 1.1) * down, 2.6 * (1 - down) + 0.15, back * (1 - down) + 0.5 * down, rng.range(0, 7)]);
     }
     const dust = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(MOTES * 3, 3));
-    this.motes = new Points(dust, new PointsMaterial({ color: '#fff3d0', size: 0.026, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false }));
+    this.motes = new Points(dust, new PointsMaterial({ map: halo(), color: '#fff3d0', size: 0.075, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
     this.motes.frustumCulled = false;
     this.group.add(beam, this.motes);
   }

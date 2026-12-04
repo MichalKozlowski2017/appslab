@@ -52,7 +52,7 @@ export class Garland {
   }
 }
 
-const halo = () => paintTexture(64, (ctx) => {
+export const halo = () => paintTexture(64, (ctx) => {
   const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   for (const [stop, alpha] of [[0, 1], [0.25, 0.5], [0.6, 0.12], [1, 0]] as const) fade.addColorStop(stop, `rgb(255 255 255 / ${alpha})`);
   ctx.fillStyle = fade;
