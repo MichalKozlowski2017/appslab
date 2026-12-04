@@ -190,7 +190,7 @@ export class Play {
     this.care = new Care(this.world, bowl, this.litter, this.messes);
     this.care.onSoiled = (mess) => {
       if (this.hud.asking) return;
-      this.hud.say(...this.messes.news(mess, this.room));
+      this.hud.say(...this.messes.news(mess, this.room, this.world.life.frolic));
       this.voice.thud();
     };
     this.care.onHome = (news) => {
@@ -243,7 +243,7 @@ export class Play {
     // Right after the start, a gift that nobody has answered yet is brought again.
     if (this.care.returning) return;
     if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet(gone > LONG_AWAY ? pl.missed[this.mind.mood === 'offended' ? 'offended' : 'fond'](this.world.name) : undefined);
-    else if (news.length) this.hud.say(...this.messes.news(news[0]!, this.room));
+    else if (news.length) this.hud.say(...this.messes.news(news[0]!, this.room, this.world.life.frolic));
     else if (gone >= AWAY) this.welcome();
   }
 
@@ -261,7 +261,7 @@ export class Play {
     for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
     if (button) puffs.spawn(kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
     const tale = pl.meanwhile[this.stage.rng.int(0, pl.meanwhile.length - 1)]!;
-    hud.say(pl.welcome(world.name), button ? `${tale} ${pl.underSofa}` : tale, 7);
+    hud.say(pl.welcome(world.name), button ? `${tale} ${pl.onTheWay}` : tale, 7);
   }
 
   /** Nothing is open and no game goes on. */

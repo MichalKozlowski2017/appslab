@@ -12,9 +12,9 @@ const HIDEOUTS: readonly Hideout[] = [
   { prop: 'carton', room: 'living', x: -1.14, y: -0.2, z: -0.76 },
   { prop: 'counter', room: 'kitchen', x: 0.5, y: 0.04, z: WALL_Z - 0.14 },
   { prop: 'food-bag', room: 'kitchen', x: 1.22, y: -0.16, z: -1.72 },
-  { prop: 'bathtub', room: 'bath', x: -0.72, y: -0.12, z: -1.5 },
+  { prop: 'bathtub', room: 'bath', x: -0.72, y: -0.02, z: WALL_Z - 0.06 },
   { prop: 'washer', room: 'bath', x: 0.5, y: 0.06, z: WALL_Z - 0.14 },
-  { prop: 'wardrobe', room: 'bedroom', x: -1.08, y: 0.12, z: -1.56 },
+  { prop: 'wardrobe', room: 'bedroom', x: -1.08, y: 1.16, z: -1.82 },
   { prop: 'bed', room: 'bedroom', x: 0.9, y: -0.06, z: WALL_Z + 0.06 },
 ];
 /** The same place, after a prank. */

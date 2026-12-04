@@ -40,8 +40,8 @@ export class Messes {
   }
 
   /** What happened, and where when that is another room. */
-  news(mess: Mess, viewed: RoomId): [string, string] {
-    const [title, text] = pl.messes[mess];
+  news(mess: Mess, viewed: RoomId, frolic: Mess | null): [string, string] {
+    const [title, text] = mess === frolic ? pl.frolic : pl.messes[mess];
     const { room } = PLACES[mess];
     return [title, room === viewed ? text : `${pl.rooms[room]}. ${text}`];
   }

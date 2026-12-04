@@ -404,13 +404,18 @@ export class Flat {
     const { day, dim } = this;
     const mix = (night: string, light: string) => new Color(night).lerp(new Color(light), day);
     this.sun.color.copy(mix(LAMPS[this.seen], '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
-    this.sun.intensity = (1.35 + 1.15 * day) * dim;
-    this.sky.color.copy(mix('#fdf0e8', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
-    this.sky.intensity = (1.06 - 0.01 * day) * (0.35 + 0.65 * dim);
-    this.scene.environmentIntensity = (0.24 + 0.14 * day) * dim;
+    this.sun.intensity = (1.42 + 1.08 * day) * dim;
+    this.sky.color.copy(mix('#ffe9da', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
+    this.sky.intensity = (0.86 + 0.19 * day) * (0.35 + 0.65 * dim);
+    this.scene.environmentIntensity = (0.2 + 0.18 * day) * dim;
     for (const lamp of this.glow) lamp.visible = day < 1;
-    this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.42;
-    for (const { group } of this.sunlight) group.visible = day > 0.5 && this.sunny;
+    this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.6;
+    const golden = this.sunny && day > 0.4 && this.view?.endsWith('sunset') === true;
+    if (golden) this.sun.color.lerp(new Color('#ffa66e'), 0.5 * dim);
+    for (const light of this.sunlight) {
+      light.group.visible = this.sunny && day > 0.4;
+      light.golden = golden;
+    }
   }
 }
 

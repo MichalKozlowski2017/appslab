@@ -366,3 +366,25 @@ describe('health', () => {
     }
   });
 });
+
+describe('a frolic', () => {
+  it('a happy kitten plays wildly every few days, and nobody loses anything for it', () => {
+    const life = newLife(START);
+    serve(life, 'dry');
+    life.litter = 0;
+    let seen = 0;
+    for (let visit = 1; visit <= 24; visit++) {
+      pass(life, START + visit * 12 * HOUR);
+      Object.assign(life, { food: 1, fun: 1, love: 1, litter: 0, coat: 1, dirt: 0, bladder: 0, ill: null });
+      serve(life, 'dry');
+      if (!life.frolic) continue;
+      seen++;
+      expect(life.messes).toEqual([life.frolic]);
+      expect(life.good).toBeGreaterThan(12);
+      tidy(life, life.frolic);
+      expect(life.frolic).toBe(null);
+    }
+    expect(seen).toBeGreaterThanOrEqual(3);
+    expect(seen).toBeLessThanOrEqual(6);
+  });
+});

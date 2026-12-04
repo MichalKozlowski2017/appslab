@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "s-autumn-82.png",
+  "PROMPT": "The same autumn landscape as in the reference image with the same composition, the same orange trees, hills and pumpkins, on a rainy day: soft blue grey sky with puffy rain clouds, wet shiny grass, puddles with reflections. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "NEGATIVE": "",
+  "SEED": 104,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "p-autumn-rain",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-04T01:43:38.029Z"
+}

@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "ref-spring.png",
+  "PROMPT": "The same spring landscape as in the reference image with the same composition, the same pink blossoming cherry trees, hills and tulips, at sunset: a warm peach sky with lavender clouds, a soft orange sun touching the hills in the center, golden light on the blossoms. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "NEGATIVE": "",
+  "SEED": 108,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "p-spring-sunset",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-04T01:52:08.698Z"
+}

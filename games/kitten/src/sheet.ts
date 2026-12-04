@@ -12,8 +12,8 @@ export interface Card {
   coin?: boolean;
   off?: boolean;
   chosen?: boolean;
-  /** Two colours of the swatch. */
-  tint?: readonly [string, string];
+  /** The swatch, a CSS background. */
+  swatch?: string;
   /** How many stars it has, and how many there are. */
   stars?: readonly [number, number];
   /** A bar instead of a button, 0..1. */
@@ -52,7 +52,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
     const grid = element('div', 'cards');
     for (const card of cards) {
       const swatch = element('i', '');
-      swatch.style.background = card.tint ? `repeating-linear-gradient(90deg, ${card.tint[0]} 0 12px, ${card.tint[1]} 12px 24px)` : '';
+      swatch.style.background = card.swatch ?? '';
       const picture = card.photo ? Object.assign(element('img', 'photo'), { src: card.photo, alt: '' }) : card.icon ? icon(card.icon) : swatch;
       const button = element('button', card.chosen ? 'chosen' : '', picture, element('b', '', card.title));
       if (card.meter !== undefined) {

@@ -170,6 +170,9 @@ export const PLAYERS = {
   },
 } satisfies Record<string, Player>;
 
+/** Messes that tell the player something was missing. Those made out of joy do not. */
+const trouble = (life: Life): number => life.messes.filter((m) => m !== life.frolic).length;
+
 /** What is waiting for the player when it opens the game: things to do, as the kitten shows them. */
 export function chores(life: Life, now = life.at): {
   food: boolean; litter: boolean; fun: boolean; love: boolean; messes: number; ill: boolean; total: number; grubby: boolean; wish: boolean;
@@ -185,9 +188,9 @@ export function chores(life: Life, now = life.at): {
   const need = wants(life);
   const felt = {
     hungry: need.includes('food'), sad: need.includes('fun') || need.includes('love'), offended: mood(life, now) === 'offended',
-    wrong: need.length > 0 || life.messes.length > 0 || life.ill !== null,
+    wrong: need.length > 0 || trouble(life) > 0 || life.ill !== null,
   };
-  return { food, litter, fun, love, messes: life.messes.length, ill: life.ill !== null, total, felt, grubby: grooming > 0, wish: life.wish.id !== null };
+  return { food, litter, fun, love, messes: trouble(life), ill: life.ill !== null, total, felt, grubby: grooming > 0, wish: life.wish.id !== null };
 }
 
 export interface Visit {
@@ -308,7 +311,7 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
         const had = life.ill;
         const gap = (now - life.at) / HOUR;
         const fresh = pass(life, now);
-        messes += fresh.length;
+        messes += fresh.filter((m) => m !== life.frolic).length;
         if (life.ill && life.ill !== had) {
           run.sick.push(day);
           run.sickIds.push(life.ill.id);

@@ -1,0 +1,17 @@
+{
+  "workflow": "flux2-ref.json",
+  "IMAGE": "ref-spring.png",
+  "PROMPT": "The same spring landscape as in the reference image with the same composition, the same pink blossoming cherry trees, hills and tulips, at night: a bright indigo blue sky with small stars, a small golden crescent moon low in the center just above the hills, pink petals glowing in the moonlight, small paper lanterns shining warmly on the cherry trees. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "NEGATIVE": "",
+  "SEED": 106,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "p-spring-night",
+  "STEPS": 20,
+  "GUIDANCE": 4,
+  "BPM": 100,
+  "DURATION": 60,
+  "KEY": "A minor",
+  "LYRICS": "[Instrumental]",
+  "created": "2026-12-04T01:47:53.477Z"
+}

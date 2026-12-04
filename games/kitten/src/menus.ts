@@ -31,6 +31,14 @@ const REMEDY_ICONS: Record<Remedy, string> = {
 const PAID = (Object.keys(REMEDIES) as Remedy[]).filter((r) => REMEDIES[r].price > 0);
 /** Furniture to save up for has its own shelf. */
 const DREAM_PRICE = 50;
+const CREAM = '#fff8ea';
+const stripes = (angle: number, [a, b]: readonly [string, string], width: number, line = width) => `repeating-linear-gradient(${angle}deg, ${a} 0 ${width}px, ${b} ${width}px ${width + line}px)`;
+const rings = (colors: readonly string[]) => `radial-gradient(closest-side, ${[...colors].reverse().map((c, i) => `${c} ${i * 20}% ${i * 20 + 20}%`).join(', ')})`;
+const FLOOR_SWATCHES = {
+  planks: (color: string, seam: string) => stripes(0, [color, seam], 13, 1.5),
+  checks: (color: string) => `conic-gradient(${color} 25%, ${CREAM} 0 50%, ${color} 0 75%, ${CREAM} 0) 0 0 / 30px 30px`,
+  tiles: (color: string) => `linear-gradient(90deg, ${CREAM} 2px, transparent 0) 0 0 / 18px 18px, linear-gradient(${CREAM} 2px, ${color} 0) 0 0 / 18px 18px`,
+};
 const EXAM_SECONDS = 1.5;
 const CURE_SECONDS = 2.2;
 
@@ -122,7 +130,7 @@ export class Menus {
       icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', badge: String(price), coin: true, off: life.buttons < price,
       pick: () => this.bought(buy(life, id)),
     });
-    const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'tint'>, price: number, kind = slot): Card => {
+    const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'swatch'>, price: number, kind = slot): Card => {
       const has = price === 0 || owns(life, kind, piece);
       const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
       const other = life.decor[slot] as FurnitureId | undefined;
@@ -153,19 +161,19 @@ export class Menus {
         ],
       },
       { label: pl.shopDreams, icon: 'star', cards: furniture(pieces.filter((id) => FURNITURE[id].price >= DREAM_PRICE)) },
-      { label: pl.shopCollars, icon: 'collar', cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { tint: [COLLARS[id], COLLARS[id]] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
+      { label: pl.shopCollars, icon: 'collar', cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { swatch: COLLARS[id] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
       ...(here === 'balcony' ? [] : [{
         label: pl.shopWalls(pl.rooms[here]), icon: 'wallpaper',
-        cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { tint: WALLS[id] }, id === DEFAULT_WALL[here] ? 0 : WALL_PRICE)),
+        cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { swatch: stripes(90, WALLS[id], 12) }, id === DEFAULT_WALL[here] ? 0 : WALL_PRICE)),
       }, {
         label: pl.shopFloors,
         cards: (Object.keys(FLOORS) as FloorId[]).map((id) => {
-          const [kind, hue, sat, light = 0] = FLOORS[id] as readonly [string, number, number, number?];
-          const tint = [`hsl(${hue} ${sat}% ${74 + light}%)`, kind === 'checks' ? '#fff8ea' : `hsl(${hue} ${sat}% 80%)`] as const;
-          return decor(`floor-${here}`, id, pl.floors[id], { tint }, id === DEFAULT_FLOOR[here] ? 0 : FLOOR_PRICE, 'floor');
+          const [kind, hue, sat, light = 0] = FLOORS[id] as readonly [keyof typeof FLOOR_SWATCHES, number, number, number?];
+          const swatch = FLOOR_SWATCHES[kind](`hsl(${hue} ${sat}% ${74 + light}%)`, `hsl(${hue} ${sat}% ${64 + light}%)`);
+          return decor(`floor-${here}`, id, pl.floors[id], { swatch }, id === DEFAULT_FLOOR[here] ? 0 : FLOOR_PRICE, 'floor');
         }),
       }]),
-      { label: pl.shopRugs, cards: (Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { tint: [RUGS[id][1], RUGS[id][3]] }, id === DEFAULT_RUG[here] ? 0 : RUG_PRICE, 'rug')) },
+      { label: pl.shopRugs, cards: (Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { swatch: rings(RUGS[id]) }, id === DEFAULT_RUG[here] ? 0 : RUG_PRICE, 'rug')) },
       { label: pl.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
       { label: pl.shopCare, icon: 'pill-jar', cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
     ], again);

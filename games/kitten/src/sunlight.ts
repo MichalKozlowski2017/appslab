@@ -5,20 +5,23 @@ import { WALL_Z } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
 const MOTES = 36;
+const NOON = { beam: '#ffe2ae', panes: '#ffcf8a' };
+/** Before the sunset everything turns orange. */
+const EVENING = { beam: '#ff9c5e', panes: '#ff7a3c' };
 
 /** A sunny day in one room: panes of light on the floor, beams from the window and dust that dances in them. */
 export class Sunlight {
   readonly group = new Group();
   private readonly motes: Points;
   private readonly home: [x: number, y: number, z: number, phase: number][] = [];
+  private readonly beam = new MeshBasicMaterial({ map: rays(), transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false });
+  private readonly panes = new MeshBasicMaterial({ transparent: true, opacity: 0.11, blending: AdditiveBlending, depthWrite: false });
   private time = 0;
 
   /** `x` is the middle of the window. */
   constructor(rng: Rng, x: number) {
-    this.group.add(panes());
-    const beam = new Mesh(new BufferGeometry(), new MeshBasicMaterial({
-      map: rays(), color: '#ffe2ae', transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false,
-    }));
+    this.golden = false;
+    const beam = new Mesh(new BufferGeometry(), this.beam);
     const back = WALL_Z + 0.2;
     beam.geometry.setAttribute('position', new Float32BufferAttribute([x - 0.62, 2.8, back, x + 0.62, 2.8, back, -0.15, 0.04, 0.75, 1.15, 0.04, 0.5], 3));
     beam.geometry.setAttribute('uv', new Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
@@ -31,7 +34,15 @@ export class Sunlight {
     const dust = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(MOTES * 3, 3));
     this.motes = new Points(dust, new PointsMaterial({ map: halo(), color: '#fff3d0', size: 0.075, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
     this.motes.frustumCulled = false;
-    this.group.add(beam, this.motes);
+    this.group.add(panes(this.panes), beam, this.motes);
+  }
+
+  set golden(on: boolean) {
+    const colors = on ? EVENING : NOON;
+    this.beam.color.set(colors.beam);
+    this.panes.color.set(colors.panes);
+    this.panes.opacity = on ? 0.24 : 0.11;
+    this.beam.opacity = on ? 0.2 : 0.12;
   }
 
   update(dt: number): void {
@@ -47,9 +58,8 @@ export class Sunlight {
 }
 
 /** Light of the window lying on the floor. */
-function panes(): Group {
+function panes(glow: MeshBasicMaterial): Group {
   const group = new Group();
-  const glow = new MeshBasicMaterial({ color: '#ffcf8a', transparent: true, opacity: 0.11, blending: AdditiveBlending, depthWrite: false });
   for (const [x, z] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
     const pane = new Mesh(new PlaneGeometry(0.4, 0.52), glow);
     pane.rotation.x = -Math.PI / 2;
