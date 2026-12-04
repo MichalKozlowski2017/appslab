@@ -1074,6 +1074,20 @@ export class PlayScene extends Scene {
     panel.destroy({ children: true });
   }
 
+  /** "Back" on Android: closes what is open, pauses the run, leaves the result. On the title screen the game goes to the background. */
+  override androidBack(): boolean {
+    if (this.iris.busy) return true;
+    if (this.pausePanel) this.closePause();
+    else if (this.shop) this.closeShop();
+    else if (this.settings) this.closeSettings();
+    else if (this.trophies) this.closeTrophies();
+    else if (this.dailyPanel) this.closeDaily();
+    else if (this.menuButton) this.leaveResult();
+    else if (this.mode === 'play') this.openPause();
+    else return false;
+    return true;
+  }
+
   /** Wyjście do menu w trakcie biegu: bieg się kończy i zapisuje jak po śmierci (bez ekranu końca). */
   private quitToMenu(): void {
     this.closePause();
@@ -2400,15 +2414,7 @@ export class PlayScene extends Scene {
       height: 90,
       fontSize: 34,
       resolution: this.game.pixelRatio,
-      onTap: () => {
-        this.sfx(SFX.tap);
-        this.maybeInterstitial();
-        this.transition(this.center(), () => {
-          this.dailyMode = false;
-          this.newRun();
-          this.showTitle();
-        });
-      },
+      onTap: () => this.leaveResult(),
     });
     menu.position.set(0, 300);
     this.menuButton = menu;
@@ -2437,6 +2443,17 @@ export class PlayScene extends Scene {
         colors: pal.swatches.map(hexToNumber),
       });
     }
+  }
+
+  /** From the result of a run to the title screen. */
+  private leaveResult(): void {
+    this.sfx(SFX.tap);
+    this.maybeInterstitial();
+    this.transition(this.center(), () => {
+      this.dailyMode = false;
+      this.newRun();
+      this.showTitle();
+    });
   }
 
   private layoutOverlay(): void {

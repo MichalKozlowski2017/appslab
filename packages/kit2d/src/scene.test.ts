@@ -48,6 +48,28 @@ describe('Scene auto tick', () => {
   });
 });
 
+describe('Scene.androidBack', () => {
+  it('gives "back" to the topmost visible listener only', () => {
+    const scene = new Empty();
+    const got: string[] = [];
+    const button = new Container();
+    const layer = new Container();
+    const inner = new Container();
+    layer.addChild(inner);
+    scene.addChild(button, layer);
+    expect(scene.androidBack()).toBe(false);
+    scene.on('back', () => got.push('scene'));
+    button.on('back', () => got.push('button'));
+    inner.on('back', () => got.push('inner'));
+    expect(scene.androidBack()).toBe(true);
+    layer.visible = false;
+    scene.androidBack();
+    button.destroy();
+    scene.androidBack();
+    expect(got).toEqual(['inner', 'button', 'scene']);
+  });
+});
+
 class Plain extends Scene {
   readonly id = 'plain';
   updates = 0;

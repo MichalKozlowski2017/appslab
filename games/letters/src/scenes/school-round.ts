@@ -263,6 +263,8 @@ export class SchoolRoundScene extends Scene {
     fitText(this.ghostLabel, GHOST_LABEL_W);
 
     this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: FINISH_W, height: FINISH_H, color: '#e4e8ef', textColor: '#24324a', fontSize: 27 });
+    // "Back" only asks "are you sure?": a second one pressed by habit must not end the round.
+    this.on('back', () => this.finishArmed || this.onFinish());
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.ghostLabel, this.finishBtn);
   }
 

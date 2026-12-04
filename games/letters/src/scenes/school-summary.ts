@@ -195,6 +195,7 @@ export class SchoolSummaryScene extends Scene {
     }, { width: 560, height: 92, color: '#e8742c', fontSize: 36 }));
     this.buttons.push(button(tr('menu'), res, () => void toMenu(), { width: 560, height: 92, color: '#e4e8ef', textColor: '#24324a', fontSize: 36 }));
     this.addChild(...this.buttons);
+    this.on('back', toMenu);
     if (adsPreview()) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);
       this.addChild(this.banner);
@@ -249,6 +250,7 @@ export class SchoolSummaryScene extends Scene {
       });
     };
     layer.on('pointerdown', close);
+    layer.on('back', close);
     this.addChild(layer);
     stamp.scale.set(2.6);
     stamp.alpha = 0;

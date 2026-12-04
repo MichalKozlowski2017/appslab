@@ -136,5 +136,7 @@ export class StatsScene extends Scene {
 
 /** Small "‹ Menu" button for the top-left corner (88+ units tall). */
 export function backButton(res: number, onTap: () => void): Button {
-  return button(tr('back'), res, onTap, { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 32 });
+  const back = button(tr('back'), res, onTap, { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 32 });
+  back.on('back', onTap);
+  return back;
 }

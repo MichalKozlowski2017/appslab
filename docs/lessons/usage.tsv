@@ -366,3 +366,6 @@ date	kind	id	game	who	note
 2026-12-03	repeat	code-30	kitten	main	Kitten: pranks were guessed from a drop event and a flag, so fetching, petting on the way and feeding counted as pranks. Found by code review before the install.
 2026-12-03	used	playtest-12	kitten	playtester	
 2026-12-03	used	playtest-14	kitten	playtester	
+2026-12-04	used	code-08	letters	code-reviewer	
+2026-12-04	used	code-13	letters	code-reviewer	
+2026-12-04	repeat	code-08	letters	main	Przerwany dotyk (pointercancel) zamieniany na zwykłe pointerup liczył się jako stuknięcie: gest wstecz na Androidzie zamykał kartę i stukał w tło. Złapane w recenzji; kit2d wysyła teraz pointerupoutside, treść lekcji code-08 do poprawienia.

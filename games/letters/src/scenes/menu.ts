@@ -445,6 +445,10 @@ export class MenuScene extends Scene {
           void this.go(where);
         },
         this.underCards(),
+        () => {
+          this.introCard = null;
+          this.resize(this.game.view);
+        },
       );
       if (this.introCard) return;
     }

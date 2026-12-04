@@ -117,6 +117,7 @@ export function showTasksCard(scene: Scene, under: readonly Container[] = []): (
     sfx(scene.game.sound).ui();
     shut();
   });
+  layer.on('back', shut);
   return shut;
 }
 

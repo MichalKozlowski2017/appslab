@@ -24,6 +24,13 @@ function tickTree(node: Container, dt: number): void {
   }
 }
 
+/** Gives `back` to the topmost visible object that listens to it; false when there is none. */
+function emitBack(node: Container): boolean {
+  if (!node.visible) return false;
+  for (let i = node.children.length - 1; i >= 0; i--) if (emitBack(node.children[i] as Container)) return true;
+  return node.emit('back');
+}
+
 /**
  * Scena: kontener z własnymi tweenami i timerami. Po wyjściu ze sceny wszystko jest sprzątane.
  * Przyciski (`AutoTick`) w drzewie sceny są animowane automatycznie, bez wołania `tick` w `update`.
@@ -48,6 +55,13 @@ export abstract class Scene extends Container {
   update(_dt: number): void {}
   /** Zmiana rozmiaru ekranu: ułóż elementy względem `view`. */
   resize(_view: View): void {}
+  /**
+   * "Back" on Android: an open card, a back button or the scene itself listens with `on('back', ...)`, the topmost one
+   * gets it. False when nothing does (the main screen): the game goes to the background.
+   */
+  androidBack(): boolean {
+    return emitBack(this);
+  }
 
   /** Wewnętrzne: aktualizacja tweenów i timerów sceny, potem update. */
   tick(dt: number): void {
@@ -76,6 +90,8 @@ export class SceneManager {
 
   constructor(game: Game) {
     this.game = game;
+    // `go()` is refused while the scenes change: a tap on "home" at that moment would leave a scene that waits forever.
+    this.curtain.eventMode = 'static';
   }
 
   /**
@@ -143,6 +159,11 @@ export class SceneManager {
 
   update(dt: number): void {
     if (this.live) this.current?.tick(dt);
+  }
+
+  /** "Back" on Android (`Scene.androidBack`). Ignored while the scenes change. */
+  androidBack(): boolean {
+    return this.busy || (this.current?.androidBack() ?? false);
   }
 
   resize(view: View): void {
