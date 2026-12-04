@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { breathe, sway, swayAll } from './breeze.ts';
 import { discard } from './discard.ts';
+import { Dusk } from './dusk.ts';
 import { matte, table } from './furniture.ts';
 import { Precipitation } from './falling.ts';
 import { CEILING, Gadgets } from './gadgets.ts';
@@ -67,6 +68,7 @@ export class Flat {
   private readonly weather: Precipitation[];
   /** Ceiling lamps, only in the evening. */
   private readonly glow = [glowing('#ffc27c'), glowing('#8a6340')] as const;
+  private readonly dusk = new Dusk();
   private readonly gadgets: Gadgets;
   private readonly lamplets = new Map<string, Twinkle>();
   private pinned: Group | null = null;
@@ -106,7 +108,7 @@ export class Flat {
     sun.shadow.radius = 5;
     sun.shadow.normalBias = 0.025;
     Object.assign(sun.shadow.camera, { left: -2.3, right: 2.3, top: 2.6, bottom: -2, near: 1, far: 11 });
-    scene.add(this.sky, sun, sun.target);
+    scene.add(this.sky, sun, sun.target, this.dusk);
     for (const room of ROOMS) {
       const group = new Group();
       const style = STYLES[room];
@@ -444,6 +446,7 @@ export class Flat {
     this.scene.environmentIntensity = (0.2 + 0.18 * day) * dim;
     for (const lamp of this.glow) lamp.visible = day < 0.99;
     this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.6;
+    this.dusk.strength = (1 - day) * Math.max(0, dim - 0.28) / 0.72;
     this.sun.color.lerp(new Color('#ff9a5c'), 0.7 * dim * gold);
     this.sky.color.lerp(new Color('#ffc9a0'), 0.7 * dim * gold);
     this.sky.intensity *= 1 - 0.18 * gold;

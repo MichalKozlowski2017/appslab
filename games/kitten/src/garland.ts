@@ -1,4 +1,5 @@
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, type Mesh, MeshBasicMaterial, type Object3D, Points, PointsMaterial } from 'three';
+import { DUSK_ORDER } from './dusk.ts';
 import { ROOMS, type RoomId, roomX } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
@@ -13,17 +14,21 @@ const RAIL_BULBS = ['#ff7f7a', '#ffd05a', '#7fd0a8', '#8fb8f0', '#f59fd0'].map((
 /** Bulbs that shine and twinkle in the evening. `at` holds their places. */
 class Twinkle {
   readonly halos: Points;
-  private readonly bulbs = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  private readonly bulbs = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true });
   private readonly colors: readonly Color[];
   private time = 0;
 
   constructor(model: Object3D, at: number[], colors: readonly Color[]) {
     this.colors = colors;
     const glass = model.getObjectByName('glow') as Mesh | undefined;
-    if (glass) glass.material = this.bulbs;
+    if (glass) {
+      glass.material = this.bulbs;
+      glass.renderOrder = DUSK_ORDER + 1;
+    }
     const spots = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(at, 3)).setAttribute('color', new Float32BufferAttribute(at.length, 3));
     this.halos = new Points(spots, new PointsMaterial({ map: halo(), size: 1.1, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
     this.halos.frustumCulled = false;
+    this.halos.renderOrder = DUSK_ORDER + 2;
   }
 
   /** `night` is 0 in daylight, 1 when lamps shine. */
@@ -62,7 +67,9 @@ export function garland(model: Object3D): Twinkle {
   const lights = new Twinkle(model, at, BULBS);
   for (const copy of copies) {
     const glass = copy.getObjectByName('glow') as Mesh | undefined;
-    if (glass) glass.material = (model.getObjectByName('glow') as Mesh).material;
+    if (!glass) continue;
+    const { material, renderOrder } = model.getObjectByName('glow') as Mesh;
+    Object.assign(glass, { material, renderOrder });
   }
   model.add(new Group().add(...copies, lights.halos));
   return lights;

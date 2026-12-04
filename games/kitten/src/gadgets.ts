@@ -1,5 +1,6 @@
 import { damp } from '@appslab/core';
 import { type Mesh, type MeshStandardMaterial, type Object3D, PointLight, type Scene, Vector3 } from 'three';
+import { DUSK_ORDER } from './dusk.ts';
 
 interface Moving { name: string; part: Object3D; home: Vector3; phase: number }
 
@@ -40,7 +41,12 @@ export class Gadgets {
     const shade = this.lamps.get(id);
     shade?.traverse((o) => {
       const mesh = o as Mesh;
-      if (mesh.isMesh) mesh.material = (mesh.material as MeshStandardMaterial).clone();
+      if (!mesh.isMesh) return;
+      mesh.material = (mesh.material as MeshStandardMaterial).clone();
+      if (!CEILING[id]) return;
+      // After the dusk, which would put the lamp out.
+      mesh.material.transparent = true;
+      mesh.renderOrder = DUSK_ORDER + 1;
     });
   }
 

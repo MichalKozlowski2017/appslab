@@ -1,5 +1,6 @@
 import type { Rng } from '@appslab/core';
 import { DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Plane, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { DUSK_ORDER } from '../dusk.ts';
 import { discard } from '../discard.ts';
 import { pl } from '../locales/pl.ts';
 import type { ToySense } from '../sim/mind.ts';
@@ -36,7 +37,7 @@ export class Bubbles implements Tool {
     this.rng = world.stage.rng;
     this.mesh = new InstancedMesh(new PlaneGeometry(2, 2), new MeshBasicMaterial({ map: film(), transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false }), MOST);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 3;
+    this.mesh.renderOrder = DUSK_ORDER + 3;
     world.stage.scene.add(this.mesh);
     // A first few show what it does.
     this.from.set(world.mind.base + 0.35, 0.75, TOY_Z);
