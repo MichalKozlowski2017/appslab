@@ -43,7 +43,7 @@ export class Fireflies implements Tool {
     this.world = world;
     const { rng, scene } = world.stage;
     this.jar.set(world.mind.base + 0.72, 0.2, 0.34);
-    this.goal.set(world.mind.base + 0.2, 0.75, TOY_Z);
+    this.goal.set(world.mind.base + 0.2, 1.1, TOY_Z);
     this.middle.copy(this.jar);
     this.flies = Array.from({ length: FLIES }, (_, i) => ({ at: this.jar.clone(), v: new Vector3(), phase: rng.range(0, 20), leaves: DUSK + i * 0.07 }));
     const places = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(FLIES * 3, 3)).setAttribute('color', new Float32BufferAttribute(FLIES * 3, 3));
@@ -80,7 +80,7 @@ export class Fireflies implements Tool {
     }
     const late = this.time > DUSK + EVENING;
     if (this.time > DUSK + EVENING + HOME) this.done = true;
-    if (!this.held && !late) this.goal.set(mind.base + Math.sin(this.time * 0.45) * 0.42, 0.78 + Math.sin(this.time * 0.8) * 0.16, TOY_Z);
+    if (!this.held && !late) this.goal.set(mind.base + Math.sin(this.time * 0.45) * 0.42, 1.12 + Math.sin(this.time * 0.8) * 0.12, TOY_Z);
     if (late) this.goal.copy(this.jar);
     if (!mind.holding) this.caught = null;
     else if (!this.caught) {
