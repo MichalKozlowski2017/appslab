@@ -97,8 +97,10 @@ vec4 drawEye(vec2 p, float open, float dir, out float light) {
   color *= 0.55 + 0.45 * smoothstep(0.0, 0.4, mix(arc, inner, open) - p.y);
   vec2 s = p - look * 0.45;
   light = disc(s, vec2(-0.26, 0.36), vec2(0.23, 0.27)) + 0.8 * disc(s, vec2(0.34, -0.36), vec2(0.12)) + 0.5 * disc(s, vec2(0.1, 0.56), vec2(0.09));
-  light *= ball;
-  return vec4(mix(vec3(0.02, 0.006, 0.005), color, ball), cover(shape) * cut);
+  // Next to the early return the derivatives are rubbish, so nothing is drawn there.
+  float sure = step(max(abs(p.x), abs(p.y)), 1.06);
+  light *= ball * sure;
+  return vec4(mix(vec3(0.02, 0.006, 0.005), color, ball), cover(shape) * cut * sure);
 }
 `;
 
