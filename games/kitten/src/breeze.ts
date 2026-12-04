@@ -7,10 +7,11 @@ export const breathe = (dt: number): void => {
   clock.value += dt;
 };
 
-/** How far a point moves, from its own `position`: cloth held by a tie, or leaves above the pot. */
+/** How far a point moves, from its own `position`: cloth held by a tie, leaves above the pot or below it. */
 const BEND = {
   curtain: '(1.0 - smoothstep(-0.95, -0.34, position.y)) * 0.032 + (1.0 - smoothstep(0.4, 0.95, position.y)) * smoothstep(-0.28, 0.2, position.y) * 0.012',
   plant: 'pow(max(0.0, position.y - 0.3), 1.5) * 0.05',
+  vine: 'max(0.0, 0.05 - position.y) * 0.07',
 };
 
 export function sway(material: Material, kind: keyof typeof BEND): void {

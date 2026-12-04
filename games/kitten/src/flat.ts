@@ -34,7 +34,7 @@ const STYLES: Record<RoomId, Style> = {
 
 /** Furniture the shop can change, and what is not there until it is bought. */
 const SLOTS = [...new Set(Object.values(FURNITURE).map((f) => f.slot))] as PropId[];
-const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat', 'hammock'] as const;
+const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat', 'hammock', 'herb-rack', 'hanging-pot'] as const;
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
@@ -173,6 +173,7 @@ export class Flat {
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });
     });
     if (placed.id === 'plant') swayAll(model, 'plant');
+    if (placed.id === 'hanging-pot') swayAll(model, 'vine');
     const box = new Box3().setFromObject(model);
     // Under the thin base of some pieces, and not at all under a rug.
     if (placed.y < 0.1 && box.max.y - box.min.y > 0.06) model.add(contact(box, thin ? 0.008 : undefined));

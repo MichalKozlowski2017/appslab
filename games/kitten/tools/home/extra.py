@@ -674,7 +674,76 @@ def icon_stars():
     return p
 
 
+def herb_rack():
+    """Rail with hooks for the kitchen wall: herbs, a copper pan with ears, a spoon. y = 0 is the rail."""
+    p = Prop("herb-rack", wall=True)
+    p.add(tube([(-0.43, 0, 0.09), (0.43, 0, 0.09)], 0.02, 10), WOOD)
+    for x in (-0.4, 0.4):
+        p.add(egg(0.034, n=10, m=7).move(x * 1.1, 0, 0.09), HONEY, True)
+        p.add(tube([(x, 0, 0.0), (x, 0, 0.09)], 0.016, 8), WOOD_DEEP)
+        p.add(dome(0.09, 0.09, 0.014, 12).move(x, 0, 0), WOOD_DEEP)
+
+    def hook(x):
+        p.add(tube(spline([(x, 0.026, 0.09), (x, 0.005, 0.117), (x, -0.045, 0.105), (x, -0.055, 0.085)], 3), 0.006, 6), BRASS, True, ao=0)
+
+    def bunch(x, tones, seed, flowers=None):
+        hook(x)
+        rng = random.Random(seed)
+        p.add(lathe([(0, -0.1), (0.024, -0.1, 0.006), (0.024, -0.065, 0.006), (0, -0.065)], 12, 1).move(x, 0, 0.1), CORAL, ao=0)
+        for i in range(15):
+            a, r = i * 2.4, 0.085 * math.sqrt((i + 0.5) / 15)
+            top = (x + r * math.cos(a), -0.19 - 0.1 * rng.random(), 0.1 + r * 0.55 * math.sin(a))
+            p.add(tube([(x, -0.09, 0.1), top], 0.006, 5), tones[0], ao=0.4)
+            p.add(egg(0.026, 0.044, 0.016, 7, 5).turn(z=math.degrees(r * math.cos(a) * 5), y=i * 40).move(*top), tones[i % len(tones)], ao=0.4, crease=180)
+            if flowers and i % 2:
+                p.add(egg(0.019, n=6, m=5).move(top[0], top[1] - 0.035, top[2] + 0.018), flowers[i % len(flowers)], ao=0, crease=180)
+
+    bunch(-0.29, ["#7fbf86", "#9ad7a8", "#8ccc92"], 1)
+    bunch(0.31, ["#86b98e", "#a3cf9e"], 4, ["#b79be8", "#cdb6f4"])
+    # A copper pan with the ears of a cat.
+    hook(0.0)
+    copper, deep = "#f0a177", "#d98058"
+    p.add(panel(0.032, 0.16, 0.016, 0.014, 0.006).move(0, -0.15, 0.1), deep, True)
+    body = p.add(badge(circle(26)(0, 0.125), 0.045, 0.016, n_in=2).move(0, -0.32, 0.06), copper, True)
+    for s in (-1, 1):
+        p.add(egg(0.036, 0.056, 0.016, 9, 6, 0.3).turn(z=-s * 32).move(s * 0.075, -0.212, 0.08), copper, True, crease=180)
+    face = Prop("face")
+    cat_face(face, 0, -0.325, 0, 0.19, "#8a4a2c", sleepy=True)
+    for q in face.parts:
+        p.add(stick(q["s"], body), q["c"][0], ao=0)
+    return p
+
+
+def hanging_pot(name="hanging-pot", knot=0.72, top=1.5):
+    """Plant in a hanging pot with a sleeping face. y = 0 is the bottom of the pot, the cords leave the picture."""
+    p = Prop(name, floor=False)
+    pot = p.add(lathe([(0, 0), (0.08, 0.0, 0.03), (0.16, 0.09, 0.05), (0.165, 0.17, 0.02), (0.175, 0.19, 0.012), (0.15, 0.2, 0.01), (0.14, 0.165), (0, 0.165)], 28, 3), "#ffd9a8", True)
+    face = Prop("face")
+    cat_face(face, 0, 0.1, 0, 0.24, sleepy=True)
+    for q in face.parts:
+        p.add(stick(q["s"], pot), q["c"][0], ao=0)
+    for a in (30, 150, 270):
+        x, z = 0.165 * math.cos(math.radians(a)), 0.165 * math.sin(math.radians(a))
+        p.add(tube([(x, 0.18, z), (0, knot, 0), (0, top, 0)], 0.007, 6), CREAM, ao=0)
+        p.add(egg(0.016, n=8, m=6).move(x, 0.185, z), CORAL, True, ao=0)
+    p.add(egg(0.026, n=10, m=7).move(0, knot, 0), CORAL, True, ao=0)
+    tones = ["#7cc08a", "#95d39d", "#b5e2ae"]
+    for i in range(16):
+        a, r = i * 2.4, 0.11 * math.sqrt((i + 0.5) / 16)
+        p.add(egg(0.06, 0.03, 0.045, 9, 6).turn(z=20, y=-math.degrees(a)).move(r * math.cos(a) * 1.15, 0.215 + 0.04 * (1 - r / 0.11), r * math.sin(a) * 1.15), tones[i % 3], ao=0.5, crease=180)
+    for i, (a, ln) in enumerate(((20, 0.42), (62, 0.28), (118, 0.3), (160, 0.5), (205, 0.3), (250, 0.36), (300, 0.3), (340, 0.26))):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        path = [(0.1 * c, 0.2, 0.1 * s), (0.19 * c, 0.2, 0.19 * s), (0.225 * c, 0.1, 0.225 * s), (0.215 * c, 0.2 - ln * 0.7, 0.215 * s), (0.235 * c, 0.2 - ln, 0.235 * s)]
+        line = spline(path, 4)
+        p.add(tube(line[::2], 0.006, 4), "#6fae7c", ao=0.3)
+        for k, at in enumerate(line[4::2]):
+            size = 0.036 - 0.0012 * k
+            p.add(badge(heart(size * 2.1, 0), 0.01).turn(x=-14, z=(-1) ** k * 26, y=90 - a).move(at[0] + 0.014 * c + (-1) ** k * 0.016 * -s, at[1], at[2] + 0.014 * s + (-1) ** k * 0.016 * c), tones[(i + k) % 3], ao=0.2)
+    return p
+
+
 PROPS = {
+    "herb-rack": herb_rack, "hanging-pot": hanging_pot, "icon-hanging-pot": lambda: hanging_pot("icon-hanging-pot", 0.4, 0.44),
     "wishing-star": wishing_star, "icon-stars": icon_stars,
     "balloon": balloon, "icon-balloons": icon_balloons, "firefly-jar": firefly_jar, "icon-fireflies": icon_fireflies,
     "garland": garland, "feeder": feeder, "pendant": pendant, "bubbles": bubbles,

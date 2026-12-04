@@ -217,7 +217,7 @@ export const pl = {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
     'bed-mint': 'Miętowe łóżko', 'bed-honey': 'Miodowe łóżko', 'pet-bed-mint': 'Miętowe legowisko', lamp: 'Lampa', fountain: 'Fontanna', tunnel: 'Tunel', aquarium: 'Akwarium',
     lantern: 'Lampa księżyc', 'xmas-tree': 'Choinka', 'cat-shelf': 'Półka do spania', piano: 'Pianino', 'mushroom-house': 'Domek grzybek', 'window-seat': 'Siedzisko przy oknie', 'rug-cat': 'Koci dywanik',
-    garland: 'Światełka', feeder: 'Podajnik karmy', hammock: 'Hamak na balkon',
+    garland: 'Światełka', 'herb-rack': 'Zioła do kuchni', 'hanging-pot': 'Wiszące pnącze', feeder: 'Podajnik karmy', hammock: 'Hamak na balkon',
     'fridge-strawberry': 'Lodówka truskawka', 'counter-cake': 'Blat jak tort',
     'sofa-rainbow': 'Tęczowa kanapa', 'bathtub-shell': 'Wanna muszla', 'bed-royal': 'Królewskie łóżko', 'cat-tree-blossom': 'Kwitnąca wiśnia',
   } satisfies Record<FurnitureId, string>,
