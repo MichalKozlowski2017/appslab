@@ -5,7 +5,7 @@ import type { CoatId } from './kitten/coats.ts';
 import type { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
 import { WISH_ICONS } from './menus.ts';
-import { dream } from './sim/wishes.ts';
+import { dream, settled } from './sim/wishes.ts';
 import type { Messes } from './messes.ts';
 import { COLLARS, type CollarId, type HatId, type WingsId } from './sim/decor.ts';
 import { ripe, thirsty } from './sim/garden.ts';
@@ -20,6 +20,10 @@ const THINK_EVERY = 9;
 const APPETITE = 0.55;
 /** It asks for a clean litter box this long before it goes elsewhere. */
 const HOLDS = 40;
+/** A visit this long may end with a goodbye. A break this long makes a new visit. */
+const VISIT_SECONDS = 70;
+const BREAK = 3_600_000;
+const EVENING = 17;
 
 interface Look { frown?: number; ears?: number; weary?: number; crying?: boolean }
 
@@ -53,6 +57,7 @@ export class Care {
   private thinkIn = 4;
   /** First things first: the morning gift comes before wishes. */
   private dreamIn = 15;
+  private goodbyeIn = VISIT_SECONDS;
   private holding = 0;
   private gone = false;
   private warned = false;
@@ -75,6 +80,7 @@ export class Care {
 
   /** The game was closed until now. */
   catchUp(): Mess[] {
+    if (Date.now() - this.world.life.at > BREAK) this.goodbyeIn = VISIT_SECONDS;
     const news = pass(this.world.life, Date.now());
     this.messes.sync(this.world.life.messes);
     return news;
@@ -107,7 +113,10 @@ export class Care {
     const eaten = foodBefore - mind.food;
     if (eaten > 0 && mind.activity !== 'walk') bite(life, mind.food === 0 && life.bowl.amount <= 1 ? life.bowl.amount : eaten);
     this.tick += dt;
-    if (this.world.name) this.dreamIn -= dt;
+    if (this.world.name) {
+      this.dreamIn -= dt;
+      this.goodbyeIn -= dt;
+    }
     if (this.tick > 1) {
       this.tick = 0;
       pass(life, Date.now(), false);
@@ -258,9 +267,17 @@ export class Care {
     const { life, hud, mind, name, stage } = this.world;
     if (this.dreamIn > 0 || busy || mind.gift || mind.asleep || !hud.quiet) return;
     const wish = dream(life, Date.now(), stage.rng);
-    if (!wish) return;
+    if (!wish) return this.goodbye();
     hud.say(pl.dreams(name), pl.wishes[wish], 6);
     hud.think(WISH_ICONS[wish], 6);
+  }
+
+  /** All is well: the player may go, and hears when to come back. Once a visit. */
+  private goodbye(): void {
+    const { life, hud, name } = this.world;
+    if (this.goodbyeIn > 0 || !settled(life, Date.now())) return;
+    this.goodbyeIn = Infinity;
+    hud.say(...pl.goodbye(name, new Date().getHours() >= EVENING), 7);
   }
 
   /** Now and then it thinks of what it misses. */

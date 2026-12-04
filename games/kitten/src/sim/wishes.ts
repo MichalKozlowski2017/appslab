@@ -1,6 +1,6 @@
 import type { Rng } from '@appslab/core';
 import { type RoomId, stationOf, type StationId } from './home.ts';
-import { build, type Life } from './life.ts';
+import { build, type Life, wants } from './life.ts';
 
 type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet' | 'photo' | 'bubbles' | 'fish' | 'cups';
 type Seat = Extract<StationId, 'sofa' | 'tree-top' | 'carton' | 'bed' | 'washer-top' | 'fridge' | 'wardrobe' | 'piano' | 'aquarium' | 'tunnel' | 'cat-shelf' | 'window-seat' | 'hammock'>;
@@ -47,4 +47,11 @@ export function fulfil(life: Life, id: WishId, now: number): boolean {
   life.buttons += WISH_PAY;
   life.love = Math.min(1, life.love + 0.06);
   return true;
+}
+
+/** Nothing is left to do: the kitten is well, the flat is clean and the next wish is far away. */
+export function settled(life: Life, now: number): boolean {
+  const { wish, food, bowl, fun, love } = life;
+  return !life.ill && life.vetUntil <= now && !life.messes.length && !wants(life).length
+    && !wish.id && wish.next > now + NEXT_AFTER[0] && food + bowl.amount > 0.5 && fun > 0.45 && love > 0.45;
 }

@@ -1,7 +1,7 @@
 import { Rng } from '@appslab/core';
 import { expect, test } from 'vitest';
 import { newLife } from './life.ts';
-import { choices, dream, fulfil, WISH_PAY } from './wishes.ts';
+import { choices, dream, fulfil, settled, WISH_PAY } from './wishes.ts';
 
 const START = new Date(2026, 5, 1, 9).getTime();
 const HOUR = 3_600_000;
@@ -48,4 +48,15 @@ test('a wish that became impossible makes room for another', () => {
   life.decor.aquarium = 'piano';
   expect(dream(life, START, new Rng(1))).not.toBeNull();
   expect(life.wish.id).not.toBe('aquarium');
+});
+
+test('a goodbye only when nothing is left to do', () => {
+  const life = newLife(START);
+  Object.assign(life, { food: 1, fun: 0.8, love: 0.8, litter: 0 });
+  // Two wishes wait in the first visit.
+  expect(settled(life, START)).toBe(false);
+  for (let i = 0; i < 2; i++) fulfil(life, dream(life, START + i * HOUR, new Rng(i))!, START + i * HOUR);
+  expect(settled(life, START + HOUR)).toBe(true);
+  expect(settled({ ...life, food: 0.2 }, START + HOUR)).toBe(false);
+  expect(settled({ ...life, messes: ['paper'] }, START + HOUR)).toBe(false);
 });
