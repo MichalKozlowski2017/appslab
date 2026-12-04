@@ -170,11 +170,14 @@ export function pass(life: Life, now: number, alone = true): Mess[] {
   return life.messes.slice(before);
 }
 
-/** A clock set back leaves dates in the future: bring them back so medicine and the vet keep working. */
+/** A clock set back leaves dates in the future: bring them back. `clock.test.ts` finds the ones that are missing here. */
 function mendDates(life: Life, now: number): void {
   if (life.ill && life.ill.dosed > now) life.ill.dosed = 0;
   if (life.vetUntil > now + 20 * HOUR) life.vetUntil = now + 20 * HOUR;
   if (life.cone > now + DAY) life.cone = now + DAY;
+  if (life.wish.next > now + DAY / 2) life.wish.next = now;
+  if (life.bye > now) life.bye = 0;
+  life.born = Math.min(life.born, now);
 }
 
 function hour(life: Life, time: number, h: number, alone: boolean, gone = 0): void {

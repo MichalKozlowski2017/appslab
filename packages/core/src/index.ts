@@ -6,6 +6,7 @@ export * from './random.ts';
 export * from './events.ts';
 export * from './loop.ts';
 export * from './timers.ts';
+export * from './clock.ts';
 export * from './platform.ts';
 export * from './audio.ts';
 export * from './ads.ts';

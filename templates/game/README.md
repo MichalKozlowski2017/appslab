@@ -1,6 +1,7 @@
 # __TITLE__
 
 Gra AppsLab. Kod gry jest w `src/`, a wspólne rzeczy w `packages/`.
+Zapis gry zaczyna się w `src/sim/save.ts`; `clock.test.ts` pilnuje, żeby cofnięcie zegara nie zostawiało dat z przyszłości.
 
 ```sh
 pnpm --filter @appslab-game/__SLUG__ dev   # przeglądarka
