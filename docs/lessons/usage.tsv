@@ -473,3 +473,13 @@ date	kind	id	game	who	note
 2026-12-04	used	code-51	kitten	code-reviewer	
 2026-12-04	repeat	code-51	kitten	code-reviewer	Płotki: kotek z zabawką w pysku nie nadążał za trasą, a po ostatnim strąceniu przeskakiwał o 1,1 m. Test sprawdzał jeden skok z podłogi. Poprawione, zanim trafiło do właściciela
 2026-12-04	repeat	code-45	letters	code-reviewer	round.test.ts:594 bez jawnego limitu czasu: 5,4 s w pełnym pnpm check przy obciążonym komputerze
+2026-12-04	used	code-48	kitten	code-reviewer	
+2026-12-04	used	code-50	kitten	code-reviewer	
+2026-12-04	used	code-51	kitten	code-reviewer	
+2026-12-04	repeat	code-50	kitten	main	Ogródek: narzędzie otwierało się i od razu zamykało, gdy kotek był u weterynarza; warunek 'działa bez kotka' był w dwóch miejscach. Złapała recenzja kodu.
+2026-12-04	repeat	code-51	kitten	main	Ogródek: przelanie doniczki budziło śpiącego kotka, także w innym pokoju. Złapała recenzja kodu.
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	used	code-49	kitten	code-reviewer	
+2026-12-04	used	code-51	kitten	code-reviewer	
+2026-12-04	repeat	code-45	letters	main	round.test.ts:594 bez jawnego limitu czasu: 6,7 s w pełnym pnpm check, samodzielnie przechodzi
+2026-12-04	repeat	code-39	kitten	main	Ogródek: 'Trzy przysmaki' i 'Pięć guzików' wpisane w teksty zamiast stałych. Złapała recenzja kodu.
