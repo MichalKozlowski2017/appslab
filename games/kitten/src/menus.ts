@@ -18,7 +18,7 @@ import type { Tool, World } from './tools/tool.ts';
 export const WISH_ICONS: Record<WishId, string> = {
   wand: 'wand', laser: 'laser', ball: 'ball', mouse: 'mouse', hide: 'carton', brush: 'brush', trick: 'paw', treat: 'treats', wet: 'can', photo: 'camera',
   sofa: 'sofa', 'tree-top': 'cat-tree', carton: 'carton', bed: 'bed', 'washer-top': 'washer', fridge: 'fridge', wardrobe: 'wardrobe',
-  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf', 'window-seat': 'shop/window-seat', hammock: 'shop/hammock', bubbles: 'bubble-bottle',
+  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf', 'window-seat': 'shop/window-seat', hammock: 'shop/hammock', bubbles: 'bubble-bottle', fish: 'fish',
 };
 
 export const INSTRUMENTS = ['magnifier', 'thermometer', 'stethoscope'] as const;

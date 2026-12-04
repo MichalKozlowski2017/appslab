@@ -1,7 +1,7 @@
 import { age, type Life } from './life.ts';
 
 /** Things the player does that are worth counting. */
-export type Deed = 'bath' | 'brush' | 'scoop' | 'tidy' | 'cure' | 'catch' | 'hide' | 'photo' | 'gift' | 'plant';
+export type Deed = 'bath' | 'brush' | 'scoop' | 'tidy' | 'cure' | 'catch' | 'hide' | 'photo' | 'gift' | 'plant' | 'fish';
 
 /** A goal with several targets is a sticker that gets a star for each. */
 interface Goal { icon: string; targets: readonly number[]; reached(life: Life): number }
@@ -16,6 +16,7 @@ export const STICKERS = {
   photo: { icon: 'camera', targets: [3, 12, 30], reached: deed('photo') },
   hide: { icon: 'carton', targets: [5, 35, 120], reached: deed('hide') },
   catch: { icon: 'wand', targets: [30, 200, 800], reached: deed('catch') },
+  fish: { icon: 'fish', targets: [50, 400, 1500], reached: deed('fish') },
   scoop: { icon: 'litter-box', targets: [25, 70, 200], reached: deed('scoop') },
   week: { icon: 'moon', targets: [7], reached: age },
   brush: { icon: 'brush', targets: [10, 30, 80], reached: deed('brush') },
@@ -35,8 +36,8 @@ export const STAR_COUNT = STICKER_IDS.reduce((sum, id) => sum + STICKERS[id].tar
 /** Buttons for the first star. The second pays twice as much. */
 export const STICKER_PAY = 4;
 
-export function count(life: Life, id: Deed): void {
-  life.deeds[id] = (life.deeds[id] ?? 0) + 1;
+export function count(life: Life, id: Deed, much = 1): void {
+  life.deeds[id] = (life.deeds[id] ?? 0) + much;
 }
 
 /** Stars of a sticker. `stickers` holds its id once for each. */

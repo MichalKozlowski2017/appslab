@@ -8,7 +8,7 @@ import type { Reaction } from './sim/story.ts';
 /** What the buttons at the bottom do, room by room. */
 export const TOOLS = {
   bath: ['scoop', 'wash', 'brush', 'heal'],
-  kitchen: ['feed', 'treat', 'tricks'],
+  kitchen: ['feed', 'treat', 'tricks', 'fish'],
   living: ['wand', 'laser', 'ball', 'basket'],
   bedroom: ['mouse', 'hide', 'lamp'],
   balcony: ['garden', 'bubbles', 'wand'],
@@ -17,7 +17,7 @@ export type ToolId = (typeof TOOLS)[RoomId][number];
 
 export const ICONS: Record<ToolId, string> = {
   scoop: 'scoop', wash: 'shampoo', brush: 'brush', heal: 'stethoscope', feed: 'bowl', treat: 'treats', tricks: 'paw',
-  wand: 'wand', laser: 'laser', ball: 'ball', basket: 'basket', mouse: 'mouse', hide: 'carton', lamp: 'lamp', garden: 'watering-can', bubbles: 'bubble-bottle',
+  wand: 'wand', laser: 'laser', ball: 'ball', basket: 'basket', mouse: 'mouse', hide: 'carton', lamp: 'lamp', garden: 'watering-can', bubbles: 'bubble-bottle', fish: 'fish',
 };
 const ROOM_ICONS: Record<RoomId, string> = { bath: 'bathtub', kitchen: 'fridge', living: 'sofa', bedroom: 'bed', balcony: 'sunflower' };
 export const NEED_ICONS: Record<Need, string> = { food: 'bowl', litter: 'litter-box', fun: 'wand', love: 'heart' };

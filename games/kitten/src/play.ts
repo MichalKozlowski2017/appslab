@@ -23,6 +23,7 @@ import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
 import { age, cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
+import { reward } from './sim/fish-rain.ts';
 import { chore, pick, type PlantId, PLANTS, ripe, sow, wait, water } from './sim/garden.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
 import { award, count, STICKERS } from './sim/stickers.ts';
@@ -30,6 +31,7 @@ import { DAWN, type Reaction, type Story } from './sim/story.ts';
 import type { GiftId, Thing } from './sim/things.ts';
 import type { Pointer, Stage } from './stage.ts';
 import { Bathing, Brushing, Scooping } from './tools/care-tools.ts';
+import { Fishing } from './tools/fishing.ts';
 import { Bubbles } from './tools/bubbles.ts';
 import { BlanketMouse, Laser, WandGame } from './tools/games.ts';
 import { Photographing } from './tools/photo.ts';
@@ -63,7 +65,7 @@ const TAPPED: Partial<Record<PropId, StationId>> = {
   sofa: 'sofa', 'sofa-scratched': 'sofa', 'cat-tree': 'tree-top', carton: 'carton', counter: 'counter', fridge: 'fridge', washer: 'washer-top', bed: 'bed', wardrobe: 'wardrobe', robot: 'robot', 'pet-bed': 'cat-bed', aquarium: 'aquarium', tunnel: 'tunnel',
 };
 /** Not for an ill kitten. */
-const PLAY: ReadonlySet<ToolId> = new Set<ToolId>(['bubbles', 'wand', 'laser', 'ball', 'mouse', 'hide']);
+const PLAY: ReadonlySet<ToolId> = new Set<ToolId>(['bubbles', 'fish', 'wand', 'laser', 'ball', 'mouse', 'hide']);
 /** It looks at what it does. */
 const DOWN: ReadonlySet<Activity> = new Set<Activity>(['drink', 'dig']);
 const WATCH: Shot = { x: 0, y: 0.86, z: -0.1, width: 2.1, tilt: 0.2 };
@@ -412,6 +414,7 @@ export class Play {
       case 'wand': return this.begin(new WandGame(world, this.wand));
       case 'laser': return this.begin(new Laser(world));
       case 'bubbles': return this.begin(new Bubbles(world));
+      case 'fish': return this.begin(new Fishing(world));
       case 'garden': return this.tend();
       case 'mouse': return this.begin(new BlanketMouse(world));
       case 'scoop': return this.begin(new Scooping(world, this.litter));
@@ -1079,10 +1082,22 @@ export class Play {
     if (!tool.point) hud.hold(tool.icon ?? null, this.finger && this.css(this.finger), tool.progress ?? 0);
     if (!tool.done) return;
     this.begin(null);
+    if (tool instanceof Fishing) return this.fished(tool.rain.score);
     if (!(tool instanceof Bathing || tool instanceof Brushing)) return;
     this.cheer();
     count(this.world.life, tool instanceof Bathing ? 'bath' : 'brush');
     if (tool instanceof Brushing) this.grant('brush');
+  }
+
+  private fished(score: number): void {
+    const { life } = this.world;
+    const { buttons, record } = reward(life, score, Date.now());
+    const [title, text] = pl.fished(score, life.rain.best, record);
+    exercise(life, 0.5);
+    this.cheer();
+    this.hud.say(title, buttons ? `${text} ${pl.dreamPay(buttons)}`.trim() : text, 6, 'fish');
+    this.grant('fish');
+    this.save();
   }
 
   /** Freshly combed, washed or treated: pleased with itself. */
@@ -1159,6 +1174,7 @@ export class Play {
     const { mind, toybox } = this;
     if (toybox.held) this.look.lerp(toybox.hand, 1 - Math.exp(-16 * dt));
     else if (toy) this.look.lerp(this.spot.copy(toy), 1 - Math.exp(-20 * dt));
+    else if (this.tool instanceof Fishing) this.look.lerp(this.tool.gaze, 1 - Math.exp(-12 * dt));
     else if (mind.food > 0) this.look.lerp(BOWL_POINT, 1 - Math.exp(-8 * dt));
     else if (DOWN.has(mind.activity)) this.look.lerp(this.spot.set(mind.pos.x + Math.sin(mind.heading) * 0.5, mind.pos.y, mind.pos.z + Math.cos(mind.heading) * 0.5), 1 - Math.exp(-8 * dt));
     else if (seen) this.look.lerp(seen, 1 - Math.exp(-6 * dt));

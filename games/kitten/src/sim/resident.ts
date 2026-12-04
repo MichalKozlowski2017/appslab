@@ -4,6 +4,8 @@ import type { Mood } from './life.ts';
 import type { Spot } from './walker.ts';
 import { type Errand, Mind, type MindEvent, ROOM, RUN, WALK } from './mind.ts';
 
+const DASH = 2.2;
+
 /** On the way to a station, then on it. */
 interface Trip {
   station: Station;
@@ -40,6 +42,8 @@ export class Resident extends Mind {
   done: StationId | null = null;
   /** The player works on it, so it waits here. */
   attend: Spot | null = null;
+  /** It runs to that place and keeps its face to the player. */
+  dashing = false;
   private trip: Trip | null = null;
   private asked = 0;
   private askAgain = 0;
@@ -283,6 +287,7 @@ export class Resident extends Mind {
   }
 
   protected override relax(dt: number): void {
+    if (this.attend && this.dashing) return this.dash(dt, this.attend);
     if (this.attend) {
       if (!this.moveTo(dt, this.attend, RUN, 0.06)) return this.trot();
       return this.rest(dt, 'sit', 0);
@@ -306,6 +311,15 @@ export class Resident extends Mind {
       default:
         return super.relax(dt);
     }
+  }
+
+  private dash(dt: number, to: Spot): void {
+    const gap = to.x - this.pos.x;
+    this.speed = Math.min(DASH, Math.abs(gap) * 9);
+    this.pos.x += Math.sign(gap) * Math.min(Math.abs(gap), this.speed * dt);
+    this.pos.z += (to.z - this.pos.z) * Math.min(1, dt * 6);
+    this.turn(dt, clamp(gap * 4, -1, 1), 10);
+    this.trot();
   }
 
   /** Ill: lies low, and now and then shows what is wrong. */

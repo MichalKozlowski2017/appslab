@@ -69,6 +69,8 @@ export interface Life {
   wish: { id: WishId | null; last: WishId | null; done: number; next: number };
   /** What the player has done so far, and the stickers for it. See `stickers.ts`. */
   deeds: Partial<Record<Deed, number>>;
+  /** The fish game: the record, and the buttons it has paid today. */
+  rain: { best: number; day: string; paid: number };
   stickers: StickerId[];
   /** Pots on the balcony. */
   garden: Pot[];
@@ -113,13 +115,14 @@ export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
     bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
-    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, stickers: [], garden: newGarden(),
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, rain: { best: 0, day: '', paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
 
 /** A save from an older version gets the fields it does not have yet. */
 export function reviveLife(saved: Partial<Life> | null | undefined, now: number): Life {
-  const life = { ...newLife(now), ...saved };
+  const fresh = newLife(now);
+  const life = { ...fresh, ...saved, rain: { ...fresh.rain, ...saved?.rain } };
   if (!Number.isFinite(life.at) || life.at > now) life.at = now;
   mendDates(life, now);
   return life;

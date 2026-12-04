@@ -38,6 +38,36 @@ def fish():
     return p
 
 
+def goldfish():
+    p = fish()
+    p.name = "goldfish"
+    for part in p.parts:
+        if part["gloss"] and len(part["s"].v) > 100:
+            part["c"] = np.tile(rgb("#ffc93d"), (len(part["s"].v), 1))
+        elif not part["gloss"]:
+            part["c"] = np.tile(rgb("#ff9f43"), (len(part["s"].v), 1))
+    return p
+
+
+def cucumber():
+    """Every cat knows that it bites."""
+    p = Prop("cucumber")
+    path = spline([(-0.17, 0.075, 0), (-0.08, 0.1, 0), (0.06, 0.1, 0), (0.17, 0.07, 0)], 5)
+    p.add(tube(path, lambda t: 0.062 * np.sqrt(np.clip(1 - (2 * t - 1) ** 6, 0.05, 1)), 16), lambda v: np.where((np.sin(np.arctan2(v[:, 2], v[:, 1] - 0.09) * 6) > 0.35)[:, None], rgb("#4f9a4c"), rgb("#74c062")), True, ao=0.3)
+    for i in range(16):
+        a = i * 2.4
+        x = -0.14 + 0.28 * i / 15
+        p.add(egg(0.007, n=7, m=5).move(x, 0.094 + 0.06 * math.cos(a), 0.06 * math.sin(a)), "#d9f0b8", ao=0)
+    p.add(egg(0.016, 0.02, 0.016, 8, 6).move(-0.178, 0.075, 0), "#ffd45e", True, ao=0)
+    for side in (-1, 1):
+        for x in (0.03, 0.1):
+            p.add(egg(0.019, 0.021, 0.008, 10, 7).move(x, 0.112, side * 0.058), "#ffffff", True, ao=0)
+            p.add(egg(0.011, 0.013, 0.006, 8, 6).move(x - 0.002, 0.108, side * 0.066), DARK, True, ao=0)
+        p.add(tube([(x, 0.135 + y, side * 0.054) for x, y in ((0.005, 0.014), (0.045, 0))], 0.005, 6), DARK, ao=0)
+        p.add(tube([(x, 0.135 + y, side * 0.054) for x, y in ((0.085, 0), (0.125, 0.014))], 0.005, 6), DARK, ao=0)
+    return p
+
+
 def treats():
     p = Prop("treats")
     b = p.add(lathe([(0, 0), (0.1, 0, 0.03), (0.105, 0.13, 0.045), (0.075, 0.165), (0.0, 0.165)], 20, 2), ("#ffe7c2", "#fff3dd"), True)
@@ -375,7 +405,7 @@ def icon_garland():
 PROPS = {
     "icon-camera": icon_camera, "icon-garland": icon_garland,
     "icon-note": icon_note, "icon-bell": icon_bell,
-    "can": can, "fish": fish, "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
+    "can": can, "fish": fish, "goldfish": goldfish, "cucumber": cucumber, "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
     "poop": poop, "kibble-box": kibble_box, "icon-heart": icon_heart, "icon-paw": icon_paw, "icon-star": icon_star, "icon-gift": icon_gift, "icon-moon": icon_moon,
     "icon-collar": icon_collar, "icon-wallpaper": icon_wallpaper, "icon-trophy": icon_trophy, "icon-shower": icon_shower, "icon-lamp": icon_lamp, "icon-bowl": icon_bowl, "icon-spin": icon_spin, "icon-wand": icon_wand, "icon-bag": icon_bag, "icon-basket": icon_basket,
 }
