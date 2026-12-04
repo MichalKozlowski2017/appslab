@@ -14,7 +14,7 @@ interface Star { group: Group; tail: Points<BufferGeometry, PointsMaterial>; way
 export const STARS = 24;
 const EVERY = 1.5;
 const DUSK = 1.6;
-const REACH = 0.3;
+const REACH = 0.34;
 const TAIL = 14;
 const COLORS = ['#ffe08a', '#ffbcd6', '#bfe0ff', '#c4f5d4', '#ffd0a8'];
 /** Over the garden, behind the railing. They go out before they reach the hills. */
@@ -23,7 +23,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -SKY.z);
 
 /** Stars fall over the balcony: each one that is caught plays the next note. */
 export class FallingStars implements Tool {
-  readonly hint = pl.hints.stars;
+  hint: string = pl.hints.stars;
   readonly seat = { x: 0, z: 0.1 };
   readonly gaze = new Vector3(roomX('balcony'), 1.6, 2);
   done = false;
@@ -140,6 +140,7 @@ export class FallingStars implements Tool {
     const { voice, hearts, kitten } = this.world;
     star.caught = 0.001;
     voice.note(this.count++ % 8);
+    this.hint = pl.starsCaught(this.count);
     haptics.tap();
     if (this.count % 4 === 0) hearts.spawn(kitten.headPoint());
   }
@@ -147,7 +148,8 @@ export class FallingStars implements Tool {
   private finish(): void {
     if (this.done || this.gone) return;
     this.done = true;
-    const { hearts, kitten, voice } = this.world;
+    const { hearts, kitten, voice, hud } = this.world;
+    hud.say(pl.starsOver, pl.starsCaught(this.count), 5);
     for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
     voice.jingle();
   }

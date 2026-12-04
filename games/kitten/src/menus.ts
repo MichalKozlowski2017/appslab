@@ -52,7 +52,7 @@ export interface MenuActions {
   served(food: Food): void;
   trick(trick: TrickId): void;
   sow(plant: PlantId): void;
-  go(room: RoomId): void;
+  go(room: RoomId, tip?: boolean): void;
   present(prop: PropId): void;
   photo(photo: Photo): void;
   camera(): void;
@@ -164,7 +164,7 @@ export class Menus {
           icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), badge: String(PARTY[id]), coin: true, off: life.buttons < PARTY[id],
           pick: () => {
             if (!this.actions.playful() || !party(life, id)) return;
-            if (id === 'stars') this.actions.go('balcony');
+            if (id === 'stars') this.actions.go('balcony', false);
             this.actions.work(new Treat(this.world));
           },
         })),

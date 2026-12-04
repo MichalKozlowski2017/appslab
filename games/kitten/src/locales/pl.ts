@@ -33,6 +33,7 @@ export const pl = {
   needs: { food: 'Jedzenie', litter: 'Kuweta', fun: 'Zabawa', love: 'Czułość' } satisfies Record<Need, string>,
   allNeeds: 'Czego potrzebuje kotek',
   shop: 'Sklep za guziki',
+  shopSign: 'Sklep',
   hints: {
     wand: 'Machaj piórkami nad kotkiem',
     laser: 'Prowadź kropkę po podłodze',
@@ -223,6 +224,8 @@ export const pl = {
   insteadOf: (name: string) => `zamiast: ${name}`,
   shopHats: 'Przebrania',
   shopParty: 'Na przyjęcie',
+  starsCaught: (count: number) => `Złapane gwiazdki: ${count}`,
+  starsOver: 'Śpijcie dobrze, gwiazdki!',
   party: { balloons: 'Balony', fireflies: 'Słoik świetlików', stars: 'Deszcz gwiazd' } satisfies Record<PartyId, string>,
   partyText: { balloons: (count: number) => `${count} sztuk`, fireflies: (count: number) => `${count} światełek`, stars: () => 'nad balkonem' } satisfies Record<PartyId, (count: number) => string>,
   hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,

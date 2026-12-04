@@ -51,8 +51,10 @@ const VISITOR_EVERY = 70;
 const LIFT_AFTER = 0.55;
 /** Let go closer than this to where it was picked up, it lands on the floor. */
 const CARRIED = 60;
+/** Seconds between the ticks. They last longer on Android and would become a buzz. */
+const PURR_EVERY = /Android/.test(navigator.userAgent) ? 0.25 : 0.085;
 /** Jumps that make a game. */
-const POUNCES = 3;
+const POUNCES = 2;
 const CARRY_PLANE = new Plane(new Vector3(0, 0, 1), -0.2);
 /** Hours after which the kitten comes running, and after which it has really missed the player. */
 const AWAY = 3;
@@ -178,13 +180,7 @@ export class Play {
       camera: () => this.photograph(),
       answer: (reaction) => this.choose(reaction),
       snap: () => this.tool?.snap?.(),
-      finish: () => {
-        this.freeAt = this.time + 0.5;
-        if (this.seek.on) {
-          this.seek.end(false);
-          this.tell(pl.hide.gaveUp(this.world.name));
-        } else this.begin(null);
-      },
+      finish: () => this.finish(),
     });
     this.world = {
       stage, flat, mind, kitten, hud: this.hud, voice: this.voice, hearts: this.hearts, puffs: this.puffs, life: story.save.life!, name: story.save.name, foam: 0, hiding: false, save,
@@ -232,7 +228,7 @@ export class Play {
       trick: (trick) => this.teach(trick),
       sow: (plant) => this.sow(plant),
       room: () => this.room,
-      go: (room) => this.go(room),
+      go: (room, tip) => this.go(room, tip),
       present: (prop) => this.present(prop),
       photo: (photo) => this.showPhoto(photo),
       camera: () => this.photograph(),
@@ -442,6 +438,21 @@ export class Play {
     this.hud.say(...pl.tips[room], 7);
   }
 
+  /** The back button of the phone closes what is open. False when nothing is. */
+  back(): boolean {
+    if (hideSheet()) return true;
+    if (!this.tool && !this.seek.on) return false;
+    this.finish();
+    return true;
+  }
+
+  private finish(): void {
+    this.freeAt = this.time + 0.5;
+    if (!this.seek.on) return this.begin(null);
+    this.seek.end(false);
+    this.tell(pl.hide.gaveUp(this.world.name));
+  }
+
   /** Not while it is ill or at the vet. Then it says so. */
   private playful(): boolean {
     const fit = !this.care.away && this.mind.mood !== 'sick';
@@ -460,8 +471,9 @@ export class Play {
   use(id: ToolId): void {
     const { world, mind } = this;
     haptics.tap();
+    // Two short games with the same toy count like one long.
+    if (id !== this.using) this.pounces = 0;
     this.using = id;
-    this.pounces = 0;
     if (this.care.away && id !== 'scoop' && id !== 'lamp' && id !== 'garden') return this.tellMood();
     if (PLAY.has(id) && !this.playful()) return;
     if (GAMES[id as GameId] && !this.free()) return;
@@ -940,7 +952,9 @@ export class Play {
         this.voice.thud();
         if (this.tool) {
           exercise(world.life, EFFORT.land);
-          if (++this.pounces === POUNCES && this.using) this.grant(this.using as WishId);
+          if (++this.pounces < POUNCES || !this.using) return haptics.hit();
+          this.pounces = 0;
+          this.grant(this.using as WishId);
         }
         return haptics.hit();
       case 'catch':
@@ -1281,7 +1295,7 @@ export class Play {
     // Purring under the finger: light ticks that swell and fade like breath.
     this.buzzIn -= dt;
     if (this.buzzIn < 0 && Math.sin(this.time * 2.4) > -0.55) {
-      this.buzzIn = 0.085;
+      this.buzzIn = PURR_EVERY;
       haptics.tap();
     }
     this.heartIn -= dt;

@@ -104,7 +104,10 @@ export function sheetHeight(): number {
   return open ? open.firstElementChild!.getBoundingClientRect().height / innerHeight : 0;
 }
 
-export function hideSheet(): void {
+/** True when there was one. */
+export function hideSheet(): boolean {
+  const shown = open !== null;
   open?.remove();
   open = null;
+  return shown;
 }

@@ -43,6 +43,8 @@
       @keyframes beat { 50% { scale: 1.1; } }
       .purse { right: 12px; gap: 5px; height: 50px; padding: 0 15px 0 8px; border-radius: 25px; background: #fffaf2; box-shadow: 0 4px 10px rgb(94 48 20 / 0.22); font-size: 19px; }
       .purse img { width: 34px; height: 34px; }
+      .purse span { display: grid; justify-items: center; line-height: 1.05; }
+      .purse small { font-size: 12px; font-weight: 600; }
       .gain { position: absolute; right: calc(100% + 8px); top: 8px; color: #e2574a; font-size: 24px; font-weight: 800; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; animation: gain 2.2s ease-out forwards; }
       @keyframes gain { 0% { opacity: 0; transform: translateY(14px) scale(0.6); } 15% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
       .finish { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 18px); text-align: center; transform: translateY(160px); transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); pointer-events: none; }

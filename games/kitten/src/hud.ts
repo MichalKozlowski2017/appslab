@@ -104,7 +104,7 @@ export class Hud {
     const face = element('i', 'face', icon('paw', pl.allNeeds));
     this.status.prepend(face, this.wish);
     this.status.addEventListener('click', actions.needs);
-    this.purse.append(icon('button-coin', pl.shop), this.coins);
+    this.purse.append(icon('button-coin', pl.shop), element('span', '', this.coins, element('small', '', pl.shopSign)));
     this.purse.addEventListener('click', actions.shop);
     this.note.setAttribute('role', 'status');
     this.ghost.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${HAND}</svg>`;

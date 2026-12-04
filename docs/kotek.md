@@ -97,7 +97,7 @@ Dwie minigry mają wynik i rekord: **Rybki** w kuchni (40 sekund, kotek biegnie 
 | Naklejki | 18 celów, każdy do trzech gwiazdek (4, 8 i 12 guzików); ok. 32 gwiazdki w 3 miesiące |
 | Czapki, skrzydła, chustki, tapety, podłogi, dywany, karmnik, girlanda | sklep za guziki, cały w ok. 11 tygodni |
 | Dział „Wymarzone” | domek grzybek, pianino, lodówka truskawka, tęczowa kanapa, wanna muszla, blat jak tort, królewskie łóżko, kwitnąca wiśnia (50–120 guzików): cel na trzeci miesiąc |
-| Dział „Na przyjęcie” | balony (8 guzików) i słoik świetlików (10), do kupienia wiele razy, więc guziki są potrzebne także po wykupieniu sklepu |
+| Dział „Na przyjęcie” | balony (8 guzików), słoik świetlików (10) i deszcz gwiazd nad balkonem (12), do kupienia wiele razy, więc guziki są potrzebne także po wykupieniu sklepu |
 | Dorastanie | co kilka dni centymetr, od 14 do 24 cm w 28 dni, po 2 guziki za każdy |
 | Pory roku i dnia | 15 widoków za oknem i balkonem, światło płynnie przechodzi w zachód i noc |
 | Ogródek | trawka 20 godz., kocimiętka 36 godz., słonecznik 60 godz.; nic nie usycha na zawsze |
