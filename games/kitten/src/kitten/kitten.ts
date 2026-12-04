@@ -458,8 +458,8 @@ export class Kitten {
 
   /** 0 a tiny kitten, 1 a young cat. */
   grow(age: number): void {
-    this.group.scale.setScalar(0.92 + age * 0.16);
-    const head = 1.03 - age * 0.11;
+    this.group.scale.setScalar(0.88 + age * 0.2);
+    const head = 1.05 - age * 0.13;
     this.body.bones.head.scale.setScalar(head);
   }
 

@@ -10,7 +10,7 @@ import type { Messes } from './messes.ts';
 import { COLLARS, type CollarId, type HatId, type WingsId } from './sim/decor.ts';
 import { ripe, thirsty } from './sim/garden.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
-import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
+import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, measure, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
 import { type IllnessId, sign } from './sim/health.ts';
 import type { World } from './tools/tool.ts';
 import type { Bowl } from './toys.ts';
@@ -58,6 +58,8 @@ export class Care {
   private warned = false;
   onSoiled: (mess: Mess) => void = () => {};
   onFound: () => void = () => {};
+  /** It has grown. */
+  onTaller: () => void = () => {};
   /** The vet has brought it back. */
   onHome: (news: [string, string]) => void = () => {};
 
@@ -112,6 +114,7 @@ export class Care {
       if (mind.asleep) life.tired = Math.max(0, life.tired - 1 / 90);
       this.show();
       if (!busy) this.toilet();
+      if (!busy && !mind.gift && !mind.asleep && mind.mood !== 'sick' && mind.mood !== 'offended' && this.world.hud.quiet && measure(life)) this.onTaller();
       this.dream(busy);
     }
     this.look(dt);

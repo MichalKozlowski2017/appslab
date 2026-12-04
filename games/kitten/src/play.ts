@@ -21,7 +21,7 @@ import { holiday, unwrap } from './sim/holidays.ts';
 import { fulfil, WISH_PAY, type WishId } from './sim/wishes.ts';
 import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
-import { age, cuddle, EFFORT, exercise, find, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
+import { age, cuddle, EFFORT, exercise, find, type Food, giveTreat, height, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { type GameId, GAMES, reward } from './sim/arcade.ts';
 import { chore, pick, type PlantId, PLANTS, ripe, sow, wait, water } from './sim/garden.ts';
@@ -201,6 +201,16 @@ export class Play {
       this.tell(pl.found);
       this.puffs.spawn(this.kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
       haptics.success();
+    };
+    this.care.onTaller = () => {
+      const { kitten, hearts, puffs, voice, world } = this;
+      this.tell(pl.taller(world.name, height(world.life)));
+      for (let i = 0; i < 5; i++) hearts.spawn(kitten.headPoint());
+      puffs.spawn(kitten.headPoint(), { color: '#ffd76a', count: 16, size: 0.02, up: 1.2, lasts: 1.1 });
+      kitten.bounce(1.1);
+      voice.jingle();
+      haptics.success();
+      this.save();
     };
     this.robot = new Robot(flat);
     this.garden = new Garden(flat, this.puffs);

@@ -1,17 +1,17 @@
 {
   "workflow": "flux2-ref.json",
-  "IMAGE": "s-autumn-82.png",
-  "PROMPT": "The same autumn landscape as in the reference image with the same composition, the same orange trees, hills and pumpkins, at sunset: a warm golden peach sky with pink clouds, a soft orange sun touching the hills in the center, golden light on the trees. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "IMAGE": "p-autumn-rain-104.png",
+  "PROMPT": "The same autumn landscape as in the reference image with the same composition, the same orange and red trees, green hills and pumpkins, dry grass with fallen leaves instead of the puddle, no rain, at sunset: a warm peach sky with pink clouds, a soft orange sun touching the hills in the center, golden light. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 101,
+  "SEED": 113,
   "WIDTH": 1024,
   "HEIGHT": 1152,
-  "PREFIX": "p-autumn-sunset",
+  "PREFIX": "q-sunset",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-04T01:37:18.462Z"
+  "created": "2026-12-04T01:58:48.099Z"
 }

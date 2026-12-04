@@ -7,7 +7,7 @@ import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
-import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
+import { age, build, buy, type Food, FOODS, height, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
 import { count, progress, STAR_COUNT, stars, STICKER_IDS, STICKER_PAY, STICKERS, target } from './sim/stickers.ts';
@@ -223,7 +223,7 @@ export class Menus {
       cards: [
         { icon: 'trophy', title: pl.stickers, text: pl.outOf(life.stickers.length, STAR_COUNT), pick: () => this.stickers() },
         { ...(this.album.latest ? { photo: this.album.latest.src } : { icon: 'camera' }), title: pl.album, text: pl.photos(this.album.photos.length), pick: () => this.gallery() },
-        { icon: 'star', title: pl.ageTitle, text: pl.days(days) },
+        { icon: 'star', title: pl.ageTitle, text: pl.age(days, height(life)) },
         { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
         { icon: 'hoop', title: pl.tools.tricks, text: pl.outOf(Object.values(life.tricks).filter((skill) => skill === 3).length, 3) },
         { icon: 'paw', title: pl.character, text: wild > 0.65 ? pl.test.rascal : wild < 0.35 ? pl.test.cuddler : pl.undecided },

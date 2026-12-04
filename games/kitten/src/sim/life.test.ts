@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chores, keep, KEEPERS, mean, play, PLAYERS, SHOP_TOTAL } from './bot.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { isWet } from './weather.ts';
-import { bite, build, buy, dry, EFFORT, exercise, FOODS, giveTreat, LITTER_FULL, medicate, mood, newLife, pass, payday, relieve, reviveLife, scoop, serve, tidy, wants, wash, willEat } from './life.ts';
+import { bite, build, buy, dry, EFFORT, exercise, FOODS, giveTreat, height, LITTER_FULL, measure, medicate, mood, newLife, pass, payday, relieve, reviveLife, scoop, serve, tidy, wants, wash, willEat } from './life.ts';
 
 const HOUR = 3_600_000;
 const START = new Date(2026, 5, 1, 9).getTime();
@@ -387,4 +387,16 @@ describe('a frolic', () => {
     expect(seen).toBeGreaterThanOrEqual(3);
     expect(seen).toBeLessThanOrEqual(6);
   });
+});
+
+it('tells about every centimetre once, and grows for four weeks', () => {
+  const life = newLife(START);
+  let news = 0;
+  for (let day = 1; day <= 40; day++) {
+    pass(life, START + day * 24 * HOUR);
+    if (measure(life)) news++;
+    expect(measure(life)).toBe(false);
+  }
+  expect(news).toBe(10);
+  expect(height(life)).toBe(24);
 });

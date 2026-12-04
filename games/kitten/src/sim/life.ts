@@ -46,6 +46,8 @@ export interface Life {
   /** Hours of good spirits it has spent alone, and the mess it made out of sheer joy. */
   glee: number;
   frolic: Mess | null;
+  /** Its height when it was last measured, in centimetres. */
+  tall: number;
   /** How much it got used to treats: a spoiled kitten begs when it is full. */
   spoiled: number;
   risk: Partial<Record<IllnessId, number>>;
@@ -106,6 +108,7 @@ export const LITTER_FULL = 4;
 const MAX_MESSES = 3;
 /** Good hours alone in daylight before it plays so wildly that the player can see it: every third day or so. */
 const GLEE = 34;
+const BORN_HEIGHT = 14;
 const MAX_FOUND = 5;
 const STEP = 0.25;
 /** A longer absence than this changes nothing more: nobody should be afraid to come back. */
@@ -120,7 +123,7 @@ const DAY = 24 * HOUR;
 export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
-    bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
+    bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, tall: BORN_HEIGHT, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
     stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
@@ -413,6 +416,16 @@ export const build = ({ weight }: Life): Build => (weight < -1.2 ? 'skinny' : we
 /** Days of age. It grows up over the first weeks. */
 export const age = (life: Life): number => Math.max(0, (life.at - life.born) / DAY);
 export const grown = (life: Life): number => clamp(age(life) / 28, 0, 1);
+/** In centimetres. */
+export const height = (life: Life): number => BORN_HEIGHT + Math.floor(grown(life) * 10);
+
+/** Every few days it is a centimetre taller. The player hears about each one once. */
+export function measure(life: Life): boolean {
+  if (height(life) <= life.tall) return false;
+  life.tall = height(life);
+  life.buttons += 2;
+  return true;
+}
 
 /** Test builds only: as if the player came back some hours later. */
 export function rewind(life: Life, hours: number): void {

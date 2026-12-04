@@ -185,7 +185,7 @@ export const pl = {
   coat: 'Futro',
   rested: 'Wypoczynek',
   ageTitle: 'Wiek',
-  days: (days: number) => (days === 1 ? '1 dzień' : `${days} dni`),
+  age: (days: number, cm: number) => `${days === 1 ? '1 dzień' : `${days} dni`}, ${cm} cm`,
   weight: 'Waga',
   character: 'Charakter',
   settings: 'Ustawienia',
@@ -266,6 +266,7 @@ export const pl = {
     fond: (name: string) => `${name} bardzo tęskni i nie odstępuje Cię na krok.`,
     offended: (name: string) => `${name} strzela focha, ale bardzo tęskni. Głaszcz na zgodę.`,
   },
+  taller: (name: string, cm: number): Pair => [`Nowy wzrost: ${cm} cm!`, `${name} rośnie. Pora na zdjęcie do albumu.`],
   onTheWay: 'A po drodze znalazł się guzik!',
   meanwhile: [
     'Za oknem ani jednego ptaka. Sprawdzone.',
