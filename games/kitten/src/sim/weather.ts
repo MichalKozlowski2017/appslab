@@ -1,6 +1,6 @@
 export const VIEWS = ['garden', 'garden-night', 'garden-sunset', 'garden-rain', 'garden-snow', 'snow-sun', 'snow-night', 'snow-sunset', 'spring', 'autumn', 'autumn-night'] as const;
 export type View = (typeof VIEWS)[number];
-export type Falling = 'rain' | 'snow' | 'leaves';
+export type Falling = 'rain' | 'snow' | 'leaves' | 'petals' | 'fireflies';
 
 export interface Sky {
   view: View;
@@ -26,6 +26,8 @@ export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 const SEASONS: readonly Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
 export const seasonOf = (now: Date): Season => SEASONS[now.getMonth()]!;
 const NIGHT: Record<Season, View> = { winter: 'snow-night', spring: 'garden-night', summer: 'garden-night', autumn: 'autumn-night' };
+/** What is in the air when it neither rains nor snows. */
+const DRIFT: Record<Season, Falling | null> = { winter: null, spring: 'petals', summer: null, autumn: 'leaves' };
 const FINE: Record<Season, View> = { winter: 'snow-sun', spring: 'spring', summer: 'garden', autumn: 'autumn' };
 
 /** Real time of day and season behind the window. The weather is drawn once a day. */
@@ -39,9 +41,9 @@ export function skyAt(now: Date): Sky {
   const winter = season === 'winter';
   const wet = isWet(now);
   // Snow falls under the moon too.
-  const snow = wet && winter ? 'snow' : null;
-  if (hour < sunrise - 0.2 || hour > sunset + 0.5) return { view: NIGHT[season], day, sunny: false, falling: snow };
-  if (hour > sunset - 1) return { view: winter ? 'snow-sunset' : 'garden-sunset', day, sunny: false, falling: snow };
-  if (wet) return { view: winter ? 'garden-snow' : 'garden-rain', day, sunny: false, falling: snow ?? 'rain' };
-  return { view: FINE[season], day, sunny: true, falling: season === 'autumn' ? 'leaves' : null };
+  const air = wet && winter ? 'snow' : DRIFT[season];
+  if (hour < sunrise - 0.2 || hour > sunset + 0.5) return { view: NIGHT[season], day, sunny: false, falling: season === 'summer' ? 'fireflies' : air };
+  if (hour > sunset - 1) return { view: winter ? 'snow-sunset' : 'garden-sunset', day, sunny: false, falling: air };
+  if (wet) return { view: winter ? 'garden-snow' : 'garden-rain', day, sunny: false, falling: winter ? 'snow' : 'rain' };
+  return { view: FINE[season], day, sunny: true, falling: air };
 }
