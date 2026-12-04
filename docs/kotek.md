@@ -58,7 +58,7 @@ Choroba prawie zawsze ma przyczynę w opiece i dzień wcześniej daje znak. Nara
 | Kłaczek | brak szczotkowania | kaszle | pasta i szczotkowanie |
 | Przeziębienie | niewysuszony po kąpieli, otwarte okno | kicha, szkliste oczy | krople, koc i spokój |
 
-- **Badanie:** gracz ogląda kotka lupą, termometrem i stetoskopem, a potem sam wybiera lek. Zły lek nie zużywa się, ale choroba trwa 4 godziny dłużej.
+- **Badanie:** gracz ogląda kotka lupą, termometrem i stetoskopem; dopiero wtedy pojawiają się leki i sam wybiera jeden. Zły lek nie zużywa się, ale choroba trwa 4 godziny dłużej.
 - **Apteczka:** leki kupuje się za guziki. Darmowy domowy sposób działa zawsze, tylko wolniej, więc brak guzików nie blokuje leczenia. Leków nigdy nie sprzedajemy za prawdziwe pieniądze.
 - **Nieleczony kotek** po pięciu dniach jedzie na dobę do weterynarza i wraca w kołnierzu.
 - **Smutek** to nie choroba i nie ma na niego leku: kotek siedzi w kącie, ma klapnięte uszy, nie chce jeść. Przyczyny: samotność, nuda, choroba. Pomaga czas razem i ulubiona zabawka.
@@ -77,7 +77,9 @@ Cztery połączone pomieszczenia i balkon. Przesuwasz palcem po tle, żeby się 
 
 ### Zabawy
 
-Wędka (jest), laser, aportowanie piłki, chowany w kartonie, mysz pod kołdrą, sztuczki za przysmaki (łapa, obrót, skok przez obręcz). Różnią się tym, ile spalają i jak bardzo męczą.
+Wędka, laser, aportowanie piłki, chowany w całym mieszkaniu, mysz pod kołdrą, bańki na balkonie, sztuczki za przysmaki (łapa, obrót, skok przez obręcz). Różnią się tym, ile spalają i jak bardzo męczą.
+
+Dwie minigry mają wynik i rekord: **Rybki** w kuchni (40 sekund, kotek biegnie za palcem, złota rybka daje więcej, ogórek straszy) i **Kubki** w sypialni (myszka pod jednym z trzech kubków, druga pomyłka kończy grę). Razem dają najwyżej 4 guziki dziennie, niezależnie od sposobu zakończenia.
 
 ### Postęp
 
@@ -92,9 +94,9 @@ Wędka (jest), laser, aportowanie piłki, chowany w kartonie, mysz pod kołdrą,
 | Życzenia | dwa przy pierwszej wizycie dnia, trzecie później; spełnione dają 2 guziki |
 | Poranne rzeczy | 12 podarunków; na podłodze leży 5 ostatnich, starsze są w koszyku |
 | Zdjęcia i album | 12 zdjęć, najnowsze wisi na lodówce |
-| Naklejki | 16 celów na ok. 3 miesiące, każda daje guziki |
-| Czapki, chustki, tapety, karmnik, girlanda | sklep za guziki, cały w ok. 11 tygodni |
-| Drogie meble | tęczowa kanapa, wanna muszla, królewskie łóżko, kwitnąca wiśnia (70–120 guzików): cel na trzeci miesiąc |
+| Naklejki | 18 celów, każdy do trzech gwiazdek (4, 8 i 12 guzików); ok. 32 gwiazdki w 3 miesiące |
+| Czapki, skrzydła, chustki, tapety, podłogi, dywany, karmnik, girlanda | sklep za guziki, cały w ok. 11 tygodni |
+| Dział „Wymarzone” | domek grzybek, pianino, lodówka truskawka, tęczowa kanapa, wanna muszla, blat jak tort, królewskie łóżko, kwitnąca wiśnia (50–120 guzików): cel na trzeci miesiąc |
 | Ogródek | trawka 20 godz., kocimiętka 36 godz., słonecznik 60 godz.; nic nie usycha na zawsze |
 | Pory roku i pogoda | widok za oknem, śnieg i deszcz, w dzień rudzik na parapecie |
 | Dni specjalne | Mikołajki, Wigilia, Nowy Rok, Dzień Kota, Dzień Zwierząt, każdy okrągły miesiąc razem |

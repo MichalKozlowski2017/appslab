@@ -12,21 +12,21 @@ import { matte, table } from './furniture.ts';
 import { Precipitation } from './falling.ts';
 import { CEILING, Gadgets } from './gadgets.ts';
 import { Garland } from './garland.ts';
-import { DEFAULT_WALL, FURNITURE, type WallId, WALLS } from './sim/decor.ts';
+import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { type InnerRoom, PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
 import { skyAt, type View } from './sim/weather.ts';
 import { Sunlight } from './sunlight.ts';
-import { contact, corners, floor, glowing, type Ground, lamplight, rug, wall } from './surfaces.ts';
+import { contact, corners, floor, glowing, lamplight, rug, wall } from './surfaces.ts';
 
-interface Style extends Ground { board: string; groove: string; rug: string[] }
+interface Style { board: string; groove: string }
 
 const STYLES: Record<RoomId, Style> = {
-  living: { board: '#fff5ea', groove: '#e8cdb4', floor: 'planks', tint: [29, 62], rug: ['#ea8577', '#f79d8e', '#fff6ea', '#ffc3b0', '#fff6ea'] },
-  kitchen: { board: '#fff8ea', groove: '#d8d2bb', floor: 'checks', tint: [160, 34], rug: ['#e9b25c', '#ffd27a', '#fff6ea', '#ffe2a6', '#fff6ea'] },
-  bath: { board: '#f5fcff', groove: '#bcd9e6', floor: 'tiles', tint: [200, 46], rug: ['#6fb7d1', '#8fcbe0', '#f4fbff', '#b5deed', '#f4fbff'] },
-  balcony: { board: '#fff8ea', groove: '#d8d2bb', floor: 'deck', tint: [27, 48], rug: ['#6fae74', '#8fcb86', '#f7fff0', '#b4e0a0', '#f7fff0'] },
-  bedroom: { board: '#fbf6ff', groove: '#cbbbe2', floor: 'planks', tint: [24, 44], rug: ['#9b86cc', '#b5a1e0', '#fbf6ff', '#cdbcec', '#fbf6ff'] },
+  living: { board: '#fff5ea', groove: '#e8cdb4' },
+  kitchen: { board: '#fff8ea', groove: '#d8d2bb' },
+  bath: { board: '#f5fcff', groove: '#bcd9e6' },
+  balcony: { board: '#fff8ea', groove: '#d8d2bb' },
+  bedroom: { board: '#fbf6ff', groove: '#cbbbe2' },
 };
 
 /** Furniture the shop can change, and what is not there until it is bought. */
@@ -69,8 +69,7 @@ export class Flat {
   private readonly scene: Scene;
   private readonly rng: Rng;
   private readonly rooms = new Map<RoomId, Group>();
-  private readonly rugs = new Map<RoomId, Group>();
-  private readonly papers = new Map<RoomId, { id: WallId; parts: Object3D }>();
+  private readonly covers = new Map<string, { id: string; parts: Object3D }>();
   private readonly worn = new Map<PropId, string>();
   private readonly loader = new GLTFLoader();
   private readonly doors: { part: Object3D; way: number }[] = [];
@@ -108,22 +107,19 @@ export class Flat {
       const group = new Group();
       const style = STYLES[room];
       group.position.x = roomX(room);
-      const carpet = rug(style.rug, room === 'living' ? 1.28 : 1.02);
-      this.rugs.set(room, carpet);
-      const ground = floor(style, rng);
-      group.add(ground, carpet);
       scene.add(group);
       this.rooms.set(room, group);
       if (room === 'balcony') {
+        const ground = floor({ floor: 'deck', tint: [27, 48] }, rng);
         // The boards go on behind the wall at the end of the flat.
         const beyond = ground.clone();
         beyond.position.x = PITCH;
-        group.add(beyond, partition(style, PLASTER), lamplight(null, this.glow[1]));
+        group.add(ground, beyond, partition(style, PLASTER), lamplight(null, this.glow[1]));
         continue;
       }
       group.add(corners(), lamplight(...this.glow), panelling(style));
-      this.paper(room, DEFAULT_WALL[room]);
     }
+    this.carpet({});
     const end = partition(STYLES.balcony, PLASTER);
     end.position.x = roomX('balcony') + PITCH;
     const { width, height, y, z } = PANORAMA;
@@ -193,12 +189,12 @@ export class Flat {
 
   /** Puts up what the player has chosen in the shop. */
   async dress(life: Life): Promise<void> {
-    for (const room of Object.keys(DEFAULT_WALL) as InnerRoom[]) this.paper(room, (life.decor[`wall-${room}`] as WallId | undefined) ?? DEFAULT_WALL[room]);
+    this.carpet(life.decor);
     await Promise.all(SLOTS.map((slot) => {
       const piece = life.decor[slot] ?? slot;
       const placed = this.props.get(slot)!.placed;
       if (EXTRAS.includes(slot as Extra)) this.show(slot, life.decor[slot] !== undefined);
-      if (slot === 'rug-cat') this.rugs.get('bedroom')!.visible = life.decor[slot] === undefined;
+      if (slot === 'rug-cat') this.covers.get('rug-bedroom')!.parts.visible = life.decor[slot] === undefined;
       if ((this.worn.get(slot) ?? slot) === piece) return undefined;
       this.worn.set(slot, piece);
       return this.load(placed, piece);
@@ -214,14 +210,26 @@ export class Flat {
     this.show('sofa-scratched', torn);
   }
 
-  private paper(room: InnerRoom, id: WallId): void {
-    const before = this.papers.get(room);
+  /** Walls, floors and rugs. */
+  private carpet(decor: Life['decor']): void {
+    for (const room of Object.keys(DEFAULT_WALL) as InnerRoom[]) {
+      this.cover(`wall-${room}`, decor, DEFAULT_WALL[room], (id) => new Group().add(wall(id), partition(STYLES[room], WALLS[id][1])));
+      this.cover(`floor-${room}`, decor, DEFAULT_FLOOR[room], (id: FloorId) => {
+        const [kind, ...tint] = FLOORS[id];
+        return floor({ floor: kind, tint }, this.rng);
+      });
+    }
+    for (const room of ROOMS) this.cover(`rug-${room}`, decor, DEFAULT_RUG[room], (id: RugId) => rug(RUGS[id], room === 'living' ? 1.28 : 1.02));
+  }
+
+  private cover<Id extends string>(slot: string, decor: Life['decor'], standard: Id, make: (id: Id) => Object3D): void {
+    const id = (decor[slot] as Id | undefined) ?? standard;
+    const before = this.covers.get(slot);
     if (before?.id === id) return;
     if (before) discard(before.parts);
-    const parts = new Group();
-    parts.add(wall(id), partition(STYLES[room], WALLS[id][1]));
-    this.rooms.get(room)!.add(parts);
-    this.papers.set(room, { id, parts });
+    const parts = make(id);
+    this.rooms.get(slot.slice(slot.indexOf('-') + 1) as RoomId)!.add(parts);
+    this.covers.set(slot, { id, parts });
   }
 
   /** The latest photo of the kitten hangs on the fridge. */
@@ -396,7 +404,7 @@ export class Flat {
 /** Until a model is there, a rounded block of the same size. */
 function standIn({ size: [w, h, d], room }: Placed): Object3D {
   const group = new Group();
-  const block = new Mesh(new RoundedBoxGeometry(w, h, d, 4, Math.min(w, h, d) * 0.22), matte(STYLES[room].rug[1]!));
+  const block = new Mesh(new RoundedBoxGeometry(w, h, d, 4, Math.min(w, h, d) * 0.22), matte(RUGS[DEFAULT_RUG[room]][1]));
   block.position.y = h / 2;
   group.add(block);
   return group;

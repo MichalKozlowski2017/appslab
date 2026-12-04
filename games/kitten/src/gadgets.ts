@@ -7,7 +7,7 @@ const TURN = Math.PI * 2;
 const LAMPS: ReadonlySet<string> = new Set(['shade', 'glow']);
 const MOVING: ReadonlySet<string> = new Set(['drum', 'pompom', 'fish1', 'fish2', 'hour', 'minute', 'tail', 'stream', 'flies']);
 /** These hang from the ceiling and only glow: the room has its light from them anyway. */
-export const CEILING: Readonly<Record<string, string>> = { pendant: '#b39a58', bubbles: '#93a4b0' };
+export const CEILING: Readonly<Record<string, string>> = { pendant: '#ffcf7a', bubbles: '#ffe3b8' };
 const LAMP_LIGHT = 0.8;
 
 /** Parts of the furniture that move by themselves: fish, clock hands, the drum of the washer, lamps at dusk. */

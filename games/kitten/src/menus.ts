@@ -4,7 +4,7 @@ import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
 import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
-import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
+import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
@@ -122,13 +122,13 @@ export class Menus {
       icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', badge: String(price), coin: true, off: life.buttons < price,
       pick: () => this.bought(buy(life, id)),
     });
-    const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'tint'>, price: number): Card => {
-      const has = price === 0 || owns(life, slot, piece);
+    const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'tint'>, price: number, kind = slot): Card => {
+      const has = price === 0 || owns(life, kind, piece);
       const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
       const other = life.decor[slot] as FurnitureId | undefined;
       return {
         ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { badge: String(price), coin: true, off: life.buttons < price }),
-        pick: () => this.bought(furnish(life, slot, piece, price), slot),
+        pick: () => this.bought(furnish(life, slot, piece, price, kind), slot),
       };
     };
     // Tapped again, it comes off.
@@ -157,7 +157,15 @@ export class Menus {
       ...(here === 'balcony' ? [] : [{
         label: pl.shopWalls(pl.rooms[here]), icon: 'wallpaper',
         cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { tint: WALLS[id] }, id === DEFAULT_WALL[here] ? 0 : WALL_PRICE)),
+      }, {
+        label: pl.shopFloors,
+        cards: (Object.keys(FLOORS) as FloorId[]).map((id) => {
+          const [kind, hue, sat, light = 0] = FLOORS[id] as readonly [string, number, number, number?];
+          const tint = [`hsl(${hue} ${sat}% ${74 + light}%)`, kind === 'checks' ? '#fff8ea' : `hsl(${hue} ${sat}% 80%)`] as const;
+          return decor(`floor-${here}`, id, pl.floors[id], { tint }, id === DEFAULT_FLOOR[here] ? 0 : FLOOR_PRICE, 'floor');
+        }),
       }]),
+      { label: pl.shopRugs, cards: (Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { tint: [RUGS[id][1], RUGS[id][3]] }, id === DEFAULT_RUG[here] ? 0 : RUG_PRICE, 'rug')) },
       { label: pl.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
       { label: pl.shopCare, icon: 'pill-jar', cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
     ], again);

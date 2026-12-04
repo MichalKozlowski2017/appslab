@@ -5,12 +5,12 @@ import { type WallId, WALLS } from './sim/decor.ts';
 import { PITCH, WALL_Z } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
-export interface Ground { floor: 'planks' | 'deck' | 'checks' | 'tiles'; /** Hue and saturation. */ tint: [number, number] }
+export interface Ground { floor: 'planks' | 'deck' | 'checks' | 'tiles'; /** Hue, saturation and extra lightness. */ tint: readonly [number, number, number?] }
 
 type Motif = 'heart' | 'leaf' | 'cloud' | 'star' | 'dot' | 'bow';
 const MOTIFS: Record<WallId, Motif> = { peach: 'heart', mint: 'leaf', sky: 'cloud', lilac: 'star', honey: 'dot', rose: 'bow' };
 
-export function floor({ floor: kind, tint: [hue, sat] }: Ground, rng: Rng): Mesh {
+export function floor({ floor: kind, tint: [hue, sat, light = 0] }: Ground, rng: Rng): Mesh {
   const map = paintTexture(1024, (ctx) => {
     const boards = kind === 'planks' || kind === 'deck';
     const tiles = kind === 'deck' ? 9 : kind === 'planks' ? 6 : kind === 'checks' ? 4 : 8;
@@ -43,7 +43,7 @@ export function floor({ floor: kind, tint: [hue, sat] }: Ground, rng: Rng): Mesh
       }
       for (let col = 0; col < tiles; col++) {
         const dark = (row + col) % 2 === 0;
-        ctx.fillStyle = kind === 'checks' ? (dark ? `hsl(${hue} ${sat}% ${rng.range(73, 77)}%)` : `hsl(40 100% ${rng.range(94, 97)}%)`) : `hsl(${hue} ${sat}% ${rng.range(84, 91)}%)`;
+        ctx.fillStyle = kind === 'checks' ? (dark ? `hsl(${hue} ${sat}% ${rng.range(73, 77) + light}%)` : `hsl(40 100% ${rng.range(94, 97)}%)`) : `hsl(${hue} ${sat}% ${rng.range(84, 91)}%)`;
         ctx.fillRect(col * size, row * size, size, size);
         // A bevel: light above, shade below.
         ctx.fillStyle = 'rgb(255 255 255 / 0.5)';
@@ -126,7 +126,7 @@ function stamp(ctx: CanvasRenderingContext2D, motif: Motif, x: number, y: number
   ctx.restore();
 }
 
-export function rug(colors: string[], radius: number): Group {
+export function rug(colors: readonly string[], radius: number): Group {
   const group = new Group();
   const wool = paintTexture(64, (ctx) => {
     ctx.fillStyle = '#fff';

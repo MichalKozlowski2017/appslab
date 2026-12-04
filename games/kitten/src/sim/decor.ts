@@ -1,4 +1,4 @@
-import type { InnerRoom, PropId } from './home.ts';
+import type { InnerRoom, PropId, RoomId } from './home.ts';
 import type { Life } from './life.ts';
 
 /** Furniture that comes in several colours, and extras that stand in the flat once bought. */
@@ -53,9 +53,30 @@ export type WallId = keyof typeof WALLS;
 export const WALL_PRICE = 7;
 export const DEFAULT_WALL: Record<InnerRoom, WallId> = { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' };
 
-/** Buys it unless it is there already, and puts it up. `piece` is the thing, `slot` the place it takes. */
-export function furnish(life: Life, slot: string, piece: string, price: number): boolean {
-  const key = `${slot}:${piece}`;
+/** Round rugs, from the edge to the middle. Once bought, a rug or a floor can lie in every room. */
+export const RUGS = {
+  coral: ['#ea8577', '#f79d8e', '#fff6ea', '#ffc3b0', '#fff6ea'],
+  honey: ['#e9b25c', '#ffd27a', '#fff6ea', '#ffe2a6', '#fff6ea'],
+  sky: ['#6fb7d1', '#8fcbe0', '#f4fbff', '#b5deed', '#f4fbff'],
+  lilac: ['#9b86cc', '#b5a1e0', '#fbf6ff', '#cdbcec', '#fbf6ff'],
+  leaf: ['#6fae74', '#8fcb86', '#f7fff0', '#b4e0a0', '#f7fff0'],
+  candy: ['#f58bb0', '#ffc2d2', '#ffe9a6', '#b8ead6', '#cfe0fb'],
+} as const satisfies Record<string, readonly string[]>;
+export type RugId = keyof typeof RUGS;
+export const RUG_PRICE = 9;
+export const DEFAULT_RUG: Record<RoomId, RugId> = { living: 'coral', kitchen: 'honey', bath: 'sky', bedroom: 'lilac', balcony: 'leaf' };
+
+/** Floors: the kind, its hue, saturation and how much lighter than usual. */
+export const FLOORS = {
+  oak: ['planks', 29, 62], walnut: ['planks', 24, 44], mint: ['checks', 160, 34], rose: ['checks', 348, 78, 8], tiles: ['tiles', 200, 46], lilac: ['tiles', 268, 48],
+} as const satisfies Record<string, readonly ['planks' | 'checks' | 'tiles', number, number, number?]>;
+export type FloorId = keyof typeof FLOORS;
+export const FLOOR_PRICE = 10;
+export const DEFAULT_FLOOR: Record<InnerRoom, FloorId> = { living: 'oak', kitchen: 'mint', bath: 'tiles', bedroom: 'walnut' };
+
+/** Buys it unless it is there already, and puts it up. `piece` is the thing, `slot` the place it takes, `kind` the places it fits, when there are more. */
+export function furnish(life: Life, slot: string, piece: string, price: number, kind = slot): boolean {
+  const key = `${kind}:${piece}`;
   if (price > 0 && !life.owned.includes(key)) {
     if (life.buttons < price) return false;
     life.buttons -= price;

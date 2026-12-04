@@ -1,7 +1,7 @@
 import type { PlantId } from '../sim/garden.ts';
 import type { CoatId } from '../kitten/coats.ts';
 import type { IllnessId, Remedy } from '../sim/health.ts';
-import type { CollarId, FurnitureId, HatId, WallId, WingsId } from '../sim/decor.ts';
+import type { CollarId, FloorId, FurnitureId, HatId, RugId, WallId, WingsId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
 import type { HolidayId } from '../sim/holidays.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
@@ -200,6 +200,10 @@ export const pl = {
   shopCollars: 'Chusty',
   placed: 'Nowość w domu!',
   emptyBasket: ['Koszyk jest pusty', 'Wrzuć do niego rzeczy z podłogi.'] satisfies Pair,
+  shopFloors: 'Podłogi (do każdego pokoju)',
+  floors: { oak: 'Jasny dąb', walnut: 'Orzech', mint: 'Miętowa kratka', rose: 'Różowa kratka', tiles: 'Błękitne kafelki', lilac: 'Liliowe kafelki' } satisfies Record<FloorId, string>,
+  shopRugs: 'Dywany (do każdego pokoju)',
+  rugs: { coral: 'Koralowy', honey: 'Miodowy', sky: 'Błękitny', lilac: 'Fioletowy', leaf: 'Zielony', candy: 'Cukierkowy' } satisfies Record<RugId, string>,
   shopWalls: (room: string) => `Tapety: ${room.toLowerCase()}`,
   furniture: {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',

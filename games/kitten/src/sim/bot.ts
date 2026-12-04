@@ -3,7 +3,7 @@ import { Rng } from '@appslab/core';
 import {
   bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wants, wash, willEat,
 } from './life.ts';
-import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE, WINGS } from './decor.ts';
+import { COLLAR_PRICE, COLLARS, FLOOR_PRICE, FLOORS, FURNITURE, furnish, HATS, RUG_PRICE, RUGS, WALL_PRICE, WINGS } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { dream, fulfil, WISH_PAY } from './wishes.ts';
 import { reward } from './arcade.ts';
@@ -274,6 +274,8 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   ...(['living', 'kitchen', 'bath', 'bedroom'] as const).flatMap((room) =>
     (['peach', 'mint', 'sky', 'lilac', 'honey', 'rose'] as const).filter((w) => !(room === 'living' && w === 'sky') && w !== { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' }[room])
       .map((w) => ({ slot: `wall-${room}`, piece: w, price: WALL_PRICE }))),
+  ...Object.keys(RUGS).map((piece) => ({ slot: 'rug-living', piece, price: RUG_PRICE })),
+  ...Object.keys(FLOORS).map((piece) => ({ slot: 'floor-living', piece, price: FLOOR_PRICE })),
   // What is left to save up for when everything else is there.
   { slot: 'fridge', piece: 'fridge-strawberry', price: FURNITURE['fridge-strawberry'].price },
   { slot: 'sofa', piece: 'sofa-rainbow', price: FURNITURE['sofa-rainbow'].price },
