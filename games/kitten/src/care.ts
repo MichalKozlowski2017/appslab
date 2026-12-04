@@ -10,9 +10,12 @@ import type { Messes } from './messes.ts';
 import { COLLARS, type CollarId, type HatId, type WingsId } from './sim/decor.ts';
 import { ripe, thirsty } from './sim/garden.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
-import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, measure, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
+import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, MAX_FOUND, measure, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
 import { type IllnessId, sign } from './sim/health.ts';
 import type { World } from './tools/tool.ts';
+import { photoOpen } from './polaroid.ts';
+import { sheetHeight } from './sheet.ts';
+import { DAWN } from './sim/story.ts';
 import type { Bowl } from './toys.ts';
 
 const THINK_EVERY = 9;
@@ -266,6 +269,8 @@ export class Care {
   private dream(busy: boolean): void {
     const { life, hud, mind, name, stage } = this.world;
     if (this.dreamIn > 0 || busy || mind.gift || mind.asleep || !hud.quiet) return;
+    // Nothing may cover what it says.
+    if (sheetHeight() > 0 || photoOpen()) return;
     const wish = dream(life, Date.now(), stage.rng);
     if (!wish) return this.goodbye();
     hud.say(pl.dreams(name), pl.wishes[wish], 6);
@@ -277,7 +282,9 @@ export class Care {
     const { life, hud, name } = this.world;
     if (this.goodbyeIn > 0 || !settled(life, Date.now())) return;
     this.goodbyeIn = Infinity;
-    hud.say(...pl.goodbye(name, new Date().getHours() >= EVENING), 7);
+    const hour = new Date().getHours();
+    const back = hour >= EVENING || hour < DAWN ? 'tomorrow' : life.found < MAX_FOUND ? 'button' : 'soon';
+    hud.say(pl.goodbye.title(name), pl.goodbye[back], 7);
   }
 
   /** Now and then it thinks of what it misses. */

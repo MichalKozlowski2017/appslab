@@ -1,6 +1,7 @@
 import type { Rng } from '@appslab/core';
+import { sign } from './health.ts';
 import { type RoomId, stationOf, type StationId } from './home.ts';
-import { build, type Life, wants } from './life.ts';
+import { build, FOODS, type Life, LITTER_FULL, wants } from './life.ts';
 
 type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet' | 'photo' | 'bubbles' | 'fish' | 'cups';
 type Seat = Extract<StationId, 'sofa' | 'tree-top' | 'carton' | 'bed' | 'washer-top' | 'fridge' | 'wardrobe' | 'piano' | 'aquarium' | 'tunnel' | 'cat-shelf' | 'window-seat' | 'hammock'>;
@@ -9,8 +10,8 @@ export type WishId = Play | Seat;
 const PLAYS: Record<Play, RoomId> = { wand: 'living', laser: 'living', ball: 'living', mouse: 'bedroom', hide: 'bedroom', brush: 'bath', trick: 'kitchen', treat: 'kitchen', wet: 'kitchen', photo: 'living', bubbles: 'balcony', fish: 'kitchen', cups: 'bedroom' };
 const SEATS: readonly Seat[] = ['sofa', 'tree-top', 'carton', 'bed', 'washer-top', 'fridge', 'wardrobe', 'piano', 'aquarium', 'tunnel', 'cat-shelf', 'window-seat', 'hammock'];
 export const WISH_PAY = 2;
-/** The first visit of the day has two wishes, a later one has the third. */
-const NEXT_AFTER = [4 * 60_000, 3 * 3_600_000, 12 * 3_600_000] as const;
+/** The first visit of the day has two wishes, the second soon after the first: nobody waits for minutes. A later visit has the third. */
+const NEXT_AFTER = [45_000, 3 * 3_600_000, 12 * 3_600_000] as const;
 
 export const wishRoom = (id: WishId): RoomId => (id in PLAYS ? PLAYS[id as Play] : stationOf(id as Seat).room);
 
@@ -49,9 +50,11 @@ export function fulfil(life: Life, id: WishId, now: number): boolean {
   return true;
 }
 
-/** Nothing is left to do: the kitten is well, the flat is clean and the next wish is far away. */
+/** Nothing is left to do, and nothing that would make the kitten ill once it is alone: the next wish is far away too. */
 export function settled(life: Life, now: number): boolean {
-  const { wish, food, bowl, fun, love } = life;
-  return !life.ill && life.vetUntil <= now && !life.messes.length && !wants(life).length
-    && !wish.id && wish.next > now + NEXT_AFTER[0] && food + bowl.amount > 0.5 && fun > 0.45 && love > 0.45;
+  const { wish, food, bowl, fun, love, litter, dirt, wet, coat } = life;
+  const fresh = bowl.amount < 0.02 || bowl.age < FOODS[bowl.kind].spoils / 2;
+  return !life.ill && life.vetUntil <= now && !life.messes.length && !wants(life).length && !sign(life.risk)
+    && litter < LITTER_FULL - 1 && dirt < 0.6 && wet <= 0 && coat > 0.3 && fresh
+    && !wish.id && wish.next > now + 600_000 && food + bowl.amount > 0.5 && fun > 0.45 && love > 0.45;
 }

@@ -39,6 +39,7 @@ type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
 const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: number; thin?: boolean }> = {
+  'herb-rack': { scale: 0.86, x: -0.14 },
   piano: { turn: -0.9, x: -0.04, z: -0.08 },
   'mushroom-house': { scale: 0.78, turn: 0.3, z: -0.06, thin: true },
 };

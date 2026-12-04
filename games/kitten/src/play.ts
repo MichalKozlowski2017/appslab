@@ -1321,7 +1321,9 @@ export class Play {
     if (this.presented) {
       const { placed, box } = this.flat.where(this.presented.prop);
       const size = box.getSize(this.spot);
-      return { x: roomX(placed.room) + placed.x * 0.85, y: clamp(placed.y + size.y * 0.5, 0.62, 1.2), z: placed.z * 0.4, width: clamp(Math.max(size.x, size.y * 0.62) * 1.75, 1.5, 2.6), tilt: WATCH.tilt };
+      // What hangs from the ceiling is looked up at, the more the shorter the screen, or the message would cover it.
+      const y = placed.y > 1.9 ? placed.y - 0.35 + clamp((this.stage.camera.aspect - 0.46) * 4, 0, 0.75) : clamp(placed.y + size.y * 0.5, 0.62, 1.2);
+      return { x: roomX(placed.room) + placed.x * 0.85, y, z: placed.z * 0.4, width: clamp(Math.max(size.x, size.y * 0.62) * 1.75, 1.5, 2.6), tilt: WATCH.tilt };
     }
     const base = roomX(this.room);
     const near = roomAt(mind.pos.x) === this.room ? clamp(mind.pos.x - base, -1.2, 1.2) : 0;

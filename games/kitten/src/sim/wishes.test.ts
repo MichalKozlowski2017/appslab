@@ -1,6 +1,6 @@
 import { Rng } from '@appslab/core';
 import { expect, test } from 'vitest';
-import { newLife } from './life.ts';
+import { LITTER_FULL, newLife } from './life.ts';
 import { choices, dream, fulfil, settled, WISH_PAY } from './wishes.ts';
 
 const START = new Date(2026, 5, 1, 9).getTime();
@@ -59,4 +59,18 @@ test('a goodbye only when nothing is left to do', () => {
   expect(settled(life, START + HOUR)).toBe(true);
   expect(settled({ ...life, food: 0.2 }, START + HOUR)).toBe(false);
   expect(settled({ ...life, messes: ['paper'] }, START + HOUR)).toBe(false);
+});
+
+test('no goodbye while something would make it ill', () => {
+  const life = newLife(START);
+  Object.assign(life, { food: 1, fun: 0.8, love: 0.8, litter: 0 });
+  life.wish.next = START + 24 * HOUR;
+  expect(settled(life, START)).toBe(true);
+  expect(settled({ ...life, bowl: { kind: 'wet', amount: 0.6, age: 13 } }, START)).toBe(false);
+  expect(settled({ ...life, bowl: { kind: 'wet', amount: 0.6, age: 1 } }, START)).toBe(true);
+  expect(settled({ ...life, wet: 0.4 }, START)).toBe(false);
+  expect(settled({ ...life, dirt: 0.7 }, START)).toBe(false);
+  expect(settled({ ...life, coat: 0.1 }, START)).toBe(false);
+  expect(settled({ ...life, litter: LITTER_FULL - 1 }, START)).toBe(false);
+  expect(settled({ ...life, risk: { cold: 0.95 } }, START)).toBe(false);
 });

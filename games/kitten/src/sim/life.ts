@@ -111,7 +111,7 @@ const MAX_MESSES = 3;
 /** Good hours alone in daylight before it plays so wildly that the player can see it: every third day or so. */
 const GLEE = 34;
 const BORN_HEIGHT = 14;
-const MAX_FOUND = 5;
+export const MAX_FOUND = 5;
 const STEP = 0.25;
 /** A longer absence than this changes nothing more: nobody should be afraid to come back. */
 const MAX_HOURS = 96;

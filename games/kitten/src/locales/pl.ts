@@ -70,9 +70,12 @@ export const pl = {
   } as Hide,
   giveUp: 'Poddaję się',
   dreams: (name: string) => `${name} ma ochotę na coś miłego`,
-  goodbye: (name: string, evening: boolean): [string, string] => [
-    `${name} ma wszystko, czego chce`, evening ? 'Do jutra! Rano kotek znów coś przyniesie.' : 'Zajrzyj za kilka godzin. Kotek rozejrzy się za guzikiem.',
-  ],
+  goodbye: {
+    title: (name: string) => `${name} ma wszystko, czego chce`,
+    tomorrow: 'Do jutra! Rano kotek znów coś przyniesie.',
+    button: 'Zajrzyj za kilka godzin. Kotek rozejrzy się za guzikiem.',
+    soon: 'Zajrzyj za kilka godzin. Kotek będzie czekał.',
+  },
   wishes: {
     wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma', photo: 'Pamiątkowe zdjęcie', bubbles: 'Bańki na balkonie', fish: 'Deszcz rybek', cups: 'Trzy kubki',
     sofa: 'Odpoczynek na kanapie', 'tree-top': 'Szczyt drapaka', carton: 'Karton', bed: 'Wielkie łóżko', 'washer-top': 'Widok z pralki', fridge: 'Widok z lodówki', wardrobe: 'Szafa',
