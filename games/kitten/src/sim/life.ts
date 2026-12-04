@@ -70,6 +70,8 @@ export interface Life {
   decor: Partial<Record<string, string>>;
   /** It wears a collar from the vet until then, ms. */
   cone: number;
+  /** When the last goodbye was said. */
+  bye: number;
   /** Rooms and things the player has been told about. */
   tips: string[];
   /** Lessons taken per trick, 3 = knows it. */
@@ -126,7 +128,7 @@ export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
     bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, tall: BORN_HEIGHT, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
-    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, bye: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
 
@@ -436,6 +438,7 @@ export function rewind(life: Life, hours: number): void {
   if (life.vetUntil > 0) life.vetUntil -= hours * HOUR;
   if (life.ill) life.ill.dosed -= hours * HOUR;
   life.cone -= hours * HOUR;
+  life.bye -= hours * HOUR;
   life.wish.next -= hours * HOUR;
 }
 

@@ -280,8 +280,11 @@ export class Care {
   /** All is well: the player may go, and hears when to come back. Once a visit. */
   private goodbye(): void {
     const { life, hud, name } = this.world;
-    if (this.goodbyeIn > 0 || !settled(life, Date.now())) return;
+    const now = Date.now();
+    // Opening the game again at once is the same visit. The clock may have been put back.
+    if (this.goodbyeIn > 0 || Math.abs(now - life.bye) < BREAK || !settled(life, now)) return;
     this.goodbyeIn = Infinity;
+    life.bye = now;
     const hour = new Date().getHours();
     const back = hour >= EVENING || hour < DAWN ? 'tomorrow' : life.found < MAX_FOUND ? 'button' : 'soon';
     hud.say(pl.goodbye.title(name), pl.goodbye[back], 7);
