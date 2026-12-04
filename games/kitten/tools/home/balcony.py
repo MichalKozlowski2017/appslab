@@ -6,6 +6,7 @@ import numpy as np
 from kit import *  # noqa: F403
 
 WIDE = 3.26
+SNOW = "#fbfdff"
 LEAF, LEAF_LIGHT, SOIL = "#6fb07a", "#a5d68f", "#9a6a4a"
 
 
@@ -30,14 +31,62 @@ def flower(p, x, y, z, r, petals, heart="#ffd05a", n=6, node=None, tilt=-25):
     p.add(egg(r * 0.36, r * 0.36, r * 0.24, 8, 5).turn(x=tilt).move(x, y, z + r * 0.06), heart, node=node, ao=0, crease=180)
 
 
-def railing():
-    p = Prop("railing", wall=True)
+def snow_on_rail(p, posts):
+    """A thick soft layer with bumps, caps on the posts and a string of lights below."""
+    rng = np.random.default_rng(4)
+    p.add(slab(WIDE, 0.05, 0.135, 0.06, 0.022, 4, 2).move(0, 0.915, 0), SNOW, ao=0.2)
+    for i in range(26):
+        x = (i + 0.5) / 26 * WIDE - WIDE / 2
+        p.add(egg(0.085, 0.03 + 0.016 * rng.random(), 0.07, 10, 6).move(x, 0.95, 0.004), SNOW, ao=0, crease=180)
+    for x in posts:
+        p.add(egg(0.068, 0.05, 0.068, 14, 8).move(x, 1.0, 0), SNOW, ao=0, crease=180)
+    bulbs = ("#ff7f7a", "#ffd05a", "#7fd0a8", "#8fb8f0", "#f59fd0")
+    n = 30
+    for i in range(n):
+        x = (i + 0.5) / n * WIDE - WIDE / 2
+        y = 0.8 - 0.07 * math.sin((x / WIDE * 4 % 1) * math.pi)
+        p.add(egg(0.021, 0.028, 0.021, 10, 7).move(x, y, 0.075), bulbs[i % 5], True, ao=0)
+        p.add(box(WIDE / n * 1.05, 0.008, 0.008, 0.003, 1).move(x, y + 0.03, 0.07), "#5f8f6a", ao=0)
+
+
+def winter_box(p, cx):
+    """Little firs in the snow, with red berries."""
+    p.add(slab(0.68, 0.05, 0.15, 0.05, 0.02, 4, 2).move(cx, 0.85, 0.14), SNOW, ao=0.2)
+    for i, (dx, h) in enumerate(((-0.25, 0.17), (-0.09, 0.22), (0.08, 0.18), (0.24, 0.23))):
+        for k in range(3):
+            r, y = 0.075 - k * 0.018, 0.87 + k * h * 0.27
+            p.add(lathe([(0, y + h * 0.42), (0.012, y + h * 0.4, 0.01), (r, y, 0.012), (r * 0.7, y - 0.006), (0, y)], 12, 1).move(cx + dx, 0, 0.14), "#7fbf92", ao=0.15)
+            p.add(lathe([(0, y + h * 0.43), (0.014, y + h * 0.41, 0.01), (r * 0.8, y + h * 0.14, 0.014), (0, y + h * 0.12)], 12, 1).move(cx + dx, 0, 0.14), SNOW, ao=0)
+    for i in range(7):
+        p.add(egg(0.02, 0.02, 0.02, 10, 7).move(cx - 0.29 + i * 0.097, 0.892, 0.205), "#f0605a", True, ao=0)
+
+
+def autumn_box(p, cx):
+    """Round chrysanthemums and a pumpkin."""
+    rng = np.random.default_rng(int(cx * 10 + 40))
+    for i in range(8):
+        x = cx - 0.3 + i * 0.062
+        p.add(egg(0.064, 0.056, 0.06, 9, 6).move(x, 0.885 + 0.02 * rng.random(), 0.14), ("#7f9f5a", "#b4c46f"), ao=0.4, crease=180)
+    for i in range(8):
+        tone = ("#f08a3c", "#ffc24d", "#d95f55")[i % 3]
+        x, y, z = cx - 0.3 + i * 0.062, 0.93 + 0.035 * rng.random(), 0.17 + 0.04 * rng.random()
+        flower(p, x, y, z, 0.04, tone, "#ffe08a", 9)
+    for k in range(8):
+        a = k * math.pi / 4
+        p.add(egg(0.05, 0.062, 0.05, 12, 8).move(cx + 0.27 + 0.034 * math.cos(a), 0.925, 0.15 + 0.034 * math.sin(a)), "#f5903d", ao=0.3, crease=180)
+    p.add(box(0.02, 0.045, 0.02, 0.006, 1).move(cx + 0.27, 0.975, 0.15), "#8a9a55", ao=0)
+
+
+def railing(season="summer"):
+    p = Prop("railing" if season == "summer" else f"railing-{season}", wall=True)
     p.add(box(WIDE, 0.07, 0.11, 0.03, 2).move(0, 0.86, 0), WOOD)
     p.add(box(WIDE, 0.06, 0.07, 0.02, 1).move(0, 0.08, 0), MILK)
     for i in range(-2, 3):
         x = i * WIDE / 4 * 0.985
         p.add(box(0.09, 0.88, 0.09, 0.03, 1).move(x, 0, 0), MILK)
         p.add(egg(0.06, 0.06, 0.06, 14, 10).move(x, 0.965, 0), MILK, True, ao=0)
+    if season == "winter":
+        snow_on_rail(p, [i * WIDE / 4 * 0.985 for i in range(-2, 3)])
     n = 20
     for i in range(n):
         x = (i + 0.5) / n * WIDE - WIDE / 2
@@ -47,6 +96,9 @@ def railing():
     # Boxes of flowers hang on the rail.
     for cx, tones in ((-0.95, ("#ff8f9c", "#ffc1cc")), (1.0, ("#b9a4e6", "#fff3d8"))):
         p.add(slab(0.72, 0.17, 0.18, 0.05, 0.02, 4, 2).move(cx, 0.69, 0.14), "#7fc8bd")
+        if season != "summer":
+            (winter_box if season == "winter" else autumn_box)(p, cx)
+            continue
         rng = np.random.default_rng(int(cx * 10 + 20))
         for i in range(9):
             x = cx - 0.31 + i * 0.0775
@@ -251,7 +303,7 @@ def robin():
 
 PROPS = {
     "robin": robin,
-    "railing": railing, "awning": awning, "plant-bench": plant_bench,
+    "railing": railing, "railing-winter": lambda: railing("winter"), "railing-autumn": lambda: railing("autumn"), "awning": awning, "plant-bench": plant_bench,
     "pot-coral": lambda: pot("pot-coral", CORAL_LIGHT, CORAL), "pot-mint": lambda: pot("pot-mint", "#bfe7da", MINT_DEEP), "pot-honey": lambda: pot("pot-honey", "#ffe0a3", HONEY),
     "sprout": sprout, "grass": grass, "catnip": catnip, "sunflower": sunflower,
     "hammock": hammock, "watering-can": watering_can, "icon-bubble-bottle": bubble_bottle,

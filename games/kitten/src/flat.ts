@@ -15,7 +15,7 @@ import { Garland } from './garland.ts';
 import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { type InnerRoom, PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
-import { skyAt, type View } from './sim/weather.ts';
+import { seasonOf, skyAt, type View } from './sim/weather.ts';
 import { Sunlight } from './sunlight.ts';
 import { contact, corners, floor, glowing, lamplight, rug, wall } from './surfaces.ts';
 
@@ -365,8 +365,17 @@ export class Flat {
     this.sunny = sunny;
     for (const w of this.weather) w.falling = falling;
     if (view !== this.view) void this.look(view);
+    const season = seasonOf(now);
+    this.rail(season === 'winter' || season === 'autumn' ? `railing-${season}` : 'railing');
     this.gadgets.setHour(now);
     this.shine();
+  }
+
+  /** Flowers, pumpkins or snow on the balcony. */
+  private rail(piece: string): void {
+    if ((this.worn.get('railing') ?? 'railing') === piece) return;
+    this.worn.set('railing', piece);
+    void this.load(PROPS.find((p) => p.id === 'railing')!, piece);
   }
 
   /** The paw plays a note. */

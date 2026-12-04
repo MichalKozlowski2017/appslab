@@ -22,8 +22,9 @@ export function isWet(now: Date): boolean {
   return draw < (SEASONS[now.getMonth()] === 'winter' ? 0.45 : 0.2);
 }
 
-type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 const SEASONS: readonly Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+export const seasonOf = (now: Date): Season => SEASONS[now.getMonth()]!;
 const FINE: Record<Season, View> = { winter: 'snow-sun', spring: 'spring', summer: 'garden', autumn: 'autumn' };
 
 /** Real time of day and season behind the window. The weather is drawn once a day. */
@@ -33,7 +34,7 @@ export function skyAt(now: Date): Sky {
   const sunrise = 6.2 - 1.6 * turn;
   const sunset = 18.3 + 2.7 * turn;
   const day = smoothstep(hour, sunrise - 0.4, sunrise + 1) * (1 - smoothstep(hour, sunset - 0.8, sunset + 0.8));
-  const season = SEASONS[now.getMonth()]!;
+  const season = seasonOf(now);
   const winter = season === 'winter';
   const wet = isWet(now);
   // Snow falls under the moon too.
