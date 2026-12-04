@@ -753,6 +753,11 @@ export class WorldScene extends Scene {
     if (tab === 'shop') this.parentPanel.showShop();
   }
 
+  /** A tapped house is about to open: "back" has nothing to leave. */
+  override androidBack(): boolean {
+    return this.leaving || super.androidBack();
+  }
+
   override update(dt: number): void {
     this.particles.update(dt);
     this.hand?.update(dt);

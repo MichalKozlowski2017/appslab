@@ -52,10 +52,12 @@ export class AdultCheck extends Container {
     const { width: w, height: h } = this.game.view;
     const dim = new Graphics().rect(0, 0, w, h).fill({ color: num(PT.dim), alpha: 0.6 });
     dim.eventMode = 'static';
-    dim.on('pointertap', () => {
+    const close = () => {
       this.log('closed');
       onClose();
-    });
+    };
+    dim.on('pointertap', close);
+    this.on('back', close);
     this.cw = Math.min(560, w - 40);
     const { cw, ch } = this;
     this.card = new Graphics().roundRect(-cw / 2, -ch / 2, cw, ch, 36).fill({ color: num(PT.sheet) }).stroke({ color: num(PT.sheetStroke), width: 5 });
@@ -148,6 +150,7 @@ export class NoteCard extends Container {
     const dim = new Graphics().rect(0, 0, w, h).fill({ color: num(PT.dim), alpha: 0.6 });
     dim.eventMode = 'static';
     dim.on('pointertap', onClose);
+    this.on('back', onClose);
     const cw = Math.min(700, w - 40);
     const text = (s: string, size: number, color: string, weight: '700' | '900') =>
       new Text({ text: s, style: { fontFamily: GAME_FONT, fontSize: size, fill: color, fontWeight: weight, align: 'center', lineHeight: size * 1.35, wordWrap: true, wordWrapWidth: cw - 90 }, resolution: game.pixelRatio, anchor: { x: 0.5, y: 0 } });
@@ -354,6 +357,7 @@ export class ParentPanel extends Container {
       this.storePrice = p;
       if (!this.destroyed && this.view && !isBought()) this.render();
     });
+    this.on('back', onClose);
     this.dim.eventMode = 'static';
     this.viewport.addChild(this.content);
     this.viewport.mask = this.clip;
@@ -904,11 +908,13 @@ export class ParentPanel extends Container {
     const def = SKILLS.find((s) => s.id === this.skill) as SkillDef;
     const j = journal();
     const t = today();
-    const back = this.button(tr('allSkills'), 220, PT.neutral, () => {
+    const up = () => {
       this.skill = null;
       this.scroll = 0;
       this.render();
-    }, 70, 24);
+    };
+    const back = this.button(tr('allSkills'), 220, PT.neutral, up, 70, 24);
+    back.on('back', up);
     back.position.set(110, 36);
     const title = this.text(tr(def.name), 36, { weight: '800' });
     title.position.set(244, 12);
@@ -1142,6 +1148,7 @@ export class ParentPanel extends Container {
       del.position.set(vw / 2 + 340, y);
       o.addChild(del);
     }
+    o.on('back', close);
     this.overlay = o;
     this.addChild(o);
   }
@@ -1205,11 +1212,13 @@ export class ParentPanel extends Container {
   // ——— Settings ———
 
   private renderPrivacy(cw: number): number {
-    const back = this.button(tr('back'), 200, PT.neutral, () => {
+    const up = () => {
       this.privacy = false;
       this.scroll = 0;
       this.render();
-    }, 70, 24);
+    };
+    const back = this.button(tr('back'), 200, PT.neutral, up, 70, 24);
+    back.on('back', up);
     back.position.set(100, 35);
     this.content.addChild(back);
     const title = this.text(tr('privacyPolicy'), 34, { weight: '800' });

@@ -318,6 +318,7 @@ export class StickerScene extends Scene {
     const dim = new Graphics().rect(0, 0, w, h).fill({ color: 0x2a1a10, alpha: 0.55 });
     dim.eventMode = 'static';
     dim.on('pointertap', () => this.closeOverlay(true));
+    dim.on('back', () => this.closeOverlay(true));
     const panel = new Container();
     this.overlay.addChild(dim, panel);
     build(panel, w, h);

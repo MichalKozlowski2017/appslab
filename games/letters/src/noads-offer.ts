@@ -94,6 +94,7 @@ export function showNoAdsOffer(scene: Scene, under: readonly Container[] = []): 
   let done: () => void = () => {};
   const finished = new Promise<void>((resolve) => (done = resolve));
   dim.on('pointertap', () => close());
+  layer.on('back', () => close());
 
   let closed = false;
   function close(): void {

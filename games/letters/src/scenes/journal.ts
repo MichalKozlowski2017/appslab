@@ -210,6 +210,7 @@ export class JournalScene extends Scene {
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));
     };
+    layer.on('back', close);
   }
 
   /** The alphabet card: the 16 letters of the day, each with its best grade, how often it came and when. */
@@ -285,6 +286,7 @@ export class JournalScene extends Scene {
       this.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
       this.timers.after(0.16, () => layer.destroy({ children: true }));
     };
+    layer.on('back', close);
     dim.on('pointertap', () => {
       sfx(this.game.sound).ui();
       close();

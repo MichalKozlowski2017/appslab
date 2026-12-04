@@ -198,6 +198,8 @@ export class ListScene extends Scene {
     this.timerText.anchor.set(1, 0);
     this.countText = text(this.countLabel(), 34, C.ink, res, { fontWeight: '800' });
     this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
+    // "Back" only asks "are you sure?": a second one pressed by habit must not end the sheet.
+    this.on('back', () => (this.result ? void this.toMenu() : this.finishArmed || this.onFinish()));
     this.header.addChild(this.tile, this.title, this.timerBar, this.timerFrame, this.timerText, this.countText, this.finishBtn);
 
     // The input line: what is being typed, a caret, the prefix dots and the pencil-circled "unknown".

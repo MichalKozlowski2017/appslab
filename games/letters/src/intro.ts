@@ -33,9 +33,10 @@ export interface IntroCard {
  * Shows the card of `id` over the scene (a dim layer takes every tap; a tap outside the card is a "go" too, so the
  * card can never trap the player) and calls `onGo` when the player is ready. Returns null when the card was seen
  * already: then `onGo` is not called and the caller goes on itself. `under`: the scene's own elements behind the card,
- * hidden while it is open (they showed through the dim around its edges).
+ * hidden while it is open (they showed through the dim around its edges). `onBack`: "back" on Android closed the card
+ * without playing, so it counts as not seen.
  */
-export function showIntro(scene: Scene, id: IntroId, onGo: () => void, under: readonly Container[] = []): IntroCard | null {
+export function showIntro(scene: Scene, id: IntroId, onGo: () => void, under: readonly Container[], onBack: () => void): IntroCard | null {
   if (introSeen(id)) return null;
   const res = scene.game.pixelRatio;
   const vars = introVars();
@@ -90,17 +91,19 @@ export function showIntro(scene: Scene, id: IntroId, onGo: () => void, under: re
   void popIn(scene.tweens, card, 0.4);
   haptics.tap();
 
+  layer.on('back', () => close(false));
   let closed = false;
-  function close(): void {
+  function close(go = true): void {
     if (closed) return;
     closed = true;
     for (const c of hidden) if (!c.destroyed) c.visible = true;
-    markIntro(id);
+    if (go) markIntro(id);
     haptics.tap();
     scene.tweens.to(layer, { alpha: 0 }, { duration: 0.15 });
     scene.timers.after(0.16, () => {
       layer.destroy({ children: true });
-      onGo();
+      if (go) onGo();
+      else onBack();
     });
   }
   return { layout: (view) => !layer.destroyed && layout(view) };

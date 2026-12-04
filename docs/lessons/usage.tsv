@@ -449,3 +449,6 @@ date	kind	id	game	who	note
 2026-12-04	repeat	owner-25	kitten	main	Zioła i pnącze po zakupie chowały się pod wiadomością na 375x667 i iPadzie; sprawdzałem tylko jeden rozmiar ekranu.
 2026-12-04	used	code-30	kitten	code-reviewer	
 2026-12-04	used	owner-25	kitten	code-reviewer	
+2026-12-04	used	code-08	letters	code-reviewer	
+2026-12-04	used	code-13	letters	code-reviewer	
+2026-12-04	repeat	code-08	letters	main	Przerwany dotyk (pointercancel) zamieniany na zwykłe pointerup liczył się jako stuknięcie: gest wstecz na Androidzie zamykał kartę i stukał w tło. Złapane w recenzji; kit2d wysyła teraz pointerupoutside, treść lekcji code-08 do poprawienia.

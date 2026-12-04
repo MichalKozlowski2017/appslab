@@ -127,8 +127,9 @@ export class Game {
     // Przerwany dotyk (gest systemowy od krawędzi, powiadomienie, połączenie) to w przeglądarce `pointercancel`,
     // którego Pixi v8 nie obsługuje: przeciągany obiekt zostawał w połowie drogi i blokował zabawę.
     // Zamieniamy go na `pointerup` w tym samym miejscu, więc każda obsługa przeciągania kończy się normalnie.
+    // Sent to the document, so Pixi sees a release outside: the "back" swipe must not also tap what is under the finger.
     this.app.canvas.addEventListener('pointercancel', (e) => {
-      this.app.canvas.dispatchEvent(
+      document.dispatchEvent(
         new PointerEvent('pointerup', { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, bubbles: true, cancelable: true, button: 0, buttons: 0 }),
       );
     });
@@ -170,6 +171,10 @@ export class Game {
     this.app.ticker.add(() => this.measure(), null, UPDATE_PRIORITY.UTILITY);
     document.addEventListener('visibilitychange', () => {
       this.loop.paused = document.hidden;
+    });
+    // From MainActivity.java: unhandled, the game goes to the background.
+    window.addEventListener('back', (e) => {
+      if (this.scenes.androidBack()) e.preventDefault();
     });
     this.installDevHook();
     return this;

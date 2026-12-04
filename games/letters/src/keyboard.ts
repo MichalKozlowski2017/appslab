@@ -64,7 +64,7 @@ export class Keyboard extends Container {
     this.on('pointerdown', (e) => this.down(e));
     this.on('pointermove', (e) => this.move(e));
     this.on('pointerup', (e) => this.up(e));
-    // kit2d turns pointercancel into pointerup, so an interrupted touch ends like a lift (code-08).
+    // kit2d turns pointercancel into pointerupoutside, so an interrupted touch ends like a lift (code-08).
     this.on('pointerupoutside', (e) => this.up(e));
   }
 

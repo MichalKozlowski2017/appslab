@@ -229,6 +229,7 @@ export class SummaryScene extends Scene {
       ];
     }
     this.addChild(...this.buttons);
+    this.on('back', toMenu);
 
     if (adsPreview() && this.bannerAllowed) {
       this.banner = placeholder(720, bannerHeight(), tr('adBanner'), res);

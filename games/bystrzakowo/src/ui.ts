@@ -187,6 +187,8 @@ export class IconButton extends Container {
       if (was) this.onTap?.();
     });
     this.on('pointerupoutside', () => (this.press.target = 1));
+    // "Back" on Android does what the house does.
+    if (icon === 'home') this.on('back', () => this.onTap?.());
   }
 
   tick(dt: number): void {

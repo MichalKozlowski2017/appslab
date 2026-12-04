@@ -250,6 +250,8 @@ export class RoundScene extends Scene {
     this.scoreText = text(tr('score', { v: 0 }), 40, C.muted, res, { fontWeight: '700' });
     // "Finish" ends the round early (every mode); two taps, so a stray touch does not end the letter of the day.
     this.finishBtn = button(tr('finish'), res, () => this.onFinish(), { width: 200, height: 88, color: '#e4e8ef', textColor: '#24324a', fontSize: 30 });
+    // "Back" only asks "are you sure?": a second one pressed by habit must not end the round.
+    this.on('back', () => this.finishArmed || this.onFinish());
     this.header.addChild(this.drum, this.timerBar, this.timerFrame, this.timerText, this.scoreText, this.finishBtn);
   }
 
