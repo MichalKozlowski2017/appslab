@@ -1010,6 +1010,7 @@ export class Play {
     this.pose();
     const { food } = mind;
     if (!away && !this.seek.hidden) mind.update(dt, { touch: this.touch?.kind ?? null, stroke: this.stroke, toy });
+    if (!away && !this.seek.on) mind.hurry(this.shot.x);
     this.seek.update(dt);
     this.care.after(dt, food, busy || this.seek.on);
     this.pickUp(dt);

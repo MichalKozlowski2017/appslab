@@ -5,6 +5,8 @@ import type { Spot } from './walker.ts';
 import { type Errand, Mind, type MindEvent, ROOM, RUN, WALK } from './mind.ts';
 
 const DASH = 2.2;
+/** This far from the middle of the picture nobody sees it. */
+const UNSEEN = 2;
 
 /** On the way to a station, then on it. */
 interface Trip {
@@ -91,6 +93,13 @@ export class Resident extends Mind {
     }
     if (this.mood === 'offended' || this.asleep || this.errand || this.food > 0 || this.activity === 'leap') return;
     this.goTo(this.base + (this.pos.x > this.base ? 0.35 : -0.35), 0.1);
+  }
+
+  /** Running to the player from afar, it skips the way nobody sees: `view` is the middle of the picture. */
+  hurry(view: number): void {
+    const off = this.pos.x - view;
+    if (Math.abs(off) <= UNSEEN || this.ground > 0 || this.activity !== 'walk' || Math.abs(this.base - view) > 1) return;
+    if (Math.sin(this.heading) * -Math.sign(off) > 0.5) this.pos.x = view + Math.sign(off) * UNSEEN;
   }
 
   /** Goes and uses something. */
