@@ -1332,10 +1332,11 @@ export class Play {
       return { x: base + near, y: mind.pos.y + 0.62 - (covered / 2) * (width / Math.min(this.stage.camera.aspect, NARROW)), z: 0, width, tilt: 0.26 };
     }
     const close = touch || (tool?.rub && near) ? 1 : 0;
-    const width = close ? 1.3 : mind.flopped ? 1.5 : mind.activity === 'eat' && near ? 1.8 : tool ? 1.95 : WATCH.width;
+    const meal = !close && mind.activity === 'eat' && near;
+    const width = close ? 1.3 : mind.flopped ? 1.5 : meal ? 1.45 : tool ? 1.95 : WATCH.width;
     return {
       x: base + near * (close ? 0.85 : 0.6) + this.pan,
-      y: close ? 0.6 + mind.pos.y : WATCH.y + (this.seek.hidden ? 0 : Math.max(0, mind.ground - 0.6) * 0.4),
+      y: close ? 0.6 + mind.pos.y : WATCH.y + (this.seek.hidden ? 0 : Math.max(0, mind.ground - 0.6) * 0.4) - (meal ? 0.22 : 0),
       z: close ? mind.pos.z * 0.7 : WATCH.z,
       width,
       tilt: WATCH.tilt,
