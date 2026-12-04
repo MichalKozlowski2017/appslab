@@ -10,7 +10,7 @@
 
 - `art-04` **Dużo wariantów, wybór pomiarem.** Proste sceny do kolorowania: 47 i 48 wariantów, z których po pomiarze pól i obejrzeniu zostało kilkanaście. Jeśli grafika ma spełniać warunek techniczny (rozmiar pól, sylwetka, kadr), napisz skrypt, który go mierzy, zamiast oceniać na oko.
 - `art-05` **Postaci:** `flux2-sprite` z dopiskiem „single full body character, three-quarter front view, standing idle pose, centered, plain light gray background, no text”.
-- `art-06` **Perspektywa tła:** tła mapy do Bramy wyszły w perspektywie zamiast w widoku z góry. Widok kamery podawaj w prompcie wprost i sprawdzaj na pierwszej próbce, zanim puścisz paczkę.
+- `art-06` **Perspektywa tła:** tła mapy do Bramy wyszły w perspektywie zamiast w widoku z góry. Widok kamery podawaj w prompcie wprost i sprawdzaj na pierwszej próbce, zanim puścisz paczkę. Koloru podanego kodem w prompcie Flux nie trzyma (`#58b0a5` wyszedł neonowy): popraw go po generacji (Kotek, 2026-12-03).
 - `art-07` **Napisy na opakowaniach:** Flux dopisuje tekst na produktach. W Spiżarni wymagało to osobnej rundy poprawek. Dopisuj „no text, no labels” i sprawdzaj każdy wynik.
 - `art-08` **Bezszwowe powierzchnie** (ściany i półki Gluta): sprawdzaj łączenie na powtórzonym kaflu, nie na pojedynczym obrazku.
 - `art-09` **Warianty tej samej postaci:** rączka pokazująca gesty w Bystrzakowie miała dwa ujęcia; wygrało od grzbietu dłoni. Przy elementach interfejsu pokazuj warianty w kontekście ekranu.
@@ -25,8 +25,15 @@
 - `art-25` **`flux2-sprite` (BiRefNet) wycina biały papier** z kartek i kalendarzy: wnętrze dostaje dziurę. Po generacji flood fill alfy od rogu, resztę wypełnij kolorem papieru; sprite z papierem oglądaj na czerwonym tle (Na Literę, 2026-12-01).
 - `art-26` **„No letters” nie działa na kaflach i stemplach:** Flux dopisuje litery i pseudonapisy; wybieraj warianty z jedną czytelną literą albo opisuj pusty kafel. Tła sklepowe trwają 3–5 min na obraz, paczka 6 około 25 min (Na Literę, 2026-12-01).
 
+## Modele 3D
+
+- `art-27` **Meble i rekwizyty: skrypt w Blenderze na Legionie** (`games/kitten/tools/home/`), nie modele z obrazka. Wychodzą spójne z paletą, lekkie i dają się poprawić jedną liczbą; proste meble z TRELLIS.2 były ciemne albo podarte. Z obrazka powstała tylko postać, po wycięciu wewnętrznej skorupy (`games/kitten/tools/rig.py`: z 30 tys. do 8,6 tys. trójkątów) (Kotek, 2026-12-03).
+- `art-28` **Model oceniaj w three.js ze światłem gry**, nie na renderze z Blendera. Szkło to odwrócona kula z materiałem jednostronnym. Świecąca część ma punkt obrotu w miejscu lampy, bo gra stawia tam światło (Kotek, 2026-12-04).
+- `art-29` **Oczy rysowane w shaderze futra** (`games/kitten/src/kitten/face.ts`) dają mruganie, spojrzenie i uśmiechnięte powieki bez dodatkowej geometrii; najpierw zamaluj oczy z tekstury (Kotek, 2026-12-03).
+
 ## Pliki
 
+- `art-30` **Skrypty paczek trzymaj we własnym podkatalogu** z unikalną nazwą: drugi agent nadpisał wspólny `gen.sh` i paczka się urwała (Kotek, 2026-12-03).
 - `art-11` Nie usuwaj obecnych grafik, dopóki nowe nie zostały wybrane.
 - `art-12` Wszystkie style naraz w `public/` to megabajty (Spiżarnia: około 7,6 MB). Po wyborze stylu usuń pozostałe.
 - `art-13` Nadpisania wyboru wariantów trzymaj w pliku tekstowym (`art-picks.txt`, `scripts/assets.sh`), żeby wybór dało się odtworzyć.

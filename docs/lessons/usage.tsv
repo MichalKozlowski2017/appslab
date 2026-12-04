@@ -366,3 +366,86 @@ date	kind	id	game	who	note
 2026-12-03	repeat	code-30	kitten	main	Kitten: pranks were guessed from a drop event and a flag, so fetching, petting on the way and feeding counted as pranks. Found by code review before the install.
 2026-12-03	used	playtest-12	kitten	playtester	
 2026-12-03	used	playtest-14	kitten	playtester	
+2026-12-03	used	playtest-03	kitten	playtester	
+2026-12-03	used	playtest-19	kitten	playtester	
+2026-12-03	used	playtest-16	kitten	playtester	
+2026-12-03	used	playtest-14	kitten	playtester	
+2026-12-03	used	code-12	kitten	code-reviewer	
+2026-12-03	used	code-22	kitten	code-reviewer	
+2026-12-03	used	code-30	kitten	code-reviewer	
+2026-12-03	used	balance-01	kitten	balancer	
+2026-12-03	used	balance-02	kitten	balancer	
+2026-12-03	used	balance-03	kitten	balancer	
+2026-12-03	used	balance-08	kitten	balancer	
+2026-12-03	used	balance-09	kitten	balancer	
+2026-12-03	used	balance-16	kitten	balancer	
+2026-12-03	used	code-12	kitten	code-reviewer	
+2026-12-03	used	code-21	kitten	code-reviewer	
+2026-12-03	used	code-22	kitten	code-reviewer	
+2026-12-03	used	code-30	kitten	code-reviewer	
+2026-12-03	repeat	code-12	kitten	main	Wypłata pamięta dzień ostatniej wypłaty (life.paid). Zegar przestawiony 30 dni do przodu i z powrotem blokuje wypłatę i znajdowane guziki na 30 dni, bo data z przyszłości nie jest unieważniana (mendDates jej nie poprawia).
+2026-12-03	used	audio-15	kitten	sound-designer	
+2026-12-03	used	audio-17	kitten	sound-designer	
+2026-12-03	used	owner-06	kitten	sound-designer	
+2026-12-03	used	owner-07	kitten	sound-designer	
+2026-12-03	used	art-20	kitten	artist	
+2026-12-03	used	art-24	kitten	artist	
+2026-12-03	used	code-01	kitten	code-reviewer	
+2026-12-03	used	code-08	kitten	code-reviewer	
+2026-12-03	used	code-12	kitten	code-reviewer	
+2026-12-03	used	code-22	kitten	code-reviewer	
+2026-12-03	used	code-30	kitten	code-reviewer	
+2026-12-03	repeat	code-12	kitten	main	reviveLife ustawiał life.at na teraz, więc daty z przyszłości (lek, kołnierz) nie były naprawiane po restarcie; znalazła recenzja
+2026-12-03	used	balance-02	kitten	balancer	
+2026-12-03	used	balance-03	kitten	balancer	
+2026-12-03	used	balance-05	kitten	balancer	
+2026-12-03	used	balance-06	kitten	balancer	
+2026-12-03	used	balance-09	kitten	balancer	
+2026-12-03	used	balance-13	kitten	balancer	
+2026-12-03	used	code-29	kitten	code-reviewer	
+2026-12-03	used	code-21	kitten	code-reviewer	
+2026-12-03	used	code-11	kitten	code-reviewer	
+2026-12-03	used	code-30	kitten	code-reviewer	
+2026-12-03	repeat	code-29	kitten	main	Zdjęcie wysyłane przez navigator.share bez NSPhotoLibraryAddUsageDescription w Info.plist. Strażnik szukał tylko importu @appslab/core/share.
+2026-12-03	used	balance-01	kitten	balancer	
+2026-12-03	used	balance-08	kitten	balancer	
+2026-12-03	used	balance-09	kitten	balancer	
+2026-12-03	used	balance-11	kitten	balancer	
+2026-12-04	repeat	code-22	kitten	main	Prezent na miesiąc razem przychodził dwa razy: warunek liczony wiekiem, znacznik dniem gry. Złapała recenzja kodu.
+2026-12-04	used	playtest-15	kitten	playtester	
+2026-12-04	used	playtest-16	kitten	playtester	
+2026-12-04	used	playtest-19	kitten	playtester	
+2026-12-04	used	playtest-23	kitten	playtester	
+2026-12-04	used	code-12	kitten	code-reviewer	
+2026-12-04	used	code-22	kitten	code-reviewer	
+2026-12-04	used	code-11	kitten	code-reviewer	
+2026-12-04	used	code-42	kitten	code-reviewer	
+2026-12-04	used	code-11	kitten	code-reviewer	
+2026-12-04	used	code-12	kitten	code-reviewer	
+2026-12-04	repeat	code-11	kitten	main	Stare pole feast nie było przenoszone do nowego feasts: gracz po aktualizacji dostałby ten sam prezent drugi raz.
+2026-12-04	repeat	code-12	kitten	main	Zegar o dzień do przodu i z powrotem wypłaca guziki bez końca.
+2026-12-04	repeat	code-30	kitten	main	Przycisk 'Gotowe' kasował wynik minigry (Rybki, Kubki): nagroda liczona tylko, gdy gra skończyła się sama. Złapane w recenzji.
+2026-12-04	repeat	code-12	kitten	main	Dzienny limit guzików z minigier odnawiał się przy każdej zmianie daty, więc cofnięcie zegara go omijało. Złapane w recenzji.
+2026-12-04	repeat	code-11	kitten	main	Obniżenie dziennego limitu (6 na 4) przy starym liczniku w zapisie dało ujemną wypłatę; różnicę limitu i licznika obcinaj do zera i testuj z licznikiem ponad limit
+2026-12-04	repeat	code-05	kitten	main	hurry() skakał o stałą odległość liczoną dla pionu; w poziomie kotek pojawiał się w kadrze. Znalazł code-reviewer, zanim trafiło do właściciela.
+2026-12-04	used	code-05	kitten	code-reviewer	
+2026-12-04	used	code-11	kitten	code-reviewer	
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	used	code-22	kitten	code-reviewer	
+2026-12-04	used	code-21	kitten	code-reviewer	
+2026-12-04	used	code-05	kitten	code-reviewer	
+2026-12-04	used	code-22	kitten	code-reviewer	
+2026-12-04	used	code-22	kitten	code-reviewer	
+2026-12-04	used	code-44	kitten	code-reviewer	
+2026-12-04	used	code-01	kitten	code-reviewer	
+2026-12-04	repeat	code-30	kitten	main	Życzenie spełniało się od zeskoków z mebla: zdarzenie land liczone jako zabawa, po obniżeniu progu i sumowaniu między sesjami
+2026-12-04	used	playtest-16	kitten	playtester	
+2026-12-04	used	playtest-23	kitten	playtester	
+2026-12-04	used	playtest-19	kitten	playtester	
+2026-12-04	used	owner-25	kitten	code-reviewer	
+2026-12-04	used	owner-25	kitten	code-reviewer	
+2026-12-04	used	code-12	kitten	code-reviewer	
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	repeat	owner-25	kitten	main	Zioła i pnącze po zakupie chowały się pod wiadomością na 375x667 i iPadzie; sprawdzałem tylko jeden rozmiar ekranu.
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	used	owner-25	kitten	code-reviewer	

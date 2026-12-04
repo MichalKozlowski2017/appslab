@@ -34,6 +34,8 @@
 - `playtest-23` **Rozmiar widoku w `pnpm shot`:** domyślny viewport Playwrighta (393×659) dawał widok 763×1280 zamiast 720×1561 jak w aplikacji i ukrywał napis nad banerem. Od retro 2026-12-03 `pnpm shot` bez `--size` bierze cały ekran urządzenia; `drive.ts` nadal wymaga jawnego `--size` (Na Literę, 2026-12-02).
 - `playtest-24` **Nakładka: oceniaj też to, co spod niej prześwituje.** Przyciski dziennika pod przyciemnieniem 55% stały dokładnie pod przyciskami świadectwa; zrzuty nakładek były, ale nikt nie ocenił tła. Zgłosił właściciel z iPhone'a (przeciek, 2026-12-02, `code-42`).
 - `playtest-25` **Baner w trakcie animacji.** Udawany baner pojawiał się od razu, prawdziwy w trakcie animacji, więc nierówne karty wyniku wyszły tylko na telefonie (przeciek, 2026-12-02, `code-33`). Od retro 2026-12-03 `?banner=60` pokazuje się po 0,9 s (`&bannerDelay=0`: od razu): scenę z banerem łap zrzutem tuż po starcie i po 1,5 s (punkt 11 w definicji `playtester`).
+- `playtest-26` **Gra 3D: obejrzyj każde miejsce po kolei, nie wybrane zrzuty.** Kotek drapał drapak, stojąc w środku stolika, i przebijał głową tunel, a dwóch testerów tego nie zgłosiło (przeciek, 2026-12-04). Arkusz wszystkich miejsc robi `games/kitten/scripts/places.ts` (skill `playtest`).
+- `playtest-27` **Stan przestawiony przez `eval` ukrywa czekanie.** Komunikat końca wizyty działał w każdym teście z `eval`, a prawdziwy gracz czekałby na niego 4 minuty. Pierwszą wizytę zagraj od początku do końca bez `eval`. W każdej nowej minigrze poczekaj też kilka sekund bez dotykania i sprawdź, dokąd celuje podpowiedź (Kotek, 2026-12-04).
 
 ## Czego emulacja nie pokazała
 

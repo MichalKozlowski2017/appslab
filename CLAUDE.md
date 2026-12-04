@@ -1,11 +1,12 @@
 # AppsLab: zasady pracy
 
-Monorepo do tworzenia mobilnych gier 2D (iOS + Android). Claude projektuje, koduje i weryfikuje gry sam. Właściciel decyduje, co budujemy.
+Monorepo do tworzenia mobilnych gier 2D i 3D (iOS + Android). Claude projektuje, koduje i weryfikuje gry sam. Właściciel decyduje, co budujemy.
 
 ## Stack
 
 - TypeScript + Vite, pnpm workspaces, Node ≥ 22.18 (skrypty `.ts` uruchamiane bezpośrednio przez `node`)
 - Renderowanie 2D: PixiJS v8 (WebGL)
+- Renderowanie 3D: Three.js (wzór: `games/kitten`, opis w `docs/kotek.md`)
 - Natywnie: Capacitor 8 (iOS w Xcode, Android w Android Studio / Gradle)
 - Testy: Vitest (logika), Playwright (zrzuty i gesty w emulowanym telefonie)
 - Grafika: SVG z kodu (`@appslab/art`), paczki CC0, ComfyUI z Flux 2 na Legionie (skill `comfyui`, w repo: `pnpm comfy`)

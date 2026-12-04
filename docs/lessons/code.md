@@ -4,7 +4,6 @@ Zasady ogólne są w `CLAUDE.md`. Tu są pułapki, które już raz kosztowały c
 
 ## iOS
 
-- `code-01` **Tekstury:** duży canvas wgrany do WebGL dawał na iPhonie przezroczystą teksturę. Tylko `pixelsToTexture` albo `svgTexture`. Pilnuje `pnpm guard` (reguła `texture-from`).
 - `code-02` **Bezpieczny obszar** iOS podaje z opóźnieniem. kit2d ponawia odczyt; układ sceny nie może zakładać, że pierwsza wartość jest ostateczna.
 - `code-03` **Dźwięk:** kontekst audio odbudowany po uśpieniu telefonu; pliki z `capacitor://` mają status 0; tryb cichy wymaga `navigator.audioSession.type = "playback"`.
 - `code-04` **Gesty systemowe:** blokada Reachability i gestów przy krawędziach wymaga własnego kontrolera widoku (Glut: `GameViewController` podpięty w `SceneDelegate`, tam też rejestracja wtyczek natywnych). Wtyczkę przeniesioną z innej gry rejestruje kontroler ustawiony w `SceneDelegate` (`rootViewController = GameViewController()`), nie sam `Main.storyboard`: w Na Literę Game Center w ogóle nie logował (powtórka, 2026-12-02). Pilnuje `pnpm guard`, reguła `native-view-controller`.
@@ -13,21 +12,22 @@ Zasady ogólne są w `CLAUDE.md`. Tu są pułapki, które już raz kosztowały c
 ## Dotyk
 
 - `code-08` `pointercancel` musi kończyć gest tak samo jak `pointerup`, inaczej przeciąganie zostaje zablokowane. Robi to kit2d (`Game.start` zamienia go na `pointerup`), więc gry nie piszą własnej obsługi; przerwany dotyk liczy się jak puszczenie palca (klawiatura Na Literę wpisuje literę). Gdy przerwanie ma anulować akcję, potrzebna jest flaga w kit2d (Na Literę, 2026-11-30).
-- `code-09` Gest zaczynający się w polu przycisku trafia do przycisku.
 - `code-10` Pole dotyku liczone w punktach ekranu, nie w pikselach obrazka: ta sama grafika na telefonie i tablecie ma różny rozmiar pod palcem.
+- `code-48` **Postęp gestu licz z sumy drogi palca**, nie z progu na pojedyncze zdarzenie: przy 120 Hz wolny palec wysyła kroki po 1–2 jednostki i próg „mniej niż 3 pomiń” zatrzymał ścieranie plam. Przytrzymanie sprawdzaj najpierw z puszczeniem bez ruchu: wynikiem ma być stan sprzed gestu (Kotek, 2026-12-03).
 
 ## Zapis i stan
 
-- `code-11` Zapis przetrwa ponowną instalację z kablem. Każda zmiana kształtu zapisu potrzebuje migracji, a wersje testowe potrzebują przełącznika stanu (Bystrzakowo: `VITE_PREVIEW=full`).
-- `code-12` Funkcje zależne od czasu (próba, wyzwanie dnia) muszą znosić cofnięcie zegara. Każda data w zapisie (dzień wolny serii, klucz tygodnia) po cofnięciu staje się datą z przyszłości: traktuj ją jako nieważną. Wznowienie odliczania zapisuje zużyty czas gry i bierze mniejszą z wartości, bo różnica `Date.now()` obcięta do zera daje po cofnięciu pełną minutę (Na Literę, 2026-12-01, powtórka złapana w recenzji).
+- `code-11` Zapis przetrwa ponowną instalację z kablem. Każda zmiana kształtu zapisu potrzebuje migracji, a wersje testowe potrzebują przełącznika stanu (Bystrzakowo: `VITE_PREVIEW=full`). Także zmiana limitu to zmiana zapisu: dzienny limit obniżony z 6 na 4 przy starym liczniku dał ujemną wypłatę, a przemianowane pole oddało ten sam prezent drugi raz (Kotek, 2026-12-04).
+- `code-12` **Cofnięcie zegara** psuło każde nowe pole z datą (cztery powtórki w Kotku jednej nocy, wszystkie złapane w recenzji). Testy pojedynczych pól nie wystarczają, bo nowego pola nikt do nich nie dopisze. Gra z datami w zapisie ma test, który sam znajduje w nim wszystkie momenty i sprawdza, że po cofnięciu o dzień, miesiąc i lata żaden nie zostaje w przyszłości, na żywo i po odczycie z JSON: nowa gra dostaje go z szablonu (`templates/game/src/sim/clock.test.ts`), starsza kopiuje z `games/kitten` (przy pierwszym uruchomieniu znalazł datę urodzin, przez którą kotek nie rósłby miesiąc). Naprawa dat w jednej funkcji (`mendDates`), wołanej przy odczycie i w trakcie gry. Odliczanie po wznowieniu zapisuje zużyty czas gry, nie różnicę `Date.now()` (Na Literę 2026-12-01, Kotek 2026-12-04).
 - `code-21` **Zamrożone wejścia wyzwania dnia.** Litera dnia w Na Literę zależała od aktualnych słowników, więc poprawka słownika zmieniała literę danego dnia między wersjami gry. Seed z daty działa tylko na stałej liście (litery, kategorie) i z testem złotym konkretnych dat (`games/letters/src/sim/progress.test.ts`). Test złoty porównuje z zapisanymi wartościami, nie funkcję z nią samą: wywołanie `dailyLadder` dwa razy z tą samą datą przepuściłoby każdą zmianę (Na Literę, 2026-11-30 i 2026-12-01). Powtórzyło się przy zadaniach dnia (`dailyTasks`, pula z `Object.keys`): pula losowana z daty to jawna stała tablica, nowe pozycje na końcu (2026-12-01). Refaktor na delegację (`makeSheetGhost` woła `planSheetGhost`) dostał test „plan daje to samo co stara funkcja”, czyli znowu funkcję porównaną z samą sobą: przed refaktorem przypnij wartości dla stałego seeda (2026-12-02).
-- `code-22` **Aplikacja żyje przez noc i w tle.** iOS trzyma ją w pamięci, więc ekran zależny od daty sprawdza zmianę dnia w `update()`. Pętla kit2d stoi na `visibilitychange`, a `performance.now()` stoi, gdy telefon śpi: czas w tle licz z różnicy `Date.now()` obciętej do zera. Co robi tryb jednorazowy w tle (liczy, kończy, pauzuje), ustal z właścicielem przed kodem. Przycisk na ekranie zbudowanym dla dnia X przekazuje ten dzień, nie bierze `today()` w chwili stuknięcia, a klucz dnia zdarzenia łap raz na starcie sesji: runda przez północ trafiała do złego dnia (Na Literę, 2026-12-01, powtórka złapana w recenzji).
-- `code-13` Wznawianie przerwanej sesji projektuj od początku, nie po fakcie. Od retro 2026-12-01 to punkt listy kontrolnej `code-reviewer` (tryby jednorazowe).
+- `code-22` **Aplikacja żyje przez noc i w tle.** iOS trzyma ją w pamięci, więc ekran zależny od daty sprawdza zmianę dnia w `update()`. Pętla kit2d stoi na `visibilitychange`, a `performance.now()` stoi, gdy telefon śpi: czas w tle licz z różnicy `Date.now()` obciętej do zera. Co robi tryb jednorazowy w tle (liczy, kończy, pauzuje), ustal z właścicielem przed kodem. Przycisk na ekranie zbudowanym dla dnia X przekazuje ten dzień, nie bierze `today()` w chwili stuknięcia, a klucz dnia zdarzenia łap raz na starcie sesji: runda przez północ trafiała do złego dnia (Na Literę, 2026-12-01, powtórka złapana w recenzji). Nowy dzień zeruje cały stan postaci, nie tylko jej miejsce: kotek z wczorajszą kolacją jadł poza ekranem zamiast przynieść poranny prezent (Kotek, 2026-12-03). Prezent na okazję pamięta, co odebrano, a nie datę wizyty (2026-12-04).
 
 ## Wynik i nagrody
 
-- `code-30` **Nagrody i efekty licz ze stanu, nie z drogi do niego.** Premia za tempo zależała od przyczyny końca rundy, więc komplet zakończony przyciskiem w 0,8 s łaski tracił do 59 pkt; szary stempel „było” za 50 pkt dostawał efekty złotego, bo scena brała poziom z rzadkości słowa. Zadanie „Zagraj literę dnia” liczone ze zdarzenia końca rundy nie zaliczało się po zabitej aplikacji, a runda wczorajszej litery skończona po północy zaliczała je dziś. Licz z tego, co gracz faktycznie ma w zapisie (`progress.days[dzień]`), zdarzenia przypisuj do dnia złapanego na starcie (`mode.day`), a każdą drogę końca (czas, komplet, przycisk, zabicie i rozliczenie w menu, północ) pokryj testem (Na Literę, 2026-12-01).
+- `code-30` **Nagrody i efekty licz ze stanu, nie z drogi do niego.** Premia za tempo zależała od przyczyny końca rundy, więc komplet zakończony przyciskiem w 0,8 s łaski tracił do 59 pkt; szary stempel „było” za 50 pkt dostawał efekty złotego, bo scena brała poziom z rzadkości słowa. Zadanie „Zagraj literę dnia” liczone ze zdarzenia końca rundy nie zaliczało się po zabitej aplikacji, a runda wczorajszej litery skończona po północy zaliczała je dziś. Licz z tego, co gracz faktycznie ma w zapisie (`progress.days[dzień]`), zdarzenia przypisuj do dnia złapanego na starcie (`mode.day`), a każdą drogę końca (czas, komplet, przycisk, zabicie i rozliczenie w menu, północ) pokryj testem (Na Literę, 2026-12-01). W Kotku wróciło trzy razy: psota zgadywana ze zdarzenia upuszczenia, przycisk „Gotowe” kasujący wynik minigry, życzenie „zabawa” spełniane zeskokiem z mebla. Zanim policzysz zdarzenie albo obniżysz jego próg, wypisz wszystkie miejsca, które je wysyłają (2026-12-04).
 - `code-31` **Rywal w czasie rzeczywistym:** poddanie się gracza nie zatrzymuje rywala, a zabicie aplikacji w trakcie liczy się jako przegrana. W Szkole Na Literę „Zakończ” przy prowadzeniu wygrywało każdy pojedynek, dopóki recenzja tego nie złapała (`duelEndAt`, `settlePending`). Taką zasadę pokaż też na ekranie (`owner`, dogrywka ducha) (2026-12-01).
+- `code-49` **Komunikat zależny od wielu warunków stanu** sprawdź botem na wszystkich profilach gracza: jak często się pojawia i który warunek go blokuje. „Kotek ma wszystko” miał zielone testy, a u części graczy pojawiał się w 1–4% wizyt. To, co obiecuje („za X godzin”, „możesz iść”), musi być prawdą po symulacji tego czasu bez gracza. Komunikat jednorazowy oznaczaj jako pokazany dopiero, gdy nic go nie zasłania (Kotek, 2026-12-04).
+- `code-50` **Zakup w sklepie gry:** warunek startu zabawy trzymaj w jednym miejscu dla wszystkich dróg i sprawdzaj przed pobraniem waluty (chory kotek skakał, nieobecny kosztował guziki). Kupioną rzecz gracz ma zobaczyć: nic jej nie zakrywa (dywan pod starym dywanem) i nie leży pod komunikatem na 375x667 ani na iPadzie (powtórka `owner-25`; Kotek, 2026-12-04).
 
 ## Animacje
 
@@ -51,18 +51,23 @@ Zasady ogólne są w `CLAUDE.md`. Tu są pułapki, które już raz kosztowały c
 
 ## Budowa gry
 
-- `code-14` **Logika w `sim/` od pierwszego dnia.** Dzięki temu Glut dostał bota, balans, powtórki z weryfikacją i wyzwanie dnia z seedem z daty bez przepisywania.
 - `code-15` **Przełączniki w adresie** (`?bot`, `?tour`, `?diag`, `?scene=`, `?style=`, `?free`, `?lang=`) zwracają się wielokrotnie: w testach, zrzutach sklepowych i nagraniach. Scena podmieniona w menu dostaje w tym samym commicie swój `?scene=` (stary przełącznik otwierał martwy tryb Szkoły). Flaga stylu po zmianie wspólnego kodu (przyciski, klawiatura) przestaje pokazywać stary wygląd: opisz przy niej, co naprawdę robi (Na Literę `?style=a`, 2026-12-01).
 - `code-28` **Rankingi platform mają własne godziny:** dzienna tablica Play Games zeruje się według stałego UTC-7 (8–9 rano w Polsce), cykliczna Game Center od 00:00 UTC. Dzień w grze musi się z nimi zgadzać albo ranking dnia liczy własny serwer; Na Literę wybrało rekord tygodnia (2026-12-01).
 - `code-17` **Wtyczki natywne i sieć:** w grze dla dzieci każde połączenie sieciowe trzeba umieć wymienić i uzasadnić w deklaracjach sklepów.
 - `code-19` **Wydajność:** ukryty licznik (w Glucie 5 stuknięć w numer wersji) pozwala zmierzyć płynność na telefonie właściciela bez kabla.
 - `code-20` **Fizyka:** pakowanie w Spiżarni przeszło z siatki na prawdziwą fizykę (planck.js), bo siatka nie dawała wrażenia dotyku. Jeśli sednem gry jest dotyk, zacznij od stołu testowego (`?scene=touch`), nie od pętli gry.
-
-- `code-44` **Play Games v2 uruchamia się sam:** biblioteka dokleja `PlayGamesInitProvider`, który przy starcie loguje gracza niezależnie od flagi we wtyczce. Wyłączenie to usunięcie zależności albo providera (`tools:node=remove`). Wtyczkę natywną sprawdzaj w scalonym manifeście (`app/build/intermediates/merged_manifest`) i w logcat emulatora z Google Play (Na Literę, 2026-12-02).
 - `code-45` **Ciężki test na całych danych** ma jawny timeout (`it(..., 30_000)`): 2,5 s sam, ponad 5 s pod obciążeniem pełnego `pnpm check`, więc czerwienił bramkę bez błędu. Czerwony check ma zawsze znaczyć błąd (2026-12-02).
-- `code-46` **Skrypt edytujący dokument** (python dopisujący sekcję) przyciął `docs/na-litere.md` z 314 do 66 linii, a commit poszedł przed powrotem recenzji; `pnpm check` tego nie widzi. Dokumenty zmieniaj narzędziem Edit, przed commitem przejrzyj `git diff --stat`: duże usunięcia w `docs/` są błędem, dopóki ich nie wyjaśnisz (2026-12-02).
-
 - `code-39` **Liczby w tekstach zasad** podstawiaj z tych samych stałych co logika (`SHEET_RULES`, `WINS_TO_PROMOTE`): strojenie po cichu zrobiłoby z karty zasad kłamstwo. Wzór i test: `games/letters/src/sim/intro.ts` (Na Literę, 2026-12-01).
+
+## 3D (Three.js)
+
+- `code-51` **Postać z wieloma stanami:** każde polecenie (jedz, kąp się, chodź) testuj z macierzy stanów startowych: na meblu, śpi, je, niesie rzecz, w innym pokoju, chora, nieobecna. Testy zaczynające od postaci stojącej na podłodze przepuściły lot 8 m/s przez mieszkanie, kąpiel, która się nie zaczyna, i niewidocznego kotka, który kradł. Sprawdzaj największy krok na klatkę; stan, który wyłącza postać, zatrzymuje też jej umysł (Kotek, 2026-12-03).
+- `code-52` **Pamięć i kontekst WebGL:** `removeFromParent` nie zwalnia karty graficznej (`games/kitten/src/discard.ts`), więc mierz `renderer.info.memory` przed i po 10 powtórzeniach. Po `webglcontextrestored` zbuduj od nowa oświetlenie otoczenia (PMREM). `setPixelRatio` i `setSize` czyszczą obraz: wołaj je przed renderem tej samej klatki (Kotek, 2026-12-04).
+
+## Android
+
+- `code-53` **„Wstecz” i czcionka systemowa:** bez własnej obsługi „wstecz” zamykało Kotka i gubiło ok. 18 s postępu (pilnuje `pnpm guard`, reguła `android-back`), a gest od krawędzi to też „wstecz”. Wzór: `games/kitten/android/app/src/main/java/com/mkdev/kitten/MainActivity.java` (`OnBackPressedCallback`, `setTextZoom(100)` dla interfejsu w HTML). Lista zamykanych rzeczy ma być ta sama co w funkcji zamykającej wszystko. `haptics.tap()` trwa na Androidzie 50 ms, więc serie impulsów zlewają się w brzęczenie (Kotek, 2026-12-04).
+- `code-44` **Play Games v2 uruchamia się sam:** biblioteka dokleja `PlayGamesInitProvider`, który przy starcie loguje gracza niezależnie od flagi we wtyczce. Wyłączenie to usunięcie zależności albo providera (`tools:node=remove`). Wtyczkę natywną sprawdzaj w scalonym manifeście (`app/build/intermediates/merged_manifest`) i w logcat emulatora z Google Play (Na Literę, 2026-12-02).
 
 ## Statystyki
 
@@ -72,9 +77,3 @@ Zasady ogólne są w `CLAUDE.md`. Tu są pułapki, które już raz kosztowały c
 
 - `code-40` **AdMob `showInterstitial` rozwiązuje obietnicę przy pokazaniu, nie przy zamknięciu** (wtyczka 8.3.0, iOS i Android): runda startowała pod reklamą. `Ads.showInterstitial` w `@appslab/core` czeka teraz na `Dismissed`/`FailedToShow`. Przy wtyczce natywnej sprawdzaj w jej kodzie, kiedy obietnica się kończy, nie w komentarzu (2026-12-01).
 - `code-41` **Baner reklamy:** zgoda na baner należy do sceny (`bannerAllowed`), nie do listy id, bo ta sama scena podsumowania służy literze dnia (`owner-15`). Każda scena z banerem odejmuje `bannerHeight()` od dołu układu, a formularze zgód (RODO, ATT) czekają na pierwsze menu, nigdy nad rundą (Na Literę, 2026-12-01).
-
-- `code-29` **Udostępnianie obrazka na iOS** wymaga `NSPhotoLibraryAddUsageDescription`: pilnuje `pnpm guard`, reguła `share-photos-key`.
-
-## Język
-
-Nowy kod po angielsku, w tym id w danych i nazwy plików. Starszy kod Gluta i Bystrzakowa zawiera polskie nazwy; nie kopiuj ich jako wzorca. Polskie znaki w nowym kodzie gier wyłapuje `pnpm guard` (reguła `polish-in-code`); nazw bez polskich znaków nie wyłapie.

@@ -23,7 +23,7 @@ pnpm shot games/<slug> --steps "shot:start,tap:360:900,wait:400,shot:after"
 
 Zrzuty trafiają do `.shots/<slug>/`. Współrzędne są w jednostkach gry: szerokość 720, w grach poziomych wysokość 720.
 
-Kroki: `wait:<ms>`, `shot:<nazwa>`, `tap:x:y`, `drag:x1:y1:x2:y2` (300 ms), `swipe:x1:y1:x2:y2` (80 ms), `hold:x1:y1:x2:y2` i potem `release`, `size:<szer>x<wys>` (obrót albo zmiana okna w trakcie gry), `eval:<kod JS>`, `rec:start` i `rec:save:<nazwa>` (nagranie mp4). Kroki rozdziela przecinek; gdy kod w `eval` zawiera przecinki, rozdzielaj kroki nowymi liniami.
+Kroki: `wait:<ms>`, `shot:<nazwa>`, `tap:x:y`, `drag:x1:y1:x2:y2` (300 ms), `swipe:x1:y1:x2:y2` (80 ms), `hold:x1:y1:x2:y2` i potem `release`, `size:<szer>x<wys>` (obrót albo zmiana okna w trakcie gry), `eval:<kod JS>`, `rec:start` i `rec:save:<nazwa>` (nagranie mp4). Kroki rozdziela przecinek albo nowa linia. Przecinki w kodzie `eval` są dozwolone.
 
 Opcje:
 
@@ -82,6 +82,18 @@ Każda odpowiedź to JSON z polami `scene` (bieżąca scena) i `errors` (błędy
 Wzór: `games/bystrzakowo/scripts/monkey.ts`. Dla każdej sceny albo trybu gry buduje listę losowych stuknięć i przeciągnięć (także w puste miejsca i w przycisk powrotu), puszcza ją przez `pnpm shot` i zapisuje raport w `.shots/monkey/report.txt`.
 
 W nowej grze skopiuj ten skrypt do `games/<slug>/scripts/` i podmień listę scen oraz sposób wejścia do sceny. Losowość przez `Rng` ze stałym seedem, żeby awarię dało się odtworzyć. Uruchamiaj przed każdym wydaniem i po zmianach w obsłudze dotyku.
+
+## Gra 3D
+
+Wzór: `games/kitten`. Z `?debug` gra wystawia w konsoli obiekt `play`, więc stan ustawisz w kroku `eval`.
+
+- **Każde miejsce po kolei.** `node games/kitten/scripts/places.ts` stawia postać na każdym meblu i składa arkusz `.shots/kitten-places/sheet.png`. Szukaj łap i głowy wewnątrz mebla. Uruchamiaj po każdej zmianie mebli albo animacji. W nowej grze skopiuj ten skrypt: pojedyncze zrzuty przepuściły kotka stojącego w środku stolika (2026-12-04).
+- **Dotyk:** `tap` trwa zero klatek i gra może go nie zauważyć. Używaj `hold:x:y:x:y`, `wait:120`, `release`.
+- **Przewijanie czasu:** `eval:for(let i=0;i<600;i++)play.update(1/60)` to 10 sekund gry w jednej chwili. W tej samej pętli policz dźwięki i największy skok pozycji na klatkę: tego na zrzucie nie widać.
+- **Data i pora roku:** podmień `Date` przez `--init` (podklasa z przesunięciem).
+- **Interfejs w HTML nad sceną:** `pnpm shot` przyjmuje jednostki gry, `drive.ts` piksele.
+- **Karta, która czeka na odpowiedź** (prezent kotka), blokuje następne komunikaty. Sprawdź grę z kartą zignorowaną, na `--size 375x667@2`, a potem odpowiedz na nią.
+- **Pierwszą wizytę zagraj raz bez `eval`**, od początku do końca: przestawiony stan ukrywa czekanie. W każdej minigrze poczekaj kilka sekund bez dotykania i sprawdź, dokąd celuje podpowiedź.
 
 ## Granie w roli gracza
 

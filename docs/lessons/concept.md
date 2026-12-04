@@ -26,6 +26,8 @@
 - `concept-19` **Mechanika zależna od postępu gracza w trybie z rankingiem** (duch klasy w Szkole Na Literę: STOP profesora kończy 86% rund w 17 s, 1. klasy 17% w 46 s) daje tej samej tablicy wyniki z różnych zasad (`owner-14`). Zmierz botem jej wpływ na wysyłany wynik i zostaw decyzję właścicielowi przed kodem (2026-12-01).
 - `concept-20` **Model zarabiania od sprawdzonego konkurenta, nie z własnych wariantów.** Właściciel odrzucił warianty A/B/C i przyjął „jak X, czyli…”. Zacznij od tabeli konkurencji (pętla, co płatne, kadencja reklam, co trzyma, skargi, rok i skala sukcesu), funkcje potwierdzaj cytatem ze sklepu i porównuj po identyfikatorze pakietu (Letter Rush ukrywa się w Play pod tytułem „Państwa Miasta – Gra Słowna”). Reklam z nagrodą za próbę w rankingu: liczy się tylko pierwsza próba, a interstitial nie może być biletem (zasady AdMob i Play) (Na Literę, 2026-12-01).
 - `concept-21` **Rywal w grze z rundami równoległymi** (nie turowymi) musi być widoczny w trakcie rundy (duch ze stemplami, STOP), inaczej pojedynek to gra solo z liczbą obok. Tani pojedynek ze znajomym bez serwera: link z zakodowaną rundą, komunikator robi za push (Na Literę, 2026-12-01).
+- `concept-22` **Moment pierwszej oferty porównaj z medianą powrotów** (22,9% po dniu, 4,2% po tygodniu, 0,85% po 28 dniach; GameAnalytics, I kw. 2024): ofertę w 30. dniu widzi mniej niż 1% instalacji (Kotek, 2026-12-03).
+- `concept-23` **Sprawdź, czy dwie mechaniki się nie znoszą:** potrzeby wymuszające tę samą opiekę u każdego kasują „charakter z wychowania” (Kotek, 2026-12-03).
 - `concept-11` **Prawdziwe marki i dane.** W Spiżarni: tylko fikcyjne sklepy i produkty bez marek; dane o graczach wyłącznie od dorosłych, za zgodą, zbiorczo.
 
 ## Pytania, które koncepcja musi zamknąć

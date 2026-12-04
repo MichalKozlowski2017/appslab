@@ -13,6 +13,7 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-07` Chce widzieć postęp długich zadań na Legionie (`pnpm legion`).
 - `owner-29` **Dobrą zmianę wprowadza od razu w głównym trybie.** Na propozycję prototypu otwartej kartki w Treningu: „ja bym od razu to zastąpił w szkole, to musi być dobre” (Na Literę, 2026-12-01). Przy wolnej ręce w nocy sam dopisał: „możesz się zastanowić nad nowymi funkcjonalnościami i atrakcjami”.
 - `owner-27` **Decyzja dziś, testy w godzinach.** Na propozycję 6–9-dniowego testu: „nie mam tyle czasu, chcę już dziś wypracować model”. Kierunek przedstawiaj jako model wzorowany na sprawdzonym konkurencie („jak X, czyli…” z liczbami X), nie jako warianty zasad do wyboru; po zbudowaniu ocenia grając (Na Literę, 2026-12-01).
+- `owner-36` **Po „gotowe” chce drugiej rundy:** „jak już zrobicie gotową grę, to zrób jeszcze raz sprawdzenie wszystkiego i dopracuj wszystko na nowo”. W nocy bez niego: „sam oceniaj efekt”, „do rana jak najwięcej” (Kotek, 2026-12-03).
 
 ## Co lubi
 
@@ -27,6 +28,8 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-30` **Przeciwnika widać w trakcie:** co robi, nad czym myśli, jak mu idzie. Sam wynik po rundzie to za mało, pojedynek ma dawać emocje (Na Literę, 2026-12-02).
 - `owner-31` **Statystyki: wariant A** bez żadnego identyfikatora i bez okna zgody, zbierane możliwie szeroko (Bystrzakowo i Na Literę, 2026-12-02).
 - `owner-13` Nisze na polskim rynku i pomysły wyrastające z życia codziennego (zakupy, przedszkolaki).
+- `owner-37` **Gra w prawdziwym 3D** (modele, kamera i światło na żywo), nie 2D w stylu 3D. Po teście kotka: „Super, rozwijamy”; z czterech wyglądów wybrał „zabawkę” (2026-12-03).
+- `owner-38` **Najpierw cały świat gry, potem dodatki.** Album psot odrzucił jako następny krok: „trzeba zrobić najpierw cały ekosystem”, z balansem jako sednem (Kotek, 2026-12-03).
 - `owner-35` **Premiera od razu po akceptacji, kampania później.** Bystrzakowo wyszło w dniu akceptacji Apple, bez czekania na kampanię reklamową i na Google; reklamy dopiero, gdy statystyki pokażą konwersję próby na zakup (2026-12-02, decyzja właściciela po rekomendacji, przed świętami).
 
 ## Czego nie chce
@@ -39,7 +42,7 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-26` **Komunikatów na klawiaturze:** na klawiszach tracą czytelność; idą nad klawiaturę (Na Literę, 2026-12-01).
 - `owner-16` Subskrypcji w grze dla dzieci: jednorazowy zakup po krótkiej próbie.
 - `owner-17` Kar, obowiązkowych liczników czasu i presji w grach spokojnych (Spiżarnia v2.0, Bystrzakowo).
-- `owner-18` Odrzucone kierunki gier (2026-11-20): kopacz/roguelike, coś podobnego do Dome Keeper, ekstrakcja w klimacie postapo, idle.
+- `owner-18` Odrzucone kierunki gier (2026-11-20): kopacz/roguelike, coś podobnego do Dome Keeper, ekstrakcja w klimacie postapo, idle. W Kotku zdjął ograniczenia rozgrywki z poprzednich gier: „nie trzymajmy się moich decyzji z poprzednich gier w sprawie rozgrywki” (2026-12-03). Przy nowej grze zapytaj, które obowiązują.
 
 - `owner-32` **Ciasnoty przy drobnych elementach:** przycisk „Zakończ” wypełniający cały pas nagłówka był „bez światła”. Elementy pomocnicze mają luz wokół; pole dotyku może być większe niż rysunek (Na Literę, 2026-12-02).
 

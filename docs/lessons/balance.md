@@ -8,6 +8,9 @@ Wzór: `games/glut/src/sim/bot.ts`, `games/glut/src/sim/balance.ts`, opis w `doc
 - `balance-02` **Raport ma odpowiadać na pytania projektowe:** rozkład wyniku (mediana, p90), długość sesji, odsetek prób kończących się w pierwszych sekundach (frustracja na starcie), ile graczy widzi każdy etap treści, waluta na godzinę, co zabija gracza.
 - `balance-03` **Setki przebiegów na profil** (150–300), stałe seedy, wynik przed i po zmianie w jednej tabeli.
 - `balance-04` **Porównanie z ustawieniem losowym** w grach strategicznych: w Bramie mądre ustawienie wygrywało około 65%, losowe 0%. Jeśli losowa gra wygrywa podobnie często, decyzje gracza nie mają znaczenia.
+- `balance-17` **Bot ma robić to, co człowiek, razem z błędami.** W grze o opiece bot bezbłędny dawał 100% zdrowego kota, a gracz raz dziennie widział smutnego w każdej wizycie. Potrzebne są profile: dwie minuty dziennie, powrót po weekendzie i po tygodniu, zapominalski, dziecko klikające karmę. Wizyta składa się ze zdarzeń (chwyty, sekundy głaskania), nie z jednej liczby. Miarę, pod którą stroisz, zdefiniuj wprost w bocie i w raporcie (Kotek, 2026-12-03).
+- `balance-18` **Krótką przerwę (noc, dzień) rozdziel od długiej (weekend)** i mierz obie: jeden czynnik „gracza nie ma”, obniżony pod weekend, usunął wszystkie choroby z zaniedbania (Kotek, 2026-12-03).
+- `balance-19` **Źródło waluty z limitem dziennym** strój botem, który codziennie wykorzystuje cały limit. Nadmiar zabawy hamuj malejącym efektem (zmęczenie: 20 minut daje ok. 3 razy tyle co 2 minuty), nie twardym limitem (Kotek, 2026-12-04).
 
 ## Wnioski, które się powtórzą
 
