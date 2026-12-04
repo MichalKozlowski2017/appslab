@@ -1,7 +1,7 @@
 import { damp, type Rng } from '@appslab/core';
 import {
   Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, type Material, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PMREMGenerator, type Ray, type Scene, SphereGeometry, SRGBColorSpace, TextureLoader,
+  MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping, Object3D, PlaneGeometry, PMREMGenerator, type Ray, type Scene, SphereGeometry, SRGBColorSpace, TextureLoader,
   Vector3, type WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -49,6 +49,7 @@ interface Prop { placed: Placed; model: Object3D; box: Box3 }
 
 /** The wide view behind the balcony. Its lower edge is hidden by the floor. */
 const PANORAMA = { width: 5.9, height: 6.64, y: 1.72, z: WALL_Z - 1.7 };
+const SCENERY = { width: 3.6, height: 4.05, bottom: -0.5 };
 /** Outer wall of the house. */
 const PLASTER = '#ffe9d2';
 
@@ -393,6 +394,12 @@ export class Flat {
       const picture = await file(name + view).catch(() => file(`${name}garden`)).catch(() => null);
       if (!picture || this.view !== view) return;
       picture.colorSpace = SRGBColorSpace;
+      if (glass === this.panorama) {
+        // The whole picture fits between the awning and the floor. Beside it, it goes on as in a mirror.
+        picture.wrapS = MirroredRepeatWrapping;
+        picture.repeat.set(PANORAMA.width / SCENERY.width, PANORAMA.height / SCENERY.height);
+        picture.offset.set((1 - picture.repeat.x) / 2, (PANORAMA.y - PANORAMA.height / 2 - SCENERY.bottom) / SCENERY.height);
+      }
       glass.map?.dispose();
       glass.map = picture;
       glass.needsUpdate = true;
