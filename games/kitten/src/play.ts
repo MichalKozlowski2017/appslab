@@ -127,6 +127,7 @@ export class Play {
   private buzzIn = 0;
   private curious = 0;
   private pan = 0;
+  private posing = false;
   private presented: { prop: PropId; left: number } | null = null;
   private chews = 0;
   private chewIn = 0;
@@ -974,6 +975,7 @@ export class Play {
     this.garden.update(dt);
     this.robot.update(dt, mind);
     this.care.before(busy || this.seek.on);
+    this.pose();
     const { food } = mind;
     if (!away && !this.seek.hidden) mind.update(dt, { touch: this.touch?.kind ?? null, stroke: this.stroke, toy });
     this.seek.update(dt);
@@ -997,6 +999,19 @@ export class Play {
     this.film(dt);
     this.hud.placeBubble(this.onScreen(this.kitten.headPoint()));
     this.flat.update(dt, this.shot.x);
+  }
+
+  /** It comes to show itself while a tall sheet of cards covers the room: there may be new clothes. */
+  private pose(): void {
+    const { mind } = this;
+    const posing = !this.tool && sheetHeight() > 0.5;
+    if (posing === this.posing) return;
+    this.posing = posing;
+    if (this.tool) return;
+    mind.attend = null;
+    if (!posing || this.seek.on || this.care.away || mind.asleep || mind.mood === 'offended') return;
+    if (mind.ground > 0) mind.leave();
+    mind.attend = { x: mind.base, z: 0.1 };
   }
 
   /** In the mood for a visitor. */

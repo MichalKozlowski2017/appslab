@@ -1,17 +1,17 @@
 {
-  "workflow": "flux2.json",
-  "IMAGE": "",
-  "PROMPT": "view through a window: sunny spring garden with soft round green trees, distant rolling hills, pale blue sky with a few fluffy clouds, smooth stylized 3D animated movie background, soft pastel colors, gently out of focus, no window frame, no text, no animals",
+  "workflow": "flux2-ref.json",
+  "IMAGE": "v-garden-60.png",
+  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, on a bright clear summer day: a deep vivid blue sky with white fluffy clouds, fresh lush emerald green trees with small red apples, bright green hills, a meadow full of red poppies, yellow sunflowers and daisies. Smooth stylized 3D animated movie background, rich saturated cheerful colors, clean shapes, soft even light, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 41,
-  "WIDTH": 768,
-  "HEIGHT": 896,
-  "PREFIX": "garden",
+  "SEED": 81,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "s-garden",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-03T18:49:14.481Z"
+  "created": "2026-12-04T00:48:13.388Z"
 }

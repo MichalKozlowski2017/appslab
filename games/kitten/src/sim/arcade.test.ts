@@ -20,6 +20,12 @@ it('pays only so much until the next payday and keeps a record for each game', (
   expect(reward(life, 'fish', 12).buttons).toBe(1);
 });
 
+it('takes nothing back from a save over the limit', () => {
+  const life = newLife(NOW);
+  life.arcade.paid = MOST_BUTTONS + 2;
+  expect(reward(life, 'fish', 36).buttons).toBe(0);
+});
+
 it('an old save has no record yet', () => {
   const old = { ...newLife(NOW), arcade: undefined };
   expect(reward(reviveLife(old, NOW), 'fish', 12).record).toBe(true);

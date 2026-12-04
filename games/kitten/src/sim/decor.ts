@@ -83,6 +83,8 @@ export function furnish(life: Life, slot: string, piece: string, price: number, 
     life.owned.push(key);
   }
   life.decor[slot] = piece;
+  // The cat rug lies where the round one would.
+  if (slot === 'rug-bedroom') delete life.decor['rug-cat'];
   return true;
 }
 

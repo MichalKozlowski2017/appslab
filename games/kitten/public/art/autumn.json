@@ -1,17 +1,17 @@
 {
   "workflow": "flux2-ref.json",
-  "IMAGE": "garden-41.png",
-  "PROMPT": "the same scene in autumn: round trees with orange, golden and red leaves, a few leaves falling, soft warm sky, exactly the same garden, same camera, same trees and hills in the same places, smooth stylized 3D animated movie background, soft pastel colors, gently out of focus, no window frame, no text, no animals",
+  "IMAGE": "v-garden-60.png",
+  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, on a sunny autumn day: a deep vivid blue sky with white fluffy clouds, the trees are orange, red and golden yellow, golden hills, orange pumpkins and fallen leaves in the meadow. Smooth stylized 3D animated movie background, rich saturated cheerful colors, clean shapes, soft even light, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 42,
-  "WIDTH": 768,
-  "HEIGHT": 896,
-  "PREFIX": "autumn",
+  "SEED": 82,
+  "WIDTH": 1024,
+  "HEIGHT": 1152,
+  "PREFIX": "s-autumn",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-03T22:40:45.020Z"
+  "created": "2026-12-04T00:59:04.547Z"
 }

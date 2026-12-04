@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chores, keep, KEEPERS, mean, play, PLAYERS, SHOP_TOTAL } from './bot.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
+import { isWet } from './weather.ts';
 import { bite, build, buy, dry, EFFORT, exercise, FOODS, giveTreat, LITTER_FULL, medicate, mood, newLife, pass, payday, relieve, reviveLife, scoop, serve, tidy, wants, wash, willEat } from './life.ts';
 
 const HOUR = 3_600_000;
@@ -316,16 +317,26 @@ describe('health', () => {
     }
   });
 
-  it('a wet kitten catches a cold unless it is dried, and sneezes first', () => {
-    const wet = newLife(START);
-    const towelled = newLife(START);
+  it('on a rainy day a wet kitten catches a cold unless it is dried, and sneezes first; in fine weather it only sneezes', () => {
+    let rain = START;
+    let sun = START;
+    while (!isWet(new Date(rain))) rain += 24 * HOUR;
+    while (isWet(new Date(sun))) sun += 24 * HOUR;
+    const wet = newLife(rain);
+    const towelled = newLife(rain);
+    const sunny = newLife(sun);
+    wash(sunny, 1);
+    pass(sunny, sun + 1.5 * HOUR);
+    expect(sign(sunny.risk)).toBe('cold');
+    pass(sunny, sun + 8 * HOUR);
+    expect(sunny.ill).toBeNull();
     wash(wet, 1);
     wash(towelled, 1);
     dry(towelled, 1);
-    pass(wet, START + 0.75 * HOUR);
+    pass(wet, rain + 0.75 * HOUR);
     expect(sign(wet.risk)).toBe('cold');
-    pass(wet, START + 1.5 * HOUR);
-    pass(towelled, START + 1.5 * HOUR);
+    pass(wet, rain + 1.5 * HOUR);
+    pass(towelled, rain + 1.5 * HOUR);
     expect(wet.ill?.id).toBe('cold');
     expect(towelled.ill).toBeNull();
   });

@@ -3,6 +3,7 @@ import { approach, clamp } from '@appslab/core';
 import type { Deed, StickerId } from './stickers.ts';
 import type { WishId } from './wishes.ts';
 import { grow, newGarden, type Pot } from './garden.ts';
+import { isWet } from './weather.ts';
 import { type Ailing, type IllnessId, type Remedy, REMEDIES, sicken, suffer, treat } from './health.ts';
 
 /**
@@ -96,7 +97,7 @@ const STUFFED = 1.45;
 /** Neglect illnesses grow this much slower while the player is away. */
 const ALONE_RISK = 0.55;
 /** Hours of absence after which the neglect illnesses nearly stop growing, and by how much. */
-const LONG_AWAY = 20;
+const LONG_AWAY = 14;
 const LONG_AWAY_RISK = 0.15;
 export const LITTER_FULL = 4;
 const MAX_MESSES = 3;
@@ -186,14 +187,17 @@ function hour(life: Life, time: number, h: number, alone: boolean, gone = 0): vo
   }
   if (life.wet > 0) {
     life.wet = Math.max(0, life.wet - h / 1.5);
-    sicken(life.risk, 'cold', h * 0.78);
+    // In fine weather a forgotten towel ends with a sneeze.
+    sicken(life.risk, 'cold', h * (isWet(new Date(time)) ? 0.78 : 0.42));
   }
   // The player being away is not neglect on the same scale as ignoring the kitten while it is there.
   // And after a day of silence it hardly counts at all: a weekend is not a failure.
   const away = alone ? (gone > LONG_AWAY ? LONG_AWAY_RISK : ALONE_RISK) : 1;
-  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 24) * away);
-  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 30) * away);
-  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 20) * away);
+  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 21) * away);
+  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 24) * away);
+  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 17) * away);
+  // It licks up the food that lies on the floor.
+  if (life.messes.includes('spilled-bowl') || life.messes.includes('torn-bag')) sicken(life.risk, 'poison', (h / 20) * away);
   const fine = wants(life).length === 0 && !life.ill && life.messes.length === 0;
   life.good = clamp(life.good + (fine ? h : -h), 0, 24);
   if (suffer(life, h)) {
@@ -227,7 +231,7 @@ function swallow(life: Life, dish: Dish, part: number): void {
   life.fun = Math.min(1, life.fun + dish.joy * part * 0.5);
   life.love = Math.min(1, life.love + dish.joy * part * 0.4);
   life.bladder += dish.waste * part;
-  if (life.food > 1.2) sicken(life.risk, 'bellyache', part * 0.26);
+  if (life.food > 1.2) sicken(life.risk, 'bellyache', part * 0.3);
 }
 
 /** Portions of dry food the feeder keeps for a weekend away. */

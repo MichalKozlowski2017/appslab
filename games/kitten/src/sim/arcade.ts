@@ -11,7 +11,8 @@ export interface Arcade { best: Partial<Record<GameId, number>>; paid: number }
 /** Pays for a game and keeps the record. */
 export function reward(life: Life, game: GameId, score: number): { buttons: number; best: number; record: boolean } {
   const { arcade } = life;
-  const buttons = Math.min(MOST_BUTTONS - arcade.paid, Math.floor(score / GAMES[game]));
+  // A save from a time with a higher limit may be over it.
+  const buttons = Math.max(0, Math.min(MOST_BUTTONS - arcade.paid, Math.floor(score / GAMES[game])));
   arcade.paid += buttons;
   life.buttons += buttons;
   const before = arcade.best[game] ?? 0;

@@ -38,11 +38,12 @@ describe('who plays', () => {
     expect(mean(cured.map((r) => (r.days.at(-1)!.weight)))).toBeLessThan(0.8);
   });
 
-  it('a weekend without the game is not punished: no sulking, almost no illness, one visit mends everything', () => {
+  it('a weekend without the game is not punished: no sulking, no more illness than at home, one visit mends everything', () => {
+    const usual = share(seeds.map((seed) => withAbsence(0, seed)[0]!), (v) => v.ill);
     for (const gone of [1, 2]) {
       const visits = seeds.map((seed) => withAbsence(gone, seed)[0]!);
       expect(share(visits, (v) => v.offended), `${gone} d`).toBe(0);
-      expect(share(visits, (v) => v.ill), `${gone} d`).toBeLessThan(0.2);
+      expect(share(visits, (v) => v.ill), `${gone} d`).toBeLessThan(usual + 0.1);
       expect(share(visits, (v) => v.undone === 0 || v.undone <= 0), `${gone} d`).toBe(1);
     }
   });

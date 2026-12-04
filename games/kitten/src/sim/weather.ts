@@ -16,6 +16,12 @@ const smoothstep = (x: number, from: number, to: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** It rains or snows that day. Drawn once a day. */
+export function isWet(now: Date): boolean {
+  const draw = Math.abs(Math.sin((now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate()) * 12.9898) * 43758.5453) % 1;
+  return draw < (SEASONS[now.getMonth()] === 'winter' ? 0.45 : 0.2);
+}
+
 type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 const SEASONS: readonly Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
 const FINE: Record<Season, View> = { winter: 'snow-sun', spring: 'spring', summer: 'garden', autumn: 'autumn' };
@@ -29,8 +35,7 @@ export function skyAt(now: Date): Sky {
   const day = smoothstep(hour, sunrise - 0.4, sunrise + 1) * (1 - smoothstep(hour, sunset - 0.8, sunset + 0.8));
   const season = SEASONS[now.getMonth()]!;
   const winter = season === 'winter';
-  const draw = Math.abs(Math.sin((now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate()) * 12.9898) * 43758.5453) % 1;
-  const wet = draw < (winter ? 0.45 : 0.2);
+  const wet = isWet(now);
   // Snow falls under the moon too.
   const snow = wet && winter ? 'snow' : null;
   if (hour < sunrise - 0.2 || hour > sunset + 0.5) return { view: winter ? 'snow-night' : 'garden-night', day, sunny: false, falling: snow };

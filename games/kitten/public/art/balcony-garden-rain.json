@@ -1,17 +1,17 @@
 {
   "workflow": "flux2-ref.json",
   "IMAGE": "v-garden-60.png",
-  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, but on a rainy day: a grey blue overcast sky with low soft clouds, wet dark green trees, muted colors. Smooth stylized 3D animated movie background, soft colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, on a warm rainy day: a soft teal and lavender blue sky with rounded blue grey clouds and a pale rainbow over the hills, fresh bright green wet trees, shiny puddles in the green meadow, pink flowers. Smooth stylized 3D animated movie background, rich saturated cheerful colors, clean shapes, soft even light, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 71,
+  "SEED": 81,
   "WIDTH": 1024,
   "HEIGHT": 1152,
-  "PREFIX": "w-garden-rain",
+  "PREFIX": "s-rain",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-03T23:28:04.096Z"
+  "created": "2026-12-04T00:52:43.406Z"
 }
