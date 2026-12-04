@@ -39,6 +39,10 @@ export const COLLAR_PRICE = 6;
 export const HATS = { bow: 12, wreath: 14, party: 14, chef: 16, santa: 18, strawberry: 22, wizard: 26, crown: 40 } as const;
 export type HatId = keyof typeof HATS;
 
+/** Worn on the back. */
+export const WINGS = { butterfly: 24, bat: 28, angel: 36, rainbow: 60 } as const;
+export type WingsId = keyof typeof WINGS;
+
 /** Wallpapers: the wall and its stripe. */
 export const WALLS = {
   peach: ['#ffdcc8', '#ffe5d4'], mint: ['#cfeadd', '#dbf1e6'], sky: ['#cfe8f4', '#dcf0f9'], lilac: ['#ddd0f2', '#e7dcf8'], honey: ['#ffe6ab', '#fff0c8'], rose: ['#ffd0dc', '#ffdfe7'],

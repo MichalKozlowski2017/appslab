@@ -1,4 +1,3 @@
-import { HATS } from './decor.ts';
 import { age, type Life } from './life.ts';
 
 /** Things the player does that are worth counting. */
@@ -8,7 +7,7 @@ export type Deed = 'bath' | 'brush' | 'scoop' | 'tidy' | 'cure' | 'catch' | 'hid
 interface Goal { icon: string; targets: readonly number[]; reached(life: Life): number }
 
 const deed = (id: Deed) => (life: Life) => life.deeds[id] ?? 0;
-const bought = (life: Life, hats: boolean) => life.owned.filter((key) => key.startsWith('hat:') === hats).length;
+const bought = (life: Life, costumes: boolean) => life.owned.filter((key) => /^(hat|back):/.test(key) === costumes).length;
 
 /** Long goals, in the order most players reach them. */
 export const STICKERS = {
@@ -26,7 +25,7 @@ export const STICKERS = {
   garden: { icon: 'watering-can', targets: [10, 30, 80], reached: deed('plant') },
   tidy: { icon: 'towel', targets: [10, 30, 80], reached: deed('tidy') },
   treasures: { icon: 'ball', targets: [14, 28, 60], reached: deed('gift') },
-  hats: { icon: 'shop/hat-crown', targets: [4, Object.keys(HATS).length], reached: (life) => bought(life, true) },
+  hats: { icon: 'shop/hat-crown', targets: [4, 8], reached: (life) => bought(life, true) },
   month: { icon: 'heart', targets: [30, 90, 180], reached: age },
   home: { icon: 'sofa', targets: [8, 16, 28], reached: (life) => bought(life, false) },
 } as const satisfies Record<string, Goal>;

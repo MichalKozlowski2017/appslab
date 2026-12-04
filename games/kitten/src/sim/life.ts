@@ -183,14 +183,14 @@ function hour(life: Life, time: number, h: number, alone: boolean, gone = 0): vo
   }
   if (life.wet > 0) {
     life.wet = Math.max(0, life.wet - h / 1.5);
-    sicken(life.risk, 'cold', h * 0.9);
+    sicken(life.risk, 'cold', h * 0.78);
   }
   // The player being away is not neglect on the same scale as ignoring the kitten while it is there.
   // And after a day of silence it hardly counts at all: a weekend is not a failure.
   const away = alone ? (gone > LONG_AWAY ? LONG_AWAY_RISK : ALONE_RISK) : 1;
-  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 26) * away);
-  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 34) * away);
-  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 22) * away);
+  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 24) * away);
+  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 30) * away);
+  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 20) * away);
   const fine = wants(life).length === 0 && !life.ill && life.messes.length === 0;
   life.good = clamp(life.good + (fine ? h : -h), 0, 24);
   if (suffer(life, h)) {

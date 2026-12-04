@@ -1,7 +1,7 @@
 import type { PlantId } from '../sim/garden.ts';
 import type { CoatId } from '../kitten/coats.ts';
 import type { IllnessId, Remedy } from '../sim/health.ts';
-import type { CollarId, FurnitureId, HatId, WallId } from '../sim/decor.ts';
+import type { CollarId, FurnitureId, HatId, WallId, WingsId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
 import type { HolidayId } from '../sim/holidays.ts';
 import type { Cure, Food, Mess, Mood, Need } from '../sim/life.ts';
@@ -113,7 +113,7 @@ export const pl = {
     wish: ['Spełnione marzenia', (n) => `Spełnij ${n} życzeń`],
     tidy: ['Lśniący dom', (n) => `Posprzątaj ${n} razy`],
     treasures: ['Skarby z podłogi', (n) => `Odpowiedz na ${n} prezentów`],
-    hats: ['Garderoba', (n) => `Kup ${n} ${n < 5 ? 'czapeczki' : 'czapeczek'}`],
+    hats: ['Garderoba', (n) => `Kup ${n} ${n < 5 ? 'przebrania' : 'przebrań'}`],
     month: ['Nierozłączni', (n) => `Bądźcie razem ${n} dni`],
     home: ['Dom jak z bajki', (n) => `${n} ${n % 10 > 1 && n % 10 < 5 && n !== 12 ? 'zakupy' : 'zakupów'} do mieszkania`],
   } satisfies Record<StickerId, [string, (count: number) => string]>,
@@ -206,8 +206,9 @@ export const pl = {
   standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', bathtub: 'Niebieska wanna', carton: 'Karton' } as Partial<Record<PropId, string>>,
   collars: { teal: 'Sama obroża', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
   insteadOf: (name: string) => `zamiast: ${name}`,
-  shopHats: 'Na głowę',
+  shopHats: 'Przebrania',
   hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,
+  wings: { butterfly: 'Skrzydła motyla', bat: 'Skrzydła nietoperza', angel: 'Anielskie skrzydła', rainbow: 'Tęczowe skrzydła' } satisfies Record<WingsId, string>,
   walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Bez', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,
   shopFood: 'Jedzenie',
   shopCare: 'Apteczka',

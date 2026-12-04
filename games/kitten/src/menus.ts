@@ -4,7 +4,7 @@ import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
 import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
-import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS } from './sim/decor.ts';
+import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_WALL, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, LITTER_FULL, medicate } from './sim/life.ts';
@@ -131,6 +131,8 @@ export class Menus {
         pick: () => this.bought(furnish(life, slot, piece, price), slot),
       };
     };
+    // Tapped again, it comes off.
+    const costume = (slot: string, card: Card): Card => (card.chosen ? { ...card, pick: () => this.bought(delete life.decor[slot]) } : card);
     const here = this.actions.room();
     const standard = (id: FurnitureId) => FURNITURE[id].slot;
     const pieces = (Object.keys(FURNITURE) as FurnitureId[]).sort((a, b) => FURNITURE[a].price - FURNITURE[b].price);
@@ -138,11 +140,10 @@ export class Menus {
     showSheet(pl.sheets.shop(life.buttons), [
       {
         label: pl.shopHats, icon: 'shop/hat-bow',
-        cards: (Object.keys(HATS) as HatId[]).map((id) => {
-          const card = decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]);
-          // Tapped again, it comes off.
-          return card.chosen ? { ...card, pick: () => this.bought(delete life.decor.hat) } : card;
-        }),
+        cards: [
+          ...(Object.keys(HATS) as HatId[]).map((id) => costume('hat', decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]))),
+          ...(Object.keys(WINGS) as WingsId[]).map((id) => costume('back', decor('back', id, pl.wings[id], { icon: `shop/wings-${id}` }, WINGS[id]))),
+        ],
       },
       {
         label: pl.shopFurniture, icon: 'sofa',

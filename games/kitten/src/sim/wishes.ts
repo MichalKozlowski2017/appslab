@@ -21,8 +21,8 @@ export function choices(life: Life): WishId[] {
   return [
     ...(Object.keys(PLAYS) as Play[]).filter((id) => (id !== 'treat' && id !== 'wet') || (life.stock[id] && life.food < 0.9 && !heavy)),
     ...SEATS.filter((id) => {
-      const { needs, y, tight } = stationOf(id);
-      return (!needs || up.includes(needs)) && !(heavy && (y > 0.6 || tight));
+      const { needs, behind, y, tight } = stationOf(id);
+      return (!needs || up.includes(needs)) && !(behind && up.includes(behind)) && !(heavy && (y > 0.6 || tight));
     }),
   ];
 }

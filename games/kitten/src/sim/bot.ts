@@ -3,7 +3,7 @@ import { Rng } from '@appslab/core';
 import {
   bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wants, wash, willEat,
 } from './life.ts';
-import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE } from './decor.ts';
+import { COLLAR_PRICE, COLLARS, FURNITURE, furnish, HATS, WALL_PRICE, WINGS } from './decor.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { dream, fulfil, WISH_PAY } from './wishes.ts';
 import { award, count, type StickerId } from './stickers.ts';
@@ -268,6 +268,7 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'sofa', piece: 'sofa-honey', price: FURNITURE['sofa-honey'].price },
   { slot: 'bed', piece: 'bed-honey', price: FURNITURE['bed-honey'].price },
   ...(Object.keys(HATS) as (keyof typeof HATS)[]).filter((h) => h !== 'bow').map((h) => ({ slot: 'hat', piece: h, price: HATS[h] })),
+  ...(Object.keys(WINGS) as (keyof typeof WINGS)[]).map((w) => ({ slot: 'back', piece: w, price: WINGS[w] })),
   ...(Object.keys(COLLARS) as (keyof typeof COLLARS)[]).filter((c) => !['teal', 'coral', 'sun'].includes(c)).map((c) => ({ slot: 'collar', piece: c, price: COLLAR_PRICE })),
   ...(['living', 'kitchen', 'bath', 'bedroom'] as const).flatMap((room) =>
     (['peach', 'mint', 'sky', 'lilac', 'honey', 'rose'] as const).filter((w) => !(room === 'living' && w === 'sky') && w !== { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' }[room])

@@ -7,7 +7,7 @@ import { pl } from './locales/pl.ts';
 import { WISH_ICONS } from './menus.ts';
 import { dream } from './sim/wishes.ts';
 import type { Messes } from './messes.ts';
-import { COLLARS, type CollarId, type HatId } from './sim/decor.ts';
+import { COLLARS, type CollarId, type HatId, type WingsId } from './sim/decor.ts';
 import { ripe, thirsty } from './sim/garden.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
 import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
@@ -187,9 +187,10 @@ export class Care {
     const { life, hud, mind } = this.world;
     this.feel();
     mind.heavy = build(life) === 'fat';
+    const up = Object.values(life.decor);
     mind.closed = new Set<StationId>([
       ...(life.litter >= LITTER_FULL ? ['litter' as const] : []),
-      ...STATIONS.filter((s) => s.needs && !Object.values(life.decor).includes(s.needs)).map((s) => s.id),
+      ...STATIONS.filter((s) => (s.needs && !up.includes(s.needs)) || (s.behind && up.includes(s.behind))).map((s) => s.id),
       ...(life.messes.includes('torn-bag') ? ['bag' as const] : []),
       ...(life.messes.includes('scratched-sofa') ? ['sofa-side' as const] : []),
       ...(life.messes.includes('paper') ? ['paper' as const] : []),
@@ -238,7 +239,8 @@ export class Care {
     kitten.group.visible = !this.away;
     kitten.grow(grown(life));
     const collar = (life.decor.collar as CollarId | undefined) ?? 'teal';
-    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05);
+    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, (life.decor.back as WingsId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05);
+    kitten.snug = mind.station === 'tunnel' || (mind.station === 'cat-bed' && life.decor['pet-bed'] === 'mushroom-house');
     kitten.dye((life.decor.fur as CoatId | undefined) ?? 'ginger');
     const coming = sign(life.risk);
     const shows = (id: IllnessId) => (life.ill?.id === id ? 1 - (life.ill?.progress ?? 0) * 0.5 : coming === id ? 0.4 : 0);

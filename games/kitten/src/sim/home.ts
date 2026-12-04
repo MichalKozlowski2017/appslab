@@ -97,6 +97,8 @@ export interface Station {
   via?: StationId;
   /** Furniture that has to be bought first. */
   needs?: string;
+  /** Furniture that hides it. */
+  behind?: string;
   /** A fat kitten gets stuck in it. */
   tight?: boolean;
 }
@@ -129,7 +131,7 @@ export const STATIONS: readonly Station[] = [
   station('tub', 'bath', 'bath', [-0.72, 0.17, -1.5], [-0.4, -0.62], 0.1, ['sit'], 30),
   station('bed', 'bedroom', 'nap', [0.3, 0.47, -1.15], [-0.36, -0.42], 0.1, ['knead', 'loaf', 'sleep'], 16),
   station('window-seat', 'bedroom', 'fun', [0.72, 1.3, -1.4], [-0.36, -0.42], 2.75, ['watch', 'loaf'], 18, { via: 'bed', needs: 'window-seat' }),
-  station('wardrobe', 'bedroom', 'fun', [-1.06, 0.12, -1.42], [-0.7, -0.6], 0.2, ['sit', 'loaf'], 9, { tight: true }),
+  station('wardrobe', 'bedroom', 'fun', [-1.06, 0.12, -1.42], [-0.7, -0.6], 0.2, ['sit', 'loaf'], 9, { tight: true, behind: 'mushroom-house' }),
   station('tunnel', 'bedroom', 'fun', [-0.04, 0.02, -0.38], [-0.3, 0.02], -1.1, ['loaf'], 8, { needs: 'tunnel', tight: true }),
   station('robot', 'bedroom', 'fun', [1.1, 0.13, -0.45], [0.75, -0.1], 0, ['sit'], 14),
   station('cat-bed', 'bedroom', 'nap', [-1.0, 0.12, -0.36], [-0.45, -0.1], 0.15, ['loaf', 'sleep'], 18),

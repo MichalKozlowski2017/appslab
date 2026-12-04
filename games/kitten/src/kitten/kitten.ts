@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Activity, Mind, Touch } from '../sim/mind.ts';
 import { discard } from '../discard.ts';
-import type { HatId } from '../sim/decor.ts';
+import type { HatId, WingsId } from '../sim/decor.ts';
 import { Fleas } from '../effects.ts';
 import { paintTexture } from '../textures.ts';
 import type { CoatId } from './coats.ts';
@@ -48,7 +48,11 @@ export class Kitten {
   readonly crown = new Object3D();
   private readonly cone: Group;
   private readonly hat = new Group();
+  private readonly back = new Group();
+  private readonly wings: Object3D[] = [];
+  private spread = 0;
   private worn: HatId | null = null;
+  private winged: WingsId | null = null;
   private readonly band = new MeshStandardMaterial({ color: '#4fa69b', roughness: 0.45 });
   private readonly scarf = bandana();
   private readonly fleas = new Fleas();
@@ -109,7 +113,9 @@ export class Kitten {
     this.cone = cone;
     this.hat.position.copy(this.crown.position);
     this.body.bones.head.add(this.mouth, this.crown, cone, this.hat, whiskers(), this.fleas.group);
-    this.body.bones.chest.add(this.scarf);
+    // Between the shoulders.
+    this.back.position.set(0, 0.09, -0.17);
+    this.body.bones.chest.add(this.scarf, this.back);
     model.position.y = 0.5;
     this.rig.add(model);
     this.group.add(this.rig, this.shade);
@@ -156,6 +162,7 @@ export class Kitten {
     this.group.rotation.y = mind.heading;
     this.group.updateMatrixWorld();
     this.poseBody(dt, mind, attention);
+    this.flutter(dt, mind.speed);
     this.poseHead(dt, mind, attention);
     this.poseTail(dt, mind);
     this.poseFace(dt, mind, attention);
@@ -384,14 +391,16 @@ export class Kitten {
   }
 
   /** What it wears. A thing carried on the head pushes the hat off. */
-  dress(collar: string, scarf: boolean, cone: boolean, hat: HatId | null, bare: boolean): void {
+  dress(collar: string, scarf: boolean, cone: boolean, hat: HatId | null, wings: WingsId | null, bare: boolean): void {
     this.band.color.set(collar);
     this.scarf.material.color.set(collar);
     this.scarf.visible = scarf && !cone;
     this.cone.visible = cone;
     this.bell.visible = !cone;
     if (this.worn !== hat) void this.putOn(hat);
+    if (this.winged !== wings) void this.growWings(wings);
     this.hat.visible = !cone && !bare;
+    this.back.visible = !bare && !this.snug;
   }
 
   private async putOn(id: HatId | null): Promise<void> {
@@ -404,6 +413,36 @@ export class Kitten {
     this.hat.add(hat);
     this.squash.kick(-1);
   }
+
+  private async growWings(id: WingsId | null): Promise<void> {
+    this.winged = id;
+    const model = id && (await new GLTFLoader().loadAsync(`models/home/wings-${id}.glb`)).scene;
+    if (this.winged !== id) return;
+    for (const old of [...this.back.children]) discard(old);
+    this.wings.length = 0;
+    if (!model) return;
+    model.traverse((o) => {
+      o.castShadow = o.receiveShadow = true;
+      if (o.name === 'left' || o.name === 'right') this.wings.push(o);
+    });
+    this.back.add(model);
+    this.squash.kick(-1);
+  }
+
+  /** Folded back in sleep, a lazy beat while it sits, quick beats in a run or a jump. */
+  private flutter(dt: number, speed: number): void {
+    if (!this.wings.length) return;
+    const busy = Math.max(this.pose.air, clamp(speed / 0.7, 0, 1));
+    this.spread += dt * (1.6 + busy * 16);
+    const { sit, sleep } = this.pose;
+    const fold = 0.12 + 0.45 * (1 - sit) + 0.5 * sleep + Math.sin(this.spread) * (0.07 + 0.3 * busy);
+    for (const wing of this.wings) wing.rotation.y = wing.name === 'left' ? -fold : fold;
+    // Upright while it sits, along the back when it walks.
+    this.back.rotation.x = -0.75 * (1 - sit);
+  }
+
+  /** In a narrow place there is no room for wings. */
+  snug = false;
 
   dye(coat: CoatId): void {
     if (coat !== this.coat) dye(this.face, coat);
