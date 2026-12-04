@@ -45,7 +45,7 @@ def snow_on_rail(p, posts):
     for i in range(n):
         x = (i + 0.5) / n * WIDE - WIDE / 2
         y = 0.8 - 0.07 * math.sin((x / WIDE * 4 % 1) * math.pi)
-        p.add(egg(0.021, 0.028, 0.021, 10, 7).move(x, y, 0.075), bulbs[i % 5], True, ao=0)
+        p.add(egg(0.021, 0.028, 0.021, 10, 7).move(x, y, 0.075), bulbs[i % 5], True, node="glow", ao=0)
         p.add(box(WIDE / n * 1.05, 0.008, 0.008, 0.003, 1).move(x, y + 0.03, 0.07), "#5f8f6a", ao=0)
 
 

@@ -11,7 +11,7 @@ import { discard } from './discard.ts';
 import { matte, table } from './furniture.ts';
 import { Precipitation } from './falling.ts';
 import { CEILING, Gadgets } from './gadgets.ts';
-import { Garland } from './garland.ts';
+import { garland, railLights, type Twinkle } from './garland.ts';
 import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { type InnerRoom, PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
@@ -64,7 +64,7 @@ export class Flat {
   /** Ceiling lamps, only in the evening. */
   private readonly glow = [glowing('#ffc27c'), glowing('#8a6340')] as const;
   private readonly gadgets: Gadgets;
-  private garland: Garland | null = null;
+  private readonly lamplets = new Map<string, Twinkle>();
   private pinned: Group | null = null;
   private readonly scene: Scene;
   private readonly rng: Rng;
@@ -178,7 +178,9 @@ export class Flat {
       if (this.pinned?.parent === before) model.add(this.pinned);
       discard(before);
     }
-    if (file === 'garland') this.garland = new Garland(model);
+    const string = { garland, 'railing-winter': railLights }[file];
+    this.lamplets.delete(placed.id);
+    if (string) this.lamplets.set(placed.id, string(model));
     else this.gadgets.add(placed.id, model);
     this.scene.add(model);
     model.updateMatrixWorld(true);
@@ -334,7 +336,7 @@ export class Flat {
     if (Math.abs(this.dim - this.lights) > 0.002) this.shine();
     this.gadgets.update(dt, (1 - this.day) * (this.lights === 1 ? 1 : 0.25), x);
     // It stays on when the lamp goes out.
-    this.garland?.update(dt, 1 - this.day);
+    for (const lights of this.lamplets.values()) lights.update(dt, 1 - this.day);
   }
 
   private open = 0;

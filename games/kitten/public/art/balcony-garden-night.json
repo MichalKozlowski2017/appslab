@@ -1,17 +1,17 @@
 {
   "workflow": "flux2-ref.json",
-  "IMAGE": "ref-night.png",
-  "PROMPT": "The same night landscape as in the reference image with the same composition, the same colors, the same bright blue night sky, the same round green trees, hills, flowers and fireflies, but the full moon is much smaller and hangs lower, in the center of the picture between the two trees, just above the hills. Many small stars in the upper half of the sky. Smooth stylized 3D animated movie background, soft colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "IMAGE": "s-garden-81.png",
+  "PROMPT": "The same landscape as in the reference image with the same composition, the same apple trees, hills and flowers, at night: a bright indigo blue sky full of small stars, a small golden crescent moon low in the center just above the hills, soft moonlight on the green apple trees, many warm yellow fireflies over the flowers. Smooth stylized 3D animated movie background, rich colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 71,
+  "SEED": 95,
   "WIDTH": 1024,
   "HEIGHT": 1152,
-  "PREFIX": "f-garden-night",
+  "PREFIX": "j-night",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-04T00:41:28.693Z"
+  "created": "2026-12-04T01:13:38.562Z"
 }
