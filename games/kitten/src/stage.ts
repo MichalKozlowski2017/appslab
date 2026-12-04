@@ -70,9 +70,9 @@ export class Stage {
     const quality = new Quality(this.renderer.getPixelRatio());
     this.renderer.setAnimationLoop((now: number) => {
       const dt = Math.max(0, now - last) / 1000;
-      this.loop.tick(dt);
-      // Pictures taken by a test stay sharp, however slow its computer is.
+      // Pictures taken by a test stay sharp, however slow its computer is. Before the frame: a new size empties the canvas.
       if (!navigator.webdriver && this.hook.ready && quality.frame(dt)) this.renderer.setPixelRatio(quality.ratio);
+      this.loop.tick(dt);
       last = now;
       this.hook.frames++;
     });

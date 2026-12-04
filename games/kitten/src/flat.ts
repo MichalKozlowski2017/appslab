@@ -179,6 +179,7 @@ export class Flat {
     const before = this.props.get(placed.id)?.model;
     if (before) {
       model.visible = before.visible;
+      if (this.pinned?.parent === before) model.add(this.pinned);
       discard(before);
     }
     if (file === 'garland') this.garland = new Garland(model);
@@ -237,7 +238,7 @@ export class Flat {
     magnet.position.set(0, 0.15, 0.004);
     this.pinned = new Group();
     this.pinned.add(card, picture, magnet);
-    this.pinned.position.set(0.1, 0.8, 0.3);
+    this.pinned.position.set(0.1, 0.8, 0.312);
     this.pinned.rotation.z = -0.1;
     this.get('fridge').add(this.pinned);
   }

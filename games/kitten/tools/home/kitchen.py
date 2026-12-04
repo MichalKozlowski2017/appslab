@@ -20,26 +20,26 @@ def knob(prop, x, y, z, color=HONEY, r=0.026):
     prop.add(egg(r, r * 0.8, r, 10, 6).turn(x=90).move(x, y, z + r * 0.6), color, gloss=True)
 
 
-def counter():
-    p = Prop("counter")
+def counter(name="counter", base=MINT_DEEP, body_color=(MINT, "#b8e6d7"), fronts="#c9eee2", top=None, cloth_color=CORAL_LIGHT):
+    p = Prop(name)
     w, d, h = 1.7, 0.6, 0.8
-    p.add(box(w - 0.14, 0.1, d - 0.16, 0.02, 1).move(0, 0, -0.03), MINT_DEEP)
+    p.add(box(w - 0.14, 0.1, d - 0.16, 0.02, 1).move(0, 0, -0.03), base)
     # No top: the basin hangs inside.
     body = sweep(rect(w - 0.06, d - 0.08, 0.05, 3, 3), curve([(0.2, 0.06), (0, 0.06, 0.03), (0, 0.3), (0, 0.55), (0, h - 0.06)], 2))
     ring_size = len(rect(1, 1, 0.1, 3, 3)(0, 0))
     body.f = body.f[:-ring_size]
-    p.add(body.move(0, 0, -0.02), (MINT, "#b8e6d7"))
+    p.add(body.move(0, 0, -0.02), body_color)
     front = d / 2 - 0.062
     # Two drawers on the left, doors under the sink.
     for i, y in enumerate((0.1, 0.305, 0.51)):
-        p.add(door(0.5, 0.185, 0.04, 0.05, 0.035, 0.01, 2).move(-0.54, y, front), "#c9eee2")
+        p.add(door(0.5, 0.185, 0.04, 0.05, 0.035, 0.01, 2).move(-0.54, y, front), fronts)
         knob(p, -0.54, y + 0.092, front + 0.03)
     for x, k in ((0.0, 0.17), (0.53, 0.36)):
-        p.add(door(0.5, 0.595, 0.04, 0.06, 0.06, 0.014, 2).move(x, 0.1, front), "#c9eee2")
+        p.add(door(0.5, 0.595, 0.04, 0.06, 0.06, 0.014, 2).move(x, 0.1, front), fronts)
         knob(p, k, 0.52, front + 0.035)
     # A striped towel hangs over the middle door.
     cloth = slab(0.2, 0.02, 0.34, 0.02, 0.008, 2, 1, flat=3, bottom=False).turn(x=90).move(-0.05, 0.43, front + 0.047).warp(lambda x, y, z: (x * (1 + 0.1 * (0.6 - y)), y, z + 0.006 * np.cos(x * 70) * (0.62 - y) * 3))
-    p.add(cloth, CORAL_LIGHT)
+    p.add(cloth, cloth_color)
     for y in (0.3, 0.34):
         p.add(stick(badge(rect(0.21, 0.022, 0.004, 1)(0, 0), 0.004, 0.002).move(-0.05, y), cloth), MILK)
     p.add(stick(badge(heart(0.07), 0.005).move(-0.05, 0.42), cloth), CORAL_DEEP)
@@ -51,7 +51,7 @@ def counter():
     rings = [at_y(outer(i, 0), y) for i, y in prof]
     rings.append(at_y((outer(0.05, 0) + hole + (hx, hz)) / 2, h))
     rings.append(at_y(hole, h, hx, hz))
-    p.add(loft(rings), lambda v: rgb("#f7dcb4") * (1 - 0.1 * (np.sin(v[:, 0] * 9) > 0.2))[:, None])
+    p.add(loft(rings), top or (lambda v: rgb("#f7dcb4") * (1 - 0.1 * (np.sin(v[:, 0] * 9) > 0.2))[:, None]))
     basin = curve([(-0.02, h - 0.01), (-0.02, h + 0.012, 0.011), (0.018, h + 0.012, 0.011), (0.035, h - 0.17, 0.06), (0.13, h - 0.175)], 3)
     s = sweep(rect(0.6, 0.36, 0.11, 4), basin)
     s.f = s.f[:-40] + s.f[-20:]

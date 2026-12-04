@@ -24,8 +24,10 @@ export const FURNITURE = {
   garland: { slot: 'garland', price: 24 },
   feeder: { slot: 'feeder', price: 30 },
   hammock: { slot: 'hammock', price: 24 },
+  'fridge-strawberry': { slot: 'fridge', price: 65 },
   'sofa-rainbow': { slot: 'sofa', price: 70 },
   'bathtub-shell': { slot: 'bathtub', price: 80 },
+  'counter-cake': { slot: 'counter', price: 85 },
   'bed-royal': { slot: 'bed', price: 90 },
   'cat-tree-blossom': { slot: 'cat-tree', price: 120 },
 } as const satisfies Record<string, { slot: PropId; price: number }>;

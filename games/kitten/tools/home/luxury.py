@@ -6,6 +6,7 @@ import numpy as np
 from bathroom import bathtub
 from bedroom import bedding
 from kit import *  # noqa: F403
+from kitchen import counter
 from living import platform, rope_post, toss_pillow
 
 RAINBOW = ("#ff9a8b", "#ffc27a", "#ffe08a", "#a9dfc0", "#a9cdf0", "#c9b6ec")
@@ -121,4 +122,63 @@ def bathtub_shell():
     return p
 
 
-PROPS = {"sofa-rainbow": sofa_rainbow, "bed-royal": bed_royal, "cat-tree-blossom": cat_tree_blossom, "bathtub-shell": bathtub_shell}
+def fridge_strawberry():
+    """A big strawberry. Flat on top, the kitten sleeps there."""
+    p = Prop("fridge-strawberry")
+    red, deep, leaf, leaf_light = "#ff6f78", "#e8505f", "#79bd6c", "#a3d98f"
+    for x in (-0.25, 0.25):
+        for z in (-0.18, 0.12):
+            p.add(egg(0.07, 0.06, 0.07, 12, 8).move(x, 0.05, z), leaf, True)
+    taper = lambda x, y, z: (x * np.interp(y, [0.08, 0.5, 1.1, 1.8], [0.86, 0.96, 1.0, 0.98]), y, z)
+    p.add(slab(0.8, 0.46, 1.74, 0.22, 0.05, 6, 3, flat=4).turn(x=90).move(0, 0.93, -0.3).warp(taper), (deep, red))
+    shell = lambda h, y: slab(0.78, 0.13, h, 0.2, 0.055, 6, 3, dome=0.02, flat=4).turn(x=90).move(0, y + h / 2, 0.145).warp(taper)
+    doors = [p.add(shell(1.13, 0.085), (red, "#ff828a"), True), p.add(shell(0.56, 1.23), ("#ff828a", "#ff959b"), True)]
+    seed = [(0, 0.5), (0.3, 0.05), (0.26, -0.3), (0, -0.45), (-0.26, -0.3), (-0.3, 0.05)]
+    for row, y in enumerate((0.2, 0.36, 0.52, 0.68, 0.84, 1.0, 1.32, 1.46)):
+        for k in range(-2, 3):
+            x = k * 0.165 + (0.0825 if row % 2 else 0)
+            # Room for the flower and the handles.
+            if abs(x) > 0.31 or (y > 0.8 and x < -0.2) or (y > 1.2 and x > 0.05):
+                continue
+            p.add(stick(badge(smooth([(a * 0.062, b * 0.062) for a, b in seed], 1), 0.008, 0.005).move(x, y), doors, -0.001), "#ffe7a3", True, ao=0.2)
+    for y0, y1 in ((0.85, 1.12), (1.3, 1.46)):
+        p.add(tube([(-0.29, y0, 0.31), (-0.29, y1, 0.31)], 0.023, 10), leaf, True)
+        for y in (y0 + 0.03, y1 - 0.03):
+            p.add(tube([(-0.29, y, 0.25), (-0.29, y, 0.31)], 0.016, 8, False), leaf, True)
+    # Leaves hang over the edge, the cap is thin enough to lie on.
+    p.add(slab(0.83, 0.035, 0.62, 0.2, 0.016, 6, 2, flat=2).move(0, 1.778, -0.005), leaf_light)
+    tip = smooth([(-0.1, 0), (0.1, 0), (0.115, -0.09), (0.06, -0.2), (0, -0.28), (-0.06, -0.2), (-0.115, -0.09)], 1)
+    for k, x in enumerate((-0.27, -0.14, 0.0, 0.14, 0.27)):
+        long = 0.74 if k % 2 else 1.0
+        p.add(badge(tip * (0.9, long), 0.024, 0.012, dome=0.014, back=True).turn(x=-7, y=70 * x).move(x, 1.8, 0.292 - 0.35 * x * x), (leaf, leaf_light)[k % 2], ao=0.5)
+    for z in (0.12, -0.08):
+        for side in (-1, 1):
+            p.add(badge(tip * (0.9, 0.8 if z < 0 else 0.6), 0.024, 0.012, dome=0.014, back=True).turn(x=-7).turn(y=side * 90).move(side * 0.4, 1.8, z), leaf, ao=0.5)
+    for k in range(5):
+        p.add(stick(dome(0.07, 0.085, 0.02, 12, 2).move(0, 0.052).turn(z=k * 72).move(0.19, 1.4), doors), "#fffaf4")
+    p.add(stick(dome(0.055, 0.055, 0.03, 12, 2).move(0.19, 1.4), doors, 0.008), HONEY, True)
+    return p
+
+
+def counter_cake():
+    """The worktop is a cake: icing runs over the edge, with sprinkles."""
+    p = counter("counter-cake", "#d9a06b", ("#f3c793", "#fbdcae"), "#ffeccb", "#ffdbe7", "#fff6ea")
+    icing, light = "#ff9fc0", "#ffc4d8"
+    w, d, h = 1.7, 0.6, 0.8
+    p.add(panel(w - 0.04, 0.085, 0.03, 0.04, 0.014, flat=6).move(0, h - 0.088, d / 2 - 0.004), (icing, light), True, ao=0.3)
+    for k in range(13):
+        low = (0.085, 0.035, 0.11, 0.05, 0.075, 0.025)[k % 6]
+        p.add(egg(0.05, 0.055 + low / 2, 0.024, 12, 10).move(w / 2 - 0.09 - k * (w - 0.18) / 12, h - 0.06 - low / 2, d / 2 + 0.004), icing, True, crease=180, ao=0.3)
+    # Sprinkles on the icing, whipped cream at both ends.
+    tones = ("#ffe08a", "#a9dfc0", "#a9cdf0", "#fffdf8", "#c9b6ec")
+    for k in range(26):
+        x, y = -w / 2 + 0.07 + k * 0.0625, h - 0.026 - 0.034 * (k % 3) / 2
+        p.add(egg(0.017, 0.006, 0.006, 8, 5).turn(z=k * 67).move(x, y, d / 2 + 0.03), tones[k % 5], True, ao=0)
+    for x in (-0.77, 0.79):
+        for r, y in ((0.062, 0.0), (0.046, 0.045), (0.028, 0.082)):
+            p.add(egg(r, r * 0.6, r, 14, 9).move(x, h + 0.02 + y, -0.22), ("#f7e9ee", "#ffffff"), crease=180, ao=0.3)
+        p.add(egg(0.03, 0.03, 0.03, 14, 10).move(x, h + 0.135, -0.22), "#f0506a", True, ao=0.2)
+    return p
+
+
+PROPS = {"fridge-strawberry": fridge_strawberry, "counter-cake": counter_cake, "sofa-rainbow": sofa_rainbow, "bed-royal": bed_royal, "cat-tree-blossom": cat_tree_blossom, "bathtub-shell": bathtub_shell}

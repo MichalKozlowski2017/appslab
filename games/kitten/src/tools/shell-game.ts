@@ -1,3 +1,4 @@
+import { haptics } from '@appslab/core';
 import { Group, Plane, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
@@ -53,10 +54,12 @@ export class ShellGame implements Tool {
     const { voice, kitten, hearts } = this.world;
     if (cups.pick(cup)) {
       voice.jingle();
+      haptics.success();
       hearts.spawn(kitten.headPoint());
       kitten.bounce(1);
     } else {
       voice.thud();
+      haptics.hit();
       kitten.boop();
     }
   }

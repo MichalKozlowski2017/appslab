@@ -19,6 +19,12 @@ describe('quality', () => {
     expect(play(new Quality(2), 60, (ratio) => (ratio > 1.5 ? ratio / 80 : 1 / 60))).toBe(1.5);
   });
 
+  it('forgives a hitch', () => {
+    const quality = new Quality(2);
+    for (let i = 0; i < 3; i++) quality.frame(0.2);
+    expect(play(quality, 60, () => 1 / 60)).toBe(2);
+  });
+
   it('never goes below the least', () => {
     expect(play(new Quality(2), 120, (ratio) => ratio / 20)).toBe(1.25);
   });

@@ -46,15 +46,17 @@ describe('kitten at home', () => {
         run(5);
         Object.assign(kitten.pos, { x: roomX(room) + (seed - 2.5) * 0.5, z: 0.1 });
         kitten.goUse(id, 2);
+        const worst = { deep: 0, id: '' };
         for (let i = 0; i < 60 * 12; i++) {
           kitten.update(1 / 60, nothing);
           if (kitten.pos.y > 0.01) continue;
           for (const p of solid) {
             // The middle of its body never gets more than a little into the box around a thing.
             const deep = Math.min(p.w - Math.abs(kitten.pos.x - p.x), p.d - Math.abs(kitten.pos.z - p.z));
-            expect(deep, `${id}: ${p.id}`).toBeLessThan(0.08);
+            if (deep > worst.deep) Object.assign(worst, { deep, id: p.id });
           }
         }
+        expect(worst.deep, `${id}: ${worst.id}`).toBeLessThan(0.08);
       }
     }
   });

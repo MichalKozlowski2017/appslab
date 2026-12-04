@@ -1,3 +1,4 @@
+import { haptics } from '@appslab/core';
 import { Group, Object3D, Plane, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
@@ -79,6 +80,7 @@ export class Fishing implements Tool {
     if (kind === 'cucumber') {
       this.stunned = 0.7;
       kitten.boop();
+      haptics.hit();
       kitten.bounce(-1.4);
       voice.meow();
       puffs.spawn(spot, { color: '#8fcf7a', count: 14, size: 0.02, lasts: 0.6, speed: 0.9, up: 0.9 });
@@ -88,8 +90,12 @@ export class Fishing implements Tool {
     kitten.bounce(0.7);
     if (kind === 'gold') {
       voice.jingle();
+      haptics.success();
       hearts.spawn(kitten.headPoint());
-    } else voice.pop();
+    } else {
+      voice.pop();
+      haptics.tap();
+    }
     puffs.spawn(spot, { color: kind === 'gold' ? '#ffd45e' : '#bfe8f7', count: kind === 'gold' ? 18 : 9, size: 0.017, lasts: 0.6, speed: 0.8, up: 0.9 });
   }
 

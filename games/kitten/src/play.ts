@@ -23,7 +23,7 @@ import { hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
 import { age, cuddle, EFFORT, exercise, type Food, giveTreat, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
-import { type GameId, reward } from './sim/arcade.ts';
+import { type GameId, GAMES, reward } from './sim/arcade.ts';
 import { chore, pick, type PlantId, PLANTS, ripe, sow, wait, water } from './sim/garden.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
 import { award, count, STICKERS } from './sim/stickers.ts';
@@ -403,6 +403,8 @@ export class Play {
     this.pounces = 0;
     if (this.care.away && id !== 'scoop' && id !== 'lamp' && id !== 'garden') return this.tellMood();
     if (mind.mood === 'sick' && PLAY.has(id)) return this.tellMood();
+    // With a gift in its mouth it waits for an answer.
+    if (GAMES[id as GameId] && mind.gift && mind.mouth === mind.gift) return this.hud.remind();
     switch (id) {
       case 'feed': return this.menus.food();
       case 'treat': return this.treat();
@@ -430,14 +432,19 @@ export class Play {
     this.butterfly.leave();
     if (this.carrying) this.putDown(false);
     const { hud, mind } = this;
-    this.tool?.stop();
-    if (this.tool) this.save();
+    const last = this.tool;
+    last?.stop();
+    if (last) this.save();
     this.tool = tool;
     this.touch = this.finger = this.wiping = mind.attend = null;
     hud.setTask(tool?.hint ?? null);
     hud.carry(tool?.icon ?? null);
     hud.setCamera(tool?.snap !== undefined);
+    // However it ended.
+    if (last instanceof Fishing) this.scored('fish', last.rain.score, last.done);
+    if (last instanceof ShellGame) this.scored('cups', last.cups.score, last.cups.over);
     if (!tool) return;
+    hud.hush();
     this.voice.pop();
     // The bowl can wait.
     mind.food = 0;
@@ -763,7 +770,7 @@ export class Play {
     if (prop === 'bathtub') return this.use('wash');
     if (prop === 'watering-can' || POTS.includes(prop as (typeof POTS)[number])) return this.use('garden');
     const station = this.stationAt(prop);
-    if (station && !mind.busy && mind.mood !== 'offended') {
+    if (station && !mind.closed.has(station) && !mind.busy && mind.mood !== 'offended') {
       this.voice.pop();
       this.sent = station;
       if (mind.station === station) this.grant(station as WishId);
@@ -919,7 +926,7 @@ export class Play {
         this.tell(pl.pranks[event]);
         return haptics.hit();
       case 'use':
-        if (mind.wrecking) this.tell(pl.wrecking);
+        if (mind.wrecking && this.sent !== mind.station) this.tell(mind.station === 'counter' ? pl.onCounter : pl.wrecking);
         if (this.sent && mind.station === this.sent) this.grant(this.sent as WishId);
         this.sent = null;
         return;
@@ -1084,24 +1091,24 @@ export class Play {
     if (!tool.point) hud.hold(tool.icon ?? null, this.finger && this.css(this.finger), tool.progress ?? 0);
     if (!tool.done) return;
     this.begin(null);
-    if (tool instanceof Fishing) return this.scored('fish', tool.rain.score);
-    if (tool instanceof ShellGame) return this.scored('cups', tool.cups.score);
     if (!(tool instanceof Bathing || tool instanceof Brushing)) return;
     this.cheer();
     count(this.world.life, tool instanceof Bathing ? 'bath' : 'brush');
     if (tool instanceof Brushing) this.grant('brush');
   }
 
-  /** A game with a result is over. */
-  private scored(game: GameId, score: number): void {
+  /** A game with a result has ended, by itself or because the player has had enough. */
+  private scored(game: GameId, score: number, played: boolean): void {
+    if (!score && !played) return;
     const { life } = this.world;
-    const { buttons, best, record } = reward(life, game, score, Date.now());
+    const { buttons, best, record } = reward(life, game, score);
     const [title, text] = pl.scored(score, best, record);
     if (game === 'fish') count(life, 'fish', score);
-    exercise(life, 0.5);
-    this.cheer();
+    exercise(life, Math.min(0.5, (score / GAMES[game]) * 0.17));
+    if (!this.care.away) this.cheer();
+    if (record) haptics.success();
     this.hud.say(title, buttons ? `${text} ${pl.dreamPay(buttons)}`.trim() : text, 6, ICONS[game]);
-    this.grant(game);
+    if (score) this.grant(game);
     this.save();
   }
 

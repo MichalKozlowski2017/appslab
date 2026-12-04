@@ -46,7 +46,7 @@ export class HideAndSeek {
 
   start(): void {
     const { stage, flat, hud, mind } = this.world;
-    this.spot = this.last = stage.rng.pick(HIDEOUTS.filter((h) => h !== this.last && flat.get(h.prop).visible));
+    this.spot = this.last = stage.rng.pick(HIDEOUTS.filter((h) => h !== this.last && flat.get(h.prop).visible && !(h.prop === 'wardrobe' && mind.closed.has('wardrobe'))));
     this.dark = DARK_SECONDS;
     this.hintIn = HINT_EVERY;
     this.looked = 0;

@@ -10,6 +10,7 @@ export class Quality {
   private time = 0;
   private frames = 0;
   private before = 0;
+  private late = 0;
   private settled = false;
 
   constructor(ratio: number) {
@@ -31,7 +32,9 @@ export class Quality {
       return true;
     }
     this.before = 0;
-    if (mean < SLOW || this.ratio - STEP < LEAST) return false;
+    // Once may be a room that has just loaded.
+    this.late = mean < SLOW ? 0 : this.late + 1;
+    if (this.late < 2 || this.ratio - STEP < LEAST) return false;
     this.before = mean;
     this.ratio -= STEP;
     return true;

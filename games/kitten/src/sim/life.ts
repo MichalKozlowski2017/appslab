@@ -115,7 +115,7 @@ export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
     bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
-    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, day: '', paid: 0 }, stickers: [], garden: newGarden(),
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
 
@@ -426,7 +426,7 @@ export function payday(life: Life, now: number = Date.now()): number {
   if (life.paid > key(now + 7 * DAY)) life.paid = day;
   if (day <= life.paid) return 0;
   life.paid = day;
-  life.found = 0;
+  life.found = life.arcade.paid = 0;
   const pay = 3 + Math.round((life.good / 24) * 7);
   life.buttons += pay;
   return pay;
