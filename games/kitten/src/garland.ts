@@ -1,5 +1,5 @@
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, type Mesh, MeshBasicMaterial, type Object3D, Points, PointsMaterial } from 'three';
-import { ROOMS, roomX } from './sim/home.ts';
+import { ROOMS, type RoomId, roomX } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
 /** Like in the model, see tools/home/extra.py. */
@@ -42,18 +42,21 @@ class Twinkle {
   }
 }
 
+/** On the balcony it hangs from the bar of the awning. */
+const hang = (room: RoomId) => (room === 'balcony' ? { y: -0.2, z: 0.6 } : { y: 0, z: 0 });
+
 /** A string of lights: one is bought, all rooms have it. */
 export function garland(model: Object3D): Twinkle {
   const copies = ROOMS.filter((room) => room !== 'living').map((room) => {
     const copy = model.clone();
-    copy.position.set(roomX(room), 0, 0);
+    copy.position.set(roomX(room), hang(room).y, hang(room).z);
     return copy;
   });
   const at: number[] = [];
   for (const room of ROOMS) {
     for (let i = 0; i < SPANS * BULBS.length; i++) {
       const across = (SPAN * (i + 0.5)) / BULBS.length;
-      at.push(roomX(room) + across - (SPANS * SPAN) / 2, 0.27 - 0.26 * Math.abs(Math.sin((across / SPAN) * Math.PI)) ** 0.75, 0.08);
+      at.push(roomX(room) + across - (SPANS * SPAN) / 2, hang(room).y + 0.27 - 0.26 * Math.abs(Math.sin((across / SPAN) * Math.PI)) ** 0.75, hang(room).z + 0.08);
     }
   }
   const lights = new Twinkle(model, at, BULBS);
