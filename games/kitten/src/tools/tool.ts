@@ -48,6 +48,8 @@ export interface Tool {
   snap?(): void;
   /** Where the kitten waits meanwhile, relative to the room. */
   seat?: { x: number; z: number };
+  /** What the kitten looks at. */
+  gaze?: Vector3;
   /** Returns what the kitten hunts, if anything. */
   update(dt: number): ToySense | null;
   stop(): void;

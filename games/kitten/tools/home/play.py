@@ -68,6 +68,21 @@ def cucumber():
     return p
 
 
+def cup(tone, dark, name="cup"):
+    """Stands upside down, with ears."""
+    p = Prop(name)
+    b = p.add(lathe([(0.0, 0.0), (0.142, 0.0), (0.156, 0.004, 0.006), (0.156, 0.034, 0.012), (0.143, 0.042, 0.006), (0.118, 0.235, 0.04), (0, 0.245)], 32, 3), tone, True, ao=0.5)
+    face = Prop("face")
+    cat_face(face, 0, 0.13, 0, 0.2, sleepy=True)
+    for q in face.parts:
+        p.add(stick(q["s"], b), q["c"][0], ao=0)
+    for s in (-1, 1):
+        p.add(egg(0.045, 0.05, 0.024, 12, 8, 0.3).turn(z=-s * 14).move(s * 0.075, 0.245, 0), tone, True, ao=0.2)
+        p.add(egg(0.026, 0.03, 0.01, 10, 7, 0.3).turn(z=-s * 14).move(s * 0.075, 0.242, 0.02), dark, True, ao=0)
+    p.add(lathe([(0.157, 0.006), (0.161, 0.01), (0.161, 0.028), (0.157, 0.032)], 32, 1), dark, True, ao=0)
+    return p
+
+
 def treats():
     p = Prop("treats")
     b = p.add(lathe([(0, 0), (0.1, 0, 0.03), (0.105, 0.13, 0.045), (0.075, 0.165), (0.0, 0.165)], 20, 2), ("#ffe7c2", "#fff3dd"), True)
@@ -405,7 +420,7 @@ def icon_garland():
 PROPS = {
     "icon-camera": icon_camera, "icon-garland": icon_garland,
     "icon-note": icon_note, "icon-bell": icon_bell,
-    "can": can, "fish": fish, "goldfish": goldfish, "cucumber": cucumber, "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
+    "can": can, "fish": fish, "goldfish": goldfish, "cucumber": cucumber, "cup": lambda: cup(CORAL_LIGHT, CORAL), "cup-mint": lambda: cup("#a9dccb", TEAL, "cup-mint"), "cup-honey": lambda: cup("#ffdf8f", HONEY, "cup-honey"), "treats": treats, "laser": laser, "ball": toy_ball, "mouse": mouse, "hoop": hoop, "button-coin": button,
     "poop": poop, "kibble-box": kibble_box, "icon-heart": icon_heart, "icon-paw": icon_paw, "icon-star": icon_star, "icon-gift": icon_gift, "icon-moon": icon_moon,
     "icon-collar": icon_collar, "icon-wallpaper": icon_wallpaper, "icon-trophy": icon_trophy, "icon-shower": icon_shower, "icon-lamp": icon_lamp, "icon-bowl": icon_bowl, "icon-spin": icon_spin, "icon-wand": icon_wand, "icon-bag": icon_bag, "icon-basket": icon_basket,
 }

@@ -17,7 +17,6 @@ export class Fishing implements Tool {
   readonly seat = { x: 0, z: 0.12 };
   readonly shot: Shot;
   readonly rain: FishRain;
-  /** What it looks at. */
   readonly gaze = new Vector3();
   private readonly world: World;
   private readonly group = new Group();

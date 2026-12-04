@@ -1,6 +1,4 @@
 import type { Rng } from '@appslab/core';
-import { count } from './stickers.ts';
-import type { Life } from './life.ts';
 
 export type Falling = 'fish' | 'gold' | 'cucumber';
 export interface Drop { id: number; kind: Falling; x: number; y: number; speed: number }
@@ -11,9 +9,6 @@ const TOP = 2.15;
 /** Where the mouth can reach. */
 const REACH = { x: 0.27, low: 0.22, high: 0.66 };
 export const POINTS: Record<Falling, number> = { fish: 1, gold: 5, cucumber: -3 };
-/** Points that make one button, and the most buttons in a day. */
-const PER_BUTTON = 12;
-export const MOST_BUTTONS = 5;
 
 /** Fish fall from the ceiling, and now and then a cucumber, which every cat fears. Positions are relative to the room. */
 export class FishRain {
@@ -67,18 +62,4 @@ export class FishRain {
     const x = Math.min(WIDTH, Math.max(-WIDTH, last + rng.range(-0.85, 0.85)));
     this.drops.push({ id: n, kind, x, y: TOP, speed: speed * rng.range(0.9, 1.1) });
   }
-}
-
-/** Pays for a round and keeps the record. */
-export function reward(life: Life, score: number, now: number): { buttons: number; record: boolean } {
-  const today = new Date(now).toDateString();
-  const { rain } = life;
-  if (rain.day !== today) Object.assign(rain, { day: today, paid: 0 });
-  const buttons = Math.min(MOST_BUTTONS - rain.paid, Math.floor(score / PER_BUTTON));
-  rain.paid += buttons;
-  life.buttons += buttons;
-  const record = score > rain.best;
-  rain.best = Math.max(rain.best, score);
-  count(life, 'fish', score);
-  return { buttons, record };
 }
