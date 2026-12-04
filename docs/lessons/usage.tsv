@@ -452,3 +452,24 @@ date	kind	id	game	who	note
 2026-12-04	used	code-08	letters	code-reviewer	
 2026-12-04	used	code-13	letters	code-reviewer	
 2026-12-04	repeat	code-08	letters	main	Przerwany dotyk (pointercancel) zamieniany na zwykłe pointerup liczył się jako stuknięcie: gest wstecz na Androidzie zamykał kartę i stukał w tło. Złapane w recenzji; kit2d wysyła teraz pointerupoutside, treść lekcji code-08 do poprawienia.
+2026-12-04	repeat	code-49	kitten	main	Pytanie o zgodę na powiadomienia zapisywało odpowiedź „nie” w chwili pokazania, więc karta zdjęta przez kod gubiła je na zawsze
+2026-12-04	used	code-49	kitten	code-reviewer	
+2026-12-04	used	code-40	kitten	code-reviewer	
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	used	code-12	kitten	code-reviewer	
+2026-12-04	used	owner-25	kitten	code-reviewer	
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	used	code-48	kitten	code-reviewer	
+2026-12-04	used	code-51	kitten	code-reviewer	
+2026-12-04	used	code-52	kitten	code-reviewer	
+2026-12-04	used	code-53	kitten	code-reviewer	
+2026-12-04	used	playtest-26	kitten	playtester	
+2026-12-04	used	playtest-27	kitten	playtester	
+2026-12-04	used	playtest-19	kitten	playtester	
+2026-12-04	repeat	code-51	kitten	main	Koło do biegania przenosiło kotka z innego pokoju i ściągało go z hamaka, bo nadpisywało pozycję, zanim doszedł
+2026-12-04	repeat	code-53	kitten	main	Czynności sprzątania brzęczały na Androidzie: haptyka co 50 ms w nowym pliku zamiast wspólnej stałej
+2026-12-04	used	code-45	kitten	code-reviewer	
+2026-12-04	used	code-49	kitten	code-reviewer	
+2026-12-04	used	code-51	kitten	code-reviewer	
+2026-12-04	repeat	code-51	kitten	code-reviewer	Płotki: kotek z zabawką w pysku nie nadążał za trasą, a po ostatnim strąceniu przeskakiwał o 1,1 m. Test sprawdzał jeden skok z podłogi. Poprawione, zanim trafiło do właściciela
+2026-12-04	repeat	code-45	letters	code-reviewer	round.test.ts:594 bez jawnego limitu czasu: 5,4 s w pełnym pnpm check przy obciążonym komputerze
