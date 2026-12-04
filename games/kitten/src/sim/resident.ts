@@ -44,6 +44,8 @@ export class Resident extends Mind {
   attend: Spot | null = null;
   /** It runs to that place and keeps its face to the player. */
   dashing = false;
+  /** It runs this fast, in metres per second, to the left when below 0, and gets no further than `attend`. Null: it walks by itself. */
+  jog: number | null = null;
   private trip: Trip | null = null;
   private asked = 0;
   private askAgain = 0;
@@ -123,6 +125,25 @@ export class Resident extends Mind {
     this.begin('use', null);
   }
 
+  /** Forgets what it has been up to: there is something better to do. */
+  quit(): void {
+    const { errand } = this;
+    // Today's gift waits for an answer. Anything else it only shows around.
+    if (errand?.kind === 'offer' && this.mouth !== this.gift) this.drop();
+    if (errand?.kind === 'fetch' || errand?.kind === 'flee' || (errand?.kind === 'push' && this.ground === 0)) this.drop();
+  }
+
+  /** Stays out of the way while the player is busy on the floor. On the furniture it already is. */
+  stepAside(spot: Spot): void {
+    const close = this.shun.some((p) => Math.hypot(this.pos.x - p.x, this.pos.z - p.z) < p.r + 0.35);
+    if (this.asleep && (this.ground > 0 || !close)) return;
+    this.quit();
+    // On the furniture it may stay.
+    if (this.ground === 0 && this.trip?.station.why !== 'toilet') this.leave();
+    this.goal = null;
+    this.attend = spot;
+  }
+
   /** Up to something on the furniture, right now. */
   get wrecking(): boolean {
     return this.ready && this.errand?.kind === 'use' && this.trip!.station.why === 'naughty';
@@ -185,6 +206,13 @@ export class Resident extends Mind {
     this.trick = trick;
     this.enter('trick');
     return true;
+  }
+
+  /** On the run, over a hurdle. */
+  vault(ahead: number, height: number, seconds: number): void {
+    this.pounce = false;
+    this.takeOff(this.pos.x + ahead, this.pos.z, 0, height, seconds);
+    this.enter('leap');
   }
 
   /** Cat mint: it loses its head for a moment. */
@@ -300,6 +328,7 @@ export class Resident extends Mind {
 
   protected override relax(dt: number): void {
     if (this.attend && this.dashing) return this.dash(dt, this.attend);
+    if (this.attend && this.jog !== null) return this.gallop(dt, this.attend, this.jog);
     if (this.attend) {
       if (!this.moveTo(dt, this.attend, RUN, 0.06)) return this.trot();
       return this.rest(dt, 'sit', 0);
@@ -331,6 +360,16 @@ export class Resident extends Mind {
     this.pos.x += Math.sign(gap) * Math.min(Math.abs(gap), this.speed * dt);
     this.pos.z += (to.z - this.pos.z) * Math.min(1, dt * 6);
     this.turn(dt, clamp(gap * 4, -1, 1), 10);
+    this.trot();
+  }
+
+  /** Seen from the side. */
+  private gallop(dt: number, at: Spot, speed: number): void {
+    this.pos.x = at.x;
+    this.pos.z = at.z;
+    this.turn(dt, Math.sign(speed || 1) * Math.PI * 0.42, 8);
+    if (Math.abs(speed) < 0.08) return this.rest(dt, 'sit', Math.PI * 0.3);
+    this.speed = Math.abs(speed);
     this.trot();
   }
 

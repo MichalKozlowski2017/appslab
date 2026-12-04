@@ -154,6 +154,14 @@ export class Voice {
     this.sound.synth([0, 0.09].map((delay) => ({ wave: 'noise' as const, freq: 1, duration: 0.045, delay, volume: 0.34, filter: 'highpass' as const, filterFreq: 1800 })));
   }
 
+  /** The clippers. */
+  snip(): void {
+    this.sound.synth([
+      { wave: 'noise', freq: 1, duration: 0.03, volume: 0.3, filter: 'highpass', filterFreq: 3200 },
+      { wave: 'triangle', freq: 1900, freqEnd: 1200, duration: 0.05, delay: 0.025, volume: 0.12 },
+    ]);
+  }
+
   thud(): void {
     this.sound.synth([{ wave: 'sine', freq: 170, freqEnd: 70, duration: 0.13, volume: 0.4 }]);
   }

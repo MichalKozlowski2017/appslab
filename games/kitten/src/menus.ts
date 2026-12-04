@@ -1,9 +1,10 @@
 import { haptics } from '@appslab/core';
 import type { Album, Photo } from './album.ts';
+import { allowCalls, callBack, callsBack } from './calls.ts';
 import { NEED_ICONS } from './hud.ts';
 import { pl } from './locales/pl.ts';
 import { type Card, showSheet } from './sheet.ts';
-import { type IllnessId, REMEDIES, type Remedy, sign } from './sim/health.ts';
+import { cureOf, dosesLeft, dueAt, FADING_HOURS, type IllnessId, isGeneral, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { BALLOONS, Balloons } from './tools/balloons.ts';
@@ -15,13 +16,13 @@ import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
 import { count, progress, STAR_COUNT, stars, STICKER_IDS, STICKER_PAY, STICKERS, target } from './sim/stickers.ts';
 import type { Story } from './sim/story.ts';
-import { Treating } from './tools/care-tools.ts';
+import { treatment } from './tools/clinic.ts';
 import type { Tool, World } from './tools/tool.ts';
 
 export const WISH_ICONS: Record<WishId, string> = {
   wand: 'wand', laser: 'laser', ball: 'ball', mouse: 'mouse', hide: 'carton', brush: 'brush', trick: 'paw', treat: 'treats', wet: 'can', photo: 'camera',
   sofa: 'sofa', 'tree-top': 'cat-tree', carton: 'carton', bed: 'bed', 'washer-top': 'washer', fridge: 'fridge', wardrobe: 'wardrobe',
-  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf', 'window-seat': 'shop/window-seat', hammock: 'shop/hammock', bubbles: 'bubble-bottle', fish: 'fish', cups: 'cup',
+  piano: 'shop/piano', aquarium: 'aquarium', tunnel: 'tunnel', 'cat-shelf': 'shop/cat-shelf', 'window-seat': 'shop/window-seat', hammock: 'shop/hammock', bubbles: 'bubble-bottle', fish: 'fish', cups: 'cup', easel: 'easel', hurdles: 'hurdle',
 };
 
 export const INSTRUMENTS = ['magnifier', 'thermometer', 'stethoscope'] as const;
@@ -30,7 +31,13 @@ export type Instrument = (typeof INSTRUMENTS)[number];
 const FOOD_ICONS: Record<Food, string> = { dry: 'kibble-box', wet: 'can', fish: 'fish', treat: 'treats' };
 const REMEDY_ICONS: Record<Remedy, string> = {
   charcoal: 'pill-jar', massage: 'paw', shampoo: 'shampoo', ointment: 'ointment', paste: 'paste', drops: 'drops', warmth: 'blanket',
+  swabs: 'swabs', eyewash: 'eyewash', tweezers: 'tweezers', toothbrush: 'toothbrush', syrup: 'syrup', vitamins: 'vitamins',
 };
+/** When something will be possible, in the words of the player. */
+function hour(time: number): string {
+  const date = new Date(Math.ceil(time / 60_000) * 60_000);
+  return pl.hour(date.toLocaleTimeString(pl.language, { hour: 'numeric', minute: '2-digit' }), date.toDateString() !== new Date().toDateString());
+}
 const PAID = (Object.keys(REMEDIES) as Remedy[]).filter((r) => REMEDIES[r].price > 0);
 /** Furniture to save up for has its own shelf. */
 const DREAM_PRICE = 50;
@@ -42,8 +49,6 @@ const FLOOR_SWATCHES = {
   checks: (color: string) => `conic-gradient(${color} 25%, ${CREAM} 0 50%, ${color} 0 75%, ${CREAM} 0) 0 0 / 30px 30px`,
   tiles: (color: string) => `linear-gradient(90deg, ${CREAM} 2px, transparent 0) 0 0 / 18px 18px, linear-gradient(${CREAM} 2px, ${color} 0) 0 0 / 18px 18px`,
 };
-const EXAM_SECONDS = 1.5;
-const CURE_SECONDS = 2.2;
 
 export interface MenuActions {
   work(tool: Tool): void;
@@ -108,25 +113,44 @@ export class Menus {
   clinic(news = pl.examFirst): void {
     const { life } = this.world;
     const ill = life.ill?.id ?? null;
+    /** The medicine is known once it has helped. */
+    const cure = life.ill && life.ill.dosed > 0 ? cureOf(life.ill) : null;
     if (this.found.of !== ill) this.found = { of: ill, clues: new Map() };
     const { clues } = this.found;
     const instruments = INSTRUMENTS.map((id): Card => ({
       icon: id, title: pl.instruments[id], text: clues.get(id) ?? pl.notChecked, chosen: clues.has(id),
-      pick: () => this.actions.work(new Treating(pl.examine(pl.instruments[id]), id, EXAM_SECONDS, () => this.examined(id))),
+      pick: () => this.actions.work(treatment(this.world, id, id, () => this.examined(id))),
     }));
-    const remedies = (Object.keys(REMEDIES) as Remedy[]).map((id): Card => {
+    // Once it is known what helps, nothing else is in the way.
+    const all = (Object.keys(REMEDIES) as Remedy[]).filter((id) => id !== 'vitamins');
+    const medicine = (id: Remedy): Card => {
       const { price } = REMEDIES[id];
       const left = life.stock[id] ?? 0;
-      return {
-        icon: REMEDY_ICONS[id], title: pl.remedies[id][0], text: pl.remedies[id][1],
+      const due = life.ill && (id === cure || isGeneral(id)) ? dueAt(life.ill, id) : 0;
+      const wait = due > life.at;
+      const useless = life.ill?.wrong?.includes(id);
+      const { doses } = REMEDIES[id];
+      const card: Card = {
+        icon: REMEDY_ICONS[id], title: pl.remedies[id][0], text: useless ? pl.useless : wait ? pl.again(hour(due)) : id === cure ? pl.now : pl.remedies[id][1],
+        chosen: id === cure,
+        ...(life.ill && id === cure ? { stars: [doses - dosesLeft(life.ill, id), doses] } : {}),
         ...(price === 0 ? { badge: pl.free } : left > 0 ? { badge: `×${left}` } : { badge: String(price), coin: true, off: life.buttons < price }),
         pick: () => {
           if (price > 0 && left === 0 && !buy(life, id)) return;
-          this.actions.work(new Treating(pl.apply(pl.remedies[id][0]), REMEDY_ICONS[id], CURE_SECONDS, () => this.cured(id)));
+          this.actions.work(treatment(this.world, id, REMEDY_ICONS[id], () => this.cured(id)));
         },
       };
-    });
-    showSheet(pl.sheets.clinic, [{ label: news, cards: instruments }, ...(clues.size ? [{ label: pl.thenCure, cards: remedies }] : [])]);
+      return wait || useless ? { ...card, off: true } : card;
+    };
+    if (!life.ill) {
+      const hardy = life.hardy ?? 0;
+      const vitamins = medicine('vitamins');
+      return showSheet(pl.sheets.clinic, [{ label: pl.keepWell, cards: hardy > FADING_HOURS ? [{ ...vitamins, text: pl.hardy(Math.ceil(hardy / 24)), off: true }] : [vitamins] }, { label: pl.examAgain, cards: instruments }]);
+    }
+    const general = { label: pl.general, cards: all.filter(isGeneral).map(medicine) };
+    if (!cure) return showSheet(pl.sheets.clinic, [{ label: news, cards: instruments }, ...(clues.size ? [{ label: pl.thenCure, cards: all.filter((id) => !isGeneral(id)).map(medicine) }, general] : [])]);
+    const due = dueAt(life.ill, cure);
+    showSheet(pl.sheets.clinic, [{ label: pl.course(pl.remedies[cure][0], due > life.at ? hour(due) : null), cards: [medicine(cure)] }, general, { label: pl.examAgain, cards: instruments }]);
   }
 
   shop(again = false): void {
@@ -222,6 +246,7 @@ export class Menus {
     });
     const [mood, advice] = pl.moods[mind.mood](name);
     const days = Math.floor(age(life)) + 1;
+    const calling = callsBack(story);
     const { id } = life.wish;
     const wish: Card[] = id ? [{ icon: WISH_ICONS[id], title: pl.wishes[id], text: pl.rooms[wishRoom(id)], badge: `+${WISH_PAY}`, coin: true, pick: () => this.actions.go(wishRoom(id)) }] : [];
     showSheet(name, [...(id ? [{ label: pl.dreams(name), cards: wish }] : []), {
@@ -246,8 +271,42 @@ export class Menus {
       ],
     }, {
       label: pl.settings,
-      cards: [toggle('music', 'note'), toggle('sounds', 'bell')],
+      cards: [toggle('music', 'note'), toggle('sounds', 'bell'), {
+        icon: 'heart', title: pl.calls.title, text: calling ? pl.on : pl.off, chosen: calling,
+        pick: () => {
+          if (!calling) return void this.allowCalls(story).then((allowed) => allowed && this.profile(story, true));
+          story.save.calls = false;
+          callBack(story);
+          save();
+          this.profile(story, true);
+        },
+      }],
     }], again);
+  }
+
+  private async allowCalls(story: Story): Promise<boolean> {
+    const allowed = await allowCalls(story);
+    this.world.save();
+    if (!allowed) this.world.hud.say(...pl.calls.blocked, 6);
+    return allowed;
+  }
+
+  /** It asks whether it may call the player back, until it gets an answer. */
+  askCalls(story: Story): boolean {
+    if (story.save.calls !== null) return false;
+    const { name, hud, save } = this.world;
+    const refuse = () => {
+      story.save.calls = false;
+      save();
+      hud.say(...pl.calls.later, 5);
+    };
+    showSheet(pl.calls.ask(name), [{
+      label: pl.calls.how,
+      cards: [{ icon: 'heart', title: pl.calls.yes, pick: () => void this.allowCalls(story).then((allowed) => allowed && hud.say(...pl.calls.thanks, 5)) }],
+    }, {
+      cards: [{ icon: 'moon', title: pl.calls.no, pick: refuse }],
+    }], false, refuse);
+    return true;
   }
 
   /** Long goals and how far they are. */
@@ -285,10 +344,11 @@ export class Menus {
   private cured(id: Remedy): void {
     const { life, hud, kitten, hearts, voice, name } = this.world;
     const result = medicate(life, id);
-    const [title, text] = pl.treated[result](name);
+    const [title, general] = pl.treated[result](name);
+    const text = result !== 'better' || !life.ill ? general : isGeneral(id) ? pl.soothed[id](hour(dueAt(life.ill, id))) : pl.next(dosesLeft(life.ill, id), hour(dueAt(life.ill, id)));
     hud.say(title, text, 5);
     if (result === 'cured') count(life, 'cure');
-    if (result === 'cured' || result === 'better') {
+    if (result === 'cured' || result === 'better' || result === 'hardy') {
       for (let i = 0; i < (result === 'cured' ? 6 : 2); i++) hearts.spawn(kitten.headPoint());
       voice.meow();
       haptics.success();

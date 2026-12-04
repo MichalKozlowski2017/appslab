@@ -123,7 +123,7 @@ export class Bubbles implements Tool {
 }
 
 /** A thin film: rainbow at the rim, almost nothing in the middle, two highlights. */
-const film = () => paintTexture(128, (ctx) => {
+export const film = () => paintTexture(128, (ctx) => {
   const rim = ctx.createRadialGradient(64, 64, 20, 64, 64, 62);
   for (const [at, color] of [[0, 'rgb(255 255 255 / 0.06)'], [0.6, 'rgb(214 240 255 / 0.2)'], [0.78, 'rgb(255 205 236 / 0.42)'], [0.89, 'rgb(190 226 255 / 0.7)'], [0.96, 'rgb(255 255 255 / 0.95)'], [1, 'rgb(255 255 255 / 0)']] as const) rim.addColorStop(at, color);
   ctx.fillStyle = rim;

@@ -1,6 +1,7 @@
 import type { PlantId } from '../sim/garden.ts';
+import type { CallId } from '../sim/calls.ts';
 import type { CoatId } from '../kitten/coats.ts';
-import type { IllnessId, Remedy } from '../sim/health.ts';
+import type { General, IllnessId, Remedy } from '../sim/health.ts';
 import type { CollarId, FloorId, FurnitureId, HatId, PartyId, RugId, WallId, WingsId } from '../sim/decor.ts';
 import type { PropId, RoomId } from '../sim/home.ts';
 import type { HolidayId } from '../sim/holidays.ts';
@@ -27,7 +28,7 @@ export const pl = {
   language: 'pl',
   tools: {
     wand: 'Wędka', laser: 'Laser', ball: 'Piłka', basket: 'Koszyk', feed: 'Karma', treat: 'Przysmak', tricks: 'Sztuczki',
-    scoop: 'Kuweta', wash: 'Kąpiel', brush: 'Szczotka', heal: 'Zdrowie', mouse: 'Mysz', hide: 'Chowany', lamp: 'Lampa', garden: 'Ogródek', bubbles: 'Bańki', fish: 'Rybki', cups: 'Kubki',
+    scoop: 'Kuweta', wash: 'Kąpiel', brush: 'Szczotka', heal: 'Zdrowie', mouse: 'Mysz', hide: 'Chowany', lamp: 'Lampa', garden: 'Ogródek', bubbles: 'Bańki', fish: 'Rybki', cups: 'Kubki', wheel: 'Bieganie', clipper: 'Pazurki', easel: 'Obrazek', hurdles: 'Płotki',
   } satisfies Record<ToolId, string>,
   rooms: { bath: 'Łazienka', kitchen: 'Kuchnia', living: 'Salon', bedroom: 'Sypialnia', balcony: 'Balkon' } satisfies Record<RoomId, string>,
   needs: { food: 'Jedzenie', litter: 'Kuweta', fun: 'Zabawa', love: 'Czułość' } satisfies Record<Need, string>,
@@ -35,6 +36,10 @@ export const pl = {
   shop: 'Sklep za guziki',
   shopSign: 'Sklep',
   hints: {
+    wheel: 'Przesuwaj palcem i rozkręć koło',
+    hurdles: 'Dotknij, gdy kotek jest przed płotkiem',
+    clipper: 'Dotykaj pazurków, a się skrócą',
+    easel: 'Maluj palcem. Kotek dołoży łapkę',
     wand: 'Machaj piórkami nad kotkiem',
     laser: 'Prowadź kropkę po podłodze',
     bubbles: 'Przytrzymaj palec i puszczaj bańki',
@@ -77,10 +82,21 @@ export const pl = {
     soon: 'Zajrzyj za kilka godzin. Kotek będzie czekał.',
   },
   wishes: {
-    wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma', photo: 'Pamiątkowe zdjęcie', bubbles: 'Bańki na balkonie', fish: 'Deszcz rybek', cups: 'Trzy kubki',
+    wand: 'Polowanie na piórka', laser: 'Gonitwa za laserem', ball: 'Zabawa piłką', mouse: 'Mysz pod kocem', hide: 'Zabawa w chowanego', brush: 'Szczotkowanie', trick: 'Pokaz sztuczek', treat: 'Przysmak', wet: 'Mokra karma', photo: 'Pamiątkowe zdjęcie', bubbles: 'Bańki na balkonie', fish: 'Deszcz rybek', cups: 'Trzy kubki', easel: 'Wspólny obraz', hurdles: 'Bieg przez płotki',
     sofa: 'Odpoczynek na kanapie', 'tree-top': 'Szczyt drapaka', carton: 'Karton', bed: 'Wielkie łóżko', 'washer-top': 'Widok z pralki', fridge: 'Widok z lodówki', wardrobe: 'Szafa',
     piano: 'Koncert na pianinie', aquarium: 'Oglądanie rybek', tunnel: 'Tunel', 'cat-shelf': 'Półka wysoko na ścianie', 'window-seat': 'Siedzisko w oknie', hammock: 'Hamak',
   } satisfies Record<WishId, string>,
+  hurdles: {
+    score: (score: number, down: number, most: number) => `Płotki: ${score} · strącone: ${down} z ${most}`,
+    over: 'Dobry bieg!',
+    messy: ['Na trasie leży bałagan', 'Bieg prowadzi przez całe mieszkanie. Najpierw sprzątanie.'] as Pair,
+  },
+  trimmed: {
+    hint: 'Pazurki gotowe!',
+    done: (days: number): Pair => ['Pazurki przycięte', `Kanapa jest bezpieczna. Odrosną za ${days} dni.`],
+    short: (days: number): Pair => ['Pazurki są jeszcze krótkie', days > 1 ? `Odrosną za ${days} dni` : 'Odrosną jutro'],
+  },
+  painted: ['Wspólne dzieło', 'Obraz stoi na oknie w salonie'] as Pair,
   fishing: (score: number, seconds: number) => `Rybki: ${score} · czas: ${seconds}`,
   cups: { show: 'Zapamiętaj, gdzie jest myszka', mix: 'Patrz uważnie…', pick: 'Pod którym kubkiem jest myszka?', missed: 'Myszka była tutaj! Jeszcze jedna próba' },
   round: (score: number) => `Odgadnięte: ${score}`,
@@ -164,12 +180,34 @@ export const pl = {
   notChecked: 'jeszcze nie sprawdzone',
   examFirst: 'Najpierw zbadaj',
   thenCure: 'Potem wybierz lek',
+  examAgain: 'Możesz też zbadać',
+  hour: (time: string, tomorrow: boolean) => `${tomorrow ? 'jutro ' : ''}o\u00a0${time}`,
+  useless: 'na to nie pomaga',
+  soothed: {
+    warmth: (hour: string) => `Kotek się rozgrzewa. Koc przyda się znów ${hour}.`,
+    syrup: (hour: string) => `Od razu lżej. Następna łyżka ${hour}.`,
+  } satisfies Record<General, (hour: string) => string>,
+  general: 'Pomaga na wszystko',
+  keepWell: 'Witaminy chronią zdrowego kotka przez trzy dni',
+  hardy: (days: number) => `chronią jeszcze ${days === 1 ? '1 dzień' : `${days} dni`}`,
+  again: (hour: string) => `znów ${hour}`,
+  now: 'podaj teraz!',
+  course: (cure: string, hour: string | null) => `${cure} pomaga! ${hour ? `Następna dawka ${hour}` : 'Pora na następną dawkę'}`,
+  next: (left: number, hour: string) => `${left === 1 ? 'Jeszcze jedna dawka' : `Jeszcze ${left} ${left < 5 ? 'dawki' : 'dawek'}, następna`} ${hour}.`,
   free: 'zawsze',
-  examine: (tool: string) => `${tool}: trzymaj na kotku, aż kółko się wypełni`,
-  apply: (remedy: string) => `${remedy}: trzymaj na kotku, aż kółko się wypełni`,
+  /** How each thing from the first-aid kit is used. */
+  gestures: {
+    magnifier: 'Przesuwaj lupę po całym futrze', thermometer: 'Przyłóż termometr i nie ruszaj palcem', stethoscope: 'Znajdź serduszko i posłuchaj',
+    charcoal: 'Podaj do pyszczka trzy tabletki', massage: 'Masuj brzuszek kółkami', shampoo: 'Złap wszystkie pchły', ointment: 'Posmaruj świecące miejsca',
+    paste: 'Przytrzymaj przy pyszczku, kotek zliże', drops: 'Wpuść trzy krople do noska', warmth: 'Głaszcz powoli, aż będzie ciepło',
+    swabs: 'Kręć patyczkiem w każdym uszku', eyewash: 'Przemyj powoli oba oczka', tweezers: 'Złap kolec i wyciągnij go z łapki', toothbrush: 'Szoruj ząbki na boki',
+    syrup: 'Podaj do pyszczka dwie łyżki', vitamins: 'Podaj witaminkę do pyszczka',
+  } satisfies Record<Remedy | keyof Exam, string>,
   remedies: {
     charcoal: ['Węgiel', 'czyści brzuszek'], massage: ['Masaż', 'rozluźnia brzuszek'], shampoo: ['Szampon', 'myje do samej skóry'], ointment: ['Maść', 'goi skórę'],
-    paste: ['Pasta', 'przepycha włosy'], drops: ['Krople', 'odtykają nosek'], warmth: ['Ciepły koc', 'na wszystko, powoli'],
+    paste: ['Pasta', 'przepycha włosy'], drops: ['Krople', 'odtykają nosek'], warmth: ['Ciepły koc', 'działa powoli'],
+    swabs: ['Patyczki', 'czyszczą uszka'], eyewash: ['Płyn do oczu', 'zmywa pieczenie'], tweezers: ['Pęseta', 'wyciąga kolce'], toothbrush: ['Szczoteczka', 'dba o ząbki'],
+    syrup: ['Syrop', 'działa szybko'], vitamins: ['Witaminy', 'chronią przed chorobą'],
   } satisfies Record<Remedy, Pair>,
   clues: {
     poison: { magnifier: 'zielonkawy pyszczek', thermometer: 'lekka gorączka', stethoscope: 'w brzuszku bulgocze' },
@@ -178,11 +216,16 @@ export const pl = {
     ringworm: { magnifier: 'łysy, swędzący placek', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' },
     hairball: { magnifier: 'skołtunione futro', thermometer: 'temperatura w normie', stethoscope: 'kaszel: coś drapie w gardle' },
     cold: { magnifier: 'mokry nosek', thermometer: 'gorączka', stethoscope: 'świszczy w nosku' },
+    ears: { magnifier: 'brązowy nalot w uszkach', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' },
+    eyes: { magnifier: 'czerwone, łzawiące oczka', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' },
+    thorn: { magnifier: 'coś wystaje z łapki!', thermometer: 'temperatura w normie', stethoscope: 'serduszko bije szybciej' },
+    tooth: { magnifier: 'spuchnięty policzek', thermometer: 'lekka gorączka', stethoscope: 'spokojne mruczenie' },
   } satisfies Record<IllnessId, Exam>,
   healthy: { magnifier: 'futro czyste', thermometer: 'temperatura w normie', stethoscope: 'spokojne mruczenie' } satisfies Exam,
   warnings: {
     poison: 'lekko zielony pyszczek: sprawdź, czy karma jest świeża', bellyache: 'pękaty brzuszek: zrób przerwę w jedzeniu', fleas: 'brudne futro: przyda się kąpiel',
     ringworm: 'zaczerwieniona skóra: posprzątaj kuwetę', hairball: 'kołtuny: wyczesz futro', cold: 'wilgotne futro: wytrzyj do sucha',
+    ears: 'brudne uszka: przyda się kąpiel', eyes: 'wilgotne oczka: wytrzyj futro do sucha', thorn: 'coś kłuje w łapkę: wyczesz futro i wybierz żwirek', tooth: 'zaczerwienione dziąsło: mniej przysmaków',
   } satisfies Record<IllnessId, string>,
   treated: {
     cured: (name) => [`${name} już zdrowieje!`, 'Choroba minęła.'],
@@ -190,6 +233,7 @@ export const pl = {
     wrong: () => ['To nie ten lek', 'Kotek się krzywi. Zbadaj jeszcze raz.'],
     'too-soon': () => ['Jeszcze za wcześnie', 'Poprzednia dawka wciąż działa.'],
     healthy: () => ['Kotek jest w formie', 'Żaden lek nie jest potrzebny.'],
+    hardy: () => ['Zdrowie jak u tygrysa!', 'Przez trzy dni nic się nie przyplącze.'],
     none: () => ['Brak leku', 'Kupisz go w sklepie za guziki.'],
   } satisfies Record<Cure, (name: string) => Pair>,
   coat: 'Futro',
@@ -199,6 +243,48 @@ export const pl = {
   weight: 'Waga',
   character: 'Charakter',
   settings: 'Ustawienia',
+  calls: {
+    // The soft hyphen is for narrow phones.
+    title: 'Powiado\u00admienia',
+    channel: 'Wieści od kotka',
+    ask: (name: string) => `Czy ${name} może Cię wołać?`,
+    how: 'Powiadomienie przyjdzie, gdy kotek czegoś potrzebuje. Nigdy w nocy.',
+    yes: 'Tak, chętnie',
+    no: 'Nie teraz',
+    thanks: ['Umowa stoi!', 'Powiadomienia wyłączysz w ustawieniach kotka.'] as Pair,
+    later: ['Dobrze', 'Powiadomienia czekają w ustawieniach kotka.'] as Pair,
+    blocked: ['Telefon nie pozwala', 'Włącz powiadomienia gry w ustawieniach telefonu.'] as Pair,
+    about: {
+      home: [(name) => [`${name} wraca od weterynarza`, 'Już po wszystkim. Teraz najlepiej pomoże przytulanie.']],
+      ill: [(name) => [`${name} nie czuje się najlepiej`, 'Pora zajrzeć do apteczki.']],
+      mess: [
+        (name) => [`${name} udaje, że nic się nie stało`, 'Mieszkanie mówi co innego.'],
+        (name) => ['Kto to zrobił?', `${name} patrzy w sufit i bardzo głośno mruczy.`],
+      ],
+      food: [
+        (name) => [`${name} siedzi przy misce`, 'Patrzy w nią i czeka, aż coś się pojawi.'],
+        (name) => ['Burczy w małym brzuszku', `${name} zagląda do kuchni co pięć minut.`],
+      ],
+      litter: [(name) => [`${name} kręci się przy kuwecie`, 'Przydałaby się łopatka.']],
+      love: [
+        (name) => [`${name} szuka kolan do leżenia`, 'Twoje pasują najlepiej.'],
+        (name) => [`${name} ćwiczy mruczenie`, 'Brakuje tylko kogoś do głaskania.'],
+      ],
+      fun: [
+        (name) => [`${name} poluje na własny ogon`, 'Wędka z piórkami byłaby lepsza.'],
+        (name) => [`${name} turla się z nudów`, 'Pora na małe polowanie.'],
+      ],
+      gift: [
+        (name) => [`${name} coś dla Ciebie ma`, 'Trzyma to w pyszczku i nie chce puścić.'],
+        (name) => ['Nowe znalezisko!', `${name} niesie Ci prezent.`],
+      ],
+      ripe: [(name) => ['Na balkonie coś dojrzało', `${name} już tego pilnuje.`]],
+      wish: [
+        (name) => [`${name} ma na coś ochotę`, 'Zajrzyj i sprawdź, na co.'],
+        (name) => [`${name} ma pomysł na dziś`, 'Potrzebny jest wspólnik.'],
+      ],
+    } satisfies Record<CallId, ((name: string) => Pair)[]> as Record<CallId, ((name: string) => Pair)[]>,
+  },
   music: 'Muzyka',
   sounds: 'Dźwięki',
   on: 'włączone',
@@ -254,16 +340,49 @@ export const pl = {
   } satisfies Record<Mood, (name: string) => Pair>,
   builds: { skinny: 'chudy brzuszek', slim: 'szczupła sylwetka', fit: 'waga w sam raz', chubby: 'lekka nadwaga', fat: 'nadwaga: mniej jedzenia, więcej zabawy' },
   messes: {
-    'spilled-bowl': ['Miska przewrócona', 'To z głodu. Zetrzyj palcem.'],
-    'torn-bag': ['Worek rozerwany!', 'Głód wygrał. Zetrzyj palcem.'],
-    'rug-poop': ['Ups, na dywanie', 'To przez pełną kuwetę. Zetrzyj palcem.'],
-    'plant-poop': ['Ups, w doniczce', 'To przez pełną kuwetę. Zetrzyj palcem.'],
-    'scratched-sofa': ['Kanapa podrapana', 'To z nudów. Pozbieraj kłaczki palcem.'],
-    paper: ['Papier rozwinięty', 'To z nudów. Pozbieraj palcem.'],
-    books: ['Książki na podłodze', 'To z nudów. Pozbieraj palcem.'],
-    vomit: ['Brzuszek nie dał rady', 'Zetrzyj palcem.'],
+    'spilled-bowl': ['Miska przewrócona', 'To z głodu. Dotknij okruszków i zamieć.'],
+    'torn-bag': ['Worek rozerwany!', 'Głód wygrał. Dotknij karmy i zamieć.'],
+    'rug-poop': ['Ups, na dywanie', 'To przez pełną kuwetę. Dotknij i posprzątaj.'],
+    'plant-poop': ['Ups, w doniczce', 'To przez pełną kuwetę. Dotknij i posprzątaj.'],
+    'scratched-sofa': ['Kanapa podrapana', 'To z nudów. Dotknij dziury i zaszyj.'],
+    paper: ['Papier rozwinięty', 'To z nudów. Dotknij papieru i zwiń.'],
+    books: ['Książki na podłodze', 'To z nudów. Dotknij książek i poukładaj.'],
+    vomit: ['Brzuszek nie dał rady', 'Dotknij plamy i posprzątaj.'],
+    pot: ['Bęc! Doniczka leży', 'Dotknij ziemi i zamieć.'],
+    pillow: ['Poduszka pękła!', 'Dotknij piórek i połap je.'],
+    prints: ['Brudne łapki', 'Dotknij śladów i zmyj je.'],
+    yarn: ['Kłębek w ruchu', 'Dotknij nitki i zwiń ją.'],
+    laundry: ['Skarpetki wszędzie', 'Dotknij skarpetek i połącz je w pary.'],
+    sprinkles: ['Posypka na podłodze', 'Dotknij posypki i odkurz.'],
+    tulips: ['Tulipany wykopane', 'Dotknij kwiatów i posadź je.'],
+    soap: ['Za dużo mydła', 'Dotknij baniek i przebij je.'],
   } satisfies Record<Mess, Pair>,
-  frolic: ['Ale była głupawka!', 'To z czystej radości. Pozbieraj palcem.'] as Pair,
+  frolic: {
+    pot: ['Bęc! Doniczka leży', 'To z czystej radości. Dotknij ziemi i zamieć.'],
+    paper: ['Papierowa autostrada!', 'To z czystej radości. Dotknij papieru i zwiń.'],
+    pillow: ['Śnieg w sypialni?', 'To pierze z poduszki! Dotknij piórek i połap je.'],
+    prints: ['Kto tu tańczył?', 'Brudne łapki! Dotknij śladów i zmyj je.'],
+    books: ['Czytanie było wesołe', 'Dotknij książek i poukładaj.'],
+    yarn: ['Kłębek uciekł!', 'Nitka jest wszędzie. Dotknij jej i zwiń.'],
+    laundry: ['Pranie na wolności!', 'Dotknij skarpetek i połącz je w pary.'],
+    sprinkles: ['Kto tu piekł ciasto?', 'Posypka wszędzie! Dotknij jej i odkurz.'],
+    tulips: ['Ktoś szukał skarbu', 'Tulipany leżą obok. Dotknij ich i posadź.'],
+    soap: ['Kąpiel bez wanny?', 'Łazienka pełna baniek! Dotknij ich i przebij.'],
+  } as Partial<Record<Mess, Pair>>,
+  /** One hint for each thing the hands do. */
+  chores: {
+    sweep: 'Zamieć wszystko na szufelkę', toss: 'Przeciągnij do kosza', lather: 'Szoruj gąbką, aż będzie piana', wipe: 'Zetrzyj pianę ręcznikiem',
+    wind: 'Kręć palcem kółka i zwiń papier', sew: 'Prowadź igłę po świecących punktach', stack: 'Ułóż książki w świecącym kółku', gather: 'Łap fruwające piórka',
+    raise: 'Przesuń palcem w górę i postaw doniczkę', mop: 'Zmyj ślady łapek',
+    follow: 'Prowadź kłębek wzdłuż nitki', match: 'Przeciągnij skarpetkę do jej pary', hoover: 'Wciągnij całą posypkę', bloom: 'Wsadź każdy tulipan do ziemi', burst: 'Przebij wszystkie bańki',
+  },
+  wheel: {
+    left: (metres: number) => `Jeszcze ${metres} m`, tooFast: 'Za szybko! Trochę wolniej', cheer: 'Meta!',
+    done: (name: string): Pair => [`${name} przebiega całą rundę!`, 'Bieganie spala brzuszek.'],
+  },
+  tubby: (name: string): Pair => [`${name} ma okrągły brzuszek`, 'Na balkonie czeka koło do biegania. Pomoże też ryba zamiast przysmaków.'],
+  slimAgain: (name: string): Pair => [`${name} znów w formie!`, 'Brzuszek zniknął. Wysokie półki stoją otworem.'],
+  romps: { title: (name: string) => `${name} coś kombinuje…`, text: 'Dotknij kotka, a przestanie.', stopped: ['Nic z tego!', 'Tym razem mieszkanie ocalało.'] as Pair },
   atVet: (name: string, hours: number): Pair => [`${name} jest u weterynarza`, `Powrót za ${hours} godz. Kotek zdrowieje.`],
   backHome: (name: string): Pair => [`${name} już w domu!`, 'Zdrowie wróciło. Teraz odpoczynek i czułość.'],
   stale: ['Karma jest nieświeża', 'Nasyp świeżej, zanim zaboli brzuszek.'] as Pair,
@@ -323,7 +442,7 @@ export const pl = {
     escaped: ['Łup zdobyty!', ''],
   } satisfies Record<string, Pair>,
   test: {
-    open: 'Panel testowy', morning: 'Następny ranek', rascal: 'Łobuz', cuddler: 'Pieszczoch', reset: 'Zacznij od nowa', opened: 'Otwarcia gry',
-    hours: '+6 godzin', sick: 'Następna choroba', fat: 'Gruby / chudy', rich: '+20 guzików', fur: 'Następne futerko',
+    open: 'Panel testowy', morning: 'Następny ranek', rascal: 'Łobuz', cuddler: 'Pieszczoch', call: 'Powiadomienie za 10 s', reset: 'Zacznij od nowa', opened: 'Otwarcia gry',
+    hours: '+6 godzin', sick: 'Następna choroba', fat: 'Gruby / chudy', rich: '+20 guzików', fur: 'Następne futerko', mess: 'Następna psota',
   },
 };

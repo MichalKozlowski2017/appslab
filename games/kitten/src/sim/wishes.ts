@@ -2,11 +2,11 @@ import type { Rng } from '@appslab/core';
 import { type RoomId, stationOf, type StationId } from './home.ts';
 import { build, FOODS, type Life, LITTER_FULL, wants } from './life.ts';
 
-type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet' | 'photo' | 'bubbles' | 'fish' | 'cups';
+type Play = 'wand' | 'laser' | 'ball' | 'mouse' | 'hide' | 'brush' | 'trick' | 'treat' | 'wet' | 'photo' | 'bubbles' | 'fish' | 'cups' | 'easel' | 'hurdles';
 type Seat = Extract<StationId, 'sofa' | 'tree-top' | 'carton' | 'bed' | 'washer-top' | 'fridge' | 'wardrobe' | 'piano' | 'aquarium' | 'tunnel' | 'cat-shelf' | 'window-seat' | 'hammock'>;
 export type WishId = Play | Seat;
 
-const PLAYS: Record<Play, RoomId> = { wand: 'living', laser: 'living', ball: 'living', mouse: 'bedroom', hide: 'bedroom', brush: 'bath', trick: 'kitchen', treat: 'kitchen', wet: 'kitchen', photo: 'living', bubbles: 'balcony', fish: 'kitchen', cups: 'bedroom' };
+const PLAYS: Record<Play, RoomId> = { wand: 'living', laser: 'living', ball: 'living', mouse: 'bedroom', hide: 'bedroom', brush: 'bath', trick: 'kitchen', treat: 'kitchen', wet: 'kitchen', photo: 'living', bubbles: 'balcony', fish: 'kitchen', cups: 'bedroom', easel: 'living', hurdles: 'balcony' };
 const SEATS: readonly Seat[] = ['sofa', 'tree-top', 'carton', 'bed', 'washer-top', 'fridge', 'wardrobe', 'piano', 'aquarium', 'tunnel', 'cat-shelf', 'window-seat', 'hammock'];
 export const WISH_PAY = 2;
 /** The first visit of the day has two wishes, the second soon after the first: nobody waits for minutes. A later visit has the third. */

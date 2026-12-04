@@ -57,6 +57,10 @@ Choroba prawie zawsze ma przyczynę w opiece i dzień wcześniej daje znak. Nara
 | Grzybica skóry | brudna kuweta, mokre futro | łysy placek na futrze | maść wcierana przez 3 dni |
 | Kłaczek | brak szczotkowania | kaszle | pasta i szczotkowanie |
 | Przeziębienie | niewysuszony po kąpieli, otwarte okno | kicha, szkliste oczy | krople, koc i spokój |
+| Zapchane uszka | brudne futro (na zmianę z pchłami) | woskowina w uszach | patyczki |
+| Zaczerwienione oczka | mokre futro (na zmianę z przeziębieniem) | załzawione oczy | płukanie |
+| Kolec w łapce | nieczesane futro albo pełna kuweta (na zmianę z kłaczkiem i grzybicą) | podnosi łapkę, widać kolec | pęseta, jeden raz |
+| Bolący ząbek | przejedzenie i przysmaki (na zmianę z bólem brzucha) | spuchnięty policzek | szczoteczka |
 
 - **Badanie:** gracz ogląda kotka lupą, termometrem i stetoskopem; dopiero wtedy pojawiają się leki i sam wybiera jeden. Zły lek nie zużywa się, ale choroba trwa 4 godziny dłużej.
 - **Apteczka:** leki kupuje się za guziki. Darmowy domowy sposób działa zawsze, tylko wolniej, więc brak guzików nie blokuje leczenia. Leków nigdy nie sprzedajemy za prawdziwe pieniądze.
@@ -104,14 +108,41 @@ Dwie minigry mają wynik i rekord: **Rybki** w kuchni (40 sekund, kotek biegnie 
 | Pory roku i pogoda | widok za oknem, śnieg i deszcz, w dzień rudzik na parapecie |
 | Dni specjalne | Mikołajki, Wigilia, Nowy Rok, Dzień Kota, Dzień Zwierząt, każdy okrągły miesiąc razem |
 
+### Czynności i psoty na żywo (2026-12-04)
+
+Właściciel: bałagan ma sprzątać ręka gracza, w drobnych czynnościach co jakiś czas; gruby i chory kotek mają coś znaczyć w rozgrywce.
+
+- **Każdy bałagan ma swój gest** (`src/tools/chores.ts`, `src/tools/frolics.ts`): miotła i szufelka (karma, ziemia z doniczki), do kosza i szorowanie (kupa na dywanie), igła po świecących punktach (podrapana kanapa), kręcenie kółek (papier toaletowy), układanie w stos (książki), łapanie piórek (poduszka), zmywanie śladów łapek, zwijanie włóczki wzdłuż nitki, parowanie skarpetek, odkurzanie posypki, sadzenie tulipanów, przebijanie piany. Razem 16 bałaganów, psoty są w każdym pokoju, także na balkonie. Nagroda: guzik.
+- **Spokój przy sprzątaniu** (właściciel: kotek nie ma wchodzić na rozsypaną ziemię): kotek omija bałagan także na co dzień (`Walker.shun`), a gdy gracz sprząta, siada z boku i patrzy (`Resident.stepAside`, miejsca w `ASIDE` i `ELSEWHERE`). Kto siedzi na meblach, zostaje na meblach.
+- **Psota na żywo** (`src/romp.ts`): raz na wizytę, po pół minuty spokoju, zadowolony kotek biegnie coś zbroić. Dotknięty w porę przestaje. Bez kary w obie strony. Bot: średnio 0,8 takiego zdarzenia na wizytę razem z tym, co kotek zbroił sam.
+- **Gruby kotek** jest wyraźnie okrągły, gra to mówi raz, a kropka na balkonie prowadzi do koła.
+- **Koło do biegania** (balkon, `src/tools/wheel.ts`): palec rozkręca koło, runda to 60 m (około 20 s). Za szybko i kotek robi fikołka. Kilka do kilkunastu rund zdejmuje cały brzuszek; chudego nie odchudza.
+- **Gabinet** (`src/tools/clinic.ts`): trzy przyrządy i trzynaście leków, każdy używany inaczej (nie ruszaj, znajdź serduszko, łap pchły, trzy krople do noska, masaż kółkami, powolne głaskanie, patyczki do uszu, płukanie oczu, wyciąganie kolca, szczotkowanie zębów). Chorób jest dziesięć; to samo zaniedbanie kończy się na zmianę jedną z dwóch. Na wszystko pomagają syrop (za guziki) i ciepły koc (za darmo, ale wolniej). Witaminy chronią zdrowego kotka przez 3 dni.
+- **Nowe zajęcia:** pazurki w łazience (`trimming.ts`: po obcięciu kanapa jest bezpieczna przez 4 dni), wspólny obrazek w salonie (`painting.ts`: gracz maluje palcem, kotek odbija łapki, obrazek staje na oknie i da się go wysłać), bieg przez płotki przez całe mieszkanie (`hurdles.ts`: start na balkonie, dotyk to skok, trzy strącone płotki kończą bieg). Bieg nie zaczyna się, gdy na trasie leży bałagan.
+- Panel testowy ma przycisk „Następna psota”.
+
 ### Etapy (wszystkie cztery mają działającą wersję)
 
 1. **Opieka:** salon, kuchnia i łazienka, cztery potrzeby, kuweta ze sprzątaniem, cztery karmy, waga widoczna na kotku, psoty z głodu, nudy i brudu, smutek.
-2. **Zdrowie:** sześć chorób, badanie, apteczka, kąpiel i szczotkowanie, guziki na leki i karmę.
+2. **Zdrowie:** dziesięć chorób, badanie, apteczka, kąpiel i szczotkowanie, guziki na leki i karmę.
 3. **Życie w mieszkaniu:** sypialnia, pozostałe przedmioty i zabawy, sztuczki.
 4. **Postęp:** sklep z meblami, dorastanie.
 
 Liczby pilnuje bot: `node src/sim/crowd.ts 150` (gracze i ich błędy) i `node src/sim/balance.ts 150` (ekonomia).
+
+Nad każdym bałaganem wisi dymek z ikoną narzędzia (`Hud.sign`); stuknięcie w niego też otwiera sprzątanie. Chory kotek wymiotuje najwyżej raz na 4 minuty, a sprzątnięcie po chorobie nie daje guzika, żeby nie opłacało się go nie leczyć. Psota przerywa się, gdy gracz wyjdzie z pokoju.
+
+Gdy któryś lek pomoże, gabinet pokazuje już tylko jego i ciepły koc: ile dawek dostał kotek i o której podać następną. Koc ma własny zegar i nie opóźnia leku.
+
+## Powiadomienia
+
+Kotek woła gracza z powrotem, gdy czegoś potrzebuje. Plan na najbliższe dni liczy ta sama symulacja, która steruje grą (`src/sim/calls.ts`), więc wiadomość mówi prawdę: głód, nuda, samotność, kuweta, bałagan, dawka leku, powrót od weterynarza, poranny prezent, dojrzała roślina, nowe życzenie.
+
+- **Rytm:** pierwsza wiadomość najwcześniej 4 godziny po wyjściu z gry, najwyżej dwie w ciągu pierwszej doby, potem coraz rzadziej. Po około tygodniu cisza. Tylko między 9:00 a 20:30 (Android może spóźnić się do godziny).
+- **Każde otwarcie i zamknięcie gry układa plan od nowa.** Kto zagląda często, dostaje mniej wiadomości.
+- **Zgoda:** po ponad minucie pierwszej wizyty kotek pyta raz. Pytanie systemowe pojawia się dopiero po „Tak”. Przełącznik jest w ustawieniach pod łapką.
+- **Stuknięcie** otwiera pokój, w którym kotek czegoś potrzebuje.
+- **Wszystko zostaje na telefonie:** bez serwera i bez identyfikatorów. Na próbę: panel testowy, „Powiadomienie za 10 s”.
 
 ## Rynek (sprawdzone 2026-12-03)
 

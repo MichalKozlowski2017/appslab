@@ -1,10 +1,10 @@
 import { pick, sow, water } from './garden.ts';
 import { Rng } from '@appslab/core';
 import {
-  bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, giveTreat, type Life, medicate, mood, newLife, pass, payday, PETTING, relieve, scoop, serve, tidy, wants, wash, willEat,
+  bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, frolic, FROLICS, giveTreat, hush, type Life, medicate, mood, newLife, pass, payday, PETTING, playful, relieve, ROUND, run as runWheel, scoop, serve, tidy, wants, wash, willEat,
 } from './life.ts';
 import { COLLAR_PRICE, COLLARS, FLOOR_PRICE, FLOORS, FURNITURE, furnish, HATS, RUG_PRICE, RUGS, WALL_PRICE, WINGS } from './decor.ts';
-import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
+import { ILLNESSES, isGeneral, REMEDIES, type Remedy, sign } from './health.ts';
 import { dream, fulfil, WISH_PAY } from './wishes.ts';
 import { reward } from './arcade.ts';
 import { award, count, type StickerId } from './stickers.ts';
@@ -89,7 +89,7 @@ function visit(life: Life, keeper: Keeper, day: number): void {
 }
 
 function heal(life: Life): void {
-  const remedy = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
+  const remedy = (Object.keys(REMEDIES) as Remedy[]).find((r) => REMEDIES[r].cures === life.ill!.id)!;
   if (REMEDIES[remedy].price > 0 && !life.stock[remedy] && !buy(life, remedy)) medicate(life, 'warmth');
   else medicate(life, remedy);
 }
@@ -151,6 +151,8 @@ export interface Player {
   dries?: number;
   /** Medicines are picked blindly: the share of illnesses treated with the wrong one first. */
   guesses?: number;
+  /** Puts a fat kitten into the running wheel. */
+  runs?: boolean;
   /** Looks at an illness only after this many days (the player who ignores it). */
   healsAfter?: number;
 }
@@ -232,6 +234,8 @@ export interface Run {
   found: number;
   /** Wishes made true. */
   wishes: number;
+  /** Messes out of sheer joy: found on arrival, and made while the player looked on. */
+  joys: { found: number; seen: number; stopped: number };
   /** Day on which each sticker came, and the buttons they paid. */
   stickers: { day: number; id: StickerId }[];
   /** Which illness broke out, in order. */
@@ -297,7 +301,7 @@ export const SHOP_TOTAL = WISHES.reduce((sum, w) => sum + w.price, 0);
 export function play(who: Player | ((day: number, life: Life) => Player), days: number, seed = 1, start = new Date(2026, 0, 5, 7).getTime(), from?: Life): Run {
   const rng = new Rng(seed);
   const life = from ?? newLife(start);
-  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0, wishes: 0, stickers: [], sickIds: [], wrong: 0, doses: 0 };
+  const run: Run = { life, visits: [], days: [], bought: [], sick: [], earned: 0, medicine: 0, pays: [], found: 0, wishes: 0, joys: { found: 0, seen: 0, stopped: 0 }, stickers: [], sickIds: [], wrong: 0, doses: 0 };
   let wish = 0;
   for (let day = 0; day < days; day++) {
     const player = typeof who === 'function' ? who(day, life) : who;
@@ -347,6 +351,9 @@ export function play(who: Player | ((day: number, life: Life) => Player), days: 
 /** Time during the visit: the kitten lives on while the player plays. Returns the time at the end. */
 function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: Run): Visit {
   const arrival = chores(life, now);
+  // Its own dice again, see below.
+  const whim = new Rng(Math.floor(now / 1000) + 7);
+  if (life.frolic && life.messes.includes(life.frolic)) run.joys.found++;
   let clock = now;
   const advance = (seconds: number): void => {
     clock += seconds * 1000;
@@ -408,6 +415,25 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
     life.stock.treat = Math.max(life.stock.treat ?? 0, 1);
     giveTreat(life);
   }
+  // Mischief in front of the player: every third one is stopped in time.
+  if (playful(life) && p.minutes[1] > 0 && whim.chance(0.8)) {
+    if (whim.chance(0.33)) {
+      hush(life);
+      run.joys.stopped++;
+    } else {
+      const mess = FROLICS[(life.deeds.tidy ?? 0) % FROLICS.length]!;
+      frolic(life, mess);
+      run.joys.seen++;
+      if (p.cleans && whim.chance(p.tidyChance ?? 1)) {
+        tidy(life, mess);
+        count(life, 'tidy');
+        life.buttons++;
+        run.earned++;
+        minutes += 0.2;
+      }
+    }
+  }
+  if (p.runs && build(life) === 'fat') for (let m = 0; m < ROUND; m++) runWheel(life, 1);
   const length = p.minutes[0] === p.minutes[1] ? p.minutes[0] : rng.range(p.minutes[0], p.minutes[1]);
   if (length > 0) playFor(life, (p.toys[rng.int(0, p.toys.length - 1)] ?? 'wand'), length, advance);
   // The events of play are counted the way the game counts them.
@@ -475,9 +501,9 @@ function playFor(life: Life, toy: Toy, minutes: number, advance: (s: number) => 
 }
 
 function healPlayer(life: Life, run: Run, buys: boolean, guesses: number, rng: Rng): void {
-  const right = (Object.keys(REMEDIES) as Remedy[]).find((r) => r !== 'warmth' && REMEDIES[r].cures === life.ill!.id)!;
+  const right = (Object.keys(REMEDIES) as Remedy[]).find((r) => REMEDIES[r].cures === life.ill!.id)!;
   // A guess is a wrong medicine from the shelf; the examination would have told which one.
-  const others = (Object.keys(REMEDIES) as Remedy[]).filter((r) => r !== 'warmth' && r !== right);
+  const others = (Object.keys(REMEDIES) as Remedy[]).filter((r) => !isGeneral(r) && r !== 'vitamins' && r !== right);
   const remedy = guesses > 0 && rng.chance(guesses) ? rng.pick(others) : right;
   if (remedy !== right) {
     // Tried first, noticed it did nothing, then the right one.

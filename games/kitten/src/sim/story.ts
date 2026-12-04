@@ -30,11 +30,13 @@ export interface Save {
   skip: number;
   music: boolean;
   sounds: boolean;
+  /** The kitten may call the player back with reminders. Null until it has asked. */
+  calls: boolean | null;
   /** Feasts it got a present for, see `holiday`. */
   feasts: string[];
 }
 
-export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0, music: true, sounds: true, feasts: [] };
+export const NEW_SAVE: Save = { life: null, name: '', wild: 0, days: [], basket: [], opened: [], skip: 0, music: true, sounds: true, calls: null, feasts: [] };
 
 /** A day starts at 4 in the morning, so playing after midnight does not use up the next gift. */
 export const DAWN = 4;

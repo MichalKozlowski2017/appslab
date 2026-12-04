@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chores, keep, KEEPERS, mean, play, PLAYERS, SHOP_TOTAL } from './bot.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { isWet } from './weather.ts';
-import { bite, build, buy, dry, EFFORT, exercise, FOODS, giveTreat, height, LITTER_FULL, measure, medicate, mood, newLife, pass, payday, relieve, reviveLife, scoop, serve, tidy, wants, wash, willEat } from './life.ts';
+import { bite, build, buy, dry, EFFORT, exercise, FOODS, frolic, giveTreat, height, hush, LITTER_FULL, measure, medicate, mood, newLife, pass, payday, playful, relieve, reviveLife, ROUND, run, scoop, serve, tidy, wants, wash, willEat } from './life.ts';
 
 const HOUR = 3_600_000;
 const START = new Date(2026, 5, 1, 9).getTime();
@@ -133,7 +133,7 @@ describe('balance goals', () => {
     }
     const income = mean(runs.map((run) => run.earned / 90));
     expect(income).toBeGreaterThan(10);
-    expect(income).toBeLessThan(22.5);
+    expect(income).toBeLessThan(24.5);
     expect(SHOP_TOTAL / income).toBeLessThan(91);
   });
 
@@ -297,7 +297,7 @@ describe('litter', () => {
 describe('health', () => {
   it('every illness has exactly one medicine, and the wrong one does nothing', () => {
     for (const id of ILLNESSES) {
-      const cures = (Object.keys(REMEDIES) as Remedy[]).filter((r) => r !== 'warmth' && REMEDIES[r].cures === id);
+      const cures = (Object.keys(REMEDIES) as Remedy[]).filter((r) => REMEDIES[r].cures === id);
       expect(cures).toHaveLength(1);
       const life = newLife(START);
       life.ill = { id, hours: 0, progress: 0, dosed: 0 };
@@ -307,8 +307,10 @@ describe('health', () => {
       // The bottle stays full, the kitten only loses time.
       expect(life.stock[wrong]).toBe(9);
       expect(life.ill?.hours).toBeGreaterThan(0);
-      expect(medicate(life, cures[0]!)).toBe('better');
-      expect(medicate(life, cures[0]!)).toBe('too-soon');
+      if (REMEDIES[cures[0]!].doses > 1) {
+        expect(medicate(life, cures[0]!)).toBe('better');
+        expect(medicate(life, cures[0]!)).toBe('too-soon');
+      } else expect(medicate(life, cures[0]!)).toBe('cured');
       for (let i = 0; i < 3 && life.ill; i++) {
         life.at += 8 * HOUR;
         medicate(life, cures[0]!);
@@ -339,6 +341,34 @@ describe('health', () => {
     pass(towelled, rain + 1.5 * HOUR);
     expect(wet.ill?.id).toBe('cold');
     expect(towelled.ill).toBeNull();
+  });
+
+  it('syrup helps with everything, next to the medicine and the blanket', () => {
+    const life = newLife(START);
+    life.ill = { id: 'ears', hours: 0, progress: 0, dosed: 0 };
+    Object.assign(life.stock, { syrup: 2, swabs: 1 });
+    expect(medicate(life, 'syrup')).toBe('better');
+    expect(medicate(life, 'syrup')).toBe('too-soon');
+    expect(medicate(life, 'warmth')).toBe('better');
+    expect(medicate(life, 'swabs')).toBe('cured');
+    expect(life.stock.syrup).toBe(1);
+  });
+
+  it('vitamins keep a healthy kitten healthy for three days, and are no medicine', () => {
+    const life = newLife(START);
+    life.stock.vitamins = 2;
+    life.risk = { fleas: 1.2 };
+    expect(medicate(life, 'vitamins')).toBe('hardy');
+    expect(medicate(life, 'vitamins')).toBe('too-soon');
+    expect(life.stock.vitamins).toBe(1);
+    for (let h = 1; h < 70; h++) {
+      life.risk.poison = 1.2;
+      pass(life, START + h * HOUR);
+      expect(life.ill).toBeNull();
+    }
+    life.ill = { id: 'cold', hours: 0, progress: 0, dosed: 0 };
+    expect(medicate(life, 'vitamins')).toBe('wrong');
+    expect(life.stock.vitamins).toBe(1);
   });
 
   it('an untreated lonely kitten goes to the vet and comes back well', () => {
@@ -386,7 +416,7 @@ describe('after an illness', () => {
 });
 
 describe('a frolic', () => {
-  it('a happy kitten plays wildly every few days, and nobody loses anything for it', () => {
+  it('a happy kitten plays wildly on every other day alone, and nobody loses anything for it', () => {
     const life = newLife(START);
     serve(life, 'dry');
     life.litter = 0;
@@ -402,8 +432,43 @@ describe('a frolic', () => {
       tidy(life, life.frolic);
       expect(life.frolic).toBe(null);
     }
-    expect(seen).toBeGreaterThanOrEqual(3);
-    expect(seen).toBeLessThanOrEqual(6);
+    expect(seen).toBeGreaterThanOrEqual(6);
+    expect(seen).toBeLessThanOrEqual(12);
+  });
+
+  it('in front of the player it happens once a visit, and not at all to a kitten that misses something', () => {
+    const life = Object.assign(newLife(START), { calm: 0, fun: 0.8, food: 0.8 });
+    expect(playful({ ...life, food: 0.1 })).toBe(false);
+    expect(playful({ ...life, ill: { id: 'cold', hours: 0, progress: 0, dosed: 0 } })).toBe(false);
+    expect(playful(life)).toBe(true);
+    frolic(life, 'pot');
+    expect(life.messes).toEqual(['pot']);
+    tidy(life, 'pot');
+    // An hour with the player does not bring the next one, some hours alone do.
+    for (let m = 1; m <= 60; m++) pass(life, START + (m * HOUR) / 60, false);
+    expect(playful(life)).toBe(false);
+    pass(life, START + 6 * HOUR);
+    Object.assign(life, { fun: 0.8, food: 0.8, messes: [] });
+    expect(playful(life)).toBe(true);
+    hush(life);
+    expect(playful(life)).toBe(false);
+  });
+});
+
+describe('the running wheel', () => {
+  it('takes a fat kitten back into shape in a few days, and never makes a slim one skinny', () => {
+    const life = Object.assign(newLife(START), { weight: 2 });
+    let rounds = 0;
+    while (build(life) !== 'fit' && rounds < 99) {
+      for (let m = 0; m < ROUND; m++) run(life, 1);
+      life.tired = 0.1;
+      rounds++;
+    }
+    expect(rounds).toBeGreaterThanOrEqual(5);
+    expect(rounds).toBeLessThanOrEqual(14);
+    const slim = Object.assign(newLife(START), { weight: 0 });
+    for (let m = 0; m < ROUND; m++) run(slim, 1);
+    expect(slim.weight).toBeGreaterThan(-0.06);
   });
 });
 

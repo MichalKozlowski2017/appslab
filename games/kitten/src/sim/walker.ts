@@ -2,6 +2,9 @@ import { angleDelta, clamp, damp } from '@appslab/core';
 
 export interface Spot { x: number; z: number }
 
+/** Something on the floor that it keeps off. */
+export interface Patch extends Spot { r: number }
+
 /** Further back than this stands the furniture. */
 const AISLE = -0.66;
 
@@ -15,6 +18,8 @@ export class Walker {
   speed = 0;
   /** Height of what it stands on. */
   ground = 0;
+  /** It walks around these, unless it wants to get right there. */
+  shun: readonly Patch[] = [];
   private jump: Jump = { x: 0, z: 0, fromX: 0, fromY: 0, fromZ: 0, toY: 0, height: 0, duration: 1 };
 
   /** Between pieces of furniture it goes straight in and straight out. */
@@ -24,10 +29,28 @@ export class Walker {
     return { x: from.z < AISLE ? from.x : to.x, z: AISLE + 0.1 };
   }
 
+  /** The next point on the way, past what lies in between. */
+  private around(to: Spot): Spot {
+    const from = this.pos;
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const far = dx * dx + dz * dz;
+    for (const { x, z, r } of far > 0.01 ? this.shun : []) {
+      const t = clamp(((x - from.x) * dx + (z - from.z) * dz) / far, 0, 1);
+      const near = { x: from.x + dx * t - x, z: from.z + dz * t - z };
+      const off = Math.hypot(near.x, near.z);
+      if (off >= r || Math.hypot(from.x - x, from.z - z) < r * 0.7 || Math.hypot(to.x - x, to.z - z) < r) continue;
+      // Right through the middle, it goes behind it.
+      const out = off > 0.03 ? { x: near.x / off, z: near.z / off } : { x: 0, z: -1 };
+      return { x: x + out.x * (r + 0.08), z: z + out.z * (r + 0.08) };
+    }
+    return to;
+  }
+
   /** Walks towards a spot. True when it is there. */
   protected moveTo(dt: number, spot: Spot, pace: number, near = 0.03): boolean {
     if (Math.hypot(spot.x - this.pos.x, spot.z - this.pos.z) < near) return true;
-    const next = this.way(spot);
+    const next = this.around(this.way(spot));
     const dx = next.x - this.pos.x;
     const dz = next.z - this.pos.z;
     const gap = Math.max(0.001, Math.hypot(dx, dz));

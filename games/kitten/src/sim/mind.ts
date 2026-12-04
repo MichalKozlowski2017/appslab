@@ -120,7 +120,7 @@ export class Mind extends Walker {
   /** Where it lands when it comes down from furniture. */
   protected foot: Spot = TABLE_FOOT;
   /** A jump at the toy, not onto furniture. */
-  private pounce = false;
+  protected pounce = false;
   protected readonly rng: Rng;
   protected readonly emit: (event: MindEvent) => void;
 
@@ -185,8 +185,7 @@ export class Mind extends Walker {
   call(spot: Spot): void {
     this.care();
     if (this.busy) return;
-    this.goal = { x: this.inside(spot.x), z: clamp(spot.z, ROOM.back, ROOM.front) };
-    this.enter('walk');
+    this.goTo(this.inside(spot.x), clamp(spot.z, ROOM.back, ROOM.front));
   }
 
   fillBowl(): void {
@@ -415,7 +414,25 @@ export class Mind extends Walker {
   }
 
   protected here({ x, z }: Spot): Spot {
-    return { x: x + this.base, z };
+    return this.clear({ x: x + this.base, z });
+  }
+
+  /** The same place, or the nearest one beside what lies on the floor. */
+  private clear(spot: Spot): Spot {
+    const free = (s: Spot) => this.shun.every((p) => Math.hypot(s.x - p.x, s.z - p.z) >= p.r - 0.001);
+    const under = this.shun.find((p) => Math.hypot(spot.x - p.x, spot.z - p.z) < p.r);
+    if (!under) return spot;
+    let best = spot;
+    let least = Infinity;
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const beside = { x: under.x + Math.sin(angle) * under.r, z: under.z + Math.cos(angle) * under.r };
+      const far = Math.hypot(beside.x - spot.x, beside.z - spot.z);
+      if (far >= least || beside.z < ROOM.back - 0.15 || beside.z > 0.42 || this.inside(beside.x, 0.2) !== beside.x || !free(beside)) continue;
+      best = beside;
+      least = far;
+    }
+    return best;
   }
 
   private fetch(dt: number, errand: Errand, thing: Thing): void {
@@ -455,7 +472,7 @@ export class Mind extends Walker {
 
   /** Runs about with a stolen thing, or with nothing but joy. */
   private flee(dt: number, errand: Errand): void {
-    this.goal ??= { x: this.base + (this.pos.x > this.base ? -1 : 1) * this.rng.range(0.3, ROOM.x), z: this.rng.range(ROOM.back, ROOM.front) };
+    this.goal ??= this.clear({ x: this.base + (this.pos.x > this.base ? -1 : 1) * this.rng.range(0.3, ROOM.x), z: this.rng.range(ROOM.back, ROOM.front) });
     if (!this.moveTo(dt, this.goal, RUN * (1 + this.wild * 0.35), 0.1)) return this.trot();
     this.goal = null;
     if (++errand.step < (errand.thing === this.gift ? 3 : 7)) return;
@@ -624,7 +641,7 @@ export class Mind extends Walker {
     const z = this.rng.range(ROOM.back, ROOM.front);
     if (roll < 0.4) {
       this.heading = Math.atan2(x - this.pos.x, z - this.pos.z) * 0.6;
-      return this.hop({ x, z }, 0);
+      return this.hop(this.clear({ x, z }), 0);
     }
     if (roll < 0.65) return this.begin('flee', null);
     if (roll < 0.9) return this.goTo(x, z);
@@ -632,7 +649,7 @@ export class Mind extends Walker {
   }
 
   protected goTo(x: number, z: number): void {
-    this.goal = { x, z };
+    this.goal = this.clear({ x, z });
     this.enter('walk');
   }
 

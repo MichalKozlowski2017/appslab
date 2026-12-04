@@ -24,8 +24,8 @@ export interface Card {
 let open: HTMLElement | null = null;
 let scrolled = 0;
 
-/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet. Groups with an icon get a button at the top. `again` opens it where the last one was scrolled to. */
-export function showSheet(title: string, groups: { label?: string; icon?: string; cards: Card[] }[], again = false): void {
+/** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet. Groups with an icon get a button at the top. `again` opens it where the last one was scrolled to, `dismissed` hears that the player chose nothing. */
+export function showSheet(title: string, groups: { label?: string; icon?: string; cards: Card[] }[], again = false, dismissed?: () => void): void {
   open?.remove();
   const close = () => {
     scrolled = panel.scrollTop;
@@ -35,7 +35,11 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   };
   const panel = element('div', 'panel');
   const shut = element('button', 'shut', '×');
-  shut.addEventListener('click', close);
+  const dismiss = () => {
+    close();
+    dismissed?.();
+  };
+  shut.addEventListener('click', dismiss);
   panel.append(shut, element('strong', '', title));
   const jumps = element('div', 'jumps');
   if (groups.some((g) => g.icon)) panel.append(jumps);
@@ -88,7 +92,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   panel.addEventListener('scroll', mark);
   const sheet = element('div', 'sheet', panel);
   sheet.addEventListener('click', (e) => {
-    if (e.target === sheet) close();
+    if (e.target === sheet) dismiss();
   });
   open = sheet;
   document.body.append(sheet);
@@ -104,10 +108,14 @@ export function sheetHeight(): number {
   return open ? open.firstElementChild!.getBoundingClientRect().height / innerHeight : 0;
 }
 
-/** True when there was one. */
-export function hideSheet(): boolean {
-  const shown = open !== null;
+export function hideSheet(): void {
   open?.remove();
   open = null;
+}
+
+/** The player goes back without choosing. True when there was a sheet. */
+export function dismissSheet(): boolean {
+  const shown = open !== null;
+  open?.querySelector<HTMLElement>('.shut')!.click();
   return shown;
 }

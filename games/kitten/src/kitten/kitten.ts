@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Activity, Mind, Touch } from '../sim/mind.ts';
 import { discard } from '../discard.ts';
 import type { HatId, WingsId } from '../sim/decor.ts';
-import { Fleas } from '../effects.ts';
+import { Fleas, Thorn } from '../effects.ts';
 import { paintTexture } from '../textures.ts';
 import type { CoatId } from './coats.ts';
 import { bandana } from './bandana.ts';
@@ -55,7 +55,14 @@ export class Kitten {
   private winged: WingsId | null = null;
   private readonly band = new MeshStandardMaterial({ color: '#4fa69b', roughness: 0.45 });
   private readonly scarf = bandana();
+  readonly thorn = new Thorn();
   private readonly fleas = new Fleas();
+  /** The front paw it holds out to the player, and how far out it is, 0..1. */
+  offer: 'FL' | 'FR' | null = null;
+  offered = 0;
+  private readonly held = { FL: 0, FR: 0 };
+  /** It spares the paw with the thorn. */
+  private sore = 0;
   private readonly rig = new Group();
   private readonly bell: Mesh;
   private readonly shade = contactShadow();
@@ -113,6 +120,7 @@ export class Kitten {
     this.cone = cone;
     this.hat.position.copy(this.crown.position);
     this.body.bones.head.add(this.mouth, this.crown, cone, this.hat, whiskers(), this.fleas.group);
+    this.body.bones.pawFL.add(this.thorn.group);
     // Between the shoulders.
     this.back.position.set(0, 0.09, -0.17);
     this.body.bones.chest.add(this.scarf, this.back);
@@ -230,8 +238,11 @@ export class Kitten {
     const itch = activity === 'itch' ? Math.sin(clamp(mind.time / 2.2, 0, 1) * Math.PI) ** 0.4 : 0;
     // First the paw is licked, then it goes over the cheek and behind the ear.
     const { lifted, rub } = washing(mind);
-    paw('FL', -tuck - 0.05 * lifted - 0.03 * grab, (0.05 + 0.03 * rising) * air + bat * 0.16 + grab * 0.05 + Math.max(0, knead) * 0.06 + shove * 0.1 + up + Math.max(0, claw) * 0.09 + handshake * (0.2 + Math.sin(t * 9) * 0.03) + lifted * (0.24 + rub * 0.1), front - tuck + bat * 0.08 + grab * 0.1 + shove * 0.17 + (rear + digging) * 0.05 + digging * claw * 0.07 + handshake * 0.16 + lifted * 0.15, -0.5 * air - 0.6 * (bat + shove) - 0.5 * rear - 0.8 * handshake - 1.1 * lifted);
-    paw('FR', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + grab * 0.05 + Math.max(0, -knead) * 0.06 + up + Math.max(0, -claw) * 0.09, front - tuck + grab * 0.1 + (rear + digging) * 0.05 - digging * claw * 0.07, -0.5 * air - 0.5 * rear);
+    for (const leg of ['FL', 'FR'] as const) this.held[leg] = damp(this.held[leg], this.offer === leg ? 1 : 0, 9, dt);
+    const { FL: left, FR: right } = this.held;
+    this.offered = this.offer ? this.held[this.offer] : 0;
+    paw('FL', -tuck - 0.05 * lifted - 0.03 * grab, (0.05 + 0.03 * rising) * air + bat * 0.16 + grab * 0.05 + Math.max(0, knead) * 0.06 + shove * 0.1 + up + Math.max(0, claw) * 0.09 + handshake * (0.2 + Math.sin(t * 9) * 0.03) + lifted * (0.24 + rub * 0.1) + this.sore * 0.11 + left * 0.17, front - tuck + bat * 0.08 + grab * 0.1 + shove * 0.17 + (rear + digging) * 0.05 + digging * claw * 0.07 + handshake * 0.16 + lifted * 0.15 + this.sore * 0.1 + left * 0.16, -0.5 * air - 0.6 * (bat + shove) - 0.5 * rear - 0.8 * handshake - 1.1 * lifted - 0.45 * this.sore - 0.35 * left);
+    paw('FR', -tuck - 0.03 * grab, (0.05 + 0.03 * rising) * air + grab * 0.05 + Math.max(0, -knead) * 0.06 + up + Math.max(0, -claw) * 0.09 + right * 0.17, front - tuck + grab * 0.1 + (rear + digging) * 0.05 - digging * claw * 0.07 + right * 0.16, -0.5 * air - 0.5 * rear - 0.35 * right);
     const back = 0.13 * sit + 0.04 * loaf - 0.14 * air + 0.03 * rear;
     paw('BL', 0.035 * sit + itch * 0.1, 0.02 * air + itch * (0.2 + Math.sin(t * 34) * 0.035), back + itch * 0.16, 0.7 * air - itch);
     paw('BR', 0.035 * sit, 0.02 * air, back, 0.7 * air);
@@ -247,7 +258,7 @@ export class Kitten {
     this.shade.material.opacity = 0.5 / (1 + Math.max(0, lift) * 4);
     this.bellSwing.target = Math.sin(step) * 0.35 * walking;
     this.bell.rotation.z = this.bellSwing.update(dt);
-    this.bell.position.z = 0.25 + Math.max(0, this.face.fat.value) * 0.05;
+    this.bell.position.z = 0.25 + Math.max(0, this.face.fat.value) * 0.1;
   }
 
   private poseHead(dt: number, mind: Mind, { look, touch }: Attention): void {
@@ -454,8 +465,10 @@ export class Kitten {
   private coat: CoatId = 'ginger';
 
   /** Little guests in the fur, 0 to 1. */
-  scratchy(dt: number, much: number): void {
-    this.fleas.update(dt, much);
+  scratchy(dt: number, fleas: number, thorn: number): void {
+    this.fleas.update(dt, fleas);
+    this.thorn.update(thorn);
+    this.sore = damp(this.sore, thorn > 0.4 ? 1 - this.pose.air : 0, 6, dt);
   }
 
   /** 0 a tiny kitten, 1 a young cat. */

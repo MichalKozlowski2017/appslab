@@ -1,5 +1,7 @@
 import { SaveStore } from '@appslab/core';
+import { onReminder } from '@appslab/core/reminders';
 import { Album } from './album.ts';
+import { tryCall } from './calls.ts';
 import { showDiagnostics } from './diag.ts';
 import { Flat } from './flat.ts';
 import { askName } from './hud.ts';
@@ -31,6 +33,8 @@ if (query.has('test') || import.meta.env.VITE_TEST) {
     morning: () => play.skipNight(),
     hours: (count) => play.skipHours(count),
     wild: (value) => play.setWild(value),
+    mess: () => play.nextMess(),
+    call: () => void tryCall(story),
     reset: () => {
       over = true;
       void Promise.all([store.clear(), album.clear()]).then(() => location.reload());
@@ -44,6 +48,7 @@ stage.markReady();
 if (query.has('name')) save.name ||= query.get('name')!;
 save.name ||= await askName((coat) => (save.life!.decor.fur = coat));
 play.visit();
+onReminder((about) => play.answerCall(about));
 // From the Android app.
 addEventListener('back', (e) => {
   if (play.back()) e.preventDefault();

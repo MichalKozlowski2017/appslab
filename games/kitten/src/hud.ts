@@ -7,17 +7,17 @@ import type { Reaction } from './sim/story.ts';
 
 /** What the buttons at the bottom do, room by room. */
 export const TOOLS = {
-  bath: ['scoop', 'wash', 'brush', 'heal'],
+  bath: ['scoop', 'wash', 'brush', 'clipper', 'heal'],
   kitchen: ['feed', 'treat', 'tricks', 'fish'],
-  living: ['wand', 'laser', 'ball', 'basket'],
+  living: ['wand', 'laser', 'ball', 'easel', 'basket'],
   bedroom: ['mouse', 'hide', 'cups', 'lamp'],
-  balcony: ['garden', 'bubbles', 'wand'],
+  balcony: ['garden', 'bubbles', 'hurdles', 'wheel'],
 } as const satisfies Record<RoomId, readonly string[]>;
 export type ToolId = (typeof TOOLS)[RoomId][number];
 
 export const ICONS: Record<ToolId, string> = {
   scoop: 'scoop', wash: 'shampoo', brush: 'brush', heal: 'stethoscope', feed: 'bowl', treat: 'treats', tricks: 'paw',
-  wand: 'wand', laser: 'laser', ball: 'ball', basket: 'basket', mouse: 'mouse', hide: 'carton', lamp: 'lamp', garden: 'watering-can', bubbles: 'bubble-bottle', fish: 'fish', cups: 'cup',
+  wand: 'wand', laser: 'laser', ball: 'ball', basket: 'basket', mouse: 'mouse', hide: 'carton', lamp: 'lamp', garden: 'watering-can', bubbles: 'bubble-bottle', fish: 'fish', cups: 'cup', wheel: 'wheel', clipper: 'clipper', easel: 'easel', hurdles: 'hurdle',
 };
 const ROOM_ICONS: Record<RoomId, string> = { bath: 'bathtub', kitchen: 'fridge', living: 'sofa', bedroom: 'bed', balcony: 'sunflower' };
 export const NEED_ICONS: Record<Need, string> = { food: 'bowl', litter: 'litter-box', fun: 'wand', love: 'heart' };
@@ -59,6 +59,7 @@ export class Hud {
   private readonly note = element('div', 'note');
   private readonly ghost = element('div', 'ghost');
   private readonly bubble = element('div', 'bubble');
+  private readonly signs = new Map<string, HTMLElement>();
   private readonly finish = element('div', 'finish');
   private readonly camera = element('button', 'camera', icon('camera', pl.photo));
   /** What the photo will show. */
@@ -123,6 +124,7 @@ export class Hud {
     this.viewed = room;
     for (const [id, tab] of this.tabs) tab.classList.toggle('on', id === room);
     for (const [id, tool] of this.tools) tool.hidden = !(TOOLS[room] as readonly ToolId[]).includes(id);
+    this.bar.classList.toggle('full', TOOLS[room].length > 4);
   }
 
   /** While the player does one thing, only its hint and a way out are on the screen. */
@@ -277,6 +279,27 @@ export class Hud {
     this.bubble.dataset.icon = name;
     this.bubble.classList.add('shown');
     this.hideBubble = seconds;
+  }
+
+  /** A bubble with the right tool over everything that waits to be cleaned up. */
+  sign(id: string, name: string, at: Point, pick: () => void): void {
+    let sign = this.signs.get(id);
+    if (!sign) {
+      sign = element('button', 'sign', icon(name, pl.clean));
+      sign.addEventListener('click', pick);
+      this.signs.set(id, sign);
+      document.body.prepend(sign);
+    }
+    sign.style.translate = `${Math.min(Math.max(at.x, 40), innerWidth - 40)}px ${at.y}px`;
+  }
+
+  /** Takes down the ones that are no longer needed. */
+  keepSigns(ids: readonly string[]): void {
+    for (const [id, sign] of this.signs) {
+      if (ids.includes(id)) continue;
+      sign.remove();
+      this.signs.delete(id);
+    }
   }
 
   placeBubble({ x, y }: Point): void {

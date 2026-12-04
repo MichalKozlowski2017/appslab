@@ -1,5 +1,6 @@
 package com.mkdev.kitten;
 
+import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +17,9 @@ import java.util.List;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // A game brought back by the system gets its old intent again: that reminder was answered long ago.
+        boolean again = savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (again) getIntent().removeExtra("LocalNotificationId");
         super.onCreate(savedInstanceState);
         // The phone has no working WebView: Capacitor shows its own message.
         if (getBridge() == null) return;

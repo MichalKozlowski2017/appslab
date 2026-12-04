@@ -3,6 +3,7 @@ import {
   Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, type Material, Mesh,
   MeshStandardMaterial, MirroredRepeatWrapping, Object3D, PlaneGeometry, PMREMGenerator, type Ray, type Scene, SphereGeometry, SRGBColorSpace, TextureLoader,
   Vector3, type WebGLRenderer,
+  Raycaster,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -58,6 +59,9 @@ const LIGHTS = ['day', 'beams', 'gold'] as const;
 /** Outer wall of the house. */
 const PLASTER = '#ffe9d2';
 
+/** It stands on the window sill, next to the place of the bird. */
+const PAINTING = { x: 0.04, y: 1.455, lean: -0.1 };
+
 /** Five rooms side by side, their furniture, and the light of the real time of day. */
 export class Flat {
   private readonly props = new Map<PropId, Prop>();
@@ -73,6 +77,7 @@ export class Flat {
   private readonly gadgets: Gadgets;
   private readonly lamplets = new Map<string, Twinkle>();
   private pinned: Group | null = null;
+  private hung: Group | null = null;
   private readonly scene: Scene;
   private readonly rng: Rng;
   private readonly rooms = new Map<RoomId, Group>();
@@ -264,6 +269,24 @@ export class Flat {
     this.get('fridge').add(this.pinned);
   }
 
+  /** The picture the player and the kitten painted, in the living room. */
+  async hang(src: string | null): Promise<void> {
+    const texture = src && (await new TextureLoader().loadAsync(src));
+    if (this.hung) discard(this.hung);
+    this.hung = null;
+    if (!texture) return;
+    texture.colorSpace = SRGBColorSpace;
+    const frame = new Mesh(new BoxGeometry(0.43, 0.35, 0.04), matte('#f0b35c', 0.5));
+    const picture = new Mesh(new PlaneGeometry(0.365, 0.28), new MeshStandardMaterial({ map: texture, roughness: 0.7 }));
+    picture.position.z = 0.022;
+    frame.castShadow = true;
+    this.hung = new Group();
+    this.hung.add(frame, picture);
+    this.hung.position.set(PAINTING.x, PAINTING.y, WALL_Z + 0.13);
+    this.hung.rotation.x = PAINTING.lean;
+    this.rooms.get('living')!.add(this.hung);
+  }
+
   get(id: PropId): Object3D {
     return this.props.get(id)!.model;
   }
@@ -271,6 +294,13 @@ export class Flat {
   /** Part of a model by name, when the model has it. */
   part(id: PropId, name: string): Object3D | undefined {
     return this.get(id).getObjectByName(name);
+  }
+
+  /** Where the sofa begins behind this point of the picture. */
+  sofaFront(x: number, y: number): number {
+    probe.set(spot.set(x, y, 2), INWARDS);
+    const [hit] = probe.intersectObjects([this.get('sofa'), this.get('sofa-scratched')].filter((s) => s.visible), true);
+    return hit?.point.z ?? -1.1;
   }
 
   show(id: PropId, visible: boolean): void {
@@ -554,3 +584,5 @@ function curtain(side: 1 | -1, cloth: Material): Group {
 }
 
 const spot = new Vector3();
+const probe = new Raycaster();
+const INWARDS = new Vector3(0, 0, -1);

@@ -4,7 +4,7 @@ import type { Deed, StickerId } from './stickers.ts';
 import type { WishId } from './wishes.ts';
 import { grow, newGarden, type Pot } from './garden.ts';
 import { isWet } from './weather.ts';
-import { type Ailing, type IllnessId, type Remedy, REMEDIES, sicken, suffer, treat } from './health.ts';
+import { type Ailing, FADING_HOURS, HARDY_HOURS, type IllnessId, type Remedy, REMEDIES, sicken, suffer, treat } from './health.ts';
 
 /**
  * What the kitten needs and what becomes of it. Real time, no rendering and no randomness, so whole months can be
@@ -13,8 +13,10 @@ import { type Ailing, type IllnessId, type Remedy, REMEDIES, sicken, suffer, tre
 export type Food = 'dry' | 'wet' | 'fish' | 'treat';
 
 /** Traces of a kitten that missed something. Each one tells the player what it was. */
-export const MESSES = ['spilled-bowl', 'torn-bag', 'rug-poop', 'plant-poop', 'scratched-sofa', 'paper', 'books', 'vomit'] as const;
+export const MESSES = ['spilled-bowl', 'torn-bag', 'rug-poop', 'plant-poop', 'scratched-sofa', 'paper', 'books', 'vomit', 'pot', 'pillow', 'prints', 'yarn', 'laundry', 'sprinkles', 'tulips', 'soap'] as const;
 export type Mess = (typeof MESSES)[number];
+/** What a kitten in high spirits gets up to, in this order. Nothing was missing, so none of it is a reproach. */
+export const FROLICS = ['yarn', 'laundry', 'tulips', 'sprinkles', 'pillow', 'pot', 'soap', 'prints', 'books', 'paper'] as const satisfies readonly Mess[];
 
 export type Need = 'food' | 'litter' | 'fun' | 'love';
 export type Mood = 'away' | 'sick' | 'offended' | 'hungry' | 'dirty' | 'bored' | 'lonely' | 'sleepy' | 'happy' | 'content';
@@ -54,6 +56,10 @@ export interface Life {
   ill: Ailing | null;
   /** Hours left in which no new illness breaks out. */
   hardy?: number;
+  /** Hours until the claws have grown back. Short ones leave the sofa alone. */
+  blunt?: number;
+  /** Illnesses so far. The same carelessness does not always end the same way. */
+  bouts: number;
   /** At the vet until then, ms. */
   vetUntil: number;
   buttons: number;
@@ -110,8 +116,12 @@ const LONG_AWAY = 14;
 const LONG_AWAY_RISK = 0.15;
 export const LITTER_FULL = 4;
 const MAX_MESSES = 3;
-/** Good hours alone in daylight before it plays so wildly that the player can see it: every third day or so. */
-const GLEE = 34;
+/** Good hours alone in daylight before it plays so wildly that the player can see it: every other visit or so. */
+const GLEE = 11;
+/** Hours of peace after it got up to something. */
+const CALM = 8;
+const FROLIC_CALM = 4;
+export const BLUNT_HOURS = 96;
 const BORN_HEIGHT = 14;
 export const MAX_FOUND = 5;
 const STEP = 0.25;
@@ -127,14 +137,14 @@ const DAY = 24 * HOUR;
 export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
-    bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, tall: BORN_HEIGHT, spoiled: 0, risk: {}, ill: null, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
+    bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, tall: BORN_HEIGHT, spoiled: 0, risk: {}, ill: null, bouts: 0, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
     stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, bye: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
 
 /** A save from an older version gets the fields it does not have yet. */
 export function reviveLife(saved: Partial<Life> | null | undefined, now: number): Life {
-  const life = { ...newLife(now), ...saved };
+  const life = { ...newLife(now), ...(saved && { bouts: 1 }), ...saved };
   life.arcade ??= newLife(now).arcade;
   if (!Number.isFinite(life.at) || life.at > now) life.at = now;
   mendDates(life, now);
@@ -173,6 +183,8 @@ export function pass(life: Life, now: number, alone = true): Mess[] {
 /** A clock set back leaves dates in the future: bring them back. `clock.test.ts` finds the ones that are missing here. */
 function mendDates(life: Life, now: number): void {
   if (life.ill && life.ill.dosed > now) life.ill.dosed = 0;
+  if (life.ill?.warmed && life.ill.warmed > now) life.ill.warmed = 0;
+  if (life.ill?.soothed && life.ill.soothed > now) life.ill.soothed = 0;
   if (life.vetUntil > now + 20 * HOUR) life.vetUntil = now + 20 * HOUR;
   if (life.cone > now + DAY) life.cone = now + DAY;
   if (life.wish.next > now + DAY / 2) life.wish.next = now;
@@ -203,14 +215,14 @@ function hour(life: Life, time: number, h: number, alone: boolean, gone = 0): vo
   if (life.wet > 0) {
     life.wet = Math.max(0, life.wet - h / 1.5);
     // In fine weather a forgotten towel ends with a sneeze.
-    sicken(life.risk, 'cold', h * (isWet(new Date(time)) ? 0.78 : 0.42));
+    sicken(life.risk, either(life, 'cold', 'eyes', 2), h * (isWet(new Date(time)) ? 0.78 : 0.42));
   }
   // The player being away is not neglect on the same scale as ignoring the kitten while it is there.
   // And after a day of silence it hardly counts at all: a weekend is not a failure.
   const away = alone ? (gone > LONG_AWAY ? LONG_AWAY_RISK : ALONE_RISK) : 1;
-  if (life.dirt > 0.6) sicken(life.risk, 'fleas', (h / 21) * away);
-  if (life.litter >= LITTER_FULL) sicken(life.risk, 'ringworm', (h / 24) * away);
-  if (life.coat < 0.3) sicken(life.risk, 'hairball', (h / 16) * away);
+  if (life.dirt > 0.6) sicken(life.risk, either(life, 'fleas', 'ears'), (h / 24) * away);
+  if (life.litter >= LITTER_FULL) sicken(life.risk, either(life, 'thorn', 'ringworm'), (h / 24) * away);
+  if (life.coat < 0.3) sicken(life.risk, either(life, 'hairball', 'thorn'), (h / 20) * away);
   // It licks up the food that lies on the floor.
   if (life.messes.includes('spilled-bowl') || life.messes.includes('torn-bag')) sicken(life.risk, 'poison', (h / 20) * away);
   const fine = wants(life).length === 0 && !life.ill && life.messes.every((m) => m === life.frolic);
@@ -220,6 +232,9 @@ function hour(life: Life, time: number, h: number, alone: boolean, gone = 0): vo
     life.ill = null;
   }
 }
+
+/** The same neglect does not always end the same way: after `every` illnesses it is the other one's turn. */
+const either = ({ bouts }: Life, first: IllnessId, second: IllnessId, every = 1): IllnessId => (Math.floor(bouts / every) % 2 ? second : first);
 
 /** Back from the vet: clean, fed and a little offended. */
 function home(life: Life): void {
@@ -246,7 +261,7 @@ function swallow(life: Life, dish: Dish, part: number): void {
   life.fun = Math.min(1, life.fun + dish.joy * part * 0.5);
   life.love = Math.min(1, life.love + dish.joy * part * 0.4);
   life.bladder += dish.waste * part;
-  if (life.food > 1.2) sicken(life.risk, 'bellyache', part * 0.3);
+  if (life.food > 1.2) sicken(life.risk, either(life, 'bellyache', 'tooth'), part * 0.3);
 }
 
 /** Portions of dry food the feeder keeps for a weekend away. */
@@ -264,6 +279,8 @@ export function giveTreat(life: Life): boolean {
   if (life.food >= STUFFED || !use(life, 'treat')) return false;
   swallow(life, FOODS.treat, 1);
   life.spoiled = Math.min(1, life.spoiled + 0.14);
+  // Sweet things, day after day.
+  if (life.spoiled > 0.4) sicken(life.risk, 'tooth', 0.3);
   return true;
 }
 
@@ -293,6 +310,16 @@ export function exercise(life: Life, raw: number): void {
   life.tired = Math.min(1, life.tired + effort * 0.22);
 }
 
+/** A full round in the running wheel, in metres. */
+export const ROUND = 60;
+
+/** Running in the wheel. Nothing else takes off a round belly as fast, and a slim kitten only gets its exercise. */
+export function run(life: Life, metres: number): void {
+  const share = (metres / ROUND) * clamp(1 - life.tired, 0.2, 1);
+  exercise(life, (metres / ROUND) * 0.9);
+  if (life.weight > 0) life.weight = Math.max(0, life.weight - share * 0.14);
+}
+
 export function cuddle(life: Life, amount: number): void {
   life.love = clamp(life.love + amount, 0, 1);
 }
@@ -309,6 +336,7 @@ export function scoop(life: Life): void {
 }
 
 export function soil(life: Life, mess: Mess): boolean {
+  if (mess === 'scratched-sofa' && life.blunt) return false;
   if (life.messes.includes(mess) || life.messes.length >= MAX_MESSES) return false;
   life.messes.push(mess);
   return true;
@@ -322,6 +350,7 @@ export function tidy(life: Life, mess: Mess): void {
 /** Something it does instead of asking again. */
 function misbehave(life: Life, h: number, time: number): void {
   life.calm = Math.max(0, life.calm - h);
+  life.blunt = Math.max(0, (life.blunt ?? 0) - h);
   if (life.food <= 0.01) {
     // It feeds itself rather than starve, and far too much.
     if (soil(life, 'torn-bag')) swallow(life, { ...FOODS.dry, fill: 1.1, fat: 0.8 }, 1);
@@ -331,15 +360,35 @@ function misbehave(life: Life, h: number, time: number): void {
   // A sleeping kitten gets up to nothing; only real hunger wakes it.
   if (life.calm > 0 || isNight(time)) return;
   const trick: Mess | null = life.food < 0.12 ? 'spilled-bowl'
-    : life.fun < 0.14 ? (['paper', 'scratched-sofa', 'books'] as const).find((m) => !life.messes.includes(m)) ?? null : null;
-  if (trick && soil(life, trick)) life.calm = 8;
+    : life.fun < 0.14 ? (['paper', 'scratched-sofa', 'books'] as const).find((m) => !life.messes.includes(m) && !(m === 'scratched-sofa' && life.blunt)) ?? null : null;
+  if (trick && soil(life, trick)) life.calm = CALM;
   if (trick || life.ill || life.messes.length || life.fun < 0.3 || life.food < 0.25) return;
   life.glee += h;
   if (life.glee < GLEE) return;
+  frolic(life, FROLICS[(life.deeds.tidy ?? 0) % FROLICS.length]!);
+}
+
+/** It is in the mood for a little mischief while the player looks on. */
+export const playful = (life: Life): boolean => life.calm <= 0 && !life.messes.length && !life.ill && life.fun >= 0.3 && life.food >= 0.25;
+
+/** Stopped in time, it forgets about it until the next visit. */
+export function hush(life: Life): void {
+  life.calm = Math.max(life.calm, 2);
+}
+
+/** A mess out of sheer joy. */
+export function frolic(life: Life, mess: Mess): void {
+  if (!soil(life, mess)) return;
+  life.frolic = mess;
   life.glee = 0;
-  life.frolic = (life.deeds.tidy ?? 0) % 2 ? 'books' : 'paper';
-  soil(life, life.frolic);
+  life.calm = FROLIC_CALM;
   life.fun = Math.min(1, life.fun + 0.1);
+}
+
+/** Clips its claws. */
+export function trim(life: Life): void {
+  life.blunt = BLUNT_HOURS;
+  life.love = Math.min(1, life.love + 0.08);
 }
 
 export function brush(life: Life, amount: number): void {
@@ -354,16 +403,16 @@ export function wash(life: Life, amount: number): void {
 
 export function dry(life: Life, amount: number): void {
   life.wet = Math.max(0, life.wet - amount);
-  if (life.wet === 0) life.risk.cold = 0;
+  if (life.wet === 0) life.risk.cold = life.risk.eyes = 0;
 }
 
 /** Hours of illness a wrong medicine costs. */
 const WRONG_LOSS = 4;
 
-export type Cure = 'cured' | 'better' | 'wrong' | 'too-soon' | 'healthy' | 'none';
+export type Cure = 'cured' | 'better' | 'wrong' | 'too-soon' | 'healthy' | 'none' | 'hardy';
 
 export function medicate(life: Life, remedy: Remedy): Cure {
-  if (!life.ill) return 'healthy';
+  if (!life.ill) return remedy === 'vitamins' ? fortify(life) : 'healthy';
   if (REMEDIES[remedy].price > 0 && (life.stock[remedy] ?? 0) <= 0) return 'none';
   const result = treat(life.ill, remedy, life.at);
   if (result === 'too-soon') return result;
@@ -383,6 +432,15 @@ export function medicate(life: Life, remedy: Remedy): Cure {
     life.love = Math.min(1, life.love + 0.15);
   }
   return result;
+}
+
+/** Vitamins: for a few days nothing breaks out. */
+function fortify(life: Life): Cure {
+  if ((life.hardy ?? 0) > FADING_HOURS) return 'too-soon';
+  if (!use(life, 'vitamins')) return 'none';
+  life.hardy = HARDY_HOURS;
+  for (const id of Object.keys(life.risk) as IllnessId[]) life.risk[id] = Math.min(life.risk[id]!, 0.4);
+  return 'hardy';
 }
 
 export function buy(life: Life, item: Remedy | Food): boolean {
@@ -440,6 +498,8 @@ export function rewind(life: Life, hours: number): void {
   life.born -= hours * HOUR;
   if (life.vetUntil > 0) life.vetUntil -= hours * HOUR;
   if (life.ill) life.ill.dosed -= hours * HOUR;
+  if (life.ill?.warmed) life.ill.warmed -= hours * HOUR;
+  if (life.ill?.soothed) life.ill.soothed -= hours * HOUR;
   life.cone -= hours * HOUR;
   life.bye -= hours * HOUR;
   life.wish.next -= hours * HOUR;

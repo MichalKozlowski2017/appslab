@@ -190,36 +190,3 @@ export class Brushing implements Tool {
 
   stop(): void {}
 }
-
-/** Holds an instrument or a medicine to the fur until the ring is full. */
-export class Treating implements Tool {
-  seat = FRONT;
-  hint: string;
-  icon: string;
-  progress = 0;
-  done = false;
-  private readonly seconds: number;
-  private readonly finish: () => void;
-
-  constructor(hint: string, icon: string, seconds: number, finish: () => void) {
-    this.hint = hint;
-    this.icon = icon;
-    this.seconds = seconds;
-    this.finish = finish;
-  }
-
-  rub(dt: number): void {
-    if (this.done) return;
-    this.progress = Math.min(1, this.progress + dt / this.seconds);
-    if (this.progress < 1) return;
-    this.done = true;
-    this.finish();
-  }
-
-  update(): null {
-    return null;
-  }
-
-  stop(): void {}
-}
-

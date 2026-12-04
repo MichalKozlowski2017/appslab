@@ -62,6 +62,11 @@ export class Body {
     }
   }
 
+  /** A point of the resting model, in the space of a bone. */
+  local(bone: BoneName, x: number, y: number, z: number): Vector3 {
+    return new Vector3(x, y, z).sub(this.pivot[bone]);
+  }
+
   /** Aims the head in model space, so it stays level while the body pitches and rolls. */
   aimHead(desired: Quaternion): void {
     const { hips, chest, head } = this.bones;

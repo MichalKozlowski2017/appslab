@@ -9,21 +9,26 @@ export interface Photo {
   src: string;
 }
 
+interface Pages { photos: Photo[]; painting?: Photo | null }
+
 const PAGES = 12;
 
 /** Photos of the kitten. They have a save of their own: the game saves often, and pictures are heavy. */
 export class Album {
   readonly photos: Photo[];
-  private readonly store: SaveStore<{ photos: Photo[] }>;
+  /** The picture in the living room. */
+  painting: Photo | null;
+  private readonly store: SaveStore<Pages>;
 
   static async load(): Promise<Album> {
-    const store = new SaveStore<{ photos: Photo[] }>('kitten-album', { photos: [] });
-    return new Album(store, (await store.load()).photos);
+    const store = new SaveStore<Pages>('kitten-album', { photos: [], painting: null });
+    return new Album(store, await store.load());
   }
 
-  private constructor(store: SaveStore<{ photos: Photo[] }>, photos: Photo[]) {
+  private constructor(store: SaveStore<Pages>, { photos, painting }: Pages) {
     this.store = store;
     this.photos = photos;
+    this.painting = painting ?? null;
   }
 
   get latest(): Photo | null {
@@ -33,13 +38,22 @@ export class Album {
   add(photo: Photo): void {
     this.photos.push(photo);
     this.photos.splice(0, this.photos.length - PAGES);
-    void this.store.save({ photos: this.photos });
+    this.save();
+  }
+
+  hang(painting: Photo | null): void {
+    this.painting = painting;
+    this.save();
+  }
+
+  private save(): void {
+    void this.store.save({ photos: this.photos, painting: this.painting });
   }
 
   remove(photo: Photo): void {
     const at = this.photos.indexOf(photo);
     if (at >= 0) this.photos.splice(at, 1);
-    void this.store.save({ photos: this.photos });
+    this.save();
   }
 
   clear(): Promise<void> {

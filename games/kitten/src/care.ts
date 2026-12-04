@@ -11,7 +11,7 @@ import { COLLARS, type CollarId, type HatId, type WingsId } from './sim/decor.ts
 import { ripe, thirsty } from './sim/garden.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
 import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, MAX_FOUND, measure, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
-import { type IllnessId, sign } from './sim/health.ts';
+import { cureOf, dueAt, type IllnessId, sign } from './sim/health.ts';
 import type { World } from './tools/tool.ts';
 import { photoOpen } from './polaroid.ts';
 import { sheetHeight } from './sheet.ts';
@@ -26,6 +26,9 @@ const HOLDS = 40;
 /** A visit this long may end with a goodbye. A break this long makes a new visit. */
 const VISIT_SECONDS = 70;
 const BREAK = 3_600_000;
+/** The player knows that it is too round. */
+const ROUND_TIP = 'round';
+const SLIM_PAY = 4;
 const EVENING = 17;
 
 interface Look { frown?: number; ears?: number; weary?: number; crying?: boolean }
@@ -50,6 +53,9 @@ const DAMAGE: Partial<Record<StationId, Mess>> = { 'sofa-side': 'scratched-sofa'
 /** Buttons lie about in these. */
 const HIDEOUTS: ReadonlySet<StationId> = new Set<StationId>(['sofa', 'carton', 'wardrobe', 'bed', 'tunnel', 'tree-top', 'fridge', 'washer-top', 'robot']);
 
+/** Milliseconds between two times an ill kitten is sick. */
+const RELIEF = 240_000;
+
 /** Lets the kitten's life go on while somebody is looking, and shows it: in the fur, the face, the bowl and the litter box. */
 export class Care {
   private readonly world: World;
@@ -68,6 +74,8 @@ export class Care {
   onFound: () => void = () => {};
   /** It has grown. */
   onTaller: () => void = () => {};
+  /** A quiet moment late in the visit. True when the game had something to ask. */
+  onLull: () => boolean = () => false;
   /** The vet has brought it back. */
   onHome: (news: [string, string]) => void = () => {};
 
@@ -124,7 +132,7 @@ export class Care {
       this.tick = 0;
       pass(life, Date.now(), false);
       if (mind.asleep) life.tired = Math.max(0, life.tired - 1 / 90);
-      this.show();
+      this.show(busy);
       if (!busy) this.toilet();
       if (!busy && !mind.gift && !mind.asleep && mind.mood !== 'sick' && mind.mood !== 'offended' && this.world.hud.quiet && measure(life)) this.onTaller();
       this.dream(busy);
@@ -159,6 +167,9 @@ export class Care {
     }
   }
 
+  /** After it was sick there is peace for a while. */
+  private keepsUntil = 0;
+
   /** What is wrong shows now and then: a cough with a bit of hair, a sneeze. A sick belly does not keep everything. */
   ail(): void {
     const { life, kitten, puffs, voice } = this.world;
@@ -172,7 +183,8 @@ export class Care {
       voice.swish();
       if (life.ill?.id === 'cold') puffs.spawn(mouth, { color: '#a9dcf5', count: 10, size: 0.014, up: 0.2, speed: 0.6, gravity: 1.2, lasts: 0.6 });
     }
-    if ((life.ill?.id !== 'poison' && life.ill?.id !== 'hairball') || this.world.stage.rng.next() > 0.3 || !soil(life, 'vomit')) return;
+    if ((life.ill?.id !== 'poison' && life.ill?.id !== 'hairball') || performance.now() < this.keepsUntil || this.world.stage.rng.next() > 0.3 || !soil(life, 'vomit')) return;
+    this.keepsUntil = performance.now() + RELIEF;
     this.messes.sync(life.messes);
     this.onSoiled('vomit');
   }
@@ -198,7 +210,7 @@ export class Care {
     this.world.mind.mood = mood(this.world.life, Date.now());
   }
 
-  private show(): void {
+  private show(busy: boolean): void {
     const { life, hud, mind } = this.world;
     this.feel();
     mind.heavy = build(life) === 'fat';
@@ -218,12 +230,13 @@ export class Care {
     hud.setStock('treat', life.stock.treat ?? 0);
     hud.setWish(life.wish.id && !this.away ? WISH_ICONS[life.wish.id] : null);
     this.announce();
+    if (!busy) this.figure();
     const calls: Record<RoomId, boolean> = {
       kitchen: (life.food < 0.3 && life.bowl.amount < 0.05) || this.stale,
-      bath: life.litter >= LITTER_FULL - 1 || life.ill !== null || life.dirt > 0.6,
+      bath: life.litter >= LITTER_FULL - 1 || (life.ill !== null && life.at >= dueAt(life.ill, cureOf(life.ill))) || life.dirt > 0.6,
       living: life.fun < 0.28,
       bedroom: life.tired > 0.8,
-      balcony: life.garden.some((pot) => ripe(pot) || thirsty(pot)),
+      balcony: mind.heavy || life.garden.some((pot) => ripe(pot) || thirsty(pot)),
     };
     for (const room of ROOMS) hud.setCall(room, calls[room] || this.messes.in(room));
   }
@@ -241,6 +254,26 @@ export class Care {
     this.gone = away;
     if (this.stale && !this.warned && hud.viewed === 'kitchen' && hud.quiet) hud.say(...pl.stale, 5);
     this.warned = this.stale && (this.warned || hud.viewed === 'kitchen');
+  }
+
+  /** A round belly is news, and so is the day it is gone. */
+  private figure(): void {
+    const { life, hud, mind, name, kitten, hearts, voice } = this.world;
+    if (!hud.quiet || mind.gift || mind.asleep || this.away || sheetHeight() > 0 || photoOpen()) return;
+    const told = life.tips.indexOf(ROUND_TIP);
+    if (mind.heavy && told < 0) {
+      life.tips.push(ROUND_TIP);
+      hud.say(...pl.tubby(name), 7, 'wheel');
+    } else if (told >= 0 && build(life) === 'fit') {
+      life.tips.splice(told, 1);
+      life.buttons += SLIM_PAY;
+      const [title, text] = pl.slimAgain(name);
+      hud.say(title, `${text} ${pl.dreamPay(SLIM_PAY)}`, 6, 'wheel');
+      kitten.bounce(1.2);
+      for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
+      voice.jingle();
+      haptics.success();
+    }
   }
 
   private look(dt: number): void {
@@ -261,8 +294,9 @@ export class Care {
     const shows = (id: IllnessId) => (life.ill?.id === id ? 1 - (life.ill?.progress ?? 0) * 0.5 : coming === id ? 0.4 : 0);
     kitten.wear(dt, {
       fat: Math.max(life.weight / 2, shows('bellyache') * 0.75), dirt: clamp((life.dirt - 0.2) / 0.7, 0, 1), wet: life.wet, foam: this.world.foam, bald: shows('ringworm'), queasy: shows('poison'), runny: shows('cold'),
+      waxy: shows('ears'), bleary: shows('eyes'), swollen: shows('tooth'),
     });
-    kitten.scratchy(dt, shows('fleas'));
+    kitten.scratchy(dt, shows('fleas'), shows('thorn'));
   }
 
   /** Something new it would like to do. */
@@ -281,8 +315,9 @@ export class Care {
   private goodbye(): void {
     const { life, hud, name } = this.world;
     const now = Date.now();
+    if (this.goodbyeIn > 0 || this.onLull()) return;
     // Opening the game again at once is the same visit. The clock may have been put back.
-    if (this.goodbyeIn > 0 || Math.abs(now - life.bye) < BREAK || !settled(life, now)) return;
+    if (Math.abs(now - life.bye) < BREAK || !settled(life, now)) return;
     this.goodbyeIn = Infinity;
     life.bye = now;
     const hour = new Date().getHours();
@@ -297,7 +332,7 @@ export class Care {
     if (this.thinkIn > 0) return;
     this.thinkIn = THINK_EVERY;
     const { id } = this.world.life.wish;
-    const thought = THOUGHTS[mind.mood] ?? (id && WISH_ICONS[id]);
+    const thought = THOUGHTS[mind.mood] ?? (mind.heavy && this.world.stage.rng.next() < 0.5 ? 'wheel' : id && WISH_ICONS[id]);
     if (!thought || busy || mind.asleep || mind.gift) return;
     hud.think(thought);
     haptics.tap();

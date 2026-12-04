@@ -24,6 +24,7 @@ export function regularReport(days = 30, runs = RUNS): Record<string, number | s
     'worst weight |w|': f(Math.max(...all.map((r) => Math.max(...r.days.map((d) => Math.abs(d.weight))))), 2),
     'messes / 5 days (mean)': f(mean(messes), 2),
     'messes / 5 days (p90)': f(quantile(messes, 0.9), 2),
+    'joyful messes per visit: found / seen / stopped': (['found', 'seen', 'stopped'] as const).map((k) => f(all.reduce((s, r) => s + r.joys[k], 0) / visits.length, 2)).join(' / '),
     'illnesses / 10 days (mean)': f(mean(sick), 2),
     'illnesses / 10 days (p90)': f(quantile(sick, 0.9), 2),
     'runs with a vet visit %': f(vet * 100, 0),

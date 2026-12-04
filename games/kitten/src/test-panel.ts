@@ -3,7 +3,7 @@ import { pl } from './locales/pl.ts';
 import { ILLNESSES } from './sim/health.ts';
 import type { Save } from './sim/story.ts';
 
-export interface TestActions { morning(): void; hours(count: number): void; wild(value: number): void; reset(): void }
+export interface TestActions { morning(): void; hours(count: number): void; wild(value: number): void; mess(): void; call(): void; reset(): void }
 
 /** Only in test builds (VITE_TEST=1 or ?test): the next morning now, a chosen character, and when the game was opened. */
 export function addTestPanel(save: Save, actions: TestActions): void {
@@ -38,6 +38,8 @@ export function addTestPanel(save: Save, actions: TestActions): void {
     const { decor } = save.life!;
     decor.fur = COAT_IDS[(COAT_IDS.indexOf((decor.fur ?? 'ginger') as CoatId) + 1) % COAT_IDS.length]!;
   });
+  button(t.mess, actions.mess);
+  button(t.call, actions.call);
   button(t.reset, actions.reset);
   const log = document.createElement('p');
   panel.append(log);

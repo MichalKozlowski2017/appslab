@@ -12,7 +12,7 @@ function played(at: number) {
   const life = newLife(at);
   payday(life, at);
   fulfil(life, dream(life, at, new Rng(1))!, at);
-  Object.assign(life, { vetUntil: at + 20 * HOUR, cone: at + 44 * HOUR, bye: at, ill: { id: 'fleas', hours: 2, progress: 0, dosed: at } });
+  Object.assign(life, { vetUntil: at + 20 * HOUR, cone: at + 44 * HOUR, bye: at, ill: { id: 'fleas', hours: 2, progress: 0, dosed: at, warmed: at } });
   return life;
 }
 

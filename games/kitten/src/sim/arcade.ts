@@ -1,7 +1,7 @@
 import type { Life } from './life.ts';
 
 /** Games with a result. The points that make one button. */
-export const GAMES = { fish: 12, cups: 2 } as const;
+export const GAMES = { fish: 12, cups: 2, hurdles: 8 } as const;
 export type GameId = keyof typeof GAMES;
 /** The most buttons that all games together pay in a day, until the next `payday`. */
 export const MOST_BUTTONS = 4;

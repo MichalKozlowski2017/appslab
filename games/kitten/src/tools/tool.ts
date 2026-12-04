@@ -10,6 +10,9 @@ import type { Pointer, Stage } from '../stage.ts';
 import type { Hearts } from '../toys.ts';
 import type { Voice } from '../voice.ts';
 
+/** Seconds between the ticks of a long stroke. They last longer on Android and would become a buzz. */
+export const PURR_EVERY = /Android/.test(navigator.userAgent) ? 0.25 : 0.085;
+
 /** Everything a tool may touch. */
 export interface World {
   stage: Stage;
@@ -30,7 +33,7 @@ export interface World {
 }
 
 /** Where the camera looks: a point in the world, how much of it is in view, and from how high. */
-export interface Shot { x: number; y: number; z: number; width: number; tilt: number }
+export interface Shot { x: number; y: number; z: number; width: number; tilt: number; /** How fast the camera follows. */ rate?: number }
 
 export interface Stroke { kind: Touch; point: Vector3; speed: number }
 
@@ -50,6 +53,8 @@ export interface Tool {
   snap?(): void;
   /** Where the kitten waits meanwhile, relative to the room. */
   seat?: { x: number; z: number };
+  /** It works on the floor: the kitten sits down here, out of the way. In the world. */
+  aside?: { x: number; z: number };
   /** What the kitten looks at. */
   gaze?: Vector3;
   /** Returns what the kitten hunts, if anything. */

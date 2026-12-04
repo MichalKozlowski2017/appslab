@@ -1,5 +1,5 @@
 import type { Rng } from '@appslab/core';
-import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { Color, ConeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
 
 export interface Puff {
   color: string;
@@ -111,6 +111,34 @@ export class Fleas {
       perch(flea.position, hop * 7 + i).lerp(perch(reused, hop * 7 + 7 + i), way);
       flea.position.y += way * (1 - way) * 0.6;
     });
+  }
+}
+
+/** Stuck in a front paw, in the space of its bone. */
+export class Thorn {
+  readonly group = new Group();
+  /** How far it is pulled out, 0..1. */
+  pull = 0;
+  private readonly spike = new Mesh(new ConeGeometry(0.021, 0.15, 12), new MeshStandardMaterial({ color: '#7a4a22', roughness: 0.6 }));
+  private readonly red = new Mesh(new SphereGeometry(0.04, 18, 12), new MeshStandardMaterial({ color: '#ff7f78', roughness: 0.7, transparent: true, opacity: 0.8 }));
+
+  constructor() {
+    this.red.scale.set(1, 1, 0.35);
+    this.group.position.set(0, 0.03, 0.075);
+    this.group.rotation.x = 0.9;
+    this.group.add(this.spike, this.red);
+    this.spike.castShadow = true;
+    this.group.visible = false;
+  }
+
+  update(much: number): void {
+    this.group.visible = much > 0;
+    // It gives way only at the end.
+    this.spike.position.y = 0.05 + this.pull ** 3 * 0.16;
+    // At first the paw is only red.
+    this.spike.visible = much > 0.5 && this.pull < 1;
+    this.spike.rotation.z = Math.PI + 0.35;
+    this.red.scale.setScalar(0.6 + much * 0.4).z *= 0.35;
   }
 }
 

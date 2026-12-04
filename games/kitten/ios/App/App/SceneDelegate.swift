@@ -12,6 +12,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+
+        // The tap on a reminder that started the game comes here: Capacitor listens for it too late.
+        if let response = connectionOptions.notificationResponse {
+            (window?.rootViewController as? GameViewController)?.bridge?.notificationRouter.localNotificationHandler?.didReceive(response: response)
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
