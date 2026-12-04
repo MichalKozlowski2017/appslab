@@ -1107,7 +1107,7 @@ export class Play {
     exercise(life, Math.min(0.5, (score / GAMES[game]) * 0.17));
     if (!this.care.away) this.cheer();
     if (record) haptics.success();
-    this.hud.say(title, buttons ? `${text} ${pl.dreamPay(buttons)}`.trim() : text, 6, ICONS[game]);
+    this.hud.say(title, [text, buttons ? pl.dreamPay(buttons) : ''].filter(Boolean).join(' · '), 6, ICONS[game]);
     if (score) this.grant(game);
     this.save();
   }
@@ -1155,7 +1155,7 @@ export class Play {
     }
     if (this.touch && !this.tool) cuddle(world.life, dt * (PETTING.touch + mind.bliss * PETTING.bliss));
     const asking = mind.gift !== null && mind.mouth === mind.gift;
-    this.waiting = asking && !this.finger && !this.toybox.held && mind.speed < 0.05 ? this.waiting + dt : 0;
+    this.waiting = asking && !this.tool && !this.finger && !this.toybox.held && mind.speed < 0.05 ? this.waiting + dt : 0;
     // Only the very first gift needs a lesson.
     this.hud.showGesture(this.waiting > GESTURE_AFTER && !story.yesterday ? this.onScreen(this.kitten.mouth.getWorldPosition(this.spot)) : null);
     if (!asking || !this.touch || this.tool || this.touch.kind === 'tail') return;

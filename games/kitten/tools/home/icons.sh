@@ -21,6 +21,8 @@ for id in $ids; do case "$id" in icon-*) files+=("$extra/$id.glb") ;; *) files+=
 mkdir -p "$out" "$root/assets-raw/kitten/home/icons"
 for id in $ids; do
   cp "$tmp/out/$id.png" "$root/assets-raw/kitten/home/icons/$id.png"
+  # White feathers would be lost on a white card.
+  case "$id" in wings-*) magick "$tmp/out/$id.png" \( +clone -background '#a9704a' -shadow 70x5+0+4 \) +swap -background none -layers merge +repage -gravity center -extent "$(magick identify -format '%wx%h' "$tmp/out/$id.png")" "$tmp/out/$id.png" ;; esac
   magick "$tmp/out/$id.png" -filter Lanczos -resize ${size}x${size} -define webp:alpha-quality=95 -quality 88 "$out/${id#icon-}.webp"
 done
 ls "$out" | wc -l

@@ -188,9 +188,9 @@ const INFLATE = /* glsl */ `
 vec3 belly = (position - vec3(0.0, -0.27, 0.05)) / vec3(0.3, 0.19, 0.34);
 float soft = exp(-dot(belly, belly) * 1.1) * smoothstep(-0.5, -0.36, position.y) * smoothstep(-0.3, -0.16, position.z);
 vec3 outward = normalize(vec3(position.x, (position.y + 0.25) * 0.75, (position.z - 0.02) * 0.45) + 1e-4);
-transformed += outward * soft * uFat * (uFat > 0.0 ? 0.17 : 0.105);
+transformed += outward * soft * uFat * (uFat > 0.0 ? 0.17 : 0.15);
 vec3 jowl = (vec3(abs(position.x), position.yz) - vec3(0.26, -0.03, 0.22)) / vec3(0.16, 0.12, 0.2);
-transformed += vec3(sign(position.x), -0.35, 0.15) * exp(-dot(jowl, jowl)) * uFat * 0.045;
+transformed += vec3(sign(position.x), -0.35, 0.15) * exp(-dot(jowl, jowl)) * uFat * (uFat > 0.0 ? 0.045 : 0.085);
 `;
 
 /** Clothes that lie on the body, drawn in its resting pose, grow with it. */

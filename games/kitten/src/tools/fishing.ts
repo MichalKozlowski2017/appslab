@@ -28,7 +28,7 @@ export class Fishing implements Tool {
   constructor(world: World) {
     this.world = world;
     this.rain = new FishRain(world.stage.rng);
-    this.shot = { x: world.mind.base, y: 1.02, z: 0, width: 2.25, tilt: 0.1 };
+    this.shot = { x: world.mind.base, y: 1.02, z: 0, width: 2.4, tilt: 0.1 };
     world.stage.scene.add(this.group);
     const loader = new GLTFLoader();
     for (const [kind, { file, size }] of Object.entries(MODELS) as [Falling, { file: string; size: number }][]) {

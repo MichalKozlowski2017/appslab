@@ -8,13 +8,15 @@ const GAP = 0.46;
 const SHOW = 1.5;
 const REVEAL = 1.5;
 
-/** Three cups and a mouse under one of them. Every round has more and quicker swaps, and the first mistake ends the game. */
+/** Three cups and a mouse under one of them. Every round has more and quicker swaps, and the second mistake ends the game. */
 export class Cups {
   phase: Phase = 'show';
   /** Rounds won. */
   score = 0;
   mouse: number;
   picked: number | null = null;
+  /** Mistakes left before the last one. */
+  spare = 1;
   over = false;
   /** Seconds in this phase. */
   time = 0;
@@ -49,9 +51,11 @@ export class Cups {
       if (--this.swaps > 0) this.next();
       else this.enter('pick');
     } else if (this.phase === 'reveal' && this.time > REVEAL) {
-      if (this.picked !== this.mouse) this.over = true;
-      else this.enter('mix');
-      if (this.over) return;
+      if (this.picked !== this.mouse && this.spare-- <= 0) {
+        this.over = true;
+        return;
+      }
+      this.enter('mix');
       this.picked = null;
       this.swaps = Math.min(12, 3 + this.score);
       this.next();

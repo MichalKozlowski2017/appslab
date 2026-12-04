@@ -28,14 +28,17 @@ it('a cup never jumps: it moves the same way a hand would', () => {
   }
 });
 
-it('the first mistake ends the game, and the mouse is shown', () => {
+it('one mistake is forgiven, the second ends the game, and the mouse is shown', () => {
   const cups = new Cups(new Rng(2));
-  wait(cups);
-  expect(cups.pick((cups.mouse + 1) % CUPS)).toBe(false);
-  expect(cups.pick(cups.mouse)).toBe(false);
-  for (let i = 0; i < 60; i++) cups.update(1 / 60);
-  expect(cups.at(cups.mouse).up).toBe(1);
-  wait(cups);
-  expect(cups.over).toBe(true);
+  for (const last of [false, true]) {
+    wait(cups);
+    expect(cups.over).toBe(false);
+    expect(cups.pick((cups.mouse + 1) % CUPS)).toBe(false);
+    expect(cups.pick(cups.mouse)).toBe(false);
+    for (let i = 0; i < 60; i++) cups.update(1 / 60);
+    expect(cups.at(cups.mouse).up).toBe(1);
+    wait(cups);
+    expect(cups.over).toBe(last);
+  }
   expect(cups.score).toBe(0);
 });

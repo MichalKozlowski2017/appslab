@@ -16,7 +16,7 @@ const HELP_AFTER = 5;
 export class ShellGame implements Tool {
   hint = pl.cups.show;
   done = false;
-  readonly seat = { x: 0, z: -0.26 };
+  readonly seat = { x: 0, z: -0.34 };
   readonly shot: Shot;
   readonly cups: Cups;
   readonly gaze = new Vector3();
@@ -24,6 +24,8 @@ export class ShellGame implements Tool {
   private readonly group = new Group();
   private models: Group[] = [];
   private phase: Cups['phase'] = 'show';
+  /** Seconds in which the player is told to watch: the cups cannot be touched yet. */
+  private patience = 0;
 
   constructor(world: World) {
     this.world = world;
@@ -47,6 +49,7 @@ export class ShellGame implements Tool {
     const { raycaster, camera } = this.world.stage;
     const { cups } = this;
     raycaster.setFromCamera(ndc, camera);
+    if (kind === 'down' && cups.phase === 'mix') this.patience = 1.5;
     if (kind !== 'down' || cups.phase !== 'pick' || !raycaster.ray.intersectPlane(FRONT, spot)) return;
     const x = spot.x - this.world.mind.base;
     const cup = [0, 1, 2].find((i) => Math.abs(cups.at(i).x - x) < 0.22);
@@ -74,7 +77,7 @@ export class ShellGame implements Tool {
     }
     for (let i = 0; i < 3; i++) {
       const { x, z, up } = cups.at(i);
-      models[i]!.position.set(x, up * 0.2, z - up * 0.1);
+      models[i]!.position.set(x, up * 0.17, z - up * 0.1);
       models[i]!.rotation.x = -up * 0.75;
     }
     const { x, z } = cups.at(cups.mouse);
@@ -84,7 +87,9 @@ export class ShellGame implements Tool {
     const { phase, time, score } = cups;
     const knows = phase !== 'pick' || time > HELP_AFTER;
     this.gaze.set(world.mind.base + (knows ? x : 0), 0.15, knows ? DEPTH + z : 2);
-    this.hint = phase === 'reveal' || (phase === 'mix' && score > 0) ? pl.round(score) : pl.cups[phase];
+    this.patience -= dt;
+    const missed = phase === 'reveal' && cups.picked !== cups.mouse && cups.spare > 0;
+    this.hint = missed ? pl.cups.missed : phase === 'reveal' || (phase === 'mix' && score > 0 && this.patience < 0) ? pl.round(score) : pl.cups[phase];
     this.done = cups.over;
     return null;
   }
