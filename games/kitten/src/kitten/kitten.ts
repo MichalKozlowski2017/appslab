@@ -251,8 +251,9 @@ export class Kitten {
   }
 
   private poseHead(dt: number, mind: Mind, { look, touch }: Attention): void {
-    const { sleep, eat, stretch, crouch, loaf, rear, droop } = this.pose;
+    const { sleep, stretch, crouch, loaf, rear, droop } = this.pose;
     const t = this.time;
+    const eat = this.pose.eat * (1 - 1.3 * savouring(mind));
     this.glanceIn -= dt;
     if (this.glanceIn < 0) {
       this.glanceIn = this.rng.range(0.8, 3.2);
@@ -295,7 +296,7 @@ export class Kitten {
     }
     wantRoll += this.pose.flop * 0.3;
     this.yaw.target = wantYaw;
-    this.pitch.target = wantPitch + 0.12 * sleep + 0.34 * eat + this.chew * 0.1 - 0.25 * stretch * Math.sin(clamp(mind.time / 1.8, 0, 1) * Math.PI) + 0.06 * crouch + 0.03 * loaf + 0.26 * droop - 0.12 * rear;
+    this.pitch.target = wantPitch + 0.12 * sleep + 0.27 * eat + this.chew * 0.1 - 0.25 * stretch * Math.sin(clamp(mind.time / 1.8, 0, 1) * Math.PI) + 0.06 * crouch + 0.03 * loaf + 0.26 * droop - 0.12 * rear;
     this.roll.target = wantRoll + sleep * 0.16;
     const y = this.yaw.update(dt);
     const p = this.pitch.update(dt);
@@ -352,7 +353,8 @@ export class Kitten {
     this.cry = Math.max(0, this.cry - dt / 0.5);
 
     const enjoying = mind.activity === 'enjoy' && touch !== null;
-    const content = enjoying ? clamp(mind.bliss * 5 - 1.2, 0, 1) : mind.activity === 'lick' || mind.activity === 'catch' || mind.activity === 'eat' || mind.activity === 'knead' || (mind.activity === 'wash' && mind.time > 1.9 && mind.time < 4.4) ? 1 : 0;
+    // Half-closed eyes look angry: pleasure either shows or not.
+    const content = enjoying ? (mind.bliss > (this.lid < 0.5 ? 0.24 : 0.34) ? 1 : 0) : mind.activity === 'lick' || mind.activity === 'catch' || mind.activity === 'eat' || mind.activity === 'knead' || (mind.activity === 'wash' && mind.time > 1.9 && mind.time < 4.4) ? 1 : 0;
     const yawn = this.pose.stretch * Math.sin(clamp((mind.time - 0.3) / 1.2, 0, 1) * Math.PI);
     const drowsy = this.pose.loaf * 0.15 + this.weary;
     const open = mind.asleep ? 0 : clamp(1 - content - this.wince * 1.6 - drowsy - yawn, 0, 1);
@@ -360,9 +362,9 @@ export class Kitten {
     this.lid = lid;
     const blink = 1 - Math.sin(this.blink * Math.PI);
     // Below the halfway point lids look best either closed or clearly open.
-    const shown = lid < 0.07 ? 0 : lid;
-    this.face.open.set(shown * blink, shown * blink);
     const smiling = content > 0.1 || this.wince > 0.1 || yawn > 0.1;
+    const shown = lid < (smiling ? 0.62 : 0.07) ? 0 : lid;
+    this.face.open.set(shown * blink, shown * blink);
     // The smile outlasts the closed eyes: lids that open from a frown look annoyed.
     this.face.happy.value = damp(this.face.happy.value, smiling ? 1 : 0, smiling ? 20 : 3, dt);
     this.face.pupil.value = damp(this.face.pupil.value, hunting || mind.naughty ? 1.4 : 1, 8, dt);
@@ -509,6 +511,13 @@ function contactShadow(): Mesh<PlaneGeometry, MeshBasicMaterial> {
 }
 
 /** Washing: how far the paw is up, and where it is between the mouth (-1) and the ear (1). */
+/** Between the bites it looks up and chews: 0 at the bowl, 1 with the head up. */
+function savouring({ activity, time }: Mind): number {
+  if (activity !== 'eat') return 0;
+  const bite = time % 3.1;
+  return clamp(Math.min(bite - 2, 3.1 - bite) * 4, 0, 1);
+}
+
 function washing({ activity, time }: Mind): { lifted: number; rub: number } {
   if (activity !== 'wash') return { lifted: 0, rub: 0 };
   return { lifted: clamp(Math.min(time, 4.6 - time) * 3, 0, 1), rub: time > 1.9 ? Math.sin((time - 1.9) * 5) : 0 };

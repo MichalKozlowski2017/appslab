@@ -12,9 +12,11 @@ export interface Puff {
   up?: number;
   gravity?: number;
   spread?: number;
+  /** Hair rather than balls: this many times longer than thick, tumbling in the air. */
+  long?: number;
 }
 
-interface Speck { age: number; lasts: number; size: number; gravity: number; at: Vector3; v: Vector3 }
+interface Speck { age: number; lasts: number; size: number; gravity: number; long: number; at: Vector3; v: Vector3 }
 
 const POOL = 90;
 
@@ -29,17 +31,17 @@ export class Puffs {
     this.rng = rng;
     this.mesh.frustumCulled = false;
     for (let i = 0; i < POOL; i++) {
-      this.specks.push({ age: 1, lasts: 0, size: 0, gravity: 0, at: new Vector3(), v: new Vector3() });
+      this.specks.push({ age: 1, lasts: 0, size: 0, gravity: 0, long: 1, at: new Vector3(), v: new Vector3() });
       this.mesh.setColorAt(i, color.set('#fff'));
     }
   }
 
-  spawn(point: Vector3, { color: tint, count = 6, size = 0.02, lasts = 0.7, speed = 0.4, up = 0.5, gravity = 1.6, spread = 0.06 }: Puff): void {
+  spawn(point: Vector3, { color: tint, count = 6, size = 0.02, lasts = 0.7, speed = 0.4, up = 0.5, gravity = 1.6, spread = 0.06, long = 1 }: Puff): void {
     const { rng } = this;
     for (let i = 0; i < count; i++) {
       const id = this.next++ % POOL;
       const speck = this.specks[id]!;
-      Object.assign(speck, { age: 0, lasts: lasts * rng.range(0.7, 1.2), size: size * rng.range(0.6, 1.3), gravity });
+      Object.assign(speck, { age: 0, lasts: lasts * rng.range(0.7, 1.2), size: size * rng.range(0.6, 1.3), gravity, long });
       speck.at.copy(point).add(reused.set(rng.range(-spread, spread), rng.range(-spread, spread), rng.range(-spread, spread)));
       speck.v.set(rng.range(-speed, speed), up * rng.range(0.6, 1.3), rng.range(-speed, speed) * 0.6);
       this.mesh.setColorAt(id, color.set(tint));
@@ -57,7 +59,7 @@ export class Puffs {
         s.at.addScaledVector(s.v, dt);
         if (s.at.y < s.size) s.at.y = s.size;
       }
-      this.mesh.setMatrixAt(i, matrix.compose(s.at, still, reused.setScalar(size)));
+      this.mesh.setMatrixAt(i, matrix.compose(s.at, s.long > 1 ? tumble.setFromAxisAngle(AXIS, i + s.age * (i % 2 ? 4 : -3)) : still, reused.set(size, size * s.long, size)));
     });
     this.mesh.instanceMatrix.needsUpdate = true;
   }
@@ -123,5 +125,7 @@ function perch(to: Vector3, seed: number): Vector3 {
 
 const reused = new Vector3();
 const still = new Quaternion();
+const tumble = new Quaternion();
+const AXIS = new Vector3(0.3, 0.2, 1).normalize();
 const matrix = new Matrix4();
 const color = new Color();

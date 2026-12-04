@@ -2,6 +2,7 @@ import { clamp, haptics } from '@appslab/core';
 import { pl } from '../locales/pl.ts';
 import { roomX } from '../sim/home.ts';
 import { count } from '../sim/stickers.ts';
+import { type CoatId, COATS } from '../kitten/coats.ts';
 import { brush, dry, scoop, wash } from '../sim/life.ts';
 import type { Litter } from '../litter.ts';
 import type { Pointer } from '../stage.ts';
@@ -144,6 +145,8 @@ export class Bathing implements Tool {
   }
 }
 
+const GINGER = ['#ffe9cf', '', '#f0a052'] as const;
+
 export class Brushing implements Tool {
   seat = FRONT;
   hint = pl.hints.brush;
@@ -168,7 +171,8 @@ export class Brushing implements Tool {
     brush(life, work * 0.11);
     if ((this.hair += work) > 0.2 && shaggy) {
       this.hair = 0;
-      puffs.spawn(point, { color: '#f0a860', count: 3, size: 0.016, up: 0.35, gravity: 0.35, speed: 0.25, lasts: 1.4 });
+      const [light, , dark] = COATS[(life.decor.fur as CoatId | undefined) ?? 'ginger'] ?? GINGER;
+      for (const color of [light, dark]) puffs.spawn(point, { color, count: 4, size: 0.0065, long: 5, up: 0.35, gravity: 0.35, speed: 0.25, lasts: 1.4 });
       voice.swish();
       haptics.tap();
     }
