@@ -742,7 +742,38 @@ def hanging_pot(name="hanging-pot", knot=0.72, top=1.5):
     return p
 
 
+def moon_mobile(name="moon-mobile", top=1.5):
+    """Sleeping moon that shines at night, with stars and clouds going round it. y = 0 is the middle of the moon."""
+    p = Prop(name, floor=False)
+    p.add(tube([(0, 0.46, 0), (0, top, 0)], 0.007, 6), CREAM, ao=0)
+    p.add(tube([(0, 0.14, 0), (0, 0.46, 0)], 0.004, 5), CREAM, ao=0)
+    p.pivot("glow", 0, 0, 0)
+    a = np.linspace(0.75, 2 * math.pi - 0.75, 21)
+    path = np.stack([0.13 * np.cos(a), 0.144 * np.sin(a), a * 0], -1)
+    p.add(tube(path, lambda q: 0.025 + 0.062 * max(0, math.sin(math.pi * q)) ** 0.9, 14, caps=False), ("#ffd86e", "#fff0b4"), node="glow", ao=0)
+    for side, tone in ((-1, "#ffd86e"), (1, "#fff0b4")):
+        p.add(egg(0.0252, n=14, m=9).move(0.0951, side * 0.0982, 0), tone, node="glow", ao=0)
+    p.pivot("mobile", 0, 0.46, 0)
+    p.add(ring(0.31, 0.016, 34, 8).move(0, 0.46, 0), LAVENDER_LIGHT, node="mobile", ao=0)
+    for a in (0, 90):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.add(tube([(-0.31 * c, 0.46, -0.31 * s), (0.31 * c, 0.46, 0.31 * s)], 0.009, 6), LAVENDER, node="mobile", ao=0)
+    p.add(egg(0.035, n=10, m=7).move(0, 0.46, 0), CORAL, True, "mobile", ao=0)
+    for i, (drop, kind, tone) in enumerate(((0.34, "star", "#ffc95c"), (0.58, "cloud", MILK), (0.42, "star", "#ff9fb2"), (0.3, "cloud", "#dfeafd"), (0.6, "star", "#8fcdea"), (0.46, "star", "#b9a4e6"))):
+        a = math.radians(i * 60 + 15)
+        x, z = 0.31 * math.cos(a), 0.31 * math.sin(a)
+        y = 0.46 - drop
+        p.add(tube([(x, y + 0.04, z), (x, 0.46, z)], 0.0035, 4), CREAM, node="mobile", ao=0)
+        if kind == "star":
+            p.add(badge(smooth(star(0.13, inner=0.52), 1), 0.034, 0.014, dome=0.006, n_in=2, back=True).turn(y=i * 35 - 20).move(x, y, z), tone, True, "mobile", ao=0)
+        else:
+            for dx, dy, r in ((-0.05, -0.006, 0.037), (0, 0.016, 0.05), (0.053, -0.004, 0.035)):
+                p.add(egg(r, r * 0.9, r * 0.8, 12, 8).move(x + dx, y + dy, z), tone, node="mobile", ao=0)
+    return p
+
+
 PROPS = {
+    "moon-mobile": moon_mobile, "icon-moon-mobile": lambda: moon_mobile("icon-moon-mobile", 0.56),
     "herb-rack": herb_rack, "hanging-pot": hanging_pot, "icon-hanging-pot": lambda: hanging_pot("icon-hanging-pot", 0.4, 0.44),
     "wishing-star": wishing_star, "icon-stars": icon_stars,
     "balloon": balloon, "icon-balloons": icon_balloons, "firefly-jar": firefly_jar, "icon-fireflies": icon_fireflies,

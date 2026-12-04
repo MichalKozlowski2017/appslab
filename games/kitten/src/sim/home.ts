@@ -18,7 +18,7 @@ export type PropId =
   | 'sofa' | 'plant' | 'plant-dug' | 'aquarium' | 'sofa-scratched' | 'cat-tree' | 'carton' | 'bookshelf' | 'lamp'
   | 'bowl-water' | 'counter' | 'fridge' | 'food-bag' | 'food-bag-torn' | 'wall-shelf'
   | 'litter-box' | 'washer' | 'bathtub' | 'paper-holder' | 'cabinet' | 'laundry-basket'
-  | 'wall-clock' | 'cat-shelf' | 'herb-rack' | 'hanging-pot' | 'rug-cat' | 'garland' | 'feeder' | 'window-seat' | 'pendant' | 'bubbles' | 'mirror'
+  | 'wall-clock' | 'cat-shelf' | 'herb-rack' | 'hanging-pot' | 'moon-mobile' | 'rug-cat' | 'garland' | 'feeder' | 'window-seat' | 'pendant' | 'bubbles' | 'mirror'
   | 'bed' | 'pet-bed' | 'tunnel' | 'wardrobe' | 'nightstand' | 'robot' | 'armchair'
   | 'railing' | 'awning' | 'plant-bench' | 'pot-coral' | 'pot-mint' | 'pot-honey' | 'watering-can' | 'hammock';
 
@@ -58,6 +58,7 @@ export const PROPS: readonly Placed[] = [
   prop('hanging-pot', 'bath', 0.98, -1.4, [0.53, 1.83, 0.51], 2.08),
   prop('litter-box', 'bath', 1.06, -0.82, [0.9, 0.26, 0.62]),
   prop('wardrobe', 'bedroom', -1.08, -1.58, [1.1, 1.9, 0.55]),
+  prop('moon-mobile', 'bedroom', -0.72, -1.2, [0.72, 1.64, 0.68], 2.14),
   prop('bed', 'bedroom', 0.42, -1.34, [1.75, 0.85, 1.05]),
   prop('nightstand', 'bedroom', 1.56, -1.62, [0.5, 0.75, 0.42]),
   prop('window-seat', 'bedroom', 0.72, WALL_Z + 0.02, [0.8, 0.71, 0.66], 1.24),

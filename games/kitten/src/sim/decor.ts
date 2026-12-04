@@ -19,6 +19,7 @@ export const FURNITURE = {
   'cat-shelf': { slot: 'cat-shelf', price: 16 },
   'herb-rack': { slot: 'herb-rack', price: 14 },
   'hanging-pot': { slot: 'hanging-pot', price: 16 },
+  'moon-mobile': { slot: 'moon-mobile', price: 18 },
   'window-seat': { slot: 'window-seat', price: 26 },
   'rug-cat': { slot: 'rug-cat', price: 10 },
   piano: { slot: 'aquarium', price: 60 },

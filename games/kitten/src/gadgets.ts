@@ -6,9 +6,9 @@ interface Moving { name: string; part: Object3D; home: Vector3; phase: number }
 
 const TURN = Math.PI * 2;
 const LAMPS: ReadonlySet<string> = new Set(['shade', 'glow']);
-const MOVING: ReadonlySet<string> = new Set(['drum', 'pompom', 'fish1', 'fish2', 'hour', 'minute', 'tail', 'stream', 'flies']);
+const MOVING: ReadonlySet<string> = new Set(['drum', 'pompom', 'fish1', 'fish2', 'hour', 'minute', 'tail', 'stream', 'flies', 'mobile']);
 /** These hang from the ceiling and only glow: the room has its light from them anyway. */
-export const CEILING: Readonly<Record<string, string>> = { pendant: '#ffcf7a', bubbles: '#ffe3b8' };
+export const CEILING: Readonly<Record<string, string>> = { pendant: '#ffcf7a', bubbles: '#ffe3b8', 'moon-mobile': '#a87a2c' };
 const LAMP_LIGHT = 0.8;
 const TORCH_LIGHT = 1.1;
 
@@ -111,6 +111,9 @@ export class Gadgets {
         return;
       case 'flies':
         part.rotation.y += dt * 3;
+        return;
+      case 'mobile':
+        part.rotation.y += dt * 0.25;
         return;
       default: {
         // Fish swim round the bowl.

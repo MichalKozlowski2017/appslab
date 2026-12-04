@@ -34,7 +34,7 @@ const STYLES: Record<RoomId, Style> = {
 
 /** Furniture the shop can change, and what is not there until it is bought. */
 const SLOTS = [...new Set(Object.values(FURNITURE).map((f) => f.slot))] as PropId[];
-const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat', 'hammock', 'herb-rack', 'hanging-pot'] as const;
+const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland', 'feeder', 'window-seat', 'hammock', 'herb-rack', 'hanging-pot', 'moon-mobile'] as const;
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
