@@ -286,7 +286,7 @@ export class Flat {
   /** Where a bird can land, if the room has a window or a railing and the weather is nice. */
   sill(room: RoomId): Vector3 | null {
     if (this.dark || this.weather[0]!.raining) return null;
-    if (room === 'balcony') return new Vector3(roomX(room) + 0.42, 0.93, WALL_Z + 0.1);
+    if (room === 'balcony') return new Vector3(roomX(room) + 0.54, 0.93, WALL_Z + 0.1);
     const x = WINDOWS.find((w) => w.room === room)?.x;
     return x === undefined ? null : new Vector3(roomX(room) + x, WINDOW_Y - 0.745, WALL_Z + 0.2);
   }

@@ -67,7 +67,7 @@ export class Gadgets {
       lamp.traverseAncestors((o) => (shown &&= o.visible));
       lamp.traverse((o) => {
         const mesh = o as Mesh;
-        if (mesh.isMesh) (mesh.material as MeshStandardMaterial).emissive.set(CEILING[id] ?? '#ffa74a').multiplyScalar(night * (CEILING[id] ? 1 : 0.3));
+        if (mesh.isMesh) (mesh.material as MeshStandardMaterial).emissive.set(CEILING[id] ?? '#ffa74a').multiplyScalar(night * (CEILING[id] ? 1 : id === 'railing' ? 0.75 : 0.3));
       });
       if (!shown || CEILING[id]) continue;
       lamp.getWorldPosition(at);

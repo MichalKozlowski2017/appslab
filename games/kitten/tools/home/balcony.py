@@ -76,6 +76,68 @@ def autumn_box(p, cx):
         p.add(egg(0.05, 0.062, 0.05, 12, 8).move(cx + 0.27 + 0.034 * math.cos(a), 0.925, 0.15 + 0.034 * math.sin(a)), "#f5903d", ao=0.3, crease=180)
     p.add(box(0.02, 0.045, 0.02, 0.006, 1).move(cx + 0.27, 0.975, 0.15), "#8a9a55", ao=0)
 
+def snow_cat(p, x, y):
+    """A kitten of snow sits on the rail."""
+    cold = ("#e6effa", SNOW)
+    p.add(egg(0.098, 0.085, 0.085, 24, 16).move(x, y + 0.07, 0), cold, ao=0.3, crease=180)
+    p.add(egg(0.092, 0.074, 0.076, 24, 16).move(x, y + 0.195, 0.006), cold, ao=0.2, crease=180)
+    for side in (-1, 1):
+        p.add(egg(0.03, 0.05, 0.022, 12, 8, 0.2).turn(z=-side * 20).move(x + side * 0.058, y + 0.262, 0), SNOW, ao=0, crease=180)
+        p.add(egg(0.016, 0.03, 0.01, 10, 6, 0.2).turn(z=-side * 20).move(x + side * 0.057, y + 0.258, 0.018), "#ffc2cc", ao=0, crease=180)
+        p.add(egg(0.0115, 0.014, 0.007, 12, 8).turn(y=side * 24).move(x + side * 0.034, y + 0.2, 0.077), "#3b2a33", True, ao=0, crease=180)
+        p.add(egg(0.013, 0.008, 0.005, 10, 6).turn(y=side * 38).move(x + side * 0.056, y + 0.178, 0.068), "#ffb3bf", ao=0, crease=180)
+        p.add(egg(0.026, 0.022, 0.03, 12, 8).move(x + side * 0.038, y + 0.018, 0.07), SNOW, ao=0, crease=180)
+        for k in (-1, 1):
+            p.add(tube([(x + side * 0.05, y + 0.183 + k * 0.004, 0.078), (x + side * 0.112, y + 0.186 + k * 0.014, 0.06)], 0.0022, 5), "#9a6a4a", ao=0)
+    p.add(egg(0.009, 0.007, 0.012, 10, 6).move(x, y + 0.184, 0.084), "#ff8f4a", ao=0, crease=180)
+    p.add(ring(0.067, 0.018, 28, 10).scale(1, 1, 0.92).move(x, y + 0.133, 0.002), "#ff7d6b", ao=0)
+    p.add(box(0.034, 0.075, 0.014, 0.006, 1).turn(z=8).move(x + 0.045, y + 0.055, 0.084), "#ff7d6b", ao=0)
+
+
+def drifts(p):
+    """Snow the wind left along the railing and in the corners."""
+    rng = np.random.default_rng(9)
+    for i in range(15):
+        x = (i + 0.5) / 15 * WIDE - WIDE / 2
+        corner = abs(x) / (WIDE / 2)
+        p.add(egg(0.17 + 0.05 * rng.random(), 0.035 + 0.09 * corner ** 5 + 0.015 * rng.random(), 0.1 + 0.16 * corner ** 4, 16, 9).move(x, 0.004, 0.1), SNOW, ao=0.25, crease=180)
+    for x, z, r in ((-1.2, 0.62, 0.1), (0.34, 0.46, 0.12), (0.5, 0.54, 0.07), (1.22, 0.75, 0.13), (1.36, 0.6, 0.09), (-1.38, 0.86, 0.08)):
+        p.add(egg(r, 0.012, r * 0.62, 18, 6).move(x, 0.002, z), SNOW, ao=0, crease=180)
+
+
+def fallen_leaves(p):
+    rng = np.random.default_rng(12)
+    tones = ("#f08a3c", "#ffc24d", "#d95f55", "#c98a3f", "#f6a94a")
+    for i in range(70):
+        heap = i < 34
+        x = 1.28 + 0.15 * rng.normal() if heap else (rng.random() - 0.5) * 3.0
+        z = 0.24 + 0.08 * rng.normal() if heap else 0.15 + 0.7 * rng.random() ** 1.6
+        y = 0.01 + (0.1 * rng.random() * max(0, 1 - abs(x - 1.28) / 0.26) if heap else 0)
+        size = 0.034 + 0.016 * rng.random()
+        p.add(egg(size * 0.62, size, 0.005, 8, 5, 0.4).turn(x=90 + (rng.random() - 0.5) * 40).turn(y=360 * rng.random()).move(min(x, 1.55), y, max(z, 0.1)), tones[i % 5], ao=0, crease=180)
+
+
+def cat_lantern(p, x, y):
+    """A pumpkin with ears and a face that shines."""
+    for k in range(10):
+        a = k * math.pi / 5
+        p.add(egg(0.052, 0.082, 0.052, 14, 9).move(x + 0.052 * math.cos(a), y + 0.08, 0.05 * math.sin(a)), ("#e67a2a", "#ff9f48"), ao=0.35, crease=180)
+    p.add(tube([(x, y + 0.15, 0), (x + 0.006, y + 0.185, 0), (x + 0.022, y + 0.2, 0)], 0.011, 8), "#8a9a55", ao=0)
+    for side in (-1, 1):
+        p.add(egg(0.032, 0.052, 0.022, 12, 8, 0.2).turn(z=-side * 24).move(x + side * 0.062, y + 0.16, 0), "#ff9f48", ao=0, crease=180)
+        p.add(egg(0.0165, 0.02, 0.008, 12, 8).turn(y=side * 24).move(x + side * 0.038, y + 0.098, 0.098), "#ffe27a", True, node="glow", ao=0, crease=180)
+        p.add(tube([(x, y + 0.062, 0.106), (x + side * 0.014, y + 0.052, 0.105), (x + side * 0.03, y + 0.06, 0.101)], 0.005, 6), "#ffe27a", node="glow", ao=0)
+    p.add(egg(0.009, 0.007, 0.006, 10, 6).move(x, y + 0.074, 0.105), "#ffe27a", True, node="glow", ao=0, crease=180)
+
+def pinwheel(p, x, y):
+    """Turns in the wind: the game spins every node called drum."""
+    p.add(tube([(x, y - 0.03, 0), (x, y + 0.24, 0)], 0.009, 8), MILK, ao=0)
+    p.pivot("drum", x, y + 0.23, 0.02)
+    for i, tone in enumerate(("#ff8f9c", "#ffd05a", "#7fd0a8", "#8fb8f0", "#c3a5ee", "#ffab6b")):
+        sail = egg(0.034, 0.055, 0.011, 16, 10, 0.55).turn(y=28).move(0.016, 0.062, 0.004)
+        p.add(sail.turn(z=i * 60).move(x, y + 0.23, 0.022), tone, node="drum", ao=0, crease=180)
+    p.add(egg(0.017, 0.017, 0.012, 14, 8).move(x, y + 0.23, 0.038), "#fffaf2", True, node="drum", ao=0, crease=180)
+
 
 def railing(season="summer"):
     p = Prop("railing" if season == "summer" else f"railing-{season}", wall=True)
@@ -87,6 +149,13 @@ def railing(season="summer"):
         p.add(egg(0.06, 0.06, 0.06, 14, 10).move(x, 0.965, 0), MILK, True, ao=0)
     if season == "winter":
         snow_on_rail(p, [i * WIDE / 4 * 0.985 for i in range(-2, 3)])
+        snow_cat(p, 0.32, 0.95)
+        drifts(p)
+    if season == "summer":
+        pinwheel(p, 0.32, 0.928)
+    if season == "autumn":
+        cat_lantern(p, 0.32, 0.928)
+        fallen_leaves(p)
     n = 20
     for i in range(n):
         x = (i + 0.5) / n * WIDE - WIDE / 2
