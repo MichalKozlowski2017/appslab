@@ -172,7 +172,7 @@ export class Brushing implements Tool {
     if ((this.hair += work) > 0.2 && shaggy) {
       this.hair = 0;
       const [light, , dark] = COATS[(life.decor.fur as CoatId | undefined) ?? 'ginger'] ?? GINGER;
-      for (const color of [light, dark]) puffs.spawn(point, { color, count: 4, size: 0.0065, long: 5, up: 0.35, gravity: 0.35, speed: 0.25, lasts: 1.4 });
+      for (const color of [light, dark]) puffs.spawn(point, { color, count: 5, size: 0.0085, long: 5, up: 0.35, gravity: 0.35, speed: 0.25, lasts: 1.4 });
       voice.swish();
       haptics.tap();
     }

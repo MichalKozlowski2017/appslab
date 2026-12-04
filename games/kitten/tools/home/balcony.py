@@ -41,6 +41,7 @@ def snow_on_rail(p, posts):
     for x in posts:
         p.add(egg(0.068, 0.05, 0.068, 14, 8).move(x, 1.0, 0), SNOW, ao=0, crease=180)
     bulbs = ("#ff7f7a", "#ffd05a", "#7fd0a8", "#8fb8f0", "#f59fd0")
+    p.pivot("glow", 0.2, 0.8, 0.075)
     n = 30
     for i in range(n):
         x = (i + 0.5) / n * WIDE - WIDE / 2
@@ -119,6 +120,7 @@ def fallen_leaves(p):
 
 def cat_lantern(p, x, y):
     """A pumpkin with ears and a face that shines."""
+    p.pivot("glow", x, y + 0.09, 0.1)
     for k in range(10):
         a = k * math.pi / 5
         p.add(egg(0.052, 0.082, 0.052, 14, 9).move(x + 0.052 * math.cos(a), y + 0.08, 0.05 * math.sin(a)), ("#e67a2a", "#ff9f48"), ao=0.35, crease=180)

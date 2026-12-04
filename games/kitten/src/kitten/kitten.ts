@@ -510,7 +510,6 @@ function contactShadow(): Mesh<PlaneGeometry, MeshBasicMaterial> {
   return mesh;
 }
 
-/** Washing: how far the paw is up, and where it is between the mouth (-1) and the ear (1). */
 /** Between the bites it looks up and chews: 0 at the bowl, 1 with the head up. */
 function savouring({ activity, time }: Mind): number {
   if (activity !== 'eat') return 0;
@@ -518,6 +517,7 @@ function savouring({ activity, time }: Mind): number {
   return clamp(Math.min(bite - 2, 3.1 - bite) * 4, 0, 1);
 }
 
+/** Washing: how far the paw is up, and where it is between the mouth (-1) and the ear (1). */
 function washing({ activity, time }: Mind): { lifted: number; rub: number } {
   if (activity !== 'wash') return { lifted: 0, rub: 0 };
   return { lifted: clamp(Math.min(time, 4.6 - time) * 3, 0, 1), rub: time > 1.9 ? Math.sin((time - 1.9) * 5) : 0 };

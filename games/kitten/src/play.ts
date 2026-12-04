@@ -440,6 +440,10 @@ export class Play {
 
   /** The back button of the phone closes what is open. False when nothing is. */
   back(): boolean {
+    if (photoOpen()) {
+      hidePhoto();
+      return true;
+    }
     if (hideSheet()) return true;
     if (!this.tool && !this.seek.on) return false;
     this.finish();
@@ -937,6 +941,13 @@ export class Play {
     haptics.hit();
   }
 
+  /** A leap at the toy, caught or not. Climbing down from the sofa is no play. */
+  private pounced(): void {
+    if (!this.tool || !this.using || ++this.pounces < POUNCES) return;
+    this.pounces = 0;
+    this.grant(this.using as WishId);
+  }
+
   private react(event: MindEvent): void {
     const { mind, world } = this;
     switch (event) {
@@ -950,14 +961,12 @@ export class Play {
       case 'land':
         this.kitten.bounce(1.6);
         this.voice.thud();
-        if (this.tool) {
-          exercise(world.life, EFFORT.land);
-          if (++this.pounces < POUNCES || !this.using) return haptics.hit();
-          this.pounces = 0;
-          this.grant(this.using as WishId);
-        }
+        if (this.tool) exercise(world.life, EFFORT.land);
         return haptics.hit();
+      case 'miss':
+        return this.pounced();
       case 'catch':
+        this.pounced();
         this.voice.jingle();
         this.hearts.spawn(this.kitten.headPoint());
         exercise(world.life, EFFORT.catch);
