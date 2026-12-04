@@ -1,5 +1,4 @@
 import type { Rng } from '@appslab/core';
-import { sign } from './health.ts';
 import { type RoomId, stationOf, type StationId } from './home.ts';
 import { build, FOODS, type Life, LITTER_FULL, wants } from './life.ts';
 
@@ -50,11 +49,15 @@ export function fulfil(life: Life, id: WishId, now: number): boolean {
   return true;
 }
 
+/** An illness this near would come while the kitten is alone. Below it, hours pass before anything happens. */
+const BREWING = 0.9;
+
 /** Nothing is left to do, and nothing that would make the kitten ill once it is alone: the next wish is far away too. */
 export function settled(life: Life, now: number): boolean {
   const { wish, food, bowl, fun, love, litter, dirt, wet, coat } = life;
   const fresh = bowl.amount < 0.02 || bowl.age < FOODS[bowl.kind].spoils / 2;
-  return !life.ill && life.vetUntil <= now && !life.messes.length && !wants(life).length && !sign(life.risk)
+  return !life.ill && life.vetUntil <= now && !life.messes.length && !wants(life).length
+    && Object.values(life.risk).every((risk) => risk < BREWING)
     && litter < LITTER_FULL - 1 && dirt < 0.6 && wet <= 0 && coat > 0.3 && fresh
     && !wish.id && wish.next > now + 600_000 && food + bowl.amount > 0.5 && fun > 0.45 && love > 0.45;
 }

@@ -714,7 +714,7 @@ def herb_rack():
     return p
 
 
-def hanging_pot(name="hanging-pot", knot=0.72, top=1.5):
+def hanging_pot(name="hanging-pot", knot=0.72, top=2.2):
     """Plant in a hanging pot with a sleeping face. y = 0 is the bottom of the pot, the cords leave the picture."""
     p = Prop(name, floor=False)
     pot = p.add(lathe([(0, 0), (0.08, 0.0, 0.03), (0.16, 0.09, 0.05), (0.165, 0.17, 0.02), (0.175, 0.19, 0.012), (0.15, 0.2, 0.01), (0.14, 0.165), (0, 0.165)], 28, 3), "#ffd9a8", True)
@@ -742,7 +742,7 @@ def hanging_pot(name="hanging-pot", knot=0.72, top=1.5):
     return p
 
 
-def moon_mobile(name="moon-mobile", top=1.5):
+def moon_mobile(name="moon-mobile", top=2.2):
     """Sleeping moon that shines at night, with stars and clouds going round it. y = 0 is the middle of the moon."""
     p = Prop(name, floor=False)
     p.add(tube([(0, 0.46, 0), (0, top, 0)], 0.007, 6), CREAM, ao=0)
