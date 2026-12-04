@@ -1,17 +1,17 @@
 {
   "workflow": "flux2-ref.json",
-  "IMAGE": "v-garden-60.png",
-  "PROMPT": "The same landscape as in the reference image with the same composition, the same round trees and the same hills, but on a winter evening at sunset: orange and pink sky, the trees and the ground are covered with thick smooth snow that glows pink and lilac, no flowers, no grass. Smooth stylized 3D animated movie background, soft colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "IMAGE": "k-snow-91.png",
+  "PROMPT": "The same snowy landscape as in the reference image with the same composition, the same snowman with a red scarf, the same trees and small fir trees, at sunset: a warm pink and peach sky with lavender clouds, a soft orange sun touching the hills in the center, pink light on the snow. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 71,
+  "SEED": 98,
   "WIDTH": 1024,
   "HEIGHT": 1152,
-  "PREFIX": "w-snow-sunset",
+  "PREFIX": "o-sunset",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-03T23:37:15.102Z"
+  "created": "2026-12-04T01:32:56.692Z"
 }

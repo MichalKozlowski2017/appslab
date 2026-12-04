@@ -60,7 +60,10 @@ export function garland(model: Object3D): Twinkle {
     }
   }
   const lights = new Twinkle(model, at, BULBS);
-  for (const copy of copies) (copy.getObjectByName('glow') as Mesh | undefined)!.material = (model.getObjectByName('glow') as Mesh).material;
+  for (const copy of copies) {
+    const glass = copy.getObjectByName('glow') as Mesh | undefined;
+    if (glass) glass.material = (model.getObjectByName('glow') as Mesh).material;
+  }
   model.add(new Group().add(...copies, lights.halos));
   return lights;
 }

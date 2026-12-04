@@ -26,7 +26,12 @@ export function showPhoto(photo: Photo, name: string, remove: () => void): void 
     buttons.append(send);
   }
   const bin = element('button', 'plain', pl.remove);
+  // A lost photo does not come back: the first tap only asks.
   bin.addEventListener('click', () => {
+    if (bin.textContent !== pl.sure) {
+      bin.textContent = pl.sure;
+      return;
+    }
     remove();
     shut();
   });

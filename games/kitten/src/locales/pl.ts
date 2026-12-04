@@ -125,6 +125,7 @@ export const pl = {
   } satisfies Record<StickerId, [string, (count: number) => string]>,
   send: 'Wyślij',
   remove: 'Usuń',
+  sure: 'Na pewno?',
   dayNumber: (day: number) => `Dzień ${day}`,
   clean: 'Czyściutko!',
   combed: 'Futro lśni!',
@@ -260,7 +261,10 @@ export const pl = {
   firstGift: 'Przytulanie wychowa pieszczocha, a zabawa łobuza.',
   stolenBack: 'Prosto z koszyka!',
   welcome: (name: string) => `${name} już biegnie!`,
-  missed: (name: string) => `${name} bardzo tęskni i nie odstępuje Cię na krok.`,
+  missed: {
+    fond: (name: string) => `${name} bardzo tęskni i nie odstępuje Cię na krok.`,
+    offended: (name: string) => `${name} strzela focha, ale bardzo tęskni. Głaszcz na zgodę.`,
+  },
   underSofa: 'A spod kanapy wyturlał się guzik!',
   meanwhile: [
     'Za oknem ani jednego ptaka. Sprawdzone.',
