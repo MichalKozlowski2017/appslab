@@ -74,6 +74,15 @@ export type FloorId = keyof typeof FLOORS;
 export const FLOOR_PRICE = 10;
 export const DEFAULT_FLOOR: Record<InnerRoom, FloorId> = { living: 'oak', kitchen: 'mint', bath: 'tiles', bedroom: 'walnut' };
 
+/** A bunch of balloons lasts for one party. */
+export const PARTY_PRICE = 8;
+
+export function party(life: Life): boolean {
+  if (life.buttons < PARTY_PRICE) return false;
+  life.buttons -= PARTY_PRICE;
+  return true;
+}
+
 /** Buys it unless it is there already, and puts it up. `piece` is the thing, `slot` the place it takes, `kind` the places it fits, when there are more. */
 export function furnish(life: Life, slot: string, piece: string, price: number, kind = slot): boolean {
   const key = `${kind}:${piece}`;

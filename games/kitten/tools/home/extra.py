@@ -600,7 +600,39 @@ def rug_cat():
     return p
 
 
+def cat_balloon(p, tone, x=0.0, y=0.0, z=0.0, lean=0.0):
+    """A balloon with ears and a sleepy face; its knot is at (x, y, z)."""
+    put = lambda s: s.turn(z=lean).move(x, y, z)
+    skin = egg(0.15, 0.178, 0.145, 26, 18).warp(lambda a, b, c: (a * (1 + 0.22 * b / 0.178 * (b < 0)), b, c * (1 + 0.22 * b / 0.178 * (b < 0)))).move(0, 0.205, 0)
+    for side in (-1, 1):
+        skin = skin + egg(0.052, 0.07, 0.04, 14, 10, 0.45).turn(z=-side * 26).move(side * 0.088, 0.352, 0)
+    face = Prop("face")
+    cat_face(face, 0, 0.215, 0, 0.27, "#5b3a34", sleepy=True, blush="#ff8fa0")
+    marks = [(stick(q["s"], skin), q["c"][0]) for q in face.parts]
+    p.add(put(skin), tone, True, ao=0.25)
+    for mark, color in marks:
+        p.add(put(mark), color, ao=0)
+    p.add(put(stick(dome(0.055, 0.03, 0.006, 10).turn(z=38).move(-0.062, 0.305), skin)), "#ffffff", True, ao=0)
+    p.add(put(lathe([(0, 0.0), (0.026, -0.006, 0.004), (0.012, 0.03), (0, 0.032)], 12, 1)), tone, ao=0)
+
+
+def balloon():
+    """White, the game tints it."""
+    p = Prop("balloon", floor=False)
+    cat_balloon(p, "#ffffff")
+    return p
+
+
+def icon_balloons():
+    p = Prop("icon-balloons", floor=False)
+    for tone, x, y, z, lean in (("#ffc94f", 0.0, 0.5, -0.06, 0), ("#ff8f86", -0.16, 0.3, 0.06, 10), ("#74cdb4", 0.16, 0.32, 0.05, -10)):
+        cat_balloon(p, tone, x, y, z, lean)
+        p.add(tube(spline([(x, y, z), (x * 0.7, y * 0.6, z), (0, 0, 0)], 4), 0.006, 6), "#c79a78", ao=0)
+    return p
+
+
 PROPS = {
+    "balloon": balloon, "icon-balloons": icon_balloons,
     "garland": garland, "feeder": feeder, "pendant": pendant, "bubbles": bubbles,
     "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "window-seat": window_seat, "wall-clock": wall_clock, "rug-cat": rug_cat,
     "fountain": fountain, "aquarium": aquarium, "tunnel": tunnel, "lantern": lantern, "xmas-tree": xmas_tree,

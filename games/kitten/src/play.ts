@@ -223,7 +223,10 @@ export class Play {
     stage.scene.add(this.butterfly.group, this.bird.group);
     void flat.dress(this.world.life);
     this.menus = new Menus(this.world, {
-      work: (tool) => this.begin(tool),
+      work: (tool) => {
+        this.using = null;
+        this.begin(tool);
+      },
       served: (food) => this.feed(food),
       trick: (trick) => this.teach(trick),
       sow: (plant) => this.sow(plant),
@@ -922,7 +925,7 @@ export class Play {
         this.voice.thud();
         if (this.tool) {
           exercise(world.life, EFFORT.land);
-          if (++this.pounces === POUNCES) this.grant(this.using as WishId);
+          if (++this.pounces === POUNCES && this.using) this.grant(this.using as WishId);
         }
         return haptics.hit();
       case 'catch':
