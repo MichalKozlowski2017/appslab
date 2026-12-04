@@ -39,6 +39,8 @@ export const SIGN = 0.55;
 const VET_HOURS = 120;
 /** Love helps, but alone it is slower than the way to the vet. */
 const NATURAL_HOURS = 190;
+/** After an illness nothing else breaks out for this long: whatever the care is like, most days are healthy ones. */
+const HARDY_HOURS = 72;
 
 type Risks = Partial<Record<IllnessId, number>>;
 
@@ -53,10 +55,12 @@ export function sign(risk: Risks): IllnessId | null {
 }
 
 /** Time passes for the healthy and the ill. True when it has to go to the vet. */
-export function suffer(patient: { risk: Risks; ill: Ailing | null; love: number }, hours: number): boolean {
+export function suffer(patient: { risk: Risks; ill: Ailing | null; love: number; hardy?: number }, hours: number): boolean {
   const { risk, ill } = patient;
   for (const id of ILLNESSES) if (risk[id]) risk[id] = Math.max(0, risk[id] - hours / 90);
   if (!ill) {
+    patient.hardy = Math.max(0, (patient.hardy ?? 0) - hours);
+    if (patient.hardy > 0) return false;
     const id = ILLNESSES.find((i) => (risk[i] ?? 0) >= 1);
     if (id) {
       patient.ill = { id, hours: 0, progress: 0, dosed: 0 };
@@ -66,6 +70,7 @@ export function suffer(patient: { risk: Risks; ill: Ailing | null; love: number 
     return false;
   }
   ill.hours += hours;
+  patient.hardy = HARDY_HOURS;
   if (patient.love > 0.3) ill.progress += hours / NATURAL_HOURS;
   if (ill.progress >= 1) patient.ill = null;
   return ill.progress < 1 && ill.hours > VET_HOURS;

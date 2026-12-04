@@ -367,6 +367,24 @@ describe('health', () => {
   });
 });
 
+describe('after an illness', () => {
+  it('has three healthy days, whatever the care is like', () => {
+    const life = newLife(START);
+    life.ill = { id: 'fleas', hours: 0, progress: 0.99, dosed: 0 };
+    let now = START;
+    const step = () => {
+      now += HOUR / 4;
+      Object.assign(life, { love: 1, dirt: 1 });
+      pass(life, now);
+    };
+    while (life.ill) step();
+    const cured = now;
+    while (!life.ill && now < cured + 200 * HOUR) step();
+    expect(life.ill).not.toBeNull();
+    expect(now - cured).toBeGreaterThan(71 * HOUR);
+  });
+});
+
 describe('a frolic', () => {
   it('a happy kitten plays wildly every few days, and nobody loses anything for it', () => {
     const life = newLife(START);

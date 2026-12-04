@@ -52,6 +52,8 @@ export interface Life {
   spoiled: number;
   risk: Partial<Record<IllnessId, number>>;
   ill: Ailing | null;
+  /** Hours left in which no new illness breaks out. */
+  hardy?: number;
   /** At the vet until then, ms. */
   vetUntil: number;
   buttons: number;
