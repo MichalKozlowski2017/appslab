@@ -298,6 +298,117 @@ def sunflower():
     return p
 
 
+def thyme():
+    """A low cushion of tiny leaves; in bloom it is full of pink dots."""
+    p = Prop("thyme", floor=False)
+    p.pivot("bloom", 0, 0.15, 0)
+    for i in range(19):
+        r = 0.145 * math.sqrt((i + 0.5) / 19)
+        a = i * 2.4
+        h = 0.27 - 4.6 * r * r
+        x, z = r * math.cos(a), r * math.sin(a)
+        p.add(tube([(x * 0.35, 0, z * 0.35), (x * 0.8, h * 0.6, z * 0.8), (x, h, z)], 0.005, 5), "#8a9a62", ao=0.6)
+        for k in range(5):
+            t = 0.4 + k * 0.15
+            for s in (0, 180):
+                lf = egg(0.023, 0.008, 0.016, 6, 3).move(0.021, 0, 0).turn(z=26).turn(y=s + k * 90 + i * 40)
+                p.add(lf.move(x * (0.35 + 0.65 * t), h * t, z * (0.35 + 0.65 * t)), ["#7fb488", "#98c898", "#6ea67e"][(i + k) % 3], ao=0.5, crease=180)
+        for k in range(3):
+            b = k * 2.1 + i
+            p.add(egg(0.0145, 0.0135, 0.0145, 6, 4).move(x + 0.013 * math.cos(b), h + 0.008 + 0.007 * k, z + 0.013 * math.sin(b)), ["#ff9ec4", "#ffc3dc", "#f582b4"][k], node="bloom", ao=0, crease=180)
+    return p
+
+
+def rose():
+    """Three roses on a little bush."""
+    p = Prop("rose", floor=False)
+    p.pivot("bloom", 0, 0.35, 0)
+    for (x, y, z), r, tones in (((0.0, 0.43, 0.03), 0.072, ("#ff7f9d", "#ff9db4", "#ffbccb")), ((-0.105, 0.31, 0.05), 0.056, ("#ff92a8", "#ffaebf", "#ffcbd6")), ((0.11, 0.33, 0.0), 0.058, ("#f76d90", "#ff8fa9", "#ffb1c3"))):
+        p.add(tube(spline([(0, 0, 0), (x * 0.45, y * 0.5, z * 0.2), (x, y, z)], 4), 0.0095, 8), LEAF, ao=0.5)
+        for k in range(4):
+            t = 0.3 + k * 0.17
+            p.add(egg(0.05, 0.009, 0.03, 10, 6).move(0.05, 0, 0).turn(z=20).turn(y=k * 115 + x * 900).move(x * t, y * t, z * t), (LEAF, LEAF_LIGHT), ao=0.5, crease=180)
+        p.add(egg(r * 0.5, r * 0.5, r * 0.5, 12, 8).move(x, y + r * 0.1, z), LEAF_LIGHT, ao=0, crease=180)
+        # From the bud outwards, each ring of petals opens wider.
+        p.add(egg(r * 0.4, r * 0.55, r * 0.4, 12, 8).move(x, y + r * 0.62, z), tones[0], node="bloom", ao=0, crease=180)
+        for ring_, (n, out, lean, up) in enumerate(((3, 0.26, 8, 0.56), (5, 0.48, 24, 0.46), (6, 0.72, 46, 0.3))):
+            for i in range(n):
+                petal = egg(r * 0.46, r * 0.5, r * 0.1, 10, 7).turn(x=lean).move(0, r * up, r * out).turn(y=i * 360 / n + ring_ * 31)
+                p.add(petal.move(x, y + r * 0.1, z), tones[min(2, ring_)], node="bloom", ao=0.4, crease=180)
+    return p
+
+
+def dandelion():
+    """Leaves on the ground and three clocks of fluff."""
+    p = Prop("dandelion", floor=False)
+    for i in range(11):
+        p.add(leaf_shape(0.17 + 0.03 * (i % 3), 0.026, 1.0, 6, 0.006).turn(y=i * 360 / 11 + 9 * (i % 2)).move(0.03 * math.sin(i * 0.571), 0, 0.03 * math.cos(i * 0.571)), ["#7cc36f", "#68b368", "#93d47e"][i % 3], ao=0.5, edge=0, crease=180)
+    p.pivot("bloom", 0, 0.4, 0)
+    for (x, y, z), r in (((0.005, 0.46, 0.0), 0.088), ((-0.105, 0.33, 0.03), 0.066), ((0.11, 0.3, 0.04), 0.06)):
+        p.add(tube(spline([(0, 0, 0), (x * 0.3, y * 0.5, z * 0.3), (x, y, z)], 4), 0.008, 7), "#b9d58c", ao=0.4)
+        p.add(egg(0.017, 0.017, 0.017, 10, 7).move(x, y, z), "#a98a5c", ao=0, crease=180)
+        n = 64
+        for i in range(n):
+            up = 1 - 2 * (i + 0.5) / n
+            a = i * 2.39996
+            flat = math.sqrt(1 - up * up)
+            d = np.array([flat * math.cos(a), up, flat * math.sin(a)])
+            tip = np.array([x, y, z]) + d * r
+            p.add(tube([tuple(np.array([x, y, z]) + d * 0.014), tuple(tip)], 0.0012, 3, False), "#f0ead8", node="bloom", ao=0)
+            p.add(egg(0.0125, 0.0125, 0.0125, 5, 4).move(*tip), ["#ffffff", "#f6f3ff"][i % 2], node="bloom", ao=0, crease=180)
+    return p
+
+
+def buttonbush():
+    """A little tree with buttons for fruit."""
+    p = Prop("buttonbush", floor=False)
+    p.add(tube(spline([(0, 0, 0), (0.014, 0.12, 0), (-0.006, 0.25, 0)], 4), lambda t: 0.021 - 0.007 * t, 10), "#b98257", ao=0.6)
+    crown = ((0.0, 0.4, 0.0, 0.115), (-0.1, 0.31, 0.01, 0.088), (0.1, 0.315, 0.0, 0.09), (0.0, 0.3, 0.07, 0.085), (0.0, 0.31, -0.07, 0.08))
+    for x, y, z, r in crown:
+        p.add(egg(r, r * 0.95, r, 26, 18).move(x, y, z), ("#6fb07a", "#a5d68f"), ao=0.7, crease=180)
+    p.pivot("bloom", 0, 0.34, 0.1)
+    # On the round parts of the crown: which one, how far to the side and how far up.
+    for at, side, up, tone, hole in ((0, -14, 20, "#ff8f7d", "#b9503f"), (0, 42, 34, "#8fc4ee", "#3f78a5"), (1, -42, 12, "#ffcb5c", "#b57a1d"), (2, 40, 10, "#7fc8bd", "#3f837a"), (3, -20, -4, "#b79af0", "#6f54ab"), (3, 34, 2, "#ff9fb9", "#b5506f")):
+        x, y, z, r = crown[at]
+        a, e = math.radians(side), math.radians(up)
+        spot = (x + r * math.sin(a) * math.cos(e), y + r * 0.95 * math.sin(e), z + r * math.cos(a) * math.cos(e))
+        parts = [(lathe([(0, 0), (0.032, 0, 0.005), (0.032, 0.012, 0.006), (0.0235, 0.012, 0.003), (0.022, 0.0075), (0, 0.0075)], 20, 2).turn(x=90), tone)]
+        parts += [(egg(0.0045, 0.0045, 0.002, 8, 5).move(sx * 0.0085, sy * 0.0085, 0.0082), hole) for sx in (-1, 1) for sy in (-1, 1)]
+        for shape, color in parts:
+            p.add(shape.turn(x=-up).turn(y=side).move(*spot), color, color == tone, node="bloom", ao=0, crease=60)
+    return p
+
+
+def balloonia():
+    """Balloons that grow on curly stalks."""
+    p = Prop("balloonia", floor=False)
+    for i in range(7):
+        p.add(egg(0.06, 0.011, 0.042, 12, 7).move(0.066, 0, 0).turn(z=20 + 8 * (i % 2)).turn(y=i * 360 / 7).move(0, 0.03 + 0.02 * (i % 2), 0), (LEAF, "#b5e0a0"), ao=0.5, crease=180)
+    p.pivot("bloom", 0, 0.4, 0)
+    for (x, y, z), r, tone, light in (((0.005, 0.44, 0.0), 0.082, "#ff8577", "#ffc0b4"), ((-0.112, 0.33, 0.035), 0.068, "#ffc94f", "#ffe8a8"), ((0.115, 0.315, 0.03), 0.068, "#76bff0", "#c2e5ff")):
+        curl = [(x * t + 0.013 * math.sin(t * 15) * (1 - t * 0.4), y * t * 0.94, z * t + 0.013 * math.cos(t * 15) * (1 - t * 0.4) - 0.013 * (1 - t)) for t in np.linspace(0, 1, 9)]
+        p.add(tube(spline(curl, 3), 0.0065, 7), "#8fca7c", ao=0.4)
+        tx, ty, tz = curl[-1]
+        # A bud until it is blown up.
+        p.add(egg(0.02, 0.026, 0.02, 12, 8).move(tx, ty + 0.012, tz), "#a5d68f", ao=0, crease=180)
+        p.add(lathe([(0, 0), (0.016, 0, 0.003), (0.006, 0.016)], 12, 1).move(tx, ty + 0.026, tz), tone, True, node="bloom", ao=0)
+        p.add(egg(r, r * 1.16, r, 24, 18).warp(lambda a, b, c, r=r: (a * (1 + 0.16 * b / r), b, c * (1 + 0.16 * b / r))).move(tx, ty + 0.036 + r * 1.14, tz), (tone, light), True, node="bloom", ao=0, crease=180)
+    return p
+
+
+def starflower():
+    """Stars on dark stalks. It opens for those who catch falling ones."""
+    p = Prop("starflower", floor=False)
+    for i in range(9):
+        p.add(leaf_shape(0.21 + 0.04 * (i % 3), 0.02, 0.75, 6, 0.005).turn(y=i * 40).move(0.02 * math.sin(i * 0.7), 0, 0.02 * math.cos(i * 0.7)), ["#5f9fa0", "#74b5ae", "#528f98"][i % 3], ao=0.5, edge=0, crease=180)
+    p.pivot("bloom", 0, 0.4, 0.02)
+    for (x, y, z), size, tone, core, roll in (((0.0, 0.5, 0.02), 0.175, "#ffd65c", "#fff3bd", 6), ((-0.112, 0.36, 0.05), 0.135, "#ffc0dc", "#fff0f6", -16), ((0.115, 0.375, 0.04), 0.14, "#a9d3ff", "#f0f8ff", 18)):
+        p.add(tube(spline([(0, 0, 0), (x * 0.3, y * 0.5, -0.01), (x, y, z)], 4), 0.0085, 7), "#5f9fa0", ao=0.4)
+        p.add(egg(0.021, 0.024, 0.018, 12, 8).move(x, y, z), "#8fc4bd", ao=0, crease=180)
+        p.add(badge(smooth(star(size, 5, 0.56), 2), 0.03, 0.012, 0.012).turn(z=roll).turn(x=-10).move(x, y, z + 0.018), (tone, core), True, node="bloom", ao=0, crease=180)
+    return p
+
+
 def hammock():
     """A cat's hammock in a wooden frame; the cloth's middle is at y = 0.3."""
     p = Prop("hammock")
@@ -377,5 +488,6 @@ PROPS = {
     "railing": railing, "railing-winter": lambda: railing("winter"), "railing-autumn": lambda: railing("autumn"), "awning": awning, "plant-bench": plant_bench,
     "pot-coral": lambda: pot("pot-coral", CORAL_LIGHT, CORAL), "pot-mint": lambda: pot("pot-mint", "#bfe7da", MINT_DEEP), "pot-honey": lambda: pot("pot-honey", "#ffe0a3", HONEY),
     "sprout": sprout, "grass": grass, "catnip": catnip, "sunflower": sunflower,
+    "thyme": thyme, "rose": rose, "dandelion": dandelion, "buttonbush": buttonbush, "balloonia": balloonia, "starflower": starflower,
     "hammock": hammock, "watering-can": watering_can, "icon-bubble-bottle": bubble_bottle,
 }

@@ -50,6 +50,9 @@ const LAMPS: Record<RoomId, string> = { living: '#ffdfb4', kitchen: '#ffe6c6', b
 const WINDOW_Y = 2.06;
 const WINDOWS = [{ room: 'living', x: -0.36, cloth: '#ff9f8d' }, { room: 'bedroom', x: 0.42, cloth: '#b9a4e6' }] as const;
 
+/** Further away than anything in the flat. */
+const BEHIND = 1000;
+
 interface Prop { placed: Placed; model: Object3D; box: Box3 }
 
 /** The wide view behind the balcony. Its lower edge is hidden by the floor. */
@@ -339,7 +342,8 @@ export class Flat {
     let nearest = Infinity;
     for (const [id, { model, box }] of this.props) {
       if (!model.visible || !ray.intersectBox(box, spot)) continue;
-      const distance = spot.distanceTo(ray.origin);
+      // The railing is the wall of the balcony. In winter its box reaches over the things in front of it: they come first.
+      const distance = id === 'railing' ? BEHIND : spot.distanceTo(ray.origin);
       if (distance < nearest) [nearest, best] = [distance, id];
     }
     return best;

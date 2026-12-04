@@ -1,4 +1,4 @@
-import type { PlantId } from '../sim/garden.ts';
+import { BUTTONS, type PlantId, TREATS } from '../sim/garden.ts';
 import type { CallId } from '../sim/calls.ts';
 import type { CoatId } from '../kitten/coats.ts';
 import type { General, IllnessId, Remedy } from '../sim/health.ts';
@@ -120,14 +120,34 @@ export const pl = {
     birthday: (name) => ['Kolejny miesiąc razem!', `${name} mruczy z radości.`],
   } satisfies Record<HolidayId, (name: string) => Pair>,
   plants: {
-    grass: ['Kocia trawka', 'Gładkie futro i lekki brzuszek'], catnip: ['Kocimiętka', 'Zawrót głowy z radości'], sunflower: ['Słonecznik', 'Pestki na przysmaki'],
+    grass: ['Kocia trawka', 'Gładkie futro i lekki brzuszek'], catnip: ['Kocimiętka', 'Zawrót głowy z radości'], sunflower: ['Słonecznik', `Przysmaki: ${TREATS}`],
+    thyme: ['Tymianek', 'Syrop na każdą chorobę'], rose: ['Róża', 'Płatki sypią się za kotkiem'], dandelion: ['Dmuchawiec', 'Spełnia marzenie kotka'],
+    buttonbush: ['Guzikowiec', `Guziki: ${BUTTONS}`], balloonia: ['Balonowiec', 'Zabawa z balonami'], starflower: ['Gwiezdnik', 'Deszcz gwiazd'],
   } satisfies Record<PlantId, Pair>,
   ripens: (hours: number) => `Rośnie ${hours} godz.`,
   picked: {
-    grass: ['Chrup, chrup!', 'Futro od razu gładsze.'], catnip: ['Kocimiętka!', 'Teraz nic innego się nie liczy.'], sunflower: ['Słonecznik!', 'Z pestek są trzy przysmaki.'],
-  } satisfies Record<PlantId, Pair>,
-  watered: ['Podlane', 'Rośliny mają wodę na cały dzień.'] as Pair,
-  growing: ({ hours, dries }: { hours: number; dries: boolean }): Pair => ['Rośnie!', hours < 1 ? 'Już prawie gotowe.' : `Następny zbiór za ${Math.ceil(hours)} godz.${dries ? ' Po drodze trzeba podlać.' : ''}`],
+    grass: ['Chrup, chrup!', 'Futro od razu gładsze.'], catnip: ['Kocimiętka!', 'Teraz nic innego się nie liczy.'], sunflower: ['Słonecznik!', `Przysmaki z pestek: ${TREATS}.`],
+    thyme: ['Tymianek!', 'Dawka syropu czeka w apteczce.'], rose: ['Róża!', 'Do jutra za kotkiem sypią się płatki.'], dandelion: ['Dmuchawiec!', 'Marzenie kotka się spełnia.'],
+    buttonbush: ['Guzikowiec!', `Guziki dla Ciebie: ${BUTTONS}.`],
+  } as Partial<Record<PlantId, Pair>>,
+  waterings: (times: number) => (times === 1 ? 'Podlej raz' : `Podlej ${times} razy`),
+  garden: {
+    pour: 'Przytrzymaj, by podlać. Dotknij, by zmienić',
+    pick: 'Dotknij dojrzałej rośliny',
+    sow: 'Dotknij pustej doniczki',
+    fine: 'Wszystko rośnie. Dotknij, by zmienić',
+    swap: 'Czy chcesz posadzić?',
+    sowIt: 'Posadź',
+    lost: (plant: string) => `Teraz rośnie tu ${plant.toLowerCase()}. Zniknie z doniczki.`,
+    full: 'Pełna! Wystarczy wody.',
+    over: 'Ojej, przelewa się!',
+    /** Why a ripe plant cannot be picked yet. */
+    waits: { away: 'Roślina poczeka, aż kotek wróci', sick: 'Roślina poczeka, aż kotek wyzdrowieje', gift: 'Najpierw odpowiedz na prezent kotka' },
+    spilled: 'Ojej, mokre łapki!',
+    sown: (plant: string) => `${plant}: teraz podlej nasionko`,
+    /** `next`: hours until it wants water again, null when it has enough to the end. */
+    growing: (plant: string, hours: number, next: number | null) => `${plant}: ${hours < 1 ? 'już prawie' : `jeszcze ${Math.ceil(hours)} godz.`}${next === null ? '' : next > 0 ? `, woda znów za ${Math.ceil(next)} godz.` : ', przyda się woda'}`,
+  },
   newSticker: (title: string) => `Naklejka: ${title}`,
   sticker: {
     gift: ['Pierwszy podarunek', () => 'Odpowiedz na prezent kotka'],

@@ -14,19 +14,19 @@ import { pl } from './locales/pl.ts';
 import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
+import { Petals } from './petals.ts';
 import { flash, hidePhoto, photoOpen, showPhoto } from './polaroid.ts';
 import { Garden, POTS } from './garden.ts';
 import { Robot } from './robot.ts';
 import { Romp } from './romp.ts';
 import { FURNITURE } from './sim/decor.ts';
 import { holiday, unwrap } from './sim/holidays.ts';
-import { fulfil, WISH_PAY, type WishId } from './sim/wishes.ts';
+import { fulfil, WISH_PAY, type WishId, wishNow } from './sim/wishes.ts';
 import { dismissSheet, hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
 import { age, BLUNT_HOURS, cuddle, EFFORT, exercise, find, type Food, giveTreat, height, MESSES, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { type GameId, GAMES, reward } from './sim/arcade.ts';
-import { chore, pick, type PlantId, PLANTS, ripe, sow, wait, water } from './sim/garden.ts';
 import { TRACK } from './sim/hurdles.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
 import { award, count, STICKERS } from './sim/stickers.ts';
@@ -36,6 +36,10 @@ import type { Pointer, Stage } from './stage.ts';
 import { Bathing, Brushing, Scooping } from './tools/care-tools.ts';
 import { Chore } from './tools/chores.ts';
 import { Fishing } from './tools/fishing.ts';
+import type { PlantId } from './sim/garden.ts';
+import { Balloons } from './tools/balloons.ts';
+import { Gardening } from './tools/gardening.ts';
+import { FallingStars } from './tools/stars.ts';
 import { ShellGame } from './tools/shell-game.ts';
 import { Bubbles } from './tools/bubbles.ts';
 import { BlanketMouse, Laser, WandGame } from './tools/games.ts';
@@ -91,6 +95,7 @@ export class Play {
   readonly toybox: Toybox;
   readonly care: Care;
   private readonly garden: Garden;
+  private readonly petals: Petals;
   private readonly wand = new Wand();
   private readonly album: Album;
   private readonly flat: Flat;
@@ -226,6 +231,7 @@ export class Play {
       this.save();
     });
     this.garden = new Garden(flat, this.puffs);
+    this.petals = new Petals(this.world);
     this.garden.sync(this.world.life.garden);
     this.seek = new HideAndSeek(this.world);
     this.butterfly = new Butterfly(rng);
@@ -240,7 +246,6 @@ export class Play {
       playful: () => this.playful() && this.free(),
       served: (food) => this.feed(food),
       trick: (trick) => this.teach(trick),
-      sow: (plant) => this.sow(plant),
       room: () => this.room,
       go: (room, tip) => this.go(room, tip),
       present: (prop) => this.present(prop),
@@ -502,10 +507,13 @@ export class Play {
 
   /** Not with a gift in its mouth: then it waits for an answer. */
   private free(): boolean {
+    if (this.gifted) this.hud.remind();
+    return !this.gifted;
+  }
+
+  private get gifted(): boolean {
     const { gift, mouth } = this.mind;
-    const free = !gift || mouth !== gift;
-    if (!free) this.hud.remind();
-    return free;
+    return Boolean(gift) && mouth === gift;
   }
 
   use(id: ToolId): void {
@@ -535,12 +543,21 @@ export class Play {
       case 'easel': return this.begin(new Painting(world));
       case 'clipper': return this.trim();
       case 'fish': return this.begin(new Fishing(world));
-      case 'garden': return this.tend();
+      case 'garden': return this.begin(new Gardening(world, this.garden, { seeds: (pot, news, choose) => this.menus.seeds(pot, news, choose), absence: () => (this.care.away ? 'away' : mind.mood === 'sick' ? 'sick' : this.gifted ? 'gift' : null), blossom: (plant) => this.blossom(plant) }));
       case 'mouse': return this.begin(new BlanketMouse(world));
       case 'scoop': return this.begin(new Scooping(world, this.litter));
       case 'wash': return this.begin(new Bathing(world));
       case 'brush': return this.begin(new Brushing(world));
     }
+  }
+
+  private blossom(plant: PlantId): void {
+    if (plant === 'dandelion') {
+      const wish = wishNow(this.world.life, Date.now(), this.stage.rng);
+      if (wish) this.grant(wish);
+    }
+    if (plant === 'balloonia') this.begin(new Balloons(this.world));
+    if (plant === 'starflower') this.begin(new FallingStars(this.world));
   }
 
   /** Not through something that has been spilled. */
@@ -639,55 +656,6 @@ export class Play {
     }
     exercise(life, EFFORT.trick);
     this.grant('trick');
-    this.save();
-  }
-
-  /** The garden button always does what the plants need next. */
-  private tend(): void {
-    const { garden, hud, voice, kitten, puffs, mind } = this;
-    const { life } = this.world;
-    const pots = life.garden;
-    const next = chore(pots);
-    if (next === 'sow') return this.menus.seeds();
-    if (!next) return this.tell(pl.growing(wait(pots)));
-    if (next === 'water') {
-      water(pots);
-      garden.pour();
-      voice.pour();
-      this.tell(pl.watered);
-    } else {
-      const at = pots.findIndex(ripe);
-      const from = garden.top(at);
-      const plant = pick(life, pots[at]!)!;
-      puffs.spawn(from, { color: { grass: '#93d47e', catnip: '#b79af0', sunflower: '#ffc23d' }[plant], count: 22, size: 0.022, up: 1.2, speed: 0.7, spread: 0.14, lasts: 1.1 });
-      hud.say(...pl.picked[plant], 4, plant);
-      count(life, 'plant');
-      voice.trill();
-      if (!this.care.away) {
-        for (let i = 0; i < 3; i++) this.hearts.spawn(kitten.headPoint());
-        if (plant === 'catnip') mind.revel();
-        else {
-          kitten.bounce(0.8);
-          if (mind.mood !== 'offended' && (roomAt(mind.pos.x) !== this.room || Math.abs(mind.pos.x - mind.base) > 0.6)) mind.call({ x: mind.base - 0.2, z: 0.15 });
-        }
-      }
-      garden.sync(pots);
-    }
-    haptics.success();
-    this.save();
-  }
-
-  private sow(plant: PlantId): void {
-    const { garden, voice } = this;
-    const pots = this.world.life.garden;
-    const at = pots.findIndex((p) => !p.plant);
-    if (at < 0) return;
-    sow(pots[at]!, plant);
-    garden.sync(pots);
-    garden.pour();
-    voice.pop();
-    haptics.tap();
-    this.tell([pl.plants[plant][0], pl.ripens(PLANTS[plant])]);
     this.save();
   }
 
@@ -929,7 +897,13 @@ export class Play {
     }
     if (prop === 'litter-box') return this.use('scoop');
     if (prop === 'bathtub') return this.use('wash');
-    if (prop === 'watering-can' || POTS.includes(prop as (typeof POTS)[number])) return this.use('garden');
+    const pot = POTS.indexOf(prop as (typeof POTS)[number]);
+    if (prop === 'watering-can' || pot >= 0) {
+      this.use('garden');
+      const tool = this.tool as Tool | null;
+      if (pot >= 0 && tool instanceof Gardening) tool.visit(pot);
+      return;
+    }
     const station = this.stationAt(prop);
     if (station && !mind.closed.has(station) && !mind.busy && mind.mood !== 'offended') {
       this.voice.pop();
@@ -1141,7 +1115,7 @@ export class Play {
     this.stroke = damp(this.stroke, 0, 5, dt);
     const { mind, wand, world } = this;
     const { away } = this.care;
-    if (away && this.tool && !(this.tool instanceof Scooping || this.tool instanceof Chore)) this.begin(null);
+    if (away && this.tool && !this.tool.alone) this.begin(null);
     const { tool } = this;
     this.feel();
     const visitor = this.visitor(dt);
@@ -1152,6 +1126,7 @@ export class Play {
     const busy = tool !== null || this.toybox.held !== null || away;
     this.flat.ajar = mind.station === 'wardrobe' ? 1 : 0;
     this.garden.update(dt);
+    this.petals.update(dt);
     this.robot.update(dt, mind);
     this.care.before(busy || this.seek.on);
     this.pose();

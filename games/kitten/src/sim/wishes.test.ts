@@ -1,7 +1,7 @@
 import { Rng } from '@appslab/core';
 import { expect, test } from 'vitest';
 import { LITTER_FULL, newLife } from './life.ts';
-import { choices, dream, fulfil, settled, WISH_PAY } from './wishes.ts';
+import { choices, dream, fulfil, settled, WISH_PAY, wishNow } from './wishes.ts';
 
 const START = new Date(2026, 5, 1, 9).getTime();
 const HOUR = 3_600_000;
@@ -73,4 +73,14 @@ test('no goodbye while something would make it ill', () => {
   expect(settled({ ...life, coat: 0.1 }, START)).toBe(false);
   expect(settled({ ...life, litter: LITTER_FULL - 1 }, START)).toBe(false);
   expect(settled({ ...life, risk: { cold: 0.95 } }, START)).toBe(false);
+});
+
+test('a dandelion always makes a wish come true, also two in a row and when the next wish is due or far away', () => {
+  for (const next of [-5, 0, 11 * 3_600_000]) {
+    const life = newLife(0);
+    life.wish.next = next;
+    const before = life.buttons;
+    for (let i = 0; i < 2; i++) expect(fulfil(life, wishNow(life, 0, new Rng(i))!, 0)).toBe(true);
+    expect(life.buttons).toBe(before + 2 * WISH_PAY);
+  }
 });

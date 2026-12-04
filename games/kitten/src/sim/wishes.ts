@@ -38,6 +38,12 @@ export function dream(life: Life, now: number, rng: Rng): WishId | null {
   return wish.id;
 }
 
+/** The wish that a dandelion makes come true: what it dreams of, or else something it thinks of at once. */
+export function wishNow(life: Life, now: number, rng: Rng): WishId | null {
+  if (!life.wish.id) life.wish.next = Math.min(life.wish.next, now);
+  return life.wish.id ?? dream(life, now, rng);
+}
+
 /** The player did it. True when that was the wish. */
 export function fulfil(life: Life, id: WishId, now: number): boolean {
   const { wish } = life;

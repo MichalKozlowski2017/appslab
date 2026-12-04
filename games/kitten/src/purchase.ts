@@ -7,11 +7,19 @@ export interface Price {
   left: number;
 }
 
+export interface Question {
+  ask: string;
+  yes: string;
+  /** What the answer changes. */
+  note: string;
+}
+
 export interface Offer {
   picture: HTMLElement;
   title: string;
   text?: string;
-  price: Price;
+  /** Paid with buttons, or anything else that should not happen by accident. */
+  price: Price | Question;
 }
 
 /** A second tap of the same finger is not an answer. */
@@ -19,14 +27,15 @@ const TOO_SOON = 350;
 /** Until the buttons from the purse reach the card, the same as in the styles. */
 const FLIGHT = 450;
 
-/** A question before anything is paid for. */
+/** A question before anything is paid for or lost. */
 export function offer({ picture, title, text, price }: Offer, buy: () => void): HTMLElement {
   const asked = performance.now();
   const refuse = element('button', 'plain', pl.notNow);
-  const accept = element('button', '', pl.buy, icon('button-coin'), String(price.cost));
-  const box = element('div', '', picture, element('p', '', pl.buyThis), element('strong', '', title));
+  const { ask, yes, note } = 'ask' in price ? price : { ask: pl.buyThis, yes: pl.buy, note: pl.buttonsLeft(price.left) };
+  const accept = element('button', '', yes, ...('cost' in price ? [icon('button-coin'), String(price.cost)] : []));
+  const box = element('div', '', picture, element('p', '', ask), element('strong', '', title));
   if (text) box.append(element('small', '', text));
-  box.append(element('div', 'row', refuse, accept), element('small', '', pl.buttonsLeft(price.left)));
+  box.append(element('div', 'row', refuse, accept), element('small', '', note));
   const veil = element('div', 'offer', box);
   const answer = (then?: () => void) => {
     if (performance.now() - asked < TOO_SOON) return;

@@ -1,7 +1,17 @@
 import type { Life } from './life.ts';
 
-/** Hours in wet soil until it is ripe. */
-export const PLANTS = { grass: 20, catnip: 36, sunflower: 60 } as const;
+/** Hours in wet soil until it `ripens`, hours a full pot of water `lasts`, seconds the can `takes` to fill it. */
+export const PLANTS = {
+  grass: { ripens: 6, lasts: 8, takes: 1.1 },
+  catnip: { ripens: 8, lasts: 10, takes: 1.4 },
+  sunflower: { ripens: 24, lasts: 9, takes: 2.2 },
+  thyme: { ripens: 14, lasts: 9, takes: 1.4 },
+  rose: { ripens: 16, lasts: 9, takes: 1.7 },
+  dandelion: { ripens: 12, lasts: 8, takes: 1 },
+  buttonbush: { ripens: 36, lasts: 9, takes: 2 },
+  balloonia: { ripens: 20, lasts: 9, takes: 1.8 },
+  starflower: { ripens: 30, lasts: 9, takes: 2 },
+} as const;
 export type PlantId = keyof typeof PLANTS;
 export const PLANT_IDS = Object.keys(PLANTS) as PlantId[];
 
@@ -13,17 +23,22 @@ export interface Pot {
   wet: number;
 }
 
-const WET_HOURS = 26;
-const TREATS = 3;
+export const TREATS = 3;
+export const BUTTONS = 3;
+/** How long petals fall behind the kitten. */
+const PETALS = 24 * 3_600_000;
+
+/** How many times it wants a full pot of water. */
+export const waterings = (plant: PlantId): number => Math.ceil(PLANTS[plant].ripens / PLANTS[plant].lasts);
 
 /** The balcony starts with grass that is nearly ready, so the first visit has something to see. */
-export const newGarden = (): Pot[] => [{ plant: 'grass', grown: 0.9, wet: WET_HOURS }, { plant: null, grown: 0, wet: 0 }, { plant: null, grown: 0, wet: 0 }];
+export const newGarden = (): Pot[] => [{ plant: 'grass', grown: 0.9, wet: 8 }, { plant: null, grown: 0, wet: 0 }, { plant: null, grown: 0, wet: 0 }];
 
 /** Plants wait for water as long as it takes: nothing here ever dies. */
 export function grow(pots: Pot[], hours: number): void {
   for (const pot of pots) {
     if (!pot.plant || pot.grown >= 1) continue;
-    pot.grown = Math.min(1, pot.grown + Math.min(hours, pot.wet) / PLANTS[pot.plant]);
+    pot.grown = Math.min(1, pot.grown + Math.min(hours, pot.wet) / PLANTS[pot.plant].ripens);
     pot.wet = Math.max(0, pot.wet - hours);
   }
 }
@@ -31,37 +46,43 @@ export function grow(pots: Pot[], hours: number): void {
 export const ripe = (pot: Pot): boolean => pot.plant !== null && pot.grown >= 1;
 export const thirsty = (pot: Pot): boolean => pot.plant !== null && pot.grown < 1 && pot.wet <= 0;
 
-/** Watering now would help it, although it is not dry yet. */
-const low = (pot: Pot): boolean => pot.plant !== null && pot.wet < Math.min(WET_HOURS / 2, (1 - pot.grown) * PLANTS[pot.plant]);
+/** How much water it has, 0..1. */
+export const level = ({ plant, wet }: Pot): number => (plant ? Math.min(1, wet / PLANTS[plant].lasts) : 0);
 
-/** What the gardener should do next. */
-export function chore(pots: Pot[]): 'pick' | 'water' | 'sow' | null {
-  return pots.some(ripe) ? 'pick' : pots.some(low) ? 'water' : pots.some((p) => !p.plant) ? 'sow' : null;
-}
-
+/** The seed is dry until it gets its first water. */
 export function sow(pot: Pot, plant: PlantId): void {
-  Object.assign(pot, { plant, grown: 0, wet: WET_HOURS });
+  Object.assign(pot, { plant, grown: 0, wet: 0 });
 }
 
-export function water(pots: Pot[]): void {
-  for (const pot of pots) if (pot.plant) pot.wet = WET_HOURS;
+/** `amount` 1 fills an empty pot. */
+export function water(pot: Pot, amount = 1): void {
+  if (!pot.plant) return;
+  const { lasts } = PLANTS[pot.plant];
+  pot.wet = Math.max(pot.wet, Math.min(lasts, pot.wet + lasts * amount));
 }
 
-/** Hours until the next plant is ripe, and whether it will need water before that. */
-export function wait(pots: Pot[]): { hours: number; dries: boolean } {
-  const next = pots.filter((p) => p.plant).map((p) => ({ hours: (1 - p.grown) * PLANTS[p.plant!], wet: p.wet })).sort((a, b) => a.hours - b.hours)[0]!;
-  return { hours: next.hours, dries: next.wet < next.hours };
+/** Hours until it is ripe, and whether it will need more water before that. */
+export function ripening({ plant, grown, wet }: Pot): { hours: number; dries: boolean } {
+  const hours = plant ? (1 - grown) * PLANTS[plant].ripens : 0;
+  return { hours, dries: wet < hours };
 }
 
-/** Grass is good for the coat and the belly, catnip is pure fun, a sunflower is full of treats. */
+/** Every plant does something else. The wish, the balloons and the stars are for the game. */
 export function pick(life: Life, pot: Pot): PlantId | null {
   const { plant } = pot;
   if (!plant || !ripe(pot)) return null;
   Object.assign(pot, { plant: null, grown: 0, wet: 0 });
-  if (plant === 'grass') {
-    life.coat = Math.min(1, life.coat + 0.25);
-    life.risk.hairball = 0;
-  } else if (plant === 'catnip') life.fun = Math.min(1, life.fun + 0.5);
-  else life.stock.treat = (life.stock.treat ?? 0) + TREATS;
+  switch (plant) {
+    case 'grass':
+      life.coat = Math.min(1, life.coat + 0.25);
+      life.risk.hairball = 0;
+      break;
+    case 'catnip': life.fun = Math.min(1, life.fun + 0.5); break;
+    case 'sunflower': life.stock.treat = (life.stock.treat ?? 0) + TREATS; break;
+    case 'thyme': life.stock.syrup = (life.stock.syrup ?? 0) + 1; break;
+    case 'rose': life.petals = life.at + PETALS; break;
+    case 'buttonbush': life.buttons += BUTTONS; break;
+    default: break;
+  }
   return plant;
 }

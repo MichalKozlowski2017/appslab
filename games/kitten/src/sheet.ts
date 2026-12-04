@@ -1,5 +1,5 @@
 import { element, icon } from './hud.ts';
-import { offer, pay, type Price } from './purchase.ts';
+import { offer, pay, type Price, type Question } from './purchase.ts';
 
 export interface Card {
   /** Without an icon it shows a colour swatch. */
@@ -10,6 +10,8 @@ export interface Card {
   text?: string;
   /** Paid with buttons: it asks first. */
   price?: Price;
+  /** It asks this first, when there is no price. */
+  question?: Question;
   /** In the corner, when there is no price: how many are left. */
   badge?: string;
   coin?: boolean;
@@ -96,9 +98,10 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
           picked = null;
         };
         button.addEventListener('click', () => {
-          if (!price) return choose();
+          const asked = price ?? card.question;
+          if (!asked) return choose();
           const text = card.text || (card.swatch && label);
-          sheet.append(offer({ picture: show(), title: card.title, price, ...(text ? { text } : {}) }, choose));
+          sheet.append(offer({ picture: show(), title: card.title, price: asked, ...(text ? { text } : {}) }, choose));
         });
       } else button.classList.add('fact');
       grid.append(button);
@@ -111,8 +114,11 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
     shelves.forEach(([, jump], i) => jump.classList.toggle('on', i === Math.max(0, at)));
   };
   panel.addEventListener('scroll', mark);
+  // A finger that opened the sheet from the room still sends a click when it goes up: only one that began here counts.
+  let pressed = false;
+  sheet.onpointerdown = (e) => (pressed = e.target === sheet);
   sheet.onclick = (e) => {
-    if (e.target === sheet) dismiss();
+    if (pressed && e.target === sheet) dismiss();
   };
   if (last) {
     const before = last.firstElementChild!;

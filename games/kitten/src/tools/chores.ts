@@ -619,6 +619,7 @@ const ELSEWHERE: Partial<Record<Mess, { x: number; z: number }>> = { 'torn-bag':
 
 /** Cleaning up after the kitten: one or more jobs for the hands, and then everything shines. */
 export class Chore implements Tool {
+  readonly alone = true;
   done = false;
   readonly item: MessItem;
   readonly shot: Shot;

@@ -15,6 +15,7 @@ const effort = (speed: number) => clamp(speed / FULL_SPEED, 0, 1);
 
 /** Picking the clumps out of the litter box, one by one. */
 export class Scooping implements Tool {
+  readonly alone = true;
   hint = pl.hints.scoop;
   icon = 'scoop';
   done = false;

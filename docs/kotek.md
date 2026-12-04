@@ -105,7 +105,7 @@ Dwie minigry mają wynik i rekord: **Rybki** w kuchni (40 sekund, kotek biegnie 
 | Dział „Na przyjęcie” | balony (8 guzików), słoik świetlików (10) i deszcz gwiazd nad balkonem (12), do kupienia wiele razy, więc guziki są potrzebne także po wykupieniu sklepu |
 | Dorastanie | co kilka dni centymetr, od 14 do 24 cm w 28 dni, po 2 guziki za każdy |
 | Pory roku i dnia | 15 widoków za oknem i balkonem, światło płynnie przechodzi w zachód i noc |
-| Ogródek | trawka 20 godz., kocimiętka 36 godz., słonecznik 60 godz.; nic nie usycha na zawsze |
+| Ogródek | od 6 godz. (trawka) do 36 godz. (guzikowiec), pełna doniczka starcza na 8–10 godz.; nic nie usycha na zawsze. Gracz, który sadzi same guzikowce albo dmuchawce, kupuje cały sklep w ok. 8 tygodni zamiast 10 (`gardenReport` w `src/sim/balance.ts`) |
 | Pory roku i pogoda | widok za oknem, śnieg i deszcz, w dzień rudzik na parapecie |
 | Dni specjalne | Mikołajki, Wigilia, Nowy Rok, Dzień Kota, Dzień Zwierząt, każdy okrągły miesiąc razem |
 
@@ -119,6 +119,7 @@ Właściciel: bałagan ma sprzątać ręka gracza, w drobnych czynnościach co j
 - **Gruby kotek** jest wyraźnie okrągły, gra to mówi raz, a kropka na balkonie prowadzi do koła.
 - **Koło do biegania** (balkon, `src/tools/wheel.ts`): palec rozkręca koło, runda to 60 m (około 20 s). Za szybko i kotek robi fikołka. Kilka do kilkunastu rund zdejmuje cały brzuszek; chudego nie odchudza.
 - **Gabinet** (`src/tools/clinic.ts`): trzy przyrządy i trzynaście leków, każdy używany inaczej (nie ruszaj, znajdź serduszko, łap pchły, trzy krople do noska, masaż kółkami, powolne głaskanie, patyczki do uszu, płukanie oczu, wyciąganie kolca, szczotkowanie zębów). Chorób jest dziesięć; to samo zaniedbanie kończy się na zmianę jedną z dwóch. Na wszystko pomagają syrop (za guziki) i ciepły koc (za darmo, ale wolniej). Witaminy chronią zdrowego kotka przez 3 dni.
+- **Ogródek** (balkon, `src/tools/gardening.ts`, `src/sim/garden.ts`): trzy doniczki z bliska, każda ma własną wodę. Przytrzymany palec podlewa tylko tę pod nim; dotknięcie pokazuje listę nasion (w zajętej doniczce wymiana pyta o zgodę), dojrzałą się zrywa. Jest dziewięć roślin na trzy doniczki i każda robi co innego: trawka wygładza futro, kocimiętka cieszy, słonecznik daje 3 przysmaki, tymianek dawkę syropu, guzikowiec 3 guziki, róża sypie płatki za kotkiem przez dobę, dmuchawiec spełnia marzenie kotka, balonowiec i gwiezdnik zaczynają zabawę z balonami i z gwiazdami (te cztery ostatnie czekają na zdrowego kotka w domu). Jedne chcą jednego podlania, inne czterech. Sucha roślina czeka i nie umiera, a przelana doniczka moczy kotkowi łapki, bez żadnej straty.
 - **Nowe zajęcia:** pazurki w łazience (`trimming.ts`: po obcięciu kanapa jest bezpieczna przez 4 dni), wspólny obrazek w salonie (`painting.ts`: gracz maluje palcem, kotek odbija łapki, obrazek staje na oknie i da się go wysłać), bieg przez płotki przez całe mieszkanie (`hurdles.ts`: start na balkonie, dotyk to skok, trzy strącone płotki kończą bieg). Bieg nie zaczyna się, gdy na trasie leży bałagan.
 - Panel testowy ma przycisk „Następna psota”.
 

@@ -1,11 +1,11 @@
-import { pick, sow, water } from './garden.ts';
+import { pick, type PlantId, sow, water } from './garden.ts';
 import { Rng } from '@appslab/core';
 import {
   bite, brush, build, buy, cuddle, dry, EFFORT, exercise, find, frolic, FROLICS, giveTreat, hush, type Life, medicate, mood, newLife, pass, payday, PETTING, playful, relieve, ROUND, run as runWheel, scoop, serve, tidy, wants, wash, willEat,
 } from './life.ts';
 import { COLLAR_PRICE, COLLARS, FLOOR_PRICE, FLOORS, FURNITURE, furnish, HATS, RUG_PRICE, RUGS, WALL_PRICE, WINGS } from './decor.ts';
 import { ILLNESSES, isGeneral, REMEDIES, type Remedy, sign } from './health.ts';
-import { dream, fulfil, WISH_PAY } from './wishes.ts';
+import { dream, fulfil, WISH_PAY, wishNow } from './wishes.ts';
 import { reward } from './arcade.ts';
 import { award, count, type StickerId } from './stickers.ts';
 
@@ -128,6 +128,8 @@ export interface Player {
   cleans: boolean;
   /** Chance per visit to brush when the coat is rough, and to bathe when it is grubby. */
   grooms: number;
+  /** In every pot (a sunflower when missing). */
+  grows?: PlantId;
   /** It spends buttons in the shop. */
   shops: boolean;
   heals: boolean;
@@ -378,10 +380,17 @@ function visit2(life: Life, p: Player, rng: Rng, day: number, now: number, run: 
   }
   if (p.cleans) {
     for (const pot of life.garden) {
-      if (pick(life, pot)) count(life, 'plant');
-      if (!pot.plant) sow(pot, 'sunflower');
+      const purse = life.buttons;
+      const plant = pick(life, pot);
+      if (plant) count(life, 'plant');
+      if (plant === 'dandelion') {
+        const wish = wishNow(life, clock, rng);
+        if (wish) fulfil(life, wish, clock);
+      }
+      run.earned += life.buttons - purse;
+      if (!pot.plant) sow(pot, p.grows ?? 'sunflower');
+      water(pot);
     }
-    water(life.garden);
   }
   // The morning gift is answered on the first visit of a day.
   if (!run.visits.some((v) => v.day === day)) count(life, 'gift');

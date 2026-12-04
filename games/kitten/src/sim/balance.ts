@@ -1,3 +1,4 @@
+import { PLANT_IDS } from './garden.ts';
 import { chores, mean, play, type Player, PLAYERS, quantile, type Run, SHOP_TOTAL, type Visit } from './bot.ts';
 import { bite, EFFORT, exercise, type Life, mood, newLife, pass, scoop, serve, wants } from './life.ts';
 
@@ -6,6 +7,16 @@ const RUNS = Number(process.argv[2] ?? 150);
 const HOUR = 3_600_000;
 const START = new Date(2026, 0, 5, 7).getTime();
 const f = (n: number, d = 1): string => n.toFixed(d);
+
+/** The same plant in all three pots: how it changes the shop. */
+export function gardenReport(days = 100, runs = RUNS): Record<string, string> {
+  return Object.fromEntries(PLANT_IDS.map((grows) => {
+    const all = Array.from({ length: runs }, (_, i) => play({ ...PLAYERS.regular, grows }, days, i + 1));
+    const picked = mean(all.map((r) => r.life.deeds.plant ?? 0)) / days;
+    const income = mean(all.flatMap((r) => r.days.slice(1).map((d) => d.income)));
+    return [grows, `${f(picked)} picked a day, ${f(income)} buttons a day, whole shop on day ${f(mean(all.map((r) => r.bought.at(-1)?.day ?? 99)), 0)}`];
+  }));
+}
 
 /** The ordinary player run for `days` many times. */
 export function regularReport(days = 30, runs = RUNS): Record<string, number | string> {
@@ -233,6 +244,7 @@ if (import.meta.url === `file://${globalThis.process?.argv?.[1]}`) {
     ['4. first day', firstDayReport()],
     ['5. economy, regular player, 90 days', economyReport()],
     ['6. long session', longSession()],
+    ['7. garden', gardenReport()],
   ] as const) {
     console.log(`\n${title}`);
     console.table(report);

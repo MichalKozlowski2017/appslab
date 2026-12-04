@@ -12,13 +12,13 @@ export interface Puff {
   up?: number;
   gravity?: number;
   spread?: number;
-  /** Hair rather than balls: this many times longer than thick, tumbling in the air. */
+  /** Not a ball but a hair (above 1) or a petal (below): this many times longer than wide, tumbling in the air. */
   long?: number;
 }
 
 interface Speck { age: number; lasts: number; size: number; gravity: number; long: number; at: Vector3; v: Vector3 }
 
-const POOL = 90;
+const POOL = 140;
 
 /** Little balls for everything that flies about: foam, dust, crumbs, drops, hair, sparks. One draw call. */
 export class Puffs {
@@ -59,7 +59,7 @@ export class Puffs {
         s.at.addScaledVector(s.v, dt);
         if (s.at.y < s.size) s.at.y = s.size;
       }
-      this.mesh.setMatrixAt(i, matrix.compose(s.at, s.long > 1 ? tumble.setFromAxisAngle(AXIS, i + s.age * (i % 2 ? 4 : -3)) : still, reused.set(size, size * s.long, size)));
+      this.mesh.setMatrixAt(i, matrix.compose(s.at, s.long !== 1 ? tumble.setFromAxisAngle(AXIS, i + s.age * (i % 2 ? 4 : -3)) : still, reused.set(size, size * s.long, size)));
     });
     this.mesh.instanceMatrix.needsUpdate = true;
   }

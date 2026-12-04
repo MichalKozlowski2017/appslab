@@ -11,7 +11,7 @@ import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { BALLOONS, Balloons } from './tools/balloons.ts';
 import { Fireflies, FLIES } from './tools/fireflies.ts';
 import { FallingStars, STARS } from './tools/stars.ts';
-import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
+import { PLANT_IDS, type PlantId, PLANTS, type Pot, waterings } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, height, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
@@ -57,7 +57,6 @@ export interface MenuActions {
   playful(): boolean;
   served(food: Food): void;
   trick(trick: TrickId): void;
-  sow(plant: PlantId): void;
   go(room: RoomId, tip?: boolean): void;
   present(prop: PropId): void;
   photo(photo: Photo): void;
@@ -110,8 +109,14 @@ export class Menus {
     showSheet(pl.sheets.tricks, [{ label: pl.tricksHint(life.stock.treat ?? 0), cards }]);
   }
 
-  seeds(): void {
-    showSheet(pl.sheets.seeds, [{ cards: PLANT_IDS.map((id) => ({ icon: id, title: pl.plants[id][0], text: `${pl.plants[id][1]}. ${pl.ripens(PLANTS[id])}`, pick: () => this.actions.sow(id) })) }]);
+  /** For an empty pot, or in place of what grows there: `news` says how that is. */
+  seeds({ plant, grown }: Pot, news: string, choose: (plant: PlantId) => void): void {
+    const cards = PLANT_IDS.map((id): Card => ({
+      icon: id, title: pl.plants[id][0], text: `${pl.plants[id][1]}. ${pl.waterings(waterings(id))}. ${pl.ripens(PLANTS[id].ripens)}`, chosen: id === plant,
+      ...(plant && id !== plant && grown > 0 ? { question: { ask: pl.garden.swap, yes: pl.garden.sowIt, note: pl.garden.lost(pl.plants[plant][0]) } } : {}),
+      pick: () => choose(id),
+    }));
+    showSheet(pl.sheets.seeds, [{ ...(news ? { label: news } : {}), cards }]);
   }
 
   /** `news` says why it is open again. */

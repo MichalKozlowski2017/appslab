@@ -76,6 +76,8 @@ export interface Life {
   decor: Partial<Record<string, string>>;
   /** It wears a collar from the vet until then, ms. */
   cone: number;
+  /** Rose petals fall behind it until then, ms. */
+  petals: number;
   /** When the last goodbye was said. */
   bye: number;
   /** Rooms and things the player has been told about. */
@@ -138,7 +140,7 @@ export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
     bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, tall: BORN_HEIGHT, spoiled: 0, risk: {}, ill: null, bouts: 0, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
-    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, bye: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, petals: 0, bye: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
 
@@ -187,6 +189,7 @@ function mendDates(life: Life, now: number): void {
   if (life.ill?.soothed && life.ill.soothed > now) life.ill.soothed = 0;
   if (life.vetUntil > now + 20 * HOUR) life.vetUntil = now + 20 * HOUR;
   if (life.cone > now + DAY) life.cone = now + DAY;
+  if (life.petals > now + DAY) life.petals = now + DAY;
   if (life.wish.next > now + DAY / 2) life.wish.next = now;
   if (life.bye > now) life.bye = 0;
   life.born = Math.min(life.born, now);
@@ -501,6 +504,7 @@ export function rewind(life: Life, hours: number): void {
   if (life.ill?.warmed) life.ill.warmed -= hours * HOUR;
   if (life.ill?.soothed) life.ill.soothed -= hours * HOUR;
   life.cone -= hours * HOUR;
+  life.petals -= hours * HOUR;
   life.bye -= hours * HOUR;
   life.wish.next -= hours * HOUR;
 }

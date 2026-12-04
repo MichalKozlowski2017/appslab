@@ -46,6 +46,8 @@ export interface Tool {
   /** How far it is, for the ring around the icon. */
   progress?: number;
   done: boolean;
+  /** Needs no kitten: it works while that is at the vet. */
+  alone?: boolean;
   /** Takes the finger over. Without it the finger works on the kitten, see `rub`. */
   point?(kind: 'down' | 'move' | 'up', pointer: Pointer): void;
   rub?(dt: number, stroke: Stroke): void;

@@ -58,6 +58,7 @@ export class Hud {
   private readonly wish = element('i', 'wish');
   private readonly note = element('div', 'note');
   private readonly ghost = element('div', 'ghost');
+  private readonly gauges: HTMLElement[] = [];
   private readonly bubble = element('div', 'bubble');
   private readonly signs = new Map<string, HTMLElement>();
   private readonly finish = element('div', 'finish');
@@ -323,6 +324,17 @@ export class Hud {
     this.tools.get(tool)!.dataset.count = String(count);
   }
 
+  /** Little signs under the pots on the balcony. */
+  setGauges(gauges: readonly Gauge[]): void {
+    while (this.gauges.length > gauges.length) this.gauges.pop()!.remove();
+    gauges.forEach(({ at, sign, fill }, i) => {
+      const gauge = (this.gauges[i] ??= document.body.appendChild(element('div', 'gauge', element('i', ''))));
+      gauge.className = `gauge ${sign}${sign === 'water' && fill < 0.15 ? ' dry' : ''}`;
+      gauge.style.translate = `${at.x}px ${at.y}px`;
+      gauge.style.setProperty('--fill', `${Math.round(fill * 100)}%`);
+    });
+  }
+
   /** The thing the player works with follows the finger, with a ring that fills up. */
   hold(name: string | null, at: Point | null, progress: number): void {
     this.carry(name);
@@ -360,6 +372,9 @@ export class Hud {
 
 /** CSS pixels. */
 export interface Point { x: number; y: number }
+
+/** What a pot needs: water, a seed, or somebody to pick the plant. */
+export interface Gauge { at: Point; sign: 'water' | 'empty' | 'ripe'; fill: number }
 
 /** First start: the kitten needs a name. */
 export function askName(wear: (coat: CoatId) => void): Promise<string> {

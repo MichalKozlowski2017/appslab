@@ -113,6 +113,15 @@ export class Voice {
     })));
   }
 
+  /** Water in a pot, higher the fuller it is. */
+  trickle(full: number): void {
+    const freq = 330 + full * 520 + this.rng.range(-40, 40);
+    this.sound.synth([
+      { wave: 'sine', freq, freqEnd: freq * 1.5, duration: 0.06, volume: 0.09 },
+      { wave: 'noise', freq: 1, duration: 0.07, volume: 0.06, filter: 'bandpass', filterFreq: 1400 + full * 1800 },
+    ]);
+  }
+
   /** The bird at the window. */
   tweet(): void {
     const pitch = this.rng.range(0.9, 1.15);
