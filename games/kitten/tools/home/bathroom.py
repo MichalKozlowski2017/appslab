@@ -206,4 +206,30 @@ def laundry_basket():
     return p
 
 
-PROPS = {"litter-box": litter_box, "washer": washer, "bathtub": bathtub, "paper-holder": paper_holder, "cabinet": cabinet, "laundry-basket": laundry_basket}
+def mirror():
+    """A cat's head of glass over a little shelf. The shelf is at y = 0."""
+    p = Prop("mirror", wall=True)
+    p.add(badge(cat_head(0.66, 0.9, 3), 0.05, 0.022, n_in=2, back=True).move(0, 0.4, 0), (SKY_DEEP, SKY))
+    glass = p.add(badge(cat_head(0.54, 0.8, 3), 0.012, 0.006, n_in=3).move(0, 0.395, 0.047), ("#a5d3e8", "#e4f5fd"), True, ao=0.2)
+    # Two streaks of light.
+    for x, w, h in ((-0.07, 0.035, 0.26), (0.0, 0.018, 0.2)):
+        p.add(stick(badge(rect(w, h, w * 0.48, 4)(0, 0), 0.003, 0.002).turn(z=-32).move(x, 0.42), glass), "#ffffff", True, ao=0)
+    p.add(slab(0.6, 0.035, 0.16, 0.06, 0.016, 5, 2).move(0, -0.035, 0.09), WOOD)
+    for x in (-0.2, 0.2):
+        p.add(tube(spline([(x, -0.13, 0.02), (x, -0.1, 0.07), (x, -0.035, 0.12)], 3), 0.013, 8), WOOD_DEEP)
+    # A cup with two brushes, a bottle and a duckling.
+    p.add(lathe([(0, 0), (0.043, 0, 0.012), (0.048, 0.085, 0.006), (0.04, 0.085), (0.036, 0.02), (0, 0.02)], 18, 2).move(-0.19, 0, 0.1), CORAL_LIGHT, True)
+    for dx, a, color in ((-0.012, 10, TEAL), (0.014, -12, HONEY)):
+        p.add(tube([(0, 0.02, 0), (0, 0.15, 0)], 0.008, 7).turn(z=a).move(-0.19 + dx, 0, 0.1), color, True, ao=0.2)
+        p.add(box(0.02, 0.035, 0.016, 0.006, 1).move(0, 0.135, 0.008).turn(z=a).move(-0.19 + dx, 0, 0.1), MILK, ao=0.2)
+    p.add(lathe([(0, 0), (0.04, 0, 0.012), (0.042, 0.09, 0.025), (0.014, 0.12, 0.008), (0.014, 0.145), (0, 0.145)], 18, 3).move(0.07, 0, 0.1), (LAVENDER, LAVENDER_LIGHT), True)
+    p.add(egg(0.02, 0.014, 0.02, 12, 8).move(0.07, 0.15, 0.1), MILK, True)
+    p.add(egg(0.05, 0.035, 0.038, 14, 10).move(0.2, 0.033, 0.1), HONEY_LIGHT, True)
+    p.add(egg(0.032, n=14, m=10).move(0.18, 0.083, 0.105), HONEY_LIGHT, True)
+    p.add(egg(0.013, 0.007, 0.016, 8, 6).move(0.165, 0.079, 0.137), CORAL, True, ao=0)
+    for dx in (-0.016, 0.014):
+        p.add(egg(0.005, n=8, m=6).move(0.178 + dx, 0.092, 0.134), DARK, True, ao=0)
+    return p
+
+
+PROPS = {"mirror": mirror, "litter-box": litter_box, "washer": washer, "bathtub": bathtub, "paper-holder": paper_holder, "cabinet": cabinet, "laundry-basket": laundry_basket}

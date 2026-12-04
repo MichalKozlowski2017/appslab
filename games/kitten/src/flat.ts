@@ -194,6 +194,8 @@ export class Flat {
       const piece = life.decor[slot] ?? slot;
       const placed = this.props.get(slot)!.placed;
       if (EXTRAS.includes(slot as Extra)) this.show(slot, life.decor[slot] !== undefined);
+      // It takes the place of the mirror.
+      if (slot === 'cat-shelf') this.show('mirror', life.decor[slot] === undefined);
       if (slot === 'rug-cat') this.covers.get('rug-bedroom')!.parts.visible = life.decor[slot] === undefined;
       if ((this.worn.get(slot) ?? slot) === piece) return undefined;
       this.worn.set(slot, piece);
