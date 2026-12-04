@@ -1,17 +1,17 @@
 {
   "workflow": "flux2-ref.json",
-  "IMAGE": "s-autumn-82.png",
-  "PROMPT": "The same autumn landscape as in the reference image with the same composition, the same orange trees, hills and pumpkins, at night: a bright indigo blue sky with small stars, a small golden crescent moon low in the center just above the hills, the pumpkins glow warmly from inside with cute faces, soft moonlight. Smooth stylized 3D animated movie background, rich colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
+  "IMAGE": "p-autumn-rain-104.png",
+  "PROMPT": "The same autumn landscape as in the reference image with the same composition, the same orange and red trees, green hills and pumpkins, dry grass with fallen leaves instead of the puddle, no rain, at night: a bright indigo blue sky with small stars, a small golden crescent moon low in the center just above the hills, the pumpkins glow warmly from inside with cute faces, soft moonlight. Smooth stylized 3D animated movie background, rich cheerful colors, clean shapes, gently out of focus, no text, no animals, no people, no window, no balcony",
   "NEGATIVE": "",
-  "SEED": 95,
+  "SEED": 115,
   "WIDTH": 1024,
   "HEIGHT": 1152,
-  "PREFIX": "j-autumn-night",
+  "PREFIX": "q-night",
   "STEPS": 20,
   "GUIDANCE": 4,
   "BPM": 100,
   "DURATION": 60,
   "KEY": "A minor",
   "LYRICS": "[Instrumental]",
-  "created": "2026-12-04T01:17:53.931Z"
+  "created": "2026-12-04T02:03:03.423Z"
 }
