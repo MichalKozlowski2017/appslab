@@ -7,6 +7,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { breathe, sway, swayAll } from './breeze.ts';
 import { discard } from './discard.ts';
 import { matte, table } from './furniture.ts';
 import { Precipitation } from './falling.ts';
@@ -169,6 +170,7 @@ export class Flat {
       }
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });
     });
+    if (placed.id === 'plant') swayAll(model, 'plant');
     const box = new Box3().setFromObject(model);
     // Under the thin base of some pieces, and not at all under a rug.
     if (placed.y < 0.1 && box.max.y - box.min.y > 0.06) model.add(contact(box, thin ? 0.008 : undefined));
@@ -332,6 +334,7 @@ export class Flat {
       if (t >= 1) this.settling = null;
     }
     for (const light of this.sunlight) light.update(dt);
+    breathe(dt);
     this.garden.update(dt);
     this.panorama.update(dt);
     for (const w of this.weather) w.update(dt);
@@ -506,6 +509,7 @@ function windowView(glass: Material, color: string): Group {
     group.add(bar);
   }
   const cloth = new MeshStandardMaterial({ color, roughness: 1, side: DoubleSide });
+  sway(cloth, 'curtain');
   group.add(curtain(-1, cloth), curtain(1, cloth));
   const rod = new Mesh(new CylinderGeometry(0.018, 0.018, 2.1, 16), matte('#e3ad70', 0.5));
   rod.rotation.z = Math.PI / 2;
