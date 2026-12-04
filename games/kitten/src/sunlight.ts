@@ -1,18 +1,18 @@
 import type { Rng } from '@appslab/core';
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial } from 'three';
+import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial } from 'three';
 import { halo } from './garland.ts';
 import { WALL_Z } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
 const MOTES = 36;
-const NOON = { beam: '#ffe2ae', panes: '#ffcf8a' };
+const NOON = { beam: new Color('#ffe2ae'), panes: new Color('#ffcf8a') };
 /** Before the sunset everything turns orange. */
-const EVENING = { beam: '#ff9c5e', panes: '#ff7a3c' };
+const EVENING = { beam: new Color('#ff9c5e'), panes: new Color('#ff7a3c') };
 
 /** A sunny day in one room: panes of light on the floor, beams from the window and dust that dances in them. */
 export class Sunlight {
   readonly group = new Group();
-  private readonly motes: Points;
+  private readonly motes: Points<BufferGeometry, PointsMaterial>;
   private readonly home: [x: number, y: number, z: number, phase: number][] = [];
   private readonly beam = new MeshBasicMaterial({ map: rays(), transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false });
   private readonly panes = new MeshBasicMaterial({ transparent: true, opacity: 0.11, blending: AdditiveBlending, depthWrite: false });
@@ -20,7 +20,6 @@ export class Sunlight {
 
   /** `x` is the middle of the window. */
   constructor(rng: Rng, x: number) {
-    this.golden = false;
     const beam = new Mesh(new BufferGeometry(), this.beam);
     const back = WALL_Z + 0.2;
     beam.geometry.setAttribute('position', new Float32BufferAttribute([x - 0.62, 2.8, back, x + 0.62, 2.8, back, -0.15, 0.04, 0.75, 1.15, 0.04, 0.5], 3));
@@ -37,12 +36,14 @@ export class Sunlight {
     this.group.add(panes(this.panes), beam, this.motes);
   }
 
-  set golden(on: boolean) {
-    const colors = on ? EVENING : NOON;
-    this.beam.color.set(colors.beam);
-    this.panes.color.set(colors.panes);
-    this.panes.opacity = on ? 0.36 : 0.11;
-    this.beam.opacity = on ? 0.34 : 0.12;
+  /** How strong it is and how close to the sunset, each 0..1. */
+  shine(strength: number, gold: number): void {
+    this.group.visible = strength > 0.01;
+    this.beam.color.lerpColors(NOON.beam, EVENING.beam, gold);
+    this.panes.color.lerpColors(NOON.panes, EVENING.panes, gold);
+    this.panes.opacity = (0.11 + 0.25 * gold) * strength;
+    this.beam.opacity = (0.12 + 0.22 * gold) * strength;
+    this.motes.material.opacity = 0.9 * strength;
   }
 
   update(dt: number): void {

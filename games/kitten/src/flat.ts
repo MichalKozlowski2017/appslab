@@ -49,8 +49,9 @@ const WINDOWS = [{ room: 'living', x: -0.36, cloth: '#ff9f8d' }, { room: 'bedroo
 interface Prop { placed: Placed; model: Object3D; box: Box3 }
 
 /** The wide view behind the balcony. Its lower edge is hidden by the floor. */
-const PANORAMA = { width: 5.9, height: 6.64, y: 1.72, z: WALL_Z - 1.7 };
+const PANORAMA = { width: 9, height: 6.64, y: 1.72, z: WALL_Z - 1.7 };
 const SCENERY = { width: 3.6, height: 4.05, bottom: -0.5 };
+const LIGHTS = ['day', 'beams', 'gold'] as const;
 /** Outer wall of the house. */
 const PLASTER = '#ffe9d2';
 
@@ -337,9 +338,10 @@ export class Flat {
     this.open = damp(this.open, this.ajar, 6, dt);
     for (const { part, way } of this.doors) part.rotation.y = way * this.open * 1.7;
     this.dim = damp(this.dim, this.lights, 3, dt);
-    const moving = Math.abs(this.day - this.daylight) > 0.002;
-    if (moving) this.daylight = damp(this.daylight, this.day, 3, dt);
-    if (moving || Math.abs(this.dim - this.lights) > 0.002) this.shine();
+    const { goal, shown } = this;
+    const moving = LIGHTS.filter((id) => Math.abs(goal[id] - shown[id]) > 0.002);
+    for (const id of moving) shown[id] = damp(shown[id], goal[id], 3, dt);
+    if (moving.length || Math.abs(this.dim - this.lights) > 0.002) this.shine();
     this.gadgets.update(dt, (1 - this.day) * (this.lights === 1 ? 1 : 0.25), x);
     // It stays on when the lamp goes out.
     for (const lights of this.lamplets.values()) lights.update(dt, 1 - this.day);
@@ -351,11 +353,11 @@ export class Flat {
   private seen: RoomId = 'living';
   private dim = 1;
   private day = 1;
-  /** Follows `day` slowly. */
-  private daylight = -1;
+  /** The light in the rooms follows the sky slowly. */
+  private readonly goal = { day: 1, beams: 0, gold: 0 };
+  private readonly shown = { day: -1, beams: 0, gold: 0 };
   private now = new Date();
   private conjured = false;
-  private sunny = false;
   private view: View | null = null;
 
   /** Lamps off: time to sleep. */
@@ -387,8 +389,9 @@ export class Flat {
     this.now = now;
     const { day, view, sunny, falling } = skyAt(this.conjured ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 30) : now);
     this.day = day;
-    if (this.daylight < 0) this.daylight = day;
-    this.sunny = sunny;
+    const beams = sunny && day > 0.4 ? 1 : 0;
+    Object.assign(this.goal, { day, beams, gold: beams && view.endsWith('sunset') ? 1 : 0 });
+    if (this.shown.day < 0) Object.assign(this.shown, this.goal);
     for (const w of this.weather) w.falling = falling;
     if (view !== this.view) void this.look(view);
     const season = seasonOf(now);
@@ -429,26 +432,20 @@ export class Flat {
   }
 
   private shine(): void {
-    const { daylight: day, dim } = this;
+    const { dim, shown: { day, beams, gold } } = this;
     const mix = (night: string, light: string) => new Color(night).lerp(new Color(light), day);
     this.sun.color.copy(mix(LAMPS[this.seen], '#fff0d6')).lerp(new Color('#7f8fe0'), 1 - dim);
     this.sun.intensity = (1.42 + 1.08 * day) * dim;
     this.sky.color.copy(mix('#ffe9da', '#fffaf3')).lerp(new Color('#8c9be8'), 1 - dim);
     this.sky.intensity = (0.86 + 0.19 * day) * (0.35 + 0.65 * dim);
     this.scene.environmentIntensity = (0.2 + 0.18 * day) * dim;
-    for (const lamp of this.glow) lamp.visible = day < 1;
+    for (const lamp of this.glow) lamp.visible = day < 0.99;
     this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.6;
-    const golden = this.sunny && day > 0.4 && this.view?.endsWith('sunset') === true;
-    if (golden) {
-      this.sun.color.lerp(new Color('#ff9a5c'), 0.7 * dim);
-      this.sky.color.lerp(new Color('#ffc9a0'), 0.7 * dim);
-      this.sky.intensity *= 0.82;
-      this.scene.environmentIntensity *= 0.6;
-    }
-    for (const light of this.sunlight) {
-      light.group.visible = this.sunny && day > 0.4;
-      light.golden = golden;
-    }
+    this.sun.color.lerp(new Color('#ff9a5c'), 0.7 * dim * gold);
+    this.sky.color.lerp(new Color('#ffc9a0'), 0.7 * dim * gold);
+    this.sky.intensity *= 1 - 0.18 * gold;
+    this.scene.environmentIntensity *= 1 - 0.4 * gold;
+    for (const light of this.sunlight) light.shine(beams, gold);
   }
 }
 

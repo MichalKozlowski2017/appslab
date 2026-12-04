@@ -46,6 +46,8 @@ const CURE_SECONDS = 2.2;
 
 export interface MenuActions {
   work(tool: Tool): void;
+  /** Says why when the kitten cannot play now. */
+  playful(): boolean;
   served(food: Food): void;
   trick(trick: TrickId): void;
   sow(plant: PlantId): void;
@@ -160,7 +162,7 @@ export class Menus {
         cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies]] as const).map(([id, count, Treat]) => ({
           icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), badge: String(PARTY[id]), coin: true, off: life.buttons < PARTY[id],
           pick: () => {
-            if (party(life, id)) this.actions.work(new Treat(this.world));
+            if (this.actions.playful() && party(life, id)) this.actions.work(new Treat(this.world));
           },
         })),
       },

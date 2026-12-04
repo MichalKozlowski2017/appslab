@@ -227,6 +227,7 @@ export class Play {
         this.using = null;
         this.begin(tool);
       },
+      playful: () => this.playful(),
       served: (food) => this.feed(food),
       trick: (trick) => this.teach(trick),
       sow: (plant) => this.sow(plant),
@@ -441,13 +442,20 @@ export class Play {
     this.hud.say(...pl.tips[room], 7);
   }
 
+  /** Not while it is ill or at the vet. Then it says so. */
+  private playful(): boolean {
+    const fit = !this.care.away && this.mind.mood !== 'sick';
+    if (!fit) this.tellMood();
+    return fit;
+  }
+
   use(id: ToolId): void {
     const { world, mind } = this;
     haptics.tap();
     this.using = id;
     this.pounces = 0;
     if (this.care.away && id !== 'scoop' && id !== 'lamp' && id !== 'garden') return this.tellMood();
-    if (mind.mood === 'sick' && PLAY.has(id)) return this.tellMood();
+    if (PLAY.has(id) && !this.playful()) return;
     // With a gift in its mouth it waits for an answer.
     if (GAMES[id as GameId] && mind.gift && mind.mouth === mind.gift) return this.hud.remind();
     switch (id) {

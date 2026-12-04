@@ -242,7 +242,7 @@ export class Care {
     kitten.group.visible = !this.away;
     kitten.grow(grown(life));
     const collar = (life.decor.collar as CollarId | undefined) ?? 'teal';
-    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now(), (life.decor.hat as HatId | undefined) ?? null, (life.decor.back as WingsId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05 || this.world.hiding);
+    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now() && !this.world.hiding, (life.decor.hat as HatId | undefined) ?? null, (life.decor.back as WingsId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05 || this.world.hiding);
     kitten.snug = mind.station === 'tunnel' || (mind.station === 'cat-bed' && life.decor['pet-bed'] === 'mushroom-house');
     kitten.dye((life.decor.fur as CoatId | undefined) ?? 'ginger');
     const coming = sign(life.risk);
