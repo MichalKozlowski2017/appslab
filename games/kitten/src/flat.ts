@@ -418,7 +418,12 @@ export class Flat {
     for (const lamp of this.glow) lamp.visible = day < 1;
     this.glow[0].opacity = this.glow[1].opacity = (1 - day) * Math.max(0, dim - 0.28) * 0.6;
     const golden = this.sunny && day > 0.4 && this.view?.endsWith('sunset') === true;
-    if (golden) this.sun.color.lerp(new Color('#ffa66e'), 0.5 * dim);
+    if (golden) {
+      this.sun.color.lerp(new Color('#ff9a5c'), 0.7 * dim);
+      this.sky.color.lerp(new Color('#ffc9a0'), 0.7 * dim);
+      this.sky.intensity *= 0.82;
+      this.scene.environmentIntensity *= 0.6;
+    }
     for (const light of this.sunlight) {
       light.group.visible = this.sunny && day > 0.4;
       light.golden = golden;

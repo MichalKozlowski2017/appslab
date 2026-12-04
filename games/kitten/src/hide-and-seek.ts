@@ -80,6 +80,7 @@ export class HideAndSeek {
     const { mind, kitten, hearts, voice, hud, life, flat } = world;
     const { hidden } = this;
     this.spot = null;
+    world.hiding = false;
     flat.lit = true;
     hud.setOn('lamp', false);
     hud.setSearch(null);
@@ -106,6 +107,7 @@ export class HideAndSeek {
       hud.say(...pl.hide.seek, 4);
       hud.setSearch(pl.hide.task(world.name));
     }
+    world.hiding = true;
     mind.hide(roomX(spot.room) + spot.x, spot.y, spot.z);
     this.hintIn -= dt;
     if (this.hintIn > 0) return;

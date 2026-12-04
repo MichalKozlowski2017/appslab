@@ -41,8 +41,8 @@ export class Sunlight {
     const colors = on ? EVENING : NOON;
     this.beam.color.set(colors.beam);
     this.panes.color.set(colors.panes);
-    this.panes.opacity = on ? 0.24 : 0.11;
-    this.beam.opacity = on ? 0.2 : 0.12;
+    this.panes.opacity = on ? 0.36 : 0.11;
+    this.beam.opacity = on ? 0.34 : 0.12;
   }
 
   update(dt: number): void {

@@ -187,7 +187,7 @@ export class Play {
       },
     });
     this.world = {
-      stage, flat, mind, kitten, hud: this.hud, voice: this.voice, hearts: this.hearts, puffs: this.puffs, life: story.save.life!, name: story.save.name, foam: 0, save,
+      stage, flat, mind, kitten, hud: this.hud, voice: this.voice, hearts: this.hearts, puffs: this.puffs, life: story.save.life!, name: story.save.name, foam: 0, hiding: false, save,
     };
     this.care = new Care(this.world, bowl, this.litter, this.messes);
     this.care.onSoiled = (mess) => {

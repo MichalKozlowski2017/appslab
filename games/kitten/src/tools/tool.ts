@@ -24,6 +24,8 @@ export interface World {
   name: string;
   /** Soap on the fur, 0..1. */
   foam: number;
+  /** In its hideout, where a hat would stick out. */
+  hiding: boolean;
   save(): void;
 }
 
