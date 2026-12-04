@@ -654,7 +654,28 @@ def icon_fireflies():
     return p
 
 
+def wishing_star():
+    """A falling star fast asleep."""
+    p = Prop("wishing-star", floor=False)
+    skin = p.add(badge(smooth(star(0.32, inner=0.5), 2), 0.05, 0.026, dome=0.016, n_in=4).turn(z=-8), ("#ffd24f", "#ffe88f"), True, ao=0.1)
+    face = Prop("face")
+    cat_face(face, 0, 0.0, 0, 0.16, "#8a5a2a", sleepy=True, blush="#ff9f7a")
+    for q in face.parts:
+        p.add(stick(q["s"].turn(z=-8), skin), q["c"][0], ao=0)
+    return p
+
+
+def icon_stars():
+    p = Prop("icon-stars", floor=False)
+    for part in wishing_star().parts:
+        p.parts.append(part)
+    for x, y, r, color in ((0.17, 0.16, 0.05, "#fff0b0"), (0.235, 0.075, 0.032, "#8fc3ee"), (0.1, 0.235, 0.028, "#ff9fc4")):
+        p.add(badge(smooth(star(r * 2), 2), 0.02, 0.008, n_in=2).turn(z=10).move(x, y, 0.01), color, True, ao=0)
+    return p
+
+
 PROPS = {
+    "wishing-star": wishing_star, "icon-stars": icon_stars,
     "balloon": balloon, "icon-balloons": icon_balloons, "firefly-jar": firefly_jar, "icon-fireflies": icon_fireflies,
     "garland": garland, "feeder": feeder, "pendant": pendant, "bubbles": bubbles,
     "mushroom-house": mushroom_house, "piano": piano, "pouf": pouf, "cat-shelf": cat_shelf, "window-seat": window_seat, "wall-clock": wall_clock, "rug-cat": rug_cat,

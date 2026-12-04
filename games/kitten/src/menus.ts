@@ -8,6 +8,7 @@ import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAU
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { BALLOONS, Balloons } from './tools/balloons.ts';
 import { Fireflies, FLIES } from './tools/fireflies.ts';
+import { FallingStars, STARS } from './tools/stars.ts';
 import { PLANT_IDS, type PlantId, PLANTS } from './sim/garden.ts';
 import { age, build, buy, type Food, FOODS, height, LITTER_FULL, medicate } from './sim/life.ts';
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
@@ -159,10 +160,12 @@ export class Menus {
       },
       {
         label: pl.shopParty,
-        cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies]] as const).map(([id, count, Treat]) => ({
+        cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies], ['stars', STARS, FallingStars]] as const).map(([id, count, Treat]) => ({
           icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), badge: String(PARTY[id]), coin: true, off: life.buttons < PARTY[id],
           pick: () => {
-            if (this.actions.playful() && party(life, id)) this.actions.work(new Treat(this.world));
+            if (!this.actions.playful() || !party(life, id)) return;
+            if (id === 'stars') this.actions.go('balcony');
+            this.actions.work(new Treat(this.world));
           },
         })),
       },

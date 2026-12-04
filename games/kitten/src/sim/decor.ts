@@ -75,7 +75,7 @@ export const FLOOR_PRICE = 10;
 export const DEFAULT_FLOOR: Record<InnerRoom, FloorId> = { living: 'oak', kitchen: 'mint', bath: 'tiles', bedroom: 'walnut' };
 
 /** A treat lasts for one evening and can be bought again. */
-export const PARTY = { balloons: 8, fireflies: 10 } as const;
+export const PARTY = { balloons: 8, fireflies: 10, stars: 12 } as const;
 export type PartyId = keyof typeof PARTY;
 
 export function party(life: Life, id: PartyId): boolean {
