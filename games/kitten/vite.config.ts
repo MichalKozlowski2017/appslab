@@ -15,6 +15,8 @@ export default defineConfig(({ command }) => {
     // Relative paths: Capacitor serves the build from a local folder inside the app.
     base: './',
     server: { host: true },
-    build: { target: 'es2022', assetsInlineLimit: 0 },
+    // Old phones: Android WebView 89 (the first with top-level await, which main.ts uses) and Safari 15 (Capacitor 8's
+    // iOS 15). Newer syntax is rewritten, e.g. Three.js class static blocks: WebView 90 on Android 11 failed on them.
+    build: { target: ['chrome89', 'safari15'], assetsInlineLimit: 0 },
   };
 });

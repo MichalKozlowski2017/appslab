@@ -1,3 +1,5 @@
+// First: built-ins that old WebViews lack, before any module uses them.
+import './polyfills.ts';
 import { SaveStore } from '@appslab/core';
 import { onReminder } from '@appslab/core/reminders';
 import { Album } from './album.ts';
