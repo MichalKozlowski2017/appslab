@@ -483,3 +483,14 @@ date	kind	id	game	who	note
 2026-12-04	used	code-51	kitten	code-reviewer	
 2026-12-04	repeat	code-45	letters	main	round.test.ts:594 bez jawnego limitu czasu: 6,7 s w pełnym pnpm check, samodzielnie przechodzi
 2026-12-04	repeat	code-39	kitten	main	Ogródek: 'Trzy przysmaki' i 'Pięć guzików' wpisane w teksty zamiast stałych. Złapała recenzja kodu.
+2026-12-04	repeat	code-39	kitten	main	Liczby z reguł (punkty rybek, strącone płotki) wpisane na sztywno w teksty instrukcji; złapała recenzja kodu, usunięte przed wgraniem.
+2026-12-04	used	code-49	kitten	code-reviewer	
+2026-12-04	used	code-50	kitten	code-reviewer	
+2026-12-04	used	code-39	kitten	code-reviewer	
+2026-12-04	used	owner-25	kitten	code-reviewer	
+2026-12-04	used	code-51	kitten	code-reviewer	
+2026-12-04	used	code-30	kitten	code-reviewer	
+2026-12-04	used	code-52	kitten	code-reviewer	
+2026-12-04	used	code-22	kitten	code-reviewer	
+2026-12-04	repeat	code-51	kitten	main	Zamknięcie zabawy w połowie skoku zostawiało kotka wiszącego na ścianie na zawsze (recenzja kodu, przed wgraniem na telefon).
+2026-12-04	repeat	code-30	kitten	main	Nowy bałagan ze zrywania zasłony dawał guziki bez końca, a piłka liczyła fałszywe złapania (recenzja kodu, przed wgraniem na telefon).
