@@ -21,6 +21,7 @@ import { dayKey, type Story } from './sim/story.ts';
 import { treatment } from './tools/clinic.ts';
 import { covered, type Entitlement, gate, gateLock, has, PACK_IDS, packOf, PACKS, SUPPORTER, unlocked } from './sim/packs.ts';
 import { prices, purchase, restorePacks } from './store.ts';
+import { setStatsOn, track } from './stats.ts';
 import type { Tool, World } from './tools/tool.ts';
 
 export const WISH_ICONS: Record<WishId, string> = {
@@ -155,7 +156,7 @@ export class Menus {
         icon: FOOD_ICONS[id], title: pl.foods[id][0], text: pl.foods[id][1],
         ...(price === 0 ? {} : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
         pick: () => {
-          if (price > 0 && left === 0 && !buy(life, id)) return;
+          if (price > 0 && left === 0 && !this.spent(buy(life, id), id, price)) return;
           this.actions.served(id);
         },
       };
@@ -214,7 +215,7 @@ export class Menus {
         ...(life.ill && id === cure ? { stars: [doses - dosesLeft(life.ill, id), doses] } : {}),
         ...(price === 0 ? { badge: pl.free } : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
         pick: () => {
-          if (price > 0 && left === 0 && !buy(life, id)) return;
+          if (price > 0 && left === 0 && !this.spent(buy(life, id), id, price)) return;
           this.actions.work(treatment(this.world, id, REMEDY_ICONS[id], () => this.cured(id)));
         },
       };
@@ -236,7 +237,7 @@ export class Menus {
     const supply = (id: Food | Remedy, name: string, icon: string, price: number): Card => ({
       icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', price: this.price(price),
       stay: true,
-      pick: () => this.bought(buy(life, id), '', price),
+      pick: () => this.bought(this.spent(buy(life, id), id, price), '', price),
     });
     const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'swatch'>, price: number, kind = slot): Card => {
       const has = price === 0 || owns(life, kind, piece);
@@ -246,7 +247,7 @@ export class Menus {
       return {
         ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { price: this.price(price) }),
         stay: true,
-        pick: () => this.bought(furnish(life, slot, piece, price, kind), slot, has ? 0 : price),
+        pick: () => this.bought(this.spent(furnish(life, slot, piece, price, kind), piece, has ? 0 : price, slot), slot, has ? 0 : price),
       };
     };
     // Tapped again, it comes off.
@@ -323,6 +324,7 @@ export class Menus {
   /** What is in a pack, and buying it. Once bought, a tap on a piece puts it up or on. */
   private pack(id: Entitlement, again = false, note?: Pair): void {
     const { life } = this.world;
+    if (!again && !note) track('funnel', { s: 'pack', id });
     const owned = has(life, id);
     // The supporter pack holds the packs out on the day it was bought: those it brought, or those out today.
     const packs = id !== 'supporter' ? [id] : owned ? PACK_IDS.filter((pack) => has(life, pack)) : covered(dayKey(new Date()));
@@ -352,13 +354,17 @@ export class Menus {
   private ask(label: string, then: () => void, back: (note: Pair) => void): void {
     const { stage, voice } = this.world;
     const wait = () => Math.ceil((this.lockedUntil - performance.now()) / 1000);
-    if (wait() > 0) return back(pl.packs.locked(wait()));
+    if (wait() > 0) {
+      track('funnel', { s: 'gate', r: 'locked' });
+      return back(pl.packs.locked(wait()));
+    }
     const { a, b, answers } = gate(stage.rng);
     showSheet(pl.packs.gate(a, b), [{
       label, pairs: true,
       cards: answers.map((n): Card => ({
         swatch: numeral(n), title: '',
         pick: () => {
+          track('funnel', { s: 'gate', ok: n === a * b });
           if (n === a * b) {
             this.fails = 0;
             voice.pop();
@@ -378,6 +384,7 @@ export class Menus {
     const product = this.product(id);
     if (!this.prices.has(product)) this.prices = await prices();
     const result = await purchase(life, product);
+    track('funnel', { s: 'buy', id, r: result });
     if (result === 'pending') return this.pack(id, false, pl.packs.pending);
     if (result === 'failed') return this.pack(id, false, this.prices.has(product) ? pl.packs.failed : pl.packs.noStore);
     save();
@@ -391,6 +398,7 @@ export class Menus {
   private async restore(): Promise<void> {
     const { life, hud, save, voice } = this.world;
     const back = await restorePacks(life);
+    track('funnel', { s: 'restore', ok: back });
     save();
     if (back) {
       this.actions.unpacked();
@@ -403,6 +411,12 @@ export class Menus {
     // Closed, so the answer is seen: a note under an open sheet is not.
     hideSheet();
     hud.say(...(back || life.packs.length ? pl.packs.restored : pl.packs.nothing), 5);
+  }
+
+  /** Buttons spent: what on, for the statistics. */
+  private spent(done: boolean, id: string, cost: number, slot?: string): boolean {
+    if (done && cost > 0) track('buy', { id, cost, ...(slot ? { slot } : {}) });
+    return done;
   }
 
   private bought(done: boolean, slot = '', cost = 0, again = () => this.shop(true)): void {
@@ -436,10 +450,21 @@ export class Menus {
       icon, title: pl[key], text: story.save[key] ? pl.on : pl.off, chosen: story.save[key], stay: true,
       pick: () => {
         story.save[key] = !story.save[key];
+        track('setting', { k: key, on: story.save[key] });
         save();
         this.profile(story, true);
       },
     });
+    const statsCard: Card = {
+      icon: 'magnifier', title: pl.stats, text: story.save.stats ? pl.on : pl.off, chosen: story.save.stats, stay: true,
+      pick: () => {
+        // Switched off, nothing more is sent, not even this change; switched on, the first event says so (`setStatsOn`).
+        story.save.stats = !story.save.stats;
+        setStatsOn(story.save.stats);
+        save();
+        this.profile(story, true);
+      },
+    };
     const [mood, advice] = pl.moods[mind.mood](name);
     const days = Math.floor(age(life)) + 1;
     const calling = callsBack(story);
@@ -471,17 +496,19 @@ export class Menus {
         icon: 'heart', title: pl.calls.title, text: calling ? pl.on : pl.off, chosen: calling, stay: true,
         pick: () => {
           if (!calling) return void this.allowCalls(story).then((allowed) => allowed && this.profile(story, true));
+          track('setting', { k: 'calls', on: false });
           story.save.calls = false;
           callBack(story);
           save();
           this.profile(story, true);
         },
-      }],
+      }, statsCard],
     }], again);
   }
 
   private async allowCalls(story: Story): Promise<boolean> {
     const allowed = await allowCalls(story);
+    track('setting', { k: 'calls', on: allowed });
     this.world.save();
     if (!allowed) this.world.hud.say(...pl.calls.blocked, 6);
     return allowed;
@@ -492,6 +519,7 @@ export class Menus {
     if (story.save.calls !== null) return false;
     const { name, hud, save } = this.world;
     const refuse = () => {
+      track('setting', { k: 'calls', on: false });
       story.save.calls = false;
       save();
       hud.say(...pl.calls.later, 5);
@@ -543,6 +571,7 @@ export class Menus {
     const [title, general] = pl.treated[result](name);
     const text = result !== 'better' || !life.ill ? general : isGeneral(id) ? pl.soothed[id](hour(dueAt(life.ill, id))) : pl.next(dosesLeft(life.ill, id), hour(dueAt(life.ill, id)));
     hud.say(title, text, 5);
+    track('cure', { id, r: result });
     if (result === 'cured') count(life, 'cure');
     if (result === 'cured' || result === 'better' || result === 'hardy') {
       for (let i = 0; i < (result === 'cured' ? 6 : 2); i++) hearts.spawn(kitten.headPoint());

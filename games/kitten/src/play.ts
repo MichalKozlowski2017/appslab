@@ -59,6 +59,7 @@ import { Wheel } from './tools/wheel.ts';
 import { Bowl, Hearts, Wand } from './toys.ts';
 import { Toybox } from './toybox.ts';
 import { Voice } from './voice.ts';
+import { track, trackReturn } from './stats.ts';
 
 const FLOOR_PLANE = new Plane(new Vector3(0, 1, 0), 0);
 /** Petting with the gift in the mouth counts as an answer after this long. */
@@ -205,7 +206,10 @@ export class Play {
       needs: () => {
         this.menus.profile(story);
       },
-      shop: () => this.menus.shop(),
+      shop: () => {
+        track('funnel', { s: 'shop' });
+        this.menus.shop();
+      },
       camera: () => this.photograph(),
       help: () => this.explain(this.tool?.guide ?? 'hide'),
       answer: (reaction) => this.choose(reaction),
@@ -280,6 +284,7 @@ export class Play {
 
   /** The game came to the front. */
   visit(): void {
+    const cold = !this.started;
     this.started = true;
     // A purchase that waited for a parent may have been confirmed while the game was in the background.
     this.checkPacks();
@@ -289,6 +294,8 @@ export class Play {
     const news = this.care.catchUp();
     // What it does now depends on how it feels after these hours, not before them.
     this.care.feel();
+    // Not the first start of a new kitten: nobody was away from it yet.
+    if (this.story.save.days.length) trackReturn(gone, { mood: this.mind.mood, away: this.care.away, ill: Boolean(this.world.life.ill), news: news.length, ...(cold ? { cold } : {}) });
     // It is at the vet now: what was open here is out of date.
     if (this.care.away) this.clear();
     const morning = this.dawn();
@@ -453,6 +460,7 @@ export class Play {
     const { life } = this.world;
     void checkPacks(life).then((news) => {
       if (!news) return;
+      track('funnel', { s: 'confirmed' });
       this.world.save();
       this.packToys();
       void this.flat.dress(life);
@@ -562,9 +570,13 @@ export class Play {
     // Two short games with the same toy count like one long.
     if (id !== this.using) this.pounces = 0;
     this.using = id;
-    if (this.care.away && id !== 'scoop' && id !== 'lamp' && id !== 'garden') return this.tellMood();
-    if (PLAY.has(id) && !this.playful()) return;
-    if ((GAMES[id as GameId] || id === 'wheel' || id === 'easel') && !this.free()) return;
+    if (this.care.away && id !== 'scoop' && id !== 'lamp' && id !== 'garden') {
+      track('use', { id, no: 'away' });
+      return this.tellMood();
+    }
+    if (PLAY.has(id) && !this.playful()) return track('use', { id, no: 'mood' });
+    if ((GAMES[id as GameId] || id === 'wheel' || id === 'easel') && !this.free()) return track('use', { id, no: 'busy' });
+    track('use', { id });
     switch (id) {
       case 'feed': return this.menus.food();
       case 'treat': return this.treat();
@@ -661,6 +673,7 @@ export class Play {
   private feed(food: Food): void {
     const { mind, world, care } = this;
     if (!care.serve(food)) return;
+    track('feed', { food, eats: willEat(world.life) });
     this.voice.pour();
     haptics.tap();
     if (willEat(world.life)) mind.fillBowl();
@@ -745,6 +758,7 @@ export class Play {
   private grant(id: WishId): void {
     const { world } = this;
     if (!fulfil(world.life, id, Date.now())) return;
+    track('wish', { id });
     this.news = () => this.hud.say(pl.dreamCame, pl.dreamPay(WISH_PAY), 5);
     this.puffs.spawn(this.kitten.headPoint(), { color: '#ffd76a', count: 22, size: 0.022, up: 1.4, speed: 0.8, lasts: 1.2 });
     for (let i = 0; i < 3; i++) this.hearts.spawn(this.kitten.headPoint());
@@ -1360,6 +1374,7 @@ export class Play {
     if (!score && !played) return;
     const { life } = this.world;
     const { buttons, best, record } = reward(life, game, score);
+    track('round', { g: game, score, done: played, ...(record ? { record: true } : {}) });
     const [title, text] = pl.scored(score, best, record);
     if (game === 'fish') count(life, 'fish', score);
     exercise(life, Math.min(0.5, (score / GAMES[game]) * 0.17));

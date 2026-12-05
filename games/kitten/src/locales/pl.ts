@@ -344,6 +344,7 @@ export const pl = {
   },
   music: 'Muzyka',
   sounds: 'Dźwięki',
+  stats: 'Anonimowe statystyki',
   on: 'włączone',
   off: 'wyłączone',
   undecided: 'jeszcze nie wiadomo',

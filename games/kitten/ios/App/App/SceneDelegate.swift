@@ -38,4 +38,29 @@ class GameViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
     }
+
+    /// Plugins from the app's own code (not from npm), registered by hand.
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(SystemInfoPlugin())
+    }
+}
+
+/// System version for the anonymous statistics ("iPadOS 18.1": an iPad's web view reports itself as a Mac).
+/// JS part: `systemInfo` in @appslab/core.
+@objc(SystemInfoPlugin)
+public class SystemInfoPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SystemInfoPlugin"
+    public let jsName = "SystemInfo"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func get(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let device = UIDevice.current
+            let name = device.userInterfaceIdiom == .pad ? "iPadOS" : "iOS"
+            let version = device.systemVersion.split(separator: ".").prefix(2).joined(separator: ".")
+            call.resolve(["os": "\(name) \(version)", "testLab": false])
+        }
+    }
 }

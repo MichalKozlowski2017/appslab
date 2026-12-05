@@ -10,6 +10,7 @@ import { Play } from './play.ts';
 import { reviveLife } from './sim/life.ts';
 import { NEW_SAVE, type Save, Story } from './sim/story.ts';
 import { Stage } from './stage.ts';
+import { startStats, track } from './stats.ts';
 import { addTestPanel } from './test-panel.ts';
 
 const stage = new Stage();
@@ -45,8 +46,12 @@ stage.start();
 document.querySelector('.loading')?.classList.add('done');
 stage.markReady();
 
+// A kitten without a name has not come home yet (closed on the naming screen, it is counted once more: rare, accepted).
+const first = !save.name;
+startStats(save, first);
 if (query.has('name')) save.name ||= query.get('name')!;
 save.name ||= await askName((coat) => (save.life!.decor.fur = coat));
+if (first) track('funnel', { s: 'named' });
 play.visit();
 onReminder((about) => play.answerCall(about));
 // From the Android app.

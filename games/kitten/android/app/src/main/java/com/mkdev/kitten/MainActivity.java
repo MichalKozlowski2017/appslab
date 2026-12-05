@@ -20,6 +20,8 @@ public class MainActivity extends BridgeActivity {
         // A game brought back by the system gets its old intent again: that reminder was answered long ago.
         boolean again = savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         if (again) getIntent().removeExtra("LocalNotificationId");
+        // Plugins from the app's own code (not from npm) are registered before the bridge starts.
+        registerPlugin(SystemInfoPlugin.class);
         super.onCreate(savedInstanceState);
         // The phone has no working WebView: Capacitor shows its own message.
         if (getBridge() == null) return;

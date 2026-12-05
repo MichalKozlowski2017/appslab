@@ -205,6 +205,17 @@ Założenie do sprawdzenia: przy 1% kupujących z 10 000 pobrań zostaje ok. 2�
 - **Android, test wewnętrzny (2026-12-05):** aplikacja „Kotek” (`com.mkdev.kitten`), lista testerów „Kotek testy” (Oliwka). Build 1.0.0 (1) z `main` z 2026-12-05 (`f721ae38`), bez paczek płatnych i bez panelu testowego.
 - Klucz uploadu: `~/.appslab-keys/kitten-upload.jks` + `.properties` (hasło w pliku obok, **zrób kopię zapasową**). AAB: `pnpm --filter @appslab-game/kitten aab`, przed każdym wgraniem podnieś `versionCode` w `android/app/build.gradle`.
 
+## Statystyki i strona na mkdev (2026-12-05)
+
+Decyzje właściciela: wariant A bez żadnego identyfikatora (jak Na Literę i Bystrzakowo), domyślnie włączone, przełącznik „Anonimowe statystyki” w Ustawieniach (łapka → Ustawienia), bez okienka zgody; liczby publiczne.
+
+- **Gra:** `src/stats.ts` na wspólnej kolejce `Stats` z `@appslab/core`. Kontekst: dni od przyjęcia kotka w przedziałach (`days`), `paid`, gdy kupiono paczkę. Dokładny dzień tylko w `active` w dniach 1, 3, 7, 14, 30. Imienia kotka ani niczego wpisanego nie wysyłamy.
+- **Zdarzenia:** `launch`, `active`, `visit`, `error` (kolejka), `return` (powrót do gry: ile godzin nieobecności w przedziałach, nastrój, weterynarz, choroba, nowe psoty), `use` (przybór z paska albo odmowa: `away`, `mood`, `busy`), `round` (rybki, kubki, płotki: wynik, do końca, rekord), `feed`, `buy` (za guziki), `cure`, `wish`, `funnel` (imię, sklep, paczka, pytanie dla dorosłego, zakup, przywrócenie), `setting`.
+- **Serwis:** `services/kitten-stats` → https://kitten-stats.vercel.app (`/api/events`, `/api/summary`), projekt Vercel `kitten-stats` (odłączony od GitHuba, deploy `vercel deploy --prod` z katalogu), Neon `kitten-stats` (`polished-haze-00465119`, Frankfurt). Env `SINCE` ustawić w dniu wydania. Buildy z serwera dev i z panelem testowym (`VITE_TEST`) mają `dev=true` i się nie liczą; build dla Oliwki się liczy.
+- **Roboty i testy:** natywna wtyczka `SystemInfo` (Java `SystemInfoPlugin`, Swift w `SceneDelegate.swift`, jak w Bystrzakowie) oznacza robota raportu przedpremierowego Google Play (Firebase Test Lab) jako `dev`. Kopia zapasowa Androida zostaje włączona (`allowBackup`), żeby kotek przetrwał zmianę telefonu; polityka to opisuje. Po przywróceniu kopii ponowna instalacja nie liczy się jako nowa.
+- **mkdev:** strona https://www.mkdev.com.pl/apps/kitten, polityka `/apps/kitten/privacy-policy`, statystyki `/apps/kitten/stats` (`kitten-view.tsx`).
+- **Sklepy (przy wydaniu, za zgodą właściciela):** Apple App Privacy „Data Not Linked to You” (Usage Data/Product Interaction, Diagnostics, Purchases), Google Data safety: aktywność w aplikacji, informacje o aplikacji i wydajności, historia zakupów, nieudostępniane. To samo w `PrivacyInfo.xcprivacy`.
+
 ## Wiek i zasady sklepów
 
 Dla nastolatków i dorosłych, kategoria Symulacja, nie dziecięca. Uroczy kotek przyciąga jednak dzieci (wydawca KleptoCats zapłacił w USA 150 tys. $ za dane zbierane od dzieci), więc budujemy grę tak, żeby przeszła też jako dziecięca: bez reklam i identyfikatorów, z bramką rodzica przed zakupem, a kotek nigdy nie prosi o zakup.
