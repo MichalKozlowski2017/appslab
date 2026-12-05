@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { discard } from '../discard.ts';
 import { pl } from '../locales/pl.ts';
+import type { GuideId } from '../guides.ts';
 import type { ToySense } from '../sim/mind.ts';
 import type { Pointer } from '../stage.ts';
 import { paintTexture } from '../textures.ts';
@@ -22,7 +23,8 @@ function above(world: World, { ndc }: Pointer, lift: number): Ray {
 
 /** Feathers on a string. */
 export class WandGame implements Tool {
-  hint = pl.hints.wand;
+  readonly guide = 'wand';
+  readonly hint = pl.hints.wand;
   done = false;
   private readonly world: World;
   private readonly wand: Wand;
@@ -51,7 +53,8 @@ export class WandGame implements Tool {
 
 /** Something that runs over the floor where the finger goes. */
 abstract class FloorGame implements Tool {
-  abstract hint: string;
+  abstract readonly guide: GuideId;
+  abstract readonly hint: string;
   done = false;
   protected readonly at = new Vector3();
   protected readonly goal = new Vector3();
@@ -88,7 +91,8 @@ abstract class FloorGame implements Tool {
 
 /** A red dot nobody can ever catch. */
 export class Laser extends FloorGame {
-  hint = pl.hints.laser;
+  readonly guide = 'laser';
+  readonly hint = pl.hints.laser;
   private readonly dot = new Group();
 
   constructor(world: World) {
@@ -123,7 +127,8 @@ const COVER = { width: 1.7, depth: 0.86, z: 0.36, columns: 48, rows: 26 };
 
 /** Something moves under the blanket. */
 export class BlanketMouse extends FloorGame {
-  hint = pl.hints.mouse;
+  readonly guide = 'mouse';
+  readonly hint = pl.hints.mouse;
   private readonly blanket: Mesh<PlaneGeometry, MeshStandardMaterial>;
   private readonly flat: Float32Array;
   private time = 0;

@@ -2,7 +2,9 @@ import { clamp, type Rng } from '@appslab/core';
 import { type RoomId, roomAt, roomX, type Station, STATIONS, stationOf, type StationId } from './home.ts';
 import type { Mood } from './life.ts';
 import type { Spot } from './walker.ts';
-import { type Errand, Mind, type MindEvent, ROOM, RUN, WALK } from './mind.ts';
+import { Acrobat } from './acrobat.ts';
+import { type Errand, type Mind, type MindEvent, ROOM, RUN, WALK } from './mind.ts';
+import type { Thing } from './things.ts';
 
 const DASH = 2.2;
 
@@ -30,7 +32,7 @@ const ASK_EVERY = 7;
 const HEAVY_REACH = 0.6;
 
 /** The kitten at home: it climbs the furniture, has moods, needs the toilet and learns tricks. */
-export class Resident extends Mind {
+export class Resident extends Acrobat {
   mood: Mood = 'content';
   /** Too fat for high places. */
   heavy = false;
@@ -156,8 +158,14 @@ export class Resident extends Mind {
     else this.trip.used = Infinity;
   }
 
+  override arrive(thing: Thing): void {
+    this.unhand();
+    super.arrive(thing);
+  }
+
   /** Hidden: stays exactly there until `reveal`. */
   hide(x: number, y: number, z: number): void {
+    this.unhand();
     this.errand = this.trip = this.goal = null;
     Object.assign(this.pos, { x, y, z });
     Object.assign(this, { ground: y, heading: 0, speed: 0 });
@@ -166,12 +174,14 @@ export class Resident extends Mind {
 
   /** Jumps out onto the floor. */
   reveal(x: number, z: number): void {
+    this.unhand();
     this.errand = this.trip = this.goal = null;
     this.hop({ x, z }, 0);
   }
 
   /** Lifted by the player's hand, hanging below it. */
   carry(x: number, y: number, z: number): void {
+    this.unhand();
     if (this.activity !== 'dangle') {
       this.drop();
       this.errand = this.trip = this.goal = null;
@@ -291,6 +301,7 @@ export class Resident extends Mind {
   override update(...args: Parameters<Mind['update']>): void {
     const [dt, senses] = args;
     this.askAgain -= dt;
+    if (this.airborne(dt)) return;
     if (this.activity === 'dangle') {
       this.time += dt;
       return;

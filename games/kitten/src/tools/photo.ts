@@ -5,6 +5,7 @@ import type { Shot, Tool, World } from './tool.ts';
 
 /** The camera follows the kitten wherever it is. Petting makes it smile. */
 export class Photographing implements Tool {
+  readonly guide = 'photo';
   readonly hint = pl.hints.photo;
   readonly done = false;
   readonly shot: Shot = { x: 0, y: 0, z: 0, width: 1.4, tilt: 0.1 };

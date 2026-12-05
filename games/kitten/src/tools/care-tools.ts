@@ -15,6 +15,7 @@ const effort = (speed: number) => clamp(speed / FULL_SPEED, 0, 1);
 
 /** Picking the clumps out of the litter box, one by one. */
 export class Scooping implements Tool {
+  readonly guide = 'scoop';
   readonly alone = true;
   hint = pl.hints.scoop;
   icon = 'scoop';
@@ -60,6 +61,7 @@ export class Scooping implements Tool {
 
 /** Soap, water, towel. A kitten that stays wet catches a cold. */
 export class Bathing implements Tool {
+  readonly guide = 'wash';
   hint = pl.hints.wait;
   icon: string | undefined;
   progress = 0;
@@ -149,6 +151,7 @@ export class Bathing implements Tool {
 const GINGER = ['#ffe9cf', '', '#f0a052'] as const;
 
 export class Brushing implements Tool {
+  readonly guide = 'brush';
   seat = FRONT;
   hint = pl.hints.brush;
   icon = 'brush';

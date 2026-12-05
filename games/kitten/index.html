@@ -169,6 +169,28 @@
       .camera { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 68px); width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; background: #fffaf2; box-shadow: 0 4px 10px rgb(94 48 20 / 0.22); transition: opacity 0.2s; }
       .camera img { width: 34px; height: 34px; }
       .note.shown ~ .camera, .busy .camera, .seeking .camera, body:has(.card) .camera { opacity: 0; pointer-events: none; }
+      .help { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fffaf2; color: #ff7d6b; font: 800 27px/1 ui-rounded, system-ui, sans-serif; box-shadow: 0 4px 10px rgb(94 48 20 / 0.22); }
+      body > .help { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 68px); width: 50px; height: 50px; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+      :is(.busy, .seeking) > .help { opacity: 1; pointer-events: auto; }
+      .busy > .help { top: calc(env(safe-area-inset-top) + 10px); }
+      .seeking > .note.shown ~ .help { opacity: 0; pointer-events: none; }
+      .panel > .help { position: absolute; left: 14px; top: 8px; z-index: 2; background: #ffe3c8; box-shadow: none; }
+      .guide { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(94 48 20 / 0.45); animation: appear 0.2s; font-family: ui-rounded, system-ui, sans-serif; color: #8a5136; }
+      .guide > div { box-sizing: border-box; width: min(90vw, 360px); padding: 10px 10px 20px; border-radius: 36px; background: #fffaf2; text-align: center; box-shadow: 0 6px 0 #e6c8a8, 0 22px 44px rgb(60 26 8 / 0.4); animation: pop-up 0.38s cubic-bezier(0.3, 1.5, 0.5, 1); }
+      .scene { position: relative; height: 190px; overflow: hidden; border-radius: 28px; background: radial-gradient(ellipse 70% 26px at 50% 88%, rgb(94 48 20 / 0.14), transparent), linear-gradient(rgb(255 255 255 / 0.38), transparent) var(--sky); }
+      .scene > div { position: absolute; inset: 0; transform: scale(1.14); transform-origin: 50% 62%; }
+      .scene div > * { position: absolute; left: 50%; top: 50%; filter: drop-shadow(0 5px 5px rgb(60 26 8 / 0.2)); }
+      .scene .hand { transform-origin: 45% 14%; translate: 5% 36%; }
+      .scene .glow { border-radius: 50%; background: radial-gradient(closest-side, #fffbe0 18%, #ffe27a 34%, #ffe27a00); filter: none; }
+      .scene .film { box-sizing: border-box; border: 2px solid rgb(255 255 255 / 0.9); border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 8%, transparent 14%), radial-gradient(circle, rgb(255 255 255 / 0.15) 40%, rgb(255 190 230 / 0.55)); filter: none; }
+      .scene .tap { width: 54px; height: 54px; margin: -27px; box-sizing: border-box; border: 4px solid #fff; border-radius: 50%; }
+      .scene .dot { border-radius: 50%; background: radial-gradient(closest-side, #fff 14%, #ff4040 42%, #ff404000); filter: none; }
+      .guide strong { display: block; margin: 14px 0 10px; color: #6b3520; font-size: 25px; line-height: 1.15; }
+      .steps { display: flex; justify-content: center; gap: 8px; }
+      .steps span { flex: 1; max-width: 130px; font-size: 14px; line-height: 1.2; font-weight: 600; text-wrap: balance; }
+      .steps img { width: 54px; height: 54px; padding: 8px; margin: 0 auto 6px; border-radius: 50%; background: #ffeed9; }
+      .guide > div > button { width: 210px; height: 56px; margin: 18px auto 0; border-radius: 28px; background: #ff8473; color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 5px 0 #d9604f; }
+      .guide > div > button:active { transform: translateY(4px); box-shadow: 0 1px 0 #d9604f; }
       .finder { position: fixed; left: 50%; top: 45%; width: min(84vw, 46vh); aspect-ratio: 8 / 9; translate: -50% -50%; border-radius: 26px; box-shadow: inset 0 0 0 5px #fffaf2, 0 0 0 200vmax rgb(94 48 20 / 0.34); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
       .photo .finder { opacity: 1; }
       .finish .shutter { display: none; position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 78px; height: 78px; border-radius: 50%; background: #ff8473; box-shadow: inset 0 0 0 7px #fffaf2, 0 5px 14px rgb(94 48 20 / 0.35); }
@@ -213,8 +235,9 @@
       .test[open] { padding: 8px; border-radius: 16px; background: #fffaf2; width: 190px; box-shadow: 0 8px 20px rgb(94 48 20 / 0.3); }
       .test button { display: block; width: 100%; height: 44px; margin: 6px 0; border: 0; border-radius: 12px; background: #ffe9d2; color: inherit; font: inherit; font-weight: 600; }
       .diag { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 4px); font: 11px ui-monospace, monospace; color: #7a3d20; background: rgb(255 250 242 / 0.7); padding: 2px 6px; border-radius: 6px; }
+      @media (max-width: 350px) { .scene > div { transform: scale(0.96); } }
       @media (min-width: 700px) and (min-height: 700px) {
-        .tools, .rooms, .status, .purse, .camera, .note, .panel, .finish, .card, .offer > div { zoom: 1.4; }
+        .tools, .rooms, .status, .purse, .camera, .note, .panel, .finish, .card, .offer > div, .guide > div, body > .help { zoom: 1.4; }
         .panel { max-width: 620px; max-height: 44vh; }
       }
       .loading { position: fixed; inset: 0; display: grid; place-items: center; background: #f3c9b0; transition: opacity 0.4s; pointer-events: none; }

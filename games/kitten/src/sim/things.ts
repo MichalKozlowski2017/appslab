@@ -4,7 +4,7 @@ import { PITCH, TABLE } from './home.ts';
 /** What the kitten brings in the morning, in this order. */
 export const GIFTS = ['sock', 'duck', 'hat', 'bell', 'key', 'yarn', 'glasses', 'mitten', 'shell', 'teddy', 'pinecone', 'spoon'] as const;
 export type GiftId = (typeof GIFTS)[number];
-export type ThingId = GiftId | 'mug' | 'ball';
+export type ThingId = GiftId | 'mug';
 
 /** Where a thing is. Only things on the floor fall and roll, the others follow whoever holds them. */
 export type Place = 'floor' | 'mouth' | 'hand' | 'head' | 'basket' | 'table';
@@ -30,7 +30,6 @@ export const FEEL: Record<ThingId, Feel> = {
   teddy: { size: 0.1, bounce: 0.25, drag: 4 },
   pinecone: { size: 0.065, bounce: 0.35, drag: 2.2 },
   spoon: { size: 0.02, bounce: 0.3, drag: 3 },
-  ball: { size: 0.085, bounce: 0.72, drag: 0.8 },
   mug: { size: 0.063, bounce: 0.35, drag: 2 },
 };
 

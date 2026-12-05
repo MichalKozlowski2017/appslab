@@ -23,6 +23,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -SKY.z);
 
 /** Stars fall over the balcony: each one that is caught plays the next note. */
 export class FallingStars implements Tool {
+  readonly guide = 'stars';
   hint: string = pl.hints.stars;
   readonly seat = { x: 0, z: 0.1 };
   readonly gaze = new Vector3(roomX('balcony'), 1.6, 2);

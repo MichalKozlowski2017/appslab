@@ -23,6 +23,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -DEPTH);
 
 /** Balloons float over the rug: the player pops them, and the kitten jumps at their strings. */
 export class Balloons implements Tool {
+  readonly guide = 'balloons';
   readonly hint = pl.hints.balloons;
   done = false;
   private readonly world: World;

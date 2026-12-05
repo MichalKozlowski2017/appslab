@@ -1,5 +1,5 @@
 import type { Rng } from '@appslab/core';
-import { AdditiveBlending, type Box3, CircleGeometry, CylinderGeometry, type DataTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { AdditiveBlending, type Box3, BoxGeometry, CircleGeometry, CylinderGeometry, type DataTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { matte } from './furniture.ts';
 import { type WallId, WALLS } from './sim/decor.ts';
 import { PITCH, WALL_Z } from './sim/home.ts';
@@ -182,6 +182,8 @@ export function contact({ min, max }: Box3, height = 0.032): Mesh {
   return mesh;
 }
 
+export const CEILING_Y = 3.98;
+
 /** Less light reaches the floor by the wall, and the wall near the ceiling. */
 export function corners(): Group {
   const group = new Group();
@@ -199,7 +201,14 @@ export function corners(): Group {
   const high = new Mesh(new PlaneGeometry(PITCH, 2.2), shade(fade, 0.26));
   high.rotation.z = Math.PI;
   high.position.set(0, 2.9, WALL_Z + 0.006);
-  group.add(low, high);
+  // Seen only when the camera shows the whole wall.
+  const paint = new MeshStandardMaterial({ color: '#fff6ea', roughness: 1, emissive: '#fff0e2', emissiveIntensity: 0.4 });
+  const ceiling = new Mesh(new PlaneGeometry(PITCH, 3), paint);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, CEILING_Y, WALL_Z + 1.5);
+  const moulding = new Mesh(new BoxGeometry(PITCH, 0.13, 0.1), paint);
+  moulding.position.set(0, CEILING_Y - 0.065, WALL_Z + 0.05);
+  group.add(low, high, ceiling, moulding);
   return group;
 }
 

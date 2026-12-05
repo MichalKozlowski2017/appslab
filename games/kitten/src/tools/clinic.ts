@@ -16,6 +16,7 @@ const STILL = 0.16;
 
 /** An instrument or a medicine in the hand. Each one is used in its own way. */
 abstract class Treatment implements Tool {
+  readonly guide = 'heal';
   readonly seat = { x: 0, z: 0.1 };
   readonly hint: string;
   readonly icon: string;

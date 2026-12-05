@@ -21,6 +21,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -TOY_Z);
 
 /** A jar of fireflies: it gets dark, they follow the finger, and the kitten follows them. */
 export class Fireflies implements Tool {
+  readonly guide = 'fireflies';
   readonly hint = pl.hints.fireflies;
   done = false;
   private readonly world: World;

@@ -18,6 +18,8 @@ export class Walker {
   speed = 0;
   /** Height of what it stands on. */
   ground = 0;
+  /** Turned head over heels, in radians. */
+  roll = 0;
   /** It walks around these, unless it wants to get right there. */
   shun: readonly Patch[] = [];
   private jump: Jump = { x: 0, z: 0, fromX: 0, fromY: 0, fromZ: 0, toY: 0, height: 0, duration: 1 };

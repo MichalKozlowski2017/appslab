@@ -14,6 +14,7 @@ interface Claw { tip: Mesh; cut: number }
 
 /** Clipping the claws, one paw after the other. The sofa is grateful. */
 export class Trimming implements Tool {
+  readonly guide = 'clipper';
   readonly seat = { x: 0, z: 0.1 };
   done = false;
   progress = 0;

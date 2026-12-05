@@ -11,9 +11,12 @@ import type { StickerId } from '../sim/stickers.ts';
 import type { Reaction } from '../sim/story.ts';
 import type { WishId } from '../sim/wishes.ts';
 import type { GiftId } from '../sim/things.ts';
+import type { GuideId } from '../guides.ts';
 import type { ToolId } from '../hud.ts';
 
 type Pair = [string, string];
+/** The name, and a few words for every picture. */
+type Told = readonly [string, ...string[]];
 type Exam = Record<'magnifier' | 'thermometer' | 'stethoscope', string>;
 
 interface Hide { task(name: string): string; gaveUp(name: string): Pair; count: Pair; seek: Pair; found: Pair; wrong(tries: number): string; meow: string; where: Record<'left' | 'right' | 'here', string> }
@@ -35,14 +38,43 @@ export const pl = {
   allNeeds: 'Czego potrzebuje kotek',
   shop: 'Sklep za guziki',
   shopSign: 'Sklep',
+  howTo: 'Jak to zrobić',
+  letsGo: 'Zaczynamy',
+  gotIt: 'Rozumiem',
+  guides: {
+    hurdles: ['Płotki', 'Kotek biegnie sam', 'Dotknij przed płotkiem', 'Strącaj jak najmniej'],
+    cups: ['Gdzie jest myszka?', 'Zapamiętaj miejsce', 'Patrz na kubki', 'Wskaż właściwy'],
+    fish: ['Deszcz rybek', 'Łap rybki', 'Złota daje najwięcej', 'Omijaj ogórki'],
+    easel: ['Wspólny obrazek', 'Maluj palcem', 'Zmieniaj kolory farb', 'Kotek doda łapkę'],
+    clipper: ['Pazurki', 'Kotek podaje łapkę', 'Dotknij pazurków', 'Kanapa jest bezpieczna'],
+    wheel: ['Koło do biegania', 'Rozkręć koło palcem', 'Za szybko to fikołek', 'Bieg spala brzuszek'],
+    wash: ['Kąpiel', 'Namydl futro', 'Spłucz pianę', 'Wytrzyj do sucha'],
+    garden: ['Ogródek', 'Dotknij i posadź', 'Przytrzymaj i podlej', 'Zerwij, gdy dojrzeje'],
+    hide: ['Zabawa w chowanego', 'Gaśnie światło', 'Szukaj w pokojach', 'Dotknij kryjówki'],
+    heal: ['Zdrowie kotka', 'Zbadaj kotka', 'Wybierz lek', 'Podaj każdą dawkę'],
+    ball: ['Piłka', 'Złap piłkę i rzuć nią', 'Kotek pędzi za nią', 'Wszystko się trzęsie'],
+    balloons: ['Balony', 'Dotknij, a pęknie', 'Kotek też je łapie'],
+    fireflies: ['Świetliki', 'Robi się ciemno', 'Prowadź je palcem', 'Kotek je goni'],
+    stars: ['Deszcz gwiazd', 'Dotknij gwiazdki', 'Zagra swoją nutę'],
+    wand: ['Wędka', 'Machaj piórkami', 'Kotek na nie skacze'],
+    laser: ['Laser', 'Prowadź kropkę', 'Kotek ją goni'],
+    bubbles: ['Bańki', 'Przytrzymaj palec', 'W dużej bańce kotek lata'],
+    mouse: ['Mysz pod kocem', 'Przesuwaj palcem', 'Kotek na nią poluje'],
+    scoop: ['Kuweta', 'Wybierz grudki', 'Kotek lubi czystość'],
+    brush: ['Szczotkowanie', 'Czesz futro palcem', 'Futro będzie lśnić'],
+    photo: ['Zdjęcie', 'Pogłaszcz kotka', 'Zrób zdjęcie'],
+    tidy: ['Sprzątanie', 'Rób, co mówi podpis', 'Posprzątaj wszystko', 'I znów jest miło'],
+  } satisfies Record<GuideId, Told>,
   hints: {
     wheel: 'Przesuwaj palcem i rozkręć koło',
     hurdles: 'Dotknij, gdy kotek jest przed płotkiem',
     clipper: 'Dotykaj pazurków, a się skrócą',
     easel: 'Maluj palcem. Kotek dołoży łapkę',
+    ball: 'Złap piłkę i rzuć',
+    flight: 'Popchnij bańkę albo ją przebij',
     wand: 'Machaj piórkami nad kotkiem',
     laser: 'Prowadź kropkę po podłodze',
-    bubbles: 'Przytrzymaj palec i puszczaj bańki',
+    bubbles: 'Przytrzymaj palec, a bańka urośnie',
     balloons: 'Przebijaj balony palcem',
     fireflies: 'Prowadź świetliki palcem',
     stars: 'Łap spadające gwiazdki',

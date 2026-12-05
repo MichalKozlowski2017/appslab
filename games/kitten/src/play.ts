@@ -7,7 +7,10 @@ import { CALL_ROOMS, callBack } from './calls.ts';
 import { Care } from './care.ts';
 import { Puffs } from './effects.ts';
 import type { Flat } from './flat.ts';
+import { closeGuide, explaining, hideGuide, showGuide } from './guide.ts';
+import type { GuideId } from './guides.ts';
 import { ICONS, Hud, type Point, type ToolId } from './hud.ts';
+import type { CoatId } from './kitten/coats.ts';
 import type { Kitten } from './kitten/kitten.ts';
 import { Litter } from './litter.ts';
 import { pl } from './locales/pl.ts';
@@ -24,7 +27,7 @@ import { holiday, unwrap } from './sim/holidays.ts';
 import { fulfil, WISH_PAY, type WishId, wishNow } from './sim/wishes.ts';
 import { dismissSheet, hideSheet, sheetHeight } from './sheet.ts';
 import { FOOD_BOWL, type PropId, type RoomId, roomAt, ROOMS, roomX, type StationId } from './sim/home.ts';
-import { age, BLUNT_HOURS, cuddle, EFFORT, exercise, find, type Food, giveTreat, height, MESSES, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
+import { age, BLUNT_HOURS, cuddle, EFFORT, exercise, find, type Food, giveTreat, height, type Mess, MESSES, payday, PETTING, rewind, tidy, willEat } from './sim/life.ts';
 import type { Activity, MindEvent, ToySense, Touch } from './sim/mind.ts';
 import { type GameId, GAMES, reward } from './sim/arcade.ts';
 import { TRACK } from './sim/hurdles.ts';
@@ -41,7 +44,9 @@ import { Balloons } from './tools/balloons.ts';
 import { Gardening } from './tools/gardening.ts';
 import { FallingStars } from './tools/stars.ts';
 import { ShellGame } from './tools/shell-game.ts';
+import { BallGame } from './tools/ball.ts';
 import { Bubbles } from './tools/bubbles.ts';
+import { crash } from './tools/crash.ts';
 import { BlanketMouse, Laser, WandGame } from './tools/games.ts';
 import { HurdleRun } from './tools/hurdles.ts';
 import { Painting } from './tools/painting.ts';
@@ -121,6 +126,7 @@ export class Play {
   private pressed = 0;
   private using: ToolId | null = null;
   /** Jumps at the toy since it came out. */
+  private dustIn = 0;
   private pounces = 0;
   /** Where the player sent it. */
   private sent: StationId | null = null;
@@ -152,6 +158,10 @@ export class Play {
   private chewIn = 0;
   private noteIn = 0;
   private freeAt = 0;
+  /** How fast time goes, up to 1. */
+  private pace = 1;
+  /** Waits until the instruction is read. */
+  private afterwards: (() => void) | null = null;
   private readonly look = new Vector3(0, 1, 5);
   private readonly spot = new Vector3();
   private readonly shot: Shot = { ...WATCH };
@@ -176,8 +186,8 @@ export class Play {
     const bowl = new Bowl(rng);
     this.toybox = new Toybox(kitten);
     this.toybox.onHit = (thing, strength) => this.voice.thing(thing.id, strength);
+    if (flat.shelf) flat.shelf.onThud = () => this.voice.thud();
     this.toybox.get('mug').place = 'table';
-    this.toybox.get('ball').place = 'basket';
     for (const id of story.owned) this.toybox.get(id).place = story.save.basket.includes(id) ? 'basket' : 'floor';
     mind.things = this.toybox.things;
     mind.shun = this.messes.patches;
@@ -191,6 +201,7 @@ export class Play {
       },
       shop: () => this.menus.shop(),
       camera: () => this.photograph(),
+      help: () => this.explain(this.tool?.guide ?? 'hide'),
       answer: (reaction) => this.choose(reaction),
       snap: () => this.tool?.snap?.(),
       finish: () => this.finish(),
@@ -225,11 +236,7 @@ export class Play {
       this.save();
     };
     this.robot = new Robot(flat);
-    this.romp = new Romp(this.world, this.messes, (mess) => {
-      this.messes.sync(this.world.life.messes);
-      this.care.onSoiled(mess);
-      this.save();
-    });
+    this.romp = new Romp(this.world, this.messes, (mess) => this.broke(mess));
     this.garden = new Garden(flat, this.puffs);
     this.petals = new Petals(this.world);
     this.garden.sync(this.world.life.garden);
@@ -251,6 +258,8 @@ export class Play {
       present: (prop) => this.present(prop),
       photo: (photo) => this.showPhoto(photo),
       camera: () => this.photograph(),
+      explain: (guide) => this.explain(guide),
+      introduce: (guide, then) => this.introduce(guide, then),
     }, album);
     void flat.pin(album.latest?.src ?? null);
     void flat.hang(album.painting?.src ?? null);
@@ -270,6 +279,8 @@ export class Play {
     const news = this.care.catchUp();
     // What it does now depends on how it feels after these hours, not before them.
     this.care.feel();
+    // It is at the vet now: what was open here is out of date.
+    if (this.care.away) this.clear();
     const morning = this.dawn();
     this.save();
     callBack(this.story);
@@ -299,6 +310,8 @@ export class Play {
 
   /** Nothing is open and no game goes on. */
   private clear(): void {
+    hideGuide();
+    this.afterwards = null;
     this.begin(null);
     this.seek.end(false);
     hideSheet();
@@ -485,7 +498,7 @@ export class Play {
       hidePhoto();
       return true;
     }
-    if (dismissSheet()) return true;
+    if (closeGuide() || dismissSheet()) return true;
     if (!this.tool && !this.seek.on) return false;
     this.finish();
     return true;
@@ -529,9 +542,11 @@ export class Play {
       case 'feed': return this.menus.food();
       case 'treat': return this.treat();
       case 'tricks': return this.menus.tricks();
-      case 'heal': return this.menus.clinic();
+      case 'heal':
+        this.menus.clinic();
+        return this.introduce('heal');
       case 'basket': return this.emptyBasket();
-      case 'ball': return this.throwBall();
+      case 'ball': return this.begin(new BallGame(world, this.toybox.get('mug'), (mess) => this.broke(mess)));
       case 'hide': return this.playHide();
       case 'lamp': return this.switchLamp();
       case 'wand': return this.begin(new WandGame(world, this.wand));
@@ -543,12 +558,19 @@ export class Play {
       case 'easel': return this.begin(new Painting(world));
       case 'clipper': return this.trim();
       case 'fish': return this.begin(new Fishing(world));
-      case 'garden': return this.begin(new Gardening(world, this.garden, { seeds: (pot, news, choose) => this.menus.seeds(pot, news, choose), absence: () => (this.care.away ? 'away' : mind.mood === 'sick' ? 'sick' : this.gifted ? 'gift' : null), blossom: (plant) => this.blossom(plant) }));
+      case 'garden': return this.begin(new Gardening(world, this.garden, { seeds: (pot, news, choose) => this.menus.seeds(pot, news, choose), absence: () => (this.care.away ? 'away' : mind.mood === 'sick' ? 'sick' : this.gifted ? 'gift' : null), blossom: (plant) => this.blossom(plant), introduce: (guide, then) => this.introduce(guide, then) }));
       case 'mouse': return this.begin(new BlanketMouse(world));
       case 'scoop': return this.begin(new Scooping(world, this.litter));
       case 'wash': return this.begin(new Bathing(world));
       case 'brush': return this.begin(new Brushing(world));
     }
+  }
+
+  /** The kitten had too much fun. */
+  private broke(mess: Mess): void {
+    this.messes.sync(this.world.life.messes);
+    this.care.onSoiled(mess);
+    this.save();
   }
 
   private blossom(plant: PlantId): void {
@@ -598,6 +620,7 @@ export class Play {
     if (!tool) return;
     hud.hush();
     this.voice.pop();
+    this.introduce(tool.guide);
     // The bowl can wait.
     mind.food = 0;
     if (tool.aside) mind.stepAside(tool.aside);
@@ -663,6 +686,29 @@ export class Play {
     if (this.mind.mood === 'sick' || this.mind.mood === 'offended') return this.tellMood();
     this.toybox.letGo();
     this.seek.start();
+    this.introduce('hide');
+  }
+
+  /** The instruction comes by itself before the first time. What has a price starts only when it has been read. */
+  private introduce(id: GuideId, then: (() => void) | null = null): void {
+    if (this.world.life.tips.includes(`guide:${id}`)) return then?.();
+    this.afterwards = then;
+    this.explain(id, true);
+  }
+
+  private explain(id: GuideId, first = false): void {
+    haptics.tap();
+    this.voice.pop();
+    showGuide(id, (this.world.life.decor.fur as CoatId | undefined) ?? 'ginger', first, () => {
+      const { tips } = this.world.life;
+      if (!tips.includes(`guide:${id}`)) tips.push(`guide:${id}`);
+      this.save();
+      // Back into the middle of a game, slowly.
+      if (!first) this.pace = 0.1;
+      const next = this.afterwards;
+      this.afterwards = null;
+      next?.();
+    });
   }
 
   /** Waits until the game or the camera is put away. */
@@ -769,12 +815,6 @@ export class Play {
     this.hud.setOn('lamp', !this.flat.lit);
     this.voice.pop();
     if (!this.flat.lit) this.mind.goUse('cat-bed', 60);
-  }
-
-  private throwBall(): void {
-    const ball = this.toybox.get('ball');
-    if (this.mind.mouth === ball) this.mind.lose();
-    this.toss(ball);
   }
 
   private toss(thing: Thing): void {
@@ -901,7 +941,9 @@ export class Play {
     if (prop === 'watering-can' || pot >= 0) {
       this.use('garden');
       const tool = this.tool as Tool | null;
-      if (pot >= 0 && tool instanceof Gardening) tool.visit(pot);
+      if (pot < 0 || !(tool instanceof Gardening)) return;
+      if (explaining()) this.afterwards = () => tool.visit(pot);
+      else tool.visit(pot);
       return;
     }
     const station = this.stationAt(prop);
@@ -965,7 +1007,7 @@ export class Play {
     const thing = toybox.held!;
     const { ray } = this.stage.raycaster;
     const { x, y } = this.css(pointer);
-    const over = thing.place === 'hand' && thing.id !== 'mug' && thing.id !== 'ball' && hud.inBasket(x, y);
+    const over = thing.place === 'hand' && thing.id !== 'mug' && hud.inBasket(x, y);
     if (kind !== 'up') {
       const hit = this.kitten.hit(ray);
       toybox.drag(ray, hit?.touch === 'head' && mind.activity !== 'walk' && !this.care.away);
@@ -1025,18 +1067,23 @@ export class Play {
       case 'leap':
         this.kitten.bounce(-0.8);
         return this.voice.swish();
+      case 'stunt':
       case 'land':
         this.kitten.bounce(1.6);
         this.voice.thud();
-        if (this.tool) exercise(world.life, EFFORT.land);
+        if (event === 'stunt') this.pounced();
+        else if (this.tool) exercise(world.life, EFFORT.land * (this.tool.vigour ?? 1));
         return haptics.hit();
+      case 'crash':
+        // Too fast for the turn, into whatever stands there.
+        return crash(world, mind.pos.x > mind.base ? 'cat-tree' : 'carton', Math.sign(mind.pos.x - mind.base));
       case 'miss':
         return this.pounced();
       case 'catch':
         this.pounced();
         this.voice.jingle();
         this.hearts.spawn(this.kitten.headPoint());
-        exercise(world.life, EFFORT.catch);
+        exercise(world.life, EFFORT.catch * (this.tool?.vigour ?? 1));
         count(world.life, 'catch');
         return haptics.success();
       case 'offer':
@@ -1045,7 +1092,6 @@ export class Play {
       case 'fetched':
         this.hearts.spawn(this.kitten.headPoint());
         exercise(world.life, EFFORT.fetched);
-        if (mind.mouth?.id === 'ball') this.grant('ball');
         if (this.isGift(mind.mouth)) this.answer('play');
         return haptics.success();
       case 'pick':
@@ -1111,6 +1157,10 @@ export class Play {
   }
 
   private update(dt: number): void {
+    // Nothing falls, runs or grows tired while somebody reads the instruction.
+    if (explaining()) return this.purr(dt);
+    this.pace = Math.min(1, this.pace + dt * 0.8);
+    dt *= this.pace;
     this.time += dt;
     this.stroke = damp(this.stroke, 0, 5, dt);
     const { mind, wand, world } = this;
@@ -1305,6 +1355,11 @@ export class Play {
   /** The day goes on: a new morning may come while the game is open. */
   private live(dt: number): void {
     const { mind, story, world } = this;
+    this.dustIn -= dt;
+    if (mind.drift > 0.5 && this.dustIn < 0) {
+      this.dustIn = 0.06;
+      this.puffs.spawn(this.spot.set(mind.pos.x, 0.06, mind.pos.z + 0.1), { color: '#fff1dd', count: 2, size: 0.026, up: 0.35, speed: 0.4, spread: 0.1, gravity: 0.4, lasts: 0.5 });
+    }
     if ((this.prizeIn -= dt) < 0) {
       this.prizeIn = 2;
       this.celebrate();
@@ -1366,7 +1421,7 @@ export class Play {
     this.curious -= dt;
     const { mind, toybox } = this;
     if (toybox.held) this.look.lerp(toybox.hand, 1 - Math.exp(-16 * dt));
-    else if (toy) this.look.lerp(this.spot.copy(toy), 1 - Math.exp(-20 * dt));
+    else if (toy) this.look.lerp(this.spot.copy(toy.look ?? toy), 1 - Math.exp(-20 * dt));
     else if (this.tool?.gaze) this.look.lerp(this.tool.gaze, 1 - Math.exp(-12 * dt));
     else if (mind.food > 0) this.look.lerp(BOWL_POINT, 1 - Math.exp(-8 * dt));
     else if (DOWN.has(mind.activity)) this.look.lerp(this.spot.set(mind.pos.x + Math.sin(mind.heading) * 0.5, mind.pos.y, mind.pos.z + Math.cos(mind.heading) * 0.5), 1 - Math.exp(-8 * dt));

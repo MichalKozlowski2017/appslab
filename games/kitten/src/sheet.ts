@@ -139,6 +139,14 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   if (fresh?.cost) pay(fresh.button, fresh.cost);
 }
 
+/** A button with an "i" at the top of the open sheet. */
+export function offerHelp(label: string, show: () => void): void {
+  const help = element('button', 'help', 'i');
+  help.ariaLabel = label;
+  help.addEventListener('click', show);
+  open?.firstElementChild!.prepend(help);
+}
+
 /** The part of the screen it covers, 0..1. */
 export function sheetHeight(): number {
   return open ? open.firstElementChild!.getBoundingClientRect().height / innerHeight : 0;

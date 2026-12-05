@@ -14,6 +14,8 @@ import { Dusk } from './dusk.ts';
 import { matte, table } from './furniture.ts';
 import { Precipitation } from './falling.ts';
 import { CEILING, Gadgets } from './gadgets.ts';
+import { Knocks } from './knocks.ts';
+import { Shelf } from './shelf.ts';
 import { garland, railLights, type Twinkle } from './garland.ts';
 import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
@@ -83,6 +85,8 @@ export class Flat {
   private hung: Group | null = null;
   private readonly scene: Scene;
   private readonly rng: Rng;
+  private readonly knocks = new Knocks();
+  shelf: Shelf | null = null;
   private readonly rooms = new Map<RoomId, Group>();
   private readonly covers = new Map<string, { id: string; parts: Object3D }>();
   private readonly worn = new Map<PropId, string>();
@@ -182,6 +186,7 @@ export class Flat {
       if (o.name === 'door-left' || o.name === 'door-right') this.doors.push({ part: o, way: o.name === 'door-left' ? -1 : 1 });
     });
     if (placed.id === 'plant') swayAll(model, 'plant');
+    if (placed.id === 'book-nook') this.shelf = new Shelf(model, this.rng);
     if (placed.id === 'hanging-pot') swayAll(model, 'vine');
     const box = new Box3().setFromObject(model);
     // Under the thin base of some pieces, and not at all under a rug.
@@ -330,10 +335,16 @@ export class Flat {
     return x === undefined ? null : new Vector3(roomX(room) + x, WINDOW_Y - 0.745, WALL_Z + 0.2);
   }
 
-  /** Something moves in there. */
-  shake(id: PropId): void {
-    if (this.shaken) this.shaken.model.rotation.z = 0;
-    this.shaken = { model: this.get(id), time: 0 };
+  /** Something moves in there, or runs into it. Below 0 it comes from the right. */
+  shake(id: PropId, push = 1): void {
+    const { model, placed } = this.where(id);
+    this.knocks.hit(model, push, CEILING[id] ? placed.size[1] : 0);
+  }
+
+  /** The painting hangs crooked for a moment. False when there is none. */
+  askew(push: number): boolean {
+    if (this.hung) this.knocks.tilt(this.hung, push * 0.3);
+    return this.hung !== null;
   }
 
   /** Furniture under the finger. */
@@ -358,13 +369,8 @@ export class Flat {
       this.seen = seen;
       this.shine();
     }
-    if (this.shaken) {
-      const { model } = this.shaken;
-      this.shaken.time += dt;
-      const left = 1 - this.shaken.time / 0.7;
-      model.rotation.z = left > 0 ? Math.sin(this.shaken.time * 34) * 0.035 * left : 0;
-      if (left <= 0) this.shaken = null;
-    }
+    this.knocks.update(dt);
+    this.shelf?.update(dt);
     if (this.settling) {
       const { model, scale } = this.settling;
       const t = this.settling.time += dt;
@@ -389,7 +395,6 @@ export class Flat {
   }
 
   private open = 0;
-  private shaken: { model: Object3D; time: number } | null = null;
   private settling: { model: Object3D; scale: number; time: number } | null = null;
   private seen: RoomId = 'living';
   private dim = 1;

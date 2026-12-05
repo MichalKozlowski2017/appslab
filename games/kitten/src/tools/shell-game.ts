@@ -14,6 +14,7 @@ const HELP_AFTER = 5;
 
 /** Three cups, and a toy mouse under one of them. */
 export class ShellGame implements Tool {
+  readonly guide = 'cups';
   hint = pl.cups.show;
   done = false;
   readonly seat = { x: 0, z: -0.34 };

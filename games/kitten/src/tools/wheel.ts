@@ -19,6 +19,7 @@ const TUMBLE = 1.15;
 
 /** The running wheel: the finger spins it, the kitten runs, and a round belly gets smaller. */
 export class Wheel implements Tool {
+  readonly guide = 'wheel';
   done = false;
   /** Runs a whole round. */
   finished = false;
@@ -46,7 +47,6 @@ export class Wheel implements Tool {
     this.wheel.position.set(roomX('balcony'), 0.01, Z);
     this.wheel.scale.setScalar(0.001);
     world.stage.scene.add(this.wheel);
-    world.kitten.group.rotation.order = 'ZYX';
   }
 
   get hint(): string {
@@ -103,7 +103,7 @@ export class Wheel implements Tool {
     mind.attend = { x: x - Math.sin(round) * RADIUS * 0.62, z: Z };
     // On its way here it may still be climbing down from somewhere.
     if (this.inside > 0.01) mind.pos.y = this.inside * 0.115 + (1 - Math.cos(round)) * RADIUS * 0.62;
-    kitten.group.rotation.z = -round;
+    mind.roll = -round;
     mind.jog = !here && round === 0 && this.inside < 0.5 ? null : this.rest > 0 || this.finished ? 0 : Math.min(2.4, this.speed * 0.8);
 
     if (this.finished) {
@@ -140,7 +140,7 @@ export class Wheel implements Tool {
       mind.pos.y = 0;
       mind.pos.x = clamp(mind.pos.x, mind.base - 0.6, mind.base + 0.6);
     }
-    kitten.group.rotation.z = 0;
+    mind.roll = 0;
     discard(this.wheel);
   }
 }

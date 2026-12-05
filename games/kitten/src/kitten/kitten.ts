@@ -127,6 +127,8 @@ export class Kitten {
     model.position.y = 0.5;
     this.rig.add(model);
     this.group.add(this.rig, this.shade);
+    // Head over heels last, so that it always turns in the plane of the picture.
+    this.group.rotation.order = 'ZXY';
   }
 
   hit(ray: Ray): Hit | null {
@@ -167,7 +169,7 @@ export class Kitten {
       this.pose[key] = damp(this.pose[key], goal[key] ?? 0, rate * (0.7 + mind.wild * 0.6), dt);
     }
     this.group.position.set(mind.pos.x, mind.pos.y, mind.pos.z);
-    this.group.rotation.y = mind.heading;
+    this.group.rotation.set(0, mind.heading, mind.roll);
     this.group.updateMatrixWorld();
     this.poseBody(dt, mind, attention);
     this.flutter(dt, mind.speed);
@@ -254,6 +256,7 @@ export class Kitten {
     this.rig.position.set(-0.26 * flop, 0.33 * flop + 0.12 * Math.sin(flop * Math.PI), 0);
     const lift = mind.pos.y - mind.ground;
     this.shade.position.set(0, 0.033 - lift, 0.06);
+    this.shade.visible = mind.roll === 0;
     this.shade.scale.setScalar(1 + Math.max(0, lift) * 0.5);
     this.shade.material.opacity = 0.5 / (1 + Math.max(0, lift) * 4);
     this.bellSwing.target = Math.sin(step) * 0.35 * walking;

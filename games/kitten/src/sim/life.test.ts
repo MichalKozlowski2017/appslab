@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chores, keep, KEEPERS, mean, play, PLAYERS, SHOP_TOTAL } from './bot.ts';
 import { ILLNESSES, REMEDIES, type Remedy, sign } from './health.ts';
 import { isWet } from './weather.ts';
-import { bite, build, buy, dry, EFFORT, exercise, FOODS, frolic, giveTreat, height, hush, LITTER_FULL, measure, medicate, mood, newLife, pass, payday, playful, relieve, reviveLife, ROUND, run, scoop, serve, tidy, wants, wash, willEat } from './life.ts';
+import { bite, build, buy, dry, EFFORT, exercise, FOODS, frolic, giveTreat, height, hush, LITTER_FULL, measure, medicate, mood, newLife, pass, payday, playful, relieve, reviveLife, ROUND, run, scoop, serve, STURDY_HOURS, tidy, wants, wash, willEat, wreck } from './life.ts';
 
 const HOUR = 3_600_000;
 const START = new Date(2026, 5, 1, 9).getTime();
@@ -413,6 +413,26 @@ describe('after an illness', () => {
     expect(life.ill).not.toBeNull();
     expect(now - cured).toBeGreaterThan(71 * HOUR);
   });
+});
+
+describe('a wild game', () => {
+  it('breaks one thing, without a reproach, and nothing more for hours', () => {
+    const life = Object.assign(newLife(START), { fun: 0.9, food: 0.9 });
+    expect(wreck(life, 'pot')).toBe(true);
+    expect([life.messes, life.frolic]).toEqual([['pot'], 'pot']);
+    expect(wreck(life, 'books')).toBe(false);
+    tidy(life, 'pot');
+    expect(wreck(life, 'pot')).toBe(false);
+    expect(life.sturdy).toBe(STURDY_HOURS);
+    pass(life, START + STURDY_HOURS * HOUR);
+    expect(life.sturdy).toBe(0);
+  });
+});
+
+it('forgets a mess that the game no longer knows', () => {
+  const old = { ...newLife(START), messes: ['curtain', 'pot'], frolic: 'curtain' } as unknown as ReturnType<typeof newLife>;
+  const life = reviveLife(old, START);
+  expect([life.messes, life.frolic]).toEqual([['pot'], null]);
 });
 
 describe('a frolic', () => {

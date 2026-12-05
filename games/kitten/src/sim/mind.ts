@@ -16,7 +16,7 @@ export type Activity =
 
 export type MindEvent = 'munch' | 'leap' | 'land' | 'catch' | 'miss' | 'finished-food' | 'greet' | 'wake' | 'boop' | 'annoyed'
   | 'ask' | 'sneeze' | 'use' | 'left' | 'stuck' | 'refuse'
-  | 'offer' | 'pick' | 'fetched' | 'drop' | 'steal' | 'dodge' | 'caught' | 'escaped' | 'shove' | 'topple' | 'stopped';
+  | 'offer' | 'pick' | 'fetched' | 'drop' | 'steal' | 'dodge' | 'caught' | 'escaped' | 'shove' | 'topple' | 'stopped' | 'crash' | 'stunt';
 
 /** Something the kitten does with a thing, in steps. */
 export interface Errand {
@@ -35,6 +35,12 @@ export interface ToySense extends Spot {
   speed: number;
   /** It runs over the floor, so the kitten runs after it instead of waiting below. */
   floor?: boolean;
+  /** How fast it runs after it, when that is faster than usual. */
+  pace?: number;
+  /** It is so wild about it that it skids in the turns. */
+  slip?: boolean;
+  /** Where it looks, if not at the toy. */
+  look?: Spot & { y: number };
 }
 
 export interface Senses {
@@ -104,6 +110,8 @@ export class Mind extends Walker {
   /** Lying on its side with the belly up for rubbing. */
   flopped = false;
   private bellyRub = 0;
+  /** Where its momentum takes it while it skids. */
+  private readonly slide = { x: 0, z: 0 };
   /** Time of the last attention from the player, in seconds of kitten life. */
   protected lastCare = 0;
   protected now = 0;
@@ -134,7 +142,7 @@ export class Mind extends Walker {
   arrive(thing: Thing): void {
     this.drop();
     Object.assign(this.pos, { x: this.base - 1.5, y: 0, z: -0.25 });
-    Object.assign(this, { heading: 1.4, speed: 0, ground: 0, food: 0, holding: false, bliss: 0, flopped: false, goal: null });
+    Object.assign(this, { heading: 1.4, speed: 0, ground: 0, roll: 0, food: 0, holding: false, bliss: 0, flopped: false, goal: null });
     this.care();
     this.enter('walk');
     this.gift = thing;
@@ -295,15 +303,20 @@ export class Mind extends Walker {
       case 'wiggle':
         this.speed = 0;
         this.turn(dt, aim, 6);
-        if (this.time > this.wiggleFor) this.leapAt(toy);
+        // It got away in the meantime.
+        if (toy.slip && (gap > 1 || toy.y > 1)) this.enter('stalk');
+        else if (this.time > this.wiggleFor) this.leapAt(toy);
         return;
       case 'stalk': {
         const side = toy.x - this.pos.x;
         // A fast toy is chased, a slow one is crept up on.
         const pace = toy.speed > 1.2 ? RUN : 0.32;
         const near = gap < 0.62;
+        // Too fast to stop, it slides past it.
+        if (toy.slip && (!near || Math.hypot(this.slide.x, this.slide.z) > 0.45)) return this.skid(dt, toy);
+        this.slide.x = this.slide.z = 0;
         if (toy.floor && !near) {
-          this.moveTo(dt, { x: this.inside(toy.x, 0.25), z: clamp(toy.z - 0.3, ROOM.back, ROOM.front) }, RUN * 1.25, 0.1);
+          this.moveTo(dt, { x: this.inside(toy.x, 0.25), z: clamp(toy.z - 0.3, ROOM.back, ROOM.front) }, toy.pace ?? RUN * 1.25, 0.1);
           return;
         }
         this.turn(dt, near ? aim : clamp(Math.sign(side) * 1.1, -1.2, 1.2), 7);
@@ -319,6 +332,37 @@ export class Mind extends Walker {
       default:
         this.enter('stalk');
     }
+  }
+
+  /** Too fast for its own paws: it looks one way and slides the other. */
+  private skid(dt: number, toy: ToySense): void {
+    const { pos, slide: { x, z }, base } = this;
+    const dx = toy.x - pos.x;
+    const dz = clamp(toy.z - 0.3, ROOM.back, ROOM.front) - pos.z;
+    const far = Math.hypot(dx, dz) || 1;
+    const pace = Math.min(toy.pace ?? RUN, far * 5);
+    const grip = 1 - Math.exp(-3.4 * dt);
+    this.slide.x = x + ((dx / far) * pace - x) * grip;
+    this.slide.z = z + ((dz / far) * pace - z) * grip;
+    this.turn(dt, Math.atan2(dx, dz), 9);
+    this.speed = Math.max(0.5, Math.hypot(this.slide.x, this.slide.z));
+    pos.x += this.slide.x * dt;
+    const deep = pos.z + this.slide.z * dt;
+    pos.z = clamp(deep, ROOM.back, ROOM.front);
+    if (pos.z !== deep) this.slide.z = 0;
+    const over = Math.abs(pos.x - base) - ROOM.x - 0.3;
+    if (over <= 0) return;
+    pos.x -= Math.sign(pos.x - base) * over;
+    const hard = Math.abs(this.slide.x);
+    this.slide.x *= -0.6;
+    if (hard > 1) this.emit('crash');
+  }
+
+  /** How much it slides instead of running where it looks, in metres per second. */
+  get drift(): number {
+    const { slide: { x, z }, heading } = this;
+    const pace = Math.hypot(x, z);
+    return Math.hypot(x - Math.sin(heading) * pace, z - Math.cos(heading) * pace);
   }
 
   private leapAt(toy: ToySense): void {
@@ -666,7 +710,7 @@ export class Mind extends Walker {
 
   protected enter(activity: Activity): void {
     this.activity = activity;
-    this.time = 0;
+    this.time = this.slide.x = this.slide.z = 0;
     this.plan = activity === 'stretch' ? 1.8 : activity === 'lick' ? 2.6 : activity === 'wash' ? 4.8 : activity === 'roll' ? 6 : this.rng.range(3.5, 7) * (1.4 - this.wild);
   }
 

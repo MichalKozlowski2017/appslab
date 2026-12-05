@@ -3,6 +3,7 @@ import { Plane, Vector3 } from 'three';
 import { type Garden, POTS } from '../garden.ts';
 import type { Puff } from '../effects.ts';
 import type { Gauge } from '../hud.ts';
+import type { GuideId } from '../guides.ts';
 import { pl } from '../locales/pl.ts';
 import { level, pick, type PlantId, PLANTS, type Pot, ripe, ripening, sow, water } from '../sim/garden.ts';
 import { roomAt, roomX } from '../sim/home.ts';
@@ -22,6 +23,8 @@ const BURST: Record<PlantId, Puff> = {
   grass: { color: '#93d47e' }, catnip: { color: '#b79af0' }, sunflower: { color: '#ffc23d' }, thyme: { color: '#ff9ec4' }, rose: { color: '#ff8fa9', gravity: 0.5, lasts: 2 },
   dandelion: { color: '#fff0b8', count: 45, size: 0.024, up: 0.5, gravity: -0.15, lasts: 3 }, buttonbush: { color: '#ffcb5c' }, balloonia: { color: '#76bff0' }, starflower: { color: '#ffe08a', gravity: 0.4, lasts: 1.8 },
 };
+/** The game a plant starts. */
+const STARTS: Partial<Record<PlantId, GuideId>> = { balloonia: 'balloons', starflower: 'stars' };
 /** Nothing without the kitten: they wait until it can join in. */
 const TOGETHER: ReadonlySet<PlantId> = new Set(['rose', 'dandelion', 'balloonia', 'starflower']);
 
@@ -32,10 +35,13 @@ export interface GardenActions {
   absence(): keyof typeof pl.garden.waits | null;
   /** The plant is picked: what it starts in the flat. */
   blossom(plant: PlantId): void;
+  /** Goes on when the instruction has been read. */
+  introduce(guide: GuideId, then: () => void): void;
 }
 
 /** The pots from close by: every plant gets its own water, from a can that follows the finger. */
 export class Gardening implements Tool {
+  readonly guide = 'garden';
   done = false;
   readonly alone = true;
   readonly shot = { x: roomX('balcony') - 0.55, y: 0.62, z: -0.9, width: 1.95, tilt: 0.44 };
@@ -144,13 +150,21 @@ export class Gardening implements Tool {
   }
 
   private harvest(at: number): void {
-    const { life, voice, puffs, kitten, hearts, mind } = this.world;
-    const from = this.garden.top(at);
-    const absence = TOGETHER.has(life.garden[at]!.plant!) ? this.actions.absence() : null;
+    const { plant } = this.world.life.garden[at]!;
+    const absence = TOGETHER.has(plant!) ? this.actions.absence() : null;
     if (absence) {
       this.garden.nudge(at);
       return this.tell(pl.garden.waits[absence]);
     }
+    // First the instruction, so that the game does not go by while it is read.
+    const game = STARTS[plant!];
+    if (game) this.actions.introduce(game, () => this.gather(at));
+    else this.gather(at);
+  }
+
+  private gather(at: number): void {
+    const { life, voice, puffs, kitten, hearts, mind } = this.world;
+    const from = this.garden.top(at);
     const plant = pick(life, life.garden[at]!)!;
     puffs.spawn(from, { count: 22, size: 0.022, up: 1.2, speed: 0.7, spread: 0.14, lasts: 1.1, ...BURST[plant] });
     this.garden.sync(life.garden);

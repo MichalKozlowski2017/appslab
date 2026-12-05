@@ -101,7 +101,8 @@ function heal(life: Life): void {
 /** Events per minute of each toy, as measured on the phone. */
 const PER_MINUTE = {
   wand: { land: 10, catch: 6 },
-  ball: { fetched: 5 },
+  // Twice as many, and half as tiring: see `vigour`.
+  ball: { land: 6, catch: 3 },
   hide: { hide: 1 },
 } as const;
 /** Petting is mostly purring after a few seconds. */

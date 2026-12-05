@@ -58,6 +58,8 @@ export interface Life {
   hardy?: number;
   /** Hours until the claws have grown back. Short ones leave the sofa alone. */
   blunt?: number;
+  /** Hours until a game can really break something again. */
+  sturdy?: number;
   /** Illnesses so far. The same carelessness does not always end the same way. */
   bouts: number;
   /** At the vet until then, ms. */
@@ -123,6 +125,8 @@ const GLEE = 11;
 /** Hours of peace after it got up to something. */
 const CALM = 8;
 const FROLIC_CALM = 4;
+/** Tidying up earns a button, so not everything comes down all the time. */
+export const STURDY_HOURS = 6;
 export const BLUNT_HOURS = 96;
 const BORN_HEIGHT = 14;
 export const MAX_FOUND = 5;
@@ -148,6 +152,9 @@ export function newLife(now: number): Life {
 export function reviveLife(saved: Partial<Life> | null | undefined, now: number): Life {
   const life = { ...newLife(now), ...(saved && { bouts: 1 }), ...saved };
   life.arcade ??= newLife(now).arcade;
+  // A mess that the game no longer knows.
+  life.messes = life.messes.filter((mess) => MESSES.includes(mess));
+  if (life.frolic && !MESSES.includes(life.frolic)) life.frolic = null;
   if (!Number.isFinite(life.at) || life.at > now) life.at = now;
   mendDates(life, now);
   return life;
@@ -354,6 +361,7 @@ export function tidy(life: Life, mess: Mess): void {
 function misbehave(life: Life, h: number, time: number): void {
   life.calm = Math.max(0, life.calm - h);
   life.blunt = Math.max(0, (life.blunt ?? 0) - h);
+  life.sturdy = Math.max(0, (life.sturdy ?? 0) - h);
   if (life.food <= 0.01) {
     // It feeds itself rather than starve, and far too much.
     if (soil(life, 'torn-bag')) swallow(life, { ...FOODS.dry, fill: 1.1, fat: 0.8 }, 1);
@@ -386,6 +394,17 @@ export function frolic(life: Life, mess: Mess): void {
   life.glee = 0;
   life.calm = FROLIC_CALM;
   life.fun = Math.min(1, life.fun + 0.1);
+}
+
+/** A wild game may really break one thing, and only while nothing else needs the player. */
+export const breakable = (life: Life): boolean => life.frolic === null && !life.sturdy && !life.ill && life.messes.length < MAX_MESSES;
+
+/** Something came down in a game. Nobody is cross about it. */
+export function wreck(life: Life, mess: Mess): boolean {
+  if (!breakable(life) || !soil(life, mess)) return false;
+  life.frolic = mess;
+  life.sturdy = STURDY_HOURS;
+  return true;
 }
 
 /** Clips its claws. */

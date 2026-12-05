@@ -28,11 +28,10 @@ const GRIP: Record<ThingId, { x: number; y: number; z: number; turn: Quaternion 
   teddy: { x: 0, y: -0.09, z: 0.05, turn: turned(0, 0, 0.15) },
   pinecone: { x: 0, y: -0.06, z: 0.045, turn: turned(0, 0, 0.2) },
   spoon: { x: 0.01, y: -0.015, z: 0.03, turn: turned(0, 0, Math.PI / 2) },
-  ball: { x: 0, y: -0.09, z: 0.05, turn: turned(0, 0, 0) },
   mug: { x: 0, y: -0.06, z: 0.06, turn: turned(0, 0, 0) },
 };
 /** Height of the middle of a thing above what it stands on, when it is worn on the head. */
-const WORN: Record<ThingId, number> = { sock: 0.02, duck: 0.055, hat: 0, bell: 0.05, key: 0, yarn: 0.06, glasses: -0.02, mitten: 0.02, shell: 0.04, teddy: 0.08, pinecone: 0.05, spoon: 0, ball: 0.07, mug: 0.06 };
+const WORN: Record<ThingId, number> = { sock: 0.02, duck: 0.055, hat: 0, bell: 0.05, key: 0, yarn: 0.06, glasses: -0.02, mitten: 0.02, shell: 0.04, teddy: 0.08, pinecone: 0.05, spoon: 0, mug: 0.06 };
 const LIES: Partial<Record<ThingId, Quaternion>> = {
   sock: turned(-Math.PI / 2, 0, 0.5), key: turned(-Math.PI / 2, 0, 0.9), mug: turned(Math.PI / 2, 0, 0.6),
   mitten: turned(-Math.PI / 2, 0, 0.7), shell: turned(-1.1, 0.3, 0), spoon: turned(-Math.PI / 2, 0, 1.1), pinecone: turned(0, 0, 1.4),
@@ -219,7 +218,7 @@ export class Toybox {
           squash.kick(-hit * 1.2);
         }
         const path = Math.hypot(thing.x - x, thing.z - z);
-        const round = thing.id === 'bell' || thing.id === 'ball';
+        const round = thing.id === 'bell';
         if (round && path > 1e-5) {
           spin.setFromAxisAngle(axis.set((thing.z - z) / path, 0, -(thing.x - x) / path), path / 0.075);
           model.quaternion.premultiply(spin);

@@ -13,6 +13,7 @@ const MODELS: Record<Falling, { file: string; size: number }> = { fish: { file: 
 
 /** Fish fall from above, and the kitten runs where the finger is. */
 export class Fishing implements Tool {
+  readonly guide = 'fish';
   hint = pl.hints.fish;
   done = false;
   readonly seat = { x: 0, z: 0.12 };

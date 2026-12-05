@@ -22,6 +22,7 @@ const WORTHY = 0.5;
 
 /** A picture by two: the finger paints, and the kitten adds its paw prints. */
 export class Painting implements Tool {
+  readonly guide = 'easel';
   readonly hint = pl.hints.easel;
   done = false;
   readonly seat = { x: -0.46, z: 0.02 };

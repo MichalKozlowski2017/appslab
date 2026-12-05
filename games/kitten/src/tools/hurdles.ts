@@ -19,6 +19,7 @@ interface Hurdle { model: Group; fallen: number; way: number }
 
 /** A run through the whole flat and back, over the hurdles. The finger says when to jump. */
 export class HurdleRun implements Tool {
+  readonly guide = 'hurdles';
   done = false;
   readonly seat = START;
   readonly shot: Shot;

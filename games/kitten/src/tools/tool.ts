@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three';
 import type { Puffs } from '../effects.ts';
 import type { Flat } from '../flat.ts';
+import type { GuideId } from '../guides.ts';
 import type { Hud } from '../hud.ts';
 import type { Kitten } from '../kitten/kitten.ts';
 import type { Life } from '../sim/life.ts';
@@ -39,6 +40,8 @@ export interface Stroke { kind: Touch; point: Vector3; speed: number }
 
 /** Something the player does with the finger instead of petting. */
 export interface Tool {
+  /** The instruction behind the "i". */
+  guide: GuideId;
   hint: string;
   /** Icon that follows the finger. */
   icon?: string;
@@ -57,6 +60,8 @@ export interface Tool {
   seat?: { x: number; z: number };
   /** It works on the floor: the kitten sits down here, out of the way. In the world. */
   aside?: { x: number; z: number };
+  /** How tiring every leap and catch is, when there are more of them than usual. */
+  vigour?: number;
   /** What the kitten looks at. */
   gaze?: Vector3;
   /** Returns what the kitten hunts, if anything. */

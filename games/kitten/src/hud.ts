@@ -26,7 +26,7 @@ const NEEDS = ['food', 'litter', 'fun', 'love'] as const;
 const LOW = 0.34;
 const READ_SECONDS = 9;
 
-const HAND = '<path d="M19 43c-4-5-9-9-12-14-2-3 2-6 5-4l5 4V9c0-5 7-5 7 0v12c0-4 7-4 7 0v2c0-4 6-3 6 1v2c0-3 6-3 6 1v7c0 6-4 9-5 12z" fill="#fff" stroke="#8a5136" stroke-width="2.500" stroke-linejoin="round"/>';
+export const HAND = '<path d="M19 43c-4-5-9-9-12-14-2-3 2-6 5-4l5 4V9c0-5 7-5 7 0v12c0-4 7-4 7 0v2c0-4 6-3 6 1v2c0-3 6-3 6 1v7c0 6-4 9-5 12z" fill="#fff" stroke="#8a5136" stroke-width="2.500" stroke-linejoin="round"/>';
 const CHOICES: Record<Reaction, string> = { cuddle: 'heart', play: 'ball', take: 'basket' };
 
 export function icon(name: string, alt = ''): HTMLImageElement {
@@ -43,7 +43,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   return el;
 }
 
-export interface HudActions { use(tool: ToolId): void; go(room: RoomId): void; needs(): void; shop(): void; finish(): void; camera(): void; snap(): void; answer(reaction: Reaction): void }
+export interface HudActions { use(tool: ToolId): void; go(room: RoomId): void; needs(): void; shop(): void; finish(): void; camera(): void; help(): void; snap(): void; answer(reaction: Reaction): void }
 
 /** Buttons of the room at the bottom, needs and the purse at the top, messages below them. Petting needs no button. */
 export class Hud {
@@ -63,6 +63,7 @@ export class Hud {
   private readonly signs = new Map<string, HTMLElement>();
   private readonly finish = element('div', 'finish');
   private readonly camera = element('button', 'camera', icon('camera', pl.photo));
+  private readonly help = element('button', 'help', 'i');
   /** What the photo will show. */
   private readonly finder = element('div', 'finder');
   private readonly inHand = element('div', 'in-hand');
@@ -117,7 +118,9 @@ export class Hud {
     shutter.addEventListener('click', actions.snap);
     this.finish.append(element('p', ''), done, shutter);
     this.camera.addEventListener('click', actions.camera);
-    document.body.append(this.bar, this.nav, this.status, this.purse, this.note, this.camera, this.finder, this.bubble, this.finish, this.inHand, this.ghost);
+    this.help.ariaLabel = pl.howTo;
+    this.help.addEventListener('click', actions.help);
+    document.body.append(this.bar, this.nav, this.status, this.purse, this.note, this.camera, this.help, this.finder, this.bubble, this.finish, this.inHand, this.ghost);
     this.setRoom('living');
   }
 

@@ -183,6 +183,23 @@ export class Voice {
     this.sound.synth([{ wave: 'sine', freq: 170, freqEnd: 70, duration: 0.13, volume: 0.4 }]);
   }
 
+  /** Rubber on something hard. */
+  bounce(strength: number): void {
+    this.sound.synth([
+      { wave: 'sine', freq: 210 + strength * 60, freqEnd: 120, duration: 0.11, volume: 0.16 + 0.3 * strength },
+      { wave: 'noise', freq: 1, duration: 0.03, volume: 0.1 * strength, filter: 'bandpass', filterFreq: 1300 },
+    ], { pitch: this.rng.range(0.94, 1.06) });
+  }
+
+  /** Springs of the sofa. */
+  boing(): void {
+    this.sound.synth([
+      { wave: 'triangle', freq: 130, freqEnd: 330, duration: 0.2, volume: 0.34 },
+      { wave: 'sine', freq: 260, freqEnd: 640, duration: 0.24, delay: 0.05, volume: 0.14 },
+      { wave: 'sine', freq: 90, freqEnd: 60, duration: 0.12, volume: 0.3 },
+    ]);
+  }
+
   /** Sneaky little "prrt" before running off with something. */
   trill(): void {
     this.sound.synth(Array.from({ length: 6 }, (_, i) => ({ wave: 'triangle' as const, freq: 620 + i * 45, freqEnd: 700 + i * 45, duration: 0.05, delay: i * 0.045, volume: 0.13 })));

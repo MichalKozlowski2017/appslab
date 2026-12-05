@@ -81,7 +81,7 @@ Cztery połączone pomieszczenia i balkon. Przesuwasz palcem po tle, żeby się 
 
 ### Zabawy
 
-Wędka, laser, aportowanie piłki, chowany w całym mieszkaniu, mysz pod kołdrą, bańki na balkonie, sztuczki za przysmaki (łapa, obrót, skok przez obręcz). Różnią się tym, ile spalają i jak bardzo męczą.
+Wędka, laser, piłka, chowany w całym mieszkaniu, mysz pod kołdrą, bańki na balkonie, sztuczki za przysmaki (łapa, obrót, skok przez obręcz). Różnią się tym, ile spalają i jak bardzo męczą.
 
 Dwie minigry mają wynik i rekord: **Rybki** w kuchni (40 sekund, kotek biegnie za palcem, złota rybka daje więcej, ogórek straszy) i **Kubki** w sypialni (myszka pod jednym z trzech kubków, druga pomyłka kończy grę). Razem dają najwyżej 4 guziki dziennie, niezależnie od sposobu zakończenia.
 
@@ -120,8 +120,18 @@ Właściciel: bałagan ma sprzątać ręka gracza, w drobnych czynnościach co j
 - **Koło do biegania** (balkon, `src/tools/wheel.ts`): palec rozkręca koło, runda to 60 m (około 20 s). Za szybko i kotek robi fikołka. Kilka do kilkunastu rund zdejmuje cały brzuszek; chudego nie odchudza.
 - **Gabinet** (`src/tools/clinic.ts`): trzy przyrządy i trzynaście leków, każdy używany inaczej (nie ruszaj, znajdź serduszko, łap pchły, trzy krople do noska, masaż kółkami, powolne głaskanie, patyczki do uszu, płukanie oczu, wyciąganie kolca, szczotkowanie zębów). Chorób jest dziesięć; to samo zaniedbanie kończy się na zmianę jedną z dwóch. Na wszystko pomagają syrop (za guziki) i ciepły koc (za darmo, ale wolniej). Witaminy chronią zdrowego kotka przez 3 dni.
 - **Ogródek** (balkon, `src/tools/gardening.ts`, `src/sim/garden.ts`): trzy doniczki z bliska, każda ma własną wodę. Przytrzymany palec podlewa tylko tę pod nim; dotknięcie pokazuje listę nasion (w zajętej doniczce wymiana pyta o zgodę), dojrzałą się zrywa. Jest dziewięć roślin na trzy doniczki i każda robi co innego: trawka wygładza futro, kocimiętka cieszy, słonecznik daje 3 przysmaki, tymianek dawkę syropu, guzikowiec 3 guziki, róża sypie płatki za kotkiem przez dobę, dmuchawiec spełnia marzenie kotka, balonowiec i gwiezdnik zaczynają zabawę z balonami i z gwiazdami (te cztery ostatnie czekają na zdrowego kotka w domu). Jedne chcą jednego podlania, inne czterech. Sucha roślina czeka i nie umiera, a przelana doniczka moczy kotkowi łapki, bez żadnej straty.
+- **Instrukcje** (`src/guides.ts`, okienko w `src/guide.ts`): mała animowana scenka z kotkiem w umaszczeniu gracza i dłonią, która pokazuje gest, a pod nią 2–3 obrazki z podpisem na kilka słów. Pokazuje się sama przed pierwszym razem każdej czynności (decyzja właściciela z 2026-12-04), potem wywołuje ją już tylko „i”. Płatne przyjęcie i roślina, która zaczyna zabawę, ruszają dopiero po jej przeczytaniu. Gdy okienko jest otwarte, gra stoi. Wycięte kotki robi `node games/kitten/tools/poses.ts`, po zmianie modelu albo umaszczeń trzeba go puścić ponownie.
 - **Nowe zajęcia:** pazurki w łazience (`trimming.ts`: po obcięciu kanapa jest bezpieczna przez 4 dni), wspólny obrazek w salonie (`painting.ts`: gracz maluje palcem, kotek odbija łapki, obrazek staje na oknie i da się go wysłać), bieg przez płotki przez całe mieszkanie (`hurdles.ts`: start na balkonie, dotyk to skok, trzy strącone płotki kończą bieg). Bieg nie zaczyna się, gdy na trasie leży bałagan.
 - Panel testowy ma przycisk „Następna psota”.
+
+### Szalone zabawy (2026-12-04)
+
+Na prośbę właściciela („żeby te zabawy były bardziej szalone”). Po próbie na telefonie zostały piłka i bańki. Odrzucił laser po ścianie, wędkę z huśtaniem i zrywanie zasłony: laser i wędka działają jak wcześniej, zasłona się nie psuje.
+
+- **Piłka:** rzut machnięciem palca, odbicia od ścian, mebli i sufitu. Kotek odbija ją najwyżej dwa razy (nogą albo głową), potem łapie, zwykle 4–10 s po rzucie, i oddaje. Mocny rzut w roślinę przewraca doniczkę, bez kary i najwyżej raz na 6 godzin (`STURDY_HOURS`), żeby psucie i sprzątanie nie było kopalnią guzików. Książki, lampa, kubek i obraz same wracają na miejsce.
+- **Bańki:** bańka rośnie pod przytrzymanym palcem. W dużej kotek lata, aż gracz ją przebije; można ją popychać.
+
+Kod: kotek w powietrzu `src/sim/acrobat.ts` (`stunt`, `hang`), piłka `src/sim/ball.ts`, zderzenia `src/tools/crash.ts`, `src/knocks.ts`. Pomysły na drugą turę (nieuzgodnione): balony niosą kotka pod sufit, złota rybka zaczyna ulewę ryb, ślady farby na ścianie, kotek pod kubkiem, kotek duch pod kocem, wylot z koła do doniczki.
 
 ### Etapy (wszystkie cztery mają działającą wersję)
 

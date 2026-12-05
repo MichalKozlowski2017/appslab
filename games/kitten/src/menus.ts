@@ -2,9 +2,10 @@ import { haptics } from '@appslab/core';
 import type { Album, Photo } from './album.ts';
 import { allowCalls, callBack, callsBack } from './calls.ts';
 import { NEED_ICONS } from './hud.ts';
+import type { GuideId } from './guides.ts';
 import { pl } from './locales/pl.ts';
 import type { Price } from './purchase.ts';
-import { type Card, showSheet } from './sheet.ts';
+import { type Card, offerHelp, showSheet } from './sheet.ts';
 import { cureOf, dosesLeft, dueAt, FADING_HOURS, type IllnessId, isGeneral, REMEDIES, type Remedy, sign } from './sim/health.ts';
 import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
@@ -61,6 +62,9 @@ export interface MenuActions {
   present(prop: PropId): void;
   photo(photo: Photo): void;
   camera(): void;
+  explain(guide: GuideId): void;
+  /** Goes on when the instruction has been read. */
+  introduce(guide: GuideId, then: () => void): void;
   /** The room the player looks at. */
   room(): RoomId;
 }
@@ -121,6 +125,11 @@ export class Menus {
 
   /** `news` says why it is open again. */
   clinic(news = pl.examFirst): void {
+    this.ward(news);
+    offerHelp(pl.howTo, () => this.actions.explain('heal'));
+  }
+
+  private ward(news: string): void {
     const { life } = this.world;
     const ill = life.ill?.id ?? null;
     /** The medicine is known once it has helped. */
@@ -199,9 +208,12 @@ export class Menus {
         cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies], ['stars', STARS, FallingStars]] as const).map(([id, count, Treat]) => ({
           icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), price: this.price(PARTY[id]),
           pick: () => {
-            if (!this.actions.playful() || !party(life, id)) return;
-            if (id === 'stars') this.actions.go('balcony', false);
-            this.actions.work(new Treat(this.world));
+            if (!this.actions.playful()) return;
+            this.actions.introduce(id, () => {
+              if (!party(life, id)) return;
+              if (id === 'stars') this.actions.go('balcony', false);
+              this.actions.work(new Treat(this.world));
+            });
           },
         })),
       },
