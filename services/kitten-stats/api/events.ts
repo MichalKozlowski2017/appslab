@@ -10,9 +10,9 @@ import { CORS, json, sql } from '../lib/db.js';
  * Fields the summary casts to a number or a boolean: an event with one of them of another type is dropped,
  * so one crafted event cannot break /api/summary (a failed cast fails the whole query).
  */
-const INTS = ['day', 'news'];
+const INTS = ['day', 'news', 'wv'];
 const NUMBERS = ['score', 'cost', 'sec'];
-const BOOLS = ['first', 'paid', 'away', 'ill', 'cold', 'done', 'record', 'eats', 'ok', 'on', 'w', 'mo'];
+const BOOLS = ['first', 'paid', 'away', 'ill', 'cold', 'boot', 'done', 'record', 'eats', 'ok', 'on', 'w', 'mo'];
 
 export function typed(name: string, d: Record<string, unknown>): boolean {
   const has = (k: string) => k in d && d[k] !== null && d[k] !== undefined;

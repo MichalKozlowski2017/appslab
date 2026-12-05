@@ -51,13 +51,25 @@ const stats = new Stats({
 /** At startup, after loading the save. `first`: the very first launch (no kitten yet). */
 export function startStats(saved: Save, first: boolean): void {
   save = saved;
+  remember(saved.stats);
   stats.start(first ? { first: true } : {});
 }
 
 /** The player switched statistics on or off (off clears the waiting events). */
 export function setStatsOn(on: boolean): void {
+  remember(on);
   if (!on) stats.cleared();
   else track('setting', { k: 'stats', on: true });
+}
+
+/** The boot guard in index.html runs before the save is read: it finds the switch here. */
+function remember(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem('kitten.statsOff');
+    else localStorage.setItem('kitten.statsOff', '1');
+  } catch {
+    /* no storage: the guard may send one boot error */
+  }
 }
 
 export const pendingStats = (): number => stats.pending;

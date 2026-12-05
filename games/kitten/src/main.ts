@@ -13,6 +13,8 @@ import { Stage } from './stage.ts';
 import { startStats, track } from './stats.ts';
 import { addTestPanel } from './test-panel.ts';
 
+// Checks the boot guard in index.html: the start fails on purpose.
+if (new URLSearchParams(location.search).has('bootfail')) throw new Error('boot test');
 const stage = new Stage();
 const store = new SaveStore<Save>('kitten', NEW_SAVE);
 const [save, album, flat, kitten] = await Promise.all([

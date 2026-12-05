@@ -6,10 +6,15 @@ const gradle = readFileSync(new URL('./android/app/build.gradle', import.meta.ur
 const version = /versionName "([^"]+)"/.exec(gradle)?.[1] ?? 'dev';
 const buildNumber = /versionCode (\d+)/.exec(gradle)?.[1];
 
-export default defineConfig({
-  // Relative paths: Capacitor serves the build from a local folder inside the app.
-  base: './',
-  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(buildNumber ? `${version} (${buildNumber})` : version) },
-  server: { host: true },
-  build: { target: 'es2022', assetsInlineLimit: 0 },
+export default defineConfig(({ command }) => {
+  // Set as environment variables, so both the code (import.meta.env) and index.html (%VITE_...%, the boot guard) see them.
+  process.env.VITE_APP_VERSION = buildNumber ? `${version} (${buildNumber})` : version;
+  // Test builds are left out of the statistics, as in src/stats.ts.
+  process.env.VITE_BOOT_DEV = String(command === 'serve' || Boolean(process.env.VITE_TEST));
+  return {
+    // Relative paths: Capacitor serves the build from a local folder inside the app.
+    base: './',
+    server: { host: true },
+    build: { target: 'es2022', assetsInlineLimit: 0 },
+  };
 });

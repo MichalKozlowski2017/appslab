@@ -246,10 +246,58 @@
       .loading.done { opacity: 0; }
       .loading.done svg { animation: none; }
       @keyframes pulse { 50% { transform: scale(1.14); } }
+      .loading .failed { position: absolute; left: 24px; right: 24px; bottom: calc(env(safe-area-inset-bottom) + 48px); text-align: center; color: #7a3d20; font: 600 17px/1.4 system-ui, sans-serif; }
+      .loading .failed small { display: block; margin-top: 10px; font: 12px/1.4 ui-monospace, monospace; opacity: 0.8; word-break: break-word; }
     </style>
   </head>
   <body>
     <div class="loading"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="32" rx="11" ry="9.500" /><ellipse cx="9" cy="22" rx="4.500" ry="6" /><ellipse cx="18" cy="13" rx="4.800" ry="6.500" /><ellipse cx="30" cy="13" rx="4.800" ry="6.500" /><ellipse cx="39" cy="22" rx="4.500" ry="6" /></svg></div>
+    <script>
+      // Boot guard (a classic script, so it runs even where the game's module cannot). If the game does not start (an old
+      // WebView, no WebGL 2, an error while loading), the paw screen says why, for a screenshot, and one anonymous `error`
+      // event goes to the statistics service (no id, see src/stats.ts) unless the player switched statistics off.
+      // The words on screen are here and not in locales/, because the locales may be what failed to load.
+      (function () {
+        var shown = false;
+        var android = /Android ([\d.]+)/.exec(navigator.userAgent);
+        var webview = /Chrome\/(\d+)/.exec(navigator.userAgent);
+        function fail(reason) {
+          var loading = document.querySelector('.loading');
+          if (shown || !loading || loading.classList.contains('done')) return;
+          shown = true;
+          var box = document.createElement('div');
+          box.className = 'failed';
+          box.textContent = 'Kotek nie może się uruchomić na tym telefonie.';
+          var detail = document.createElement('small');
+          detail.textContent = [reason, android ? 'Android ' + android[1] : '', webview ? 'WebView ' + webview[1] : '', '%VITE_APP_VERSION%'].filter(Boolean).join(' · ');
+          box.appendChild(detail);
+          loading.appendChild(box);
+          var cap = window.Capacitor;
+          var native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+          var off = false;
+          try { off = localStorage.getItem('kitten.statsOff') === '1'; } catch (e) {}
+          if (off || !(native || /[?&]stats\b/.test(location.search))) return;
+          var id = '';
+          for (var i = 0; i < 8; i++) id += ('0' + Math.floor(Math.random() * 256).toString(16)).slice(-2);
+          fetch('https://kitten-stats.vercel.app/api/events', {
+            method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+            body: JSON.stringify({
+              build: '%VITE_APP_VERSION%', platform: cap && cap.getPlatform ? cap.getPlatform() : 'web',
+              os: android ? 'Android ' + android[1] : 'other', lang: 'pl', device: 'phone', dev: %VITE_BOOT_DEV%,
+              events: [{ n: 'error', t: Date.now(), u: id, d: { msg: String(reason).slice(0, 200), boot: true, wv: webview ? Number(webview[1]) : null } }],
+            }),
+          }).catch(function () {});
+        }
+        try {
+          var gl = document.createElement('canvas').getContext('webgl2');
+          if (!gl) fail('no WebGL 2');
+        } catch (e) { fail('WebGL 2: ' + e); }
+        addEventListener('error', function (e) { fail(e.message || 'error'); });
+        addEventListener('unhandledrejection', function (e) { fail(String(e.reason)); });
+        // Loaded and nothing on the screen yet: something hangs.
+        setTimeout(function () { fail('timeout'); }, 30000);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
