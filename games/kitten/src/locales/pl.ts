@@ -14,12 +14,15 @@ import type { GiftId } from '../sim/things.ts';
 import type { GuideId } from '../guides.ts';
 import type { ToolId } from '../hud.ts';
 
-type Pair = [string, string];
+export type Pair = [string, string];
 /** The name, and a few words for every picture. */
 type Told = readonly [string, ...string[]];
 type Exam = Record<'magnifier' | 'thermometer' | 'stethoscope', string>;
 
 interface Hide { task(name: string): string; gaveUp(name: string): Pair; count: Pair; seek: Pair; found: Pair; wrong(tries: number): string; meow: string; where: Record<'left' | 'right' | 'here', string> }
+
+/** A wait as it is said: seconds under a minute, minutes above. */
+const later = (seconds: number) => (seconds < 60 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`);
 
 const GIFTS = {
   sock: 'skarpetkę', duck: 'kaczuszkę', hat: 'czapeczkę', bell: 'dzwoneczek', key: 'czyjś klucz', yarn: 'kłębek wełny',
@@ -155,11 +158,13 @@ export const pl = {
     grass: ['Kocia trawka', 'Gładkie futro i lekki brzuszek'], catnip: ['Kocimiętka', 'Zawrót głowy z radości'], sunflower: ['Słonecznik', `Przysmaki: ${TREATS}`],
     thyme: ['Tymianek', 'Syrop na każdą chorobę'], rose: ['Róża', 'Płatki sypią się za kotkiem'], dandelion: ['Dmuchawiec', 'Spełnia marzenie kotka'],
     buttonbush: ['Guzikowiec', `Guziki: ${BUTTONS}`], balloonia: ['Balonowiec', 'Zabawa z balonami'], starflower: ['Gwiezdnik', 'Deszcz gwiazd'],
+    maple: ['Klon japoński', 'Czerwone liście sypią się za kotkiem'], iris: ['Irys', 'Fioletowe płatki sypią się za kotkiem'], bamboo: ['Bambus', 'Zielone listki sypią się za kotkiem'],
   } satisfies Record<PlantId, Pair>,
   ripens: (hours: number) => `Rośnie ${hours} godz.`,
   picked: {
     grass: ['Chrup, chrup!', 'Futro od razu gładsze.'], catnip: ['Kocimiętka!', 'Teraz nic innego się nie liczy.'], sunflower: ['Słonecznik!', `Przysmaki z pestek: ${TREATS}.`],
-    thyme: ['Tymianek!', 'Dawka syropu czeka w apteczce.'], rose: ['Róża!', 'Do jutra za kotkiem sypią się płatki.'], dandelion: ['Dmuchawiec!', 'Marzenie kotka się spełnia.'],
+    thyme: ['Tymianek!', 'Dawka syropu czeka w apteczce.'], rose: ['Róża!', 'Do jutra za kotkiem sypią się płatki.'], maple: ['Klon!', 'Do jutra za kotkiem sypią się czerwone liście.'],
+    iris: ['Irys!', 'Do jutra za kotkiem sypią się płatki irysa.'], bamboo: ['Bambus!', 'Do jutra za kotkiem sypią się bambusowe listki.'], dandelion: ['Dmuchawiec!', 'Marzenie kotka się spełnia.'],
     buttonbush: ['Guzikowiec!', `Guziki dla Ciebie: ${BUTTONS}.`],
   } as Partial<Record<PlantId, Pair>>,
   waterings: (times: number) => (times === 1 ? 'Podlej raz' : `Podlej ${times} razy`),
@@ -348,6 +353,38 @@ export const pl = {
   buy: 'Kup',
   notNow: 'Nie teraz',
   buttonsLeft: (count: number) => `Zostanie guzików: ${count}`,
+  shopPacks: 'Paczki',
+  packs: {
+    names: { winter: 'Zimowy wieczór', japan: 'Japoński ogród', supporter: 'Wspieram kotka' },
+    about: {
+      winter: 'Piecyk z ogniem, sweterek, czapka, tapeta, dywan, lampki i kula śnieżna',
+      japan: 'Domek pagoda, tatami, lampa parawan, chustka, tapeta, bonsai i nasiona do ogródka',
+      supporter: 'Wszystkie dotychczasowe paczki, złota chustka i list od kotka',
+    },
+    intro: {
+      winter: 'Ciepły kąt na zimowe wieczory. Wszystko z paczki zostaje na zawsze, bez guzików.',
+      japan: 'Spokojny japoński ogród w domu i na balkonie. Wszystko z paczki zostaje na zawsze, bez guzików.',
+      supporter: 'Wszystkie paczki wydane do dziś, złota chustka i list od kotka. Dzięki temu powstają kolejne paczki.',
+    },
+    inside: 'W paczce',
+    get: (price: string) => `Kup za ${price}`,
+    getHint: 'Zapłacisz w sklepie z aplikacjami, raz',
+    noPrice: 'Sklep nie odpowiada',
+    noStore: ['Sklep nie odpowiada', 'Spróbuj za chwilę, przy włączonym internecie.'] as Pair,
+    restore: 'Przywróć zakupy',
+    restoreText: 'Po zmianie telefonu',
+    restored: ['Zakupy przywrócone', 'Paczki są znów w sklepie.'] as Pair,
+    nothing: ['Nic do przywrócenia', 'To konto nie ma kupionych paczek.'] as Pair,
+    gate: (a: number, b: number) => `Ile to ${a} × ${b}?`,
+    gateHint: (pack: string, price: string | null) => `Pytanie dla dorosłego przed zakupem paczki „${pack}”${price ? ` za ${price}` : ''}`,
+    wrong: (seconds: number): Pair => ['To nie ta liczba', `Zakup może zrobić tylko dorosły. Następne pytanie za ${later(seconds)}.`],
+    locked: (seconds: number): Pair => ['Chwila przerwy', `Następne pytanie za ${later(seconds)}.`],
+    pending: ['Zakup czeka', 'Paczka pojawi się, gdy sklep go potwierdzi.'] as Pair,
+    failed: ['Nic nie zostało kupione', 'Możesz spróbować jeszcze raz.'] as Pair,
+    thanks: (name: string): Pair => ['Dziękujemy!', `${name} ma nowe rzeczy w sklepie.`],
+    letter: (name: string): Pair => ['List od kotka', `Dziękuję, że się mną opiekujesz i wspierasz moich twórców. Złota chustka jest dla Ciebie. Mrrr, ${name}`],
+    toys: { globe: 'Kula śnieżna do zabawy' },
+  },
   shopFurniture: 'Meble',
   shopDreams: 'Wymarzone',
   shopCollars: 'Chusty',
@@ -355,7 +392,7 @@ export const pl = {
   shopFloors: 'Podłogi (do każdego pokoju)',
   floors: { oak: 'Jasny dąb', walnut: 'Orzech', mint: 'Miętowa kratka', rose: 'Różowa kratka', tiles: 'Błękitne kafelki', lilac: 'Liliowe kafelki' } satisfies Record<FloorId, string>,
   shopRugs: 'Dywany (do każdego pokoju)',
-  rugs: { coral: 'Koralowy', honey: 'Miodowy', sky: 'Błękitny', lilac: 'Fioletowy', leaf: 'Zielony', candy: 'Cukierkowy' } satisfies Record<RugId, string>,
+  rugs: { coral: 'Koralowy', honey: 'Miodowy', sky: 'Błękitny', lilac: 'Fioletowy', leaf: 'Zielony', candy: 'Cukierkowy', frost: 'Zimowy', tatami: 'Mata tatami' } satisfies Record<RugId, string>,
   shopWalls: (room: string) => `Tapety: ${room.toLowerCase()}`,
   furniture: {
     'sofa-teal': 'Morska kanapa', 'sofa-honey': 'Miodowa kanapa', 'cat-tree-mint': 'Miętowy drapak', 'cat-tree-castle': 'Zamek do wspinaczki',
@@ -364,10 +401,11 @@ export const pl = {
     garland: 'Światełka', 'herb-rack': 'Zioła do kuchni', 'hanging-pot': 'Wiszące pnącze', 'moon-mobile': 'Gwiezdna karuzela', feeder: 'Podajnik karmy', hammock: 'Hamak na balkon',
     'fridge-strawberry': 'Lodówka truskawka', 'counter-cake': 'Blat jak tort',
     'sofa-rainbow': 'Tęczowa kanapa', 'bathtub-shell': 'Wanna muszla', 'bed-royal': 'Królewskie łóżko', 'cat-tree-blossom': 'Kwitnąca wiśnia',
+    fireplace: 'Piecyk z ogniem', 'awning-lights': 'Lampki na balkonie', pagoda: 'Domek pagoda', screen: 'Lampa parawan', bonsai: 'Półka z bonsai',
   } satisfies Record<FurnitureId, string>,
   /** What was there before the shop. */
-  standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', bathtub: 'Niebieska wanna', fridge: 'Miętowa lodówka', counter: 'Miętowy blat', carton: 'Karton' } as Partial<Record<PropId, string>>,
-  collars: { teal: 'Sama obroża', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa' } satisfies Record<CollarId, string>,
+  standard: { sofa: 'Koralowa kanapa', 'cat-tree': 'Koralowy drapak', bed: 'Fioletowe łóżko', 'pet-bed': 'Kremowe legowisko', 'bowl-water': 'Miska na wodę', bathtub: 'Niebieska wanna', fridge: 'Miętowa lodówka', counter: 'Miętowy blat', carton: 'Karton', awning: 'Zwykła markiza' } as Partial<Record<PropId, string>>,
+  collars: { teal: 'Sama obroża', coral: 'Koralowa', sun: 'Słoneczna', violet: 'Fioletowa', navy: 'Granatowa', rose: 'Różowa', sweater: 'Zimowy sweterek', kimono: 'Chustka kimono', gold: 'Złota chustka' } satisfies Record<CollarId, string>,
   insteadOf: (name: string) => `zamiast: ${name}`,
   shopHats: 'Przebrania',
   shopParty: 'Na przyjęcie',
@@ -375,9 +413,9 @@ export const pl = {
   starsOver: 'Śpijcie dobrze, gwiazdki!',
   party: { balloons: 'Balony', fireflies: 'Słoik świetlików', stars: 'Deszcz gwiazd' } satisfies Record<PartyId, string>,
   partyText: { balloons: (count: number) => `${count} sztuk`, fireflies: (count: number) => `${count} światełek`, stars: () => 'nad balkonem' } satisfies Record<PartyId, (count: number) => string>,
-  hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona' } satisfies Record<HatId, string>,
+  hats: { bow: 'Kokarda', wreath: 'Wianek', party: 'Urodzinowa', chef: 'Kucharska', santa: 'Mikołaja', strawberry: 'Truskawka', wizard: 'Czarodzieja', crown: 'Korona', pompom: 'Czapka z pomponem' } satisfies Record<HatId, string>,
   wings: { butterfly: 'Skrzydła motyla', bat: 'Skrzydła nietoperza', angel: 'Anielskie skrzydła', rainbow: 'Tęczowe skrzydła' } satisfies Record<WingsId, string>,
-  walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Wrzos', honey: 'Miód', rose: 'Róża' } satisfies Record<WallId, string>,
+  walls: { peach: 'Brzoskwinia', mint: 'Mięta', sky: 'Niebo', lilac: 'Wrzos', honey: 'Miód', rose: 'Róża', snowflakes: 'Płatki śniegu', sakura: 'Gałązka wiśni' } satisfies Record<WallId, string>,
   shopFood: 'Jedzenie',
   shopCare: 'Apteczka',
   owned: (count: number) => `w domu: ${count}`,

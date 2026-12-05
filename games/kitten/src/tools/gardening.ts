@@ -22,11 +22,12 @@ const TICK = 0.07;
 const BURST: Record<PlantId, Puff> = {
   grass: { color: '#93d47e' }, catnip: { color: '#b79af0' }, sunflower: { color: '#ffc23d' }, thyme: { color: '#ff9ec4' }, rose: { color: '#ff8fa9', gravity: 0.5, lasts: 2 },
   dandelion: { color: '#fff0b8', count: 45, size: 0.024, up: 0.5, gravity: -0.15, lasts: 3 }, buttonbush: { color: '#ffcb5c' }, balloonia: { color: '#76bff0' }, starflower: { color: '#ffe08a', gravity: 0.4, lasts: 1.8 },
+  maple: { color: '#e0532f', gravity: 0.5, lasts: 2 }, iris: { color: '#9a7ce0', gravity: 0.5, lasts: 2 }, bamboo: { color: '#86c46a', gravity: 0.5, lasts: 2 },
 };
 /** The game a plant starts. */
 const STARTS: Partial<Record<PlantId, GuideId>> = { balloonia: 'balloons', starflower: 'stars' };
 /** Nothing without the kitten: they wait until it can join in. */
-const TOGETHER: ReadonlySet<PlantId> = new Set(['rose', 'dandelion', 'balloonia', 'starflower']);
+const TOGETHER: ReadonlySet<PlantId> = new Set(['rose', 'maple', 'iris', 'bamboo', 'dandelion', 'balloonia', 'starflower']);
 
 export interface GardenActions {
   /** `news` is how the plant in the pot is, '' when there is none. */

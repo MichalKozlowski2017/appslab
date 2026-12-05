@@ -1,6 +1,6 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  type BufferGeometry, type Material, type Mesh, CatmullRomCurve3, CylinderGeometry, DoubleSide, Group, LatheGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  type BufferGeometry, type Material, type Mesh, BoxGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { matte, part } from './furniture.ts';
 import type { ThingId } from './sim/things.ts';
@@ -9,7 +9,7 @@ import { paintTexture } from './textures.ts';
 const lathe = (points: [number, number][], segments = 40) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), segments);
 
 /** Every thing is centred on its middle, so it can hang from the mouth, roll and lie on the floor. */
-const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, yarn, glasses, mitten, shell, teddy, pinecone, spoon, mug };
+const BUILD: Record<ThingId, () => Group> = { sock, duck, hat, bell, key, yarn, glasses, mitten, shell, teddy, pinecone, spoon, mug, globe };
 
 export function buildThing(id: ThingId): Group {
   return fuse(BUILD[id]());
@@ -248,6 +248,22 @@ function mug(): Group {
   stripe.castShadow = false;
   const handle = part(group, new TorusGeometry(0.034, 0.0105, 12, 28, Math.PI), glaze, 0.061, 0.004);
   handle.rotation.z = -Math.PI / 2;
+  return wrap(group);
+}
+
+/** A snow globe with a little house: the glass is clear, the flakes stay inside. */
+function globe(): Group {
+  const group = new Group();
+  part(group, lathe([[0, -0.075], [0.066, -0.075], [0.07, -0.05], [0.056, -0.035], [0, -0.035]]), matte('#e0a868', 0.6));
+  part(group, new BoxGeometry(0.046, 0.03, 0.036), matte('#ff9f8d', 0.6), 0, -0.02);
+  part(group, new ConeGeometry(0.036, 0.024, 4), matte('#c9473a', 0.5), 0, 0.007).rotation.y = Math.PI / 4;
+  const snow = matte('#fbfdff', 0.8);
+  part(group, new SphereGeometry(0.03, 16, 8), snow, 0, -0.035).scale.set(1, 0.3, 1);
+  for (let i = 0; i < 9; i++) part(group, new SphereGeometry(0.0055, 6, 4), snow, Math.cos(i * 2.4) * 0.04, -0.02 + ((i * 7) % 9) * 0.008, Math.sin(i * 2.4) * 0.04);
+  const glass = part(group, new SphereGeometry(0.066, 28, 18), new MeshStandardMaterial({ color: '#dceefa', emissive: '#cfe6f7', emissiveIntensity: 0.2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.42, depthWrite: false }), 0, 0.0);
+  glass.castShadow = false;
+  // Big enough to see next to the kitten: about as big as the teddy.
+  group.scale.setScalar(1.4);
   return wrap(group);
 }
 

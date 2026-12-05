@@ -3,11 +3,11 @@ import type { Album, Photo } from './album.ts';
 import { allowCalls, callBack, callsBack } from './calls.ts';
 import { NEED_ICONS } from './hud.ts';
 import type { GuideId } from './guides.ts';
-import { pl } from './locales/pl.ts';
+import { type Pair, pl } from './locales/pl.ts';
 import type { Price } from './purchase.ts';
-import { type Card, offerHelp, showSheet } from './sheet.ts';
+import { type Card, hideSheet, offerHelp, showSheet } from './sheet.ts';
 import { cureOf, dosesLeft, dueAt, FADING_HOURS, type IllnessId, isGeneral, REMEDIES, type Remedy, sign } from './sim/health.ts';
-import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
+import { COLLAR_PRICE, type CollarId, COLLARS, DEFAULT_FLOOR, KERCHIEFS, DEFAULT_RUG, MATS, WALL_INKS, DEFAULT_WALL, FLOOR_PRICE, type FloorId, FLOORS, furnish, FURNITURE, type FurnitureId, HATS, type HatId, owns, party, PARTY, RUG_PRICE, type RugId, RUGS, WALL_PRICE, type WallId, WALLS, WINGS, type WingsId } from './sim/decor.ts';
 import { type PropId, PROPS, type RoomId } from './sim/home.ts';
 import { BALLOONS, Balloons } from './tools/balloons.ts';
 import { Fireflies, FLIES } from './tools/fireflies.ts';
@@ -17,8 +17,10 @@ import { age, build, buy, type Food, FOODS, height, LITTER_FULL, medicate } from
 import { WISH_PAY, type WishId, wishRoom } from './sim/wishes.ts';
 import type { TrickId } from './sim/resident.ts';
 import { count, progress, STAR_COUNT, stars, STICKER_IDS, STICKER_PAY, STICKERS, target } from './sim/stickers.ts';
-import type { Story } from './sim/story.ts';
+import { dayKey, type Story } from './sim/story.ts';
 import { treatment } from './tools/clinic.ts';
+import { covered, type Entitlement, gate, gateLock, has, PACK_IDS, packOf, PACKS, SUPPORTER, unlocked } from './sim/packs.ts';
+import { prices, purchase, restorePacks } from './store.ts';
 import type { Tool, World } from './tools/tool.ts';
 
 export const WISH_ICONS: Record<WishId, string> = {
@@ -46,11 +48,59 @@ const DREAM_PRICE = 50;
 const CREAM = '#fff8ea';
 const stripes = (angle: number, [a, b]: readonly [string, string], width: number, line = width) => `repeating-linear-gradient(${angle}deg, ${a} 0 ${width}px, ${b} ${width}px ${width + line}px)`;
 const rings = (colors: readonly string[]) => `radial-gradient(closest-side, ${[...colors].reverse().map((c, i) => `${c} ${i * 20}% ${i * 20 + 20}%`).join(', ')})`;
+/** Stripes, and the coloured pattern of a wallpaper from a pack. */
+const wallSwatch = (id: WallId) => {
+  const ink = WALL_INKS[id];
+  return ink ? `radial-gradient(circle, ${ink} 0 3px, transparent 4px) 6px 8px / 24px 24px, ${stripes(90, WALLS[id], 12)}` : stripes(90, WALLS[id], 12);
+};
+/** A round rug as rings, a mat as straw with a border down its long sides. */
+const rugSwatch = (id: RugId) => {
+  const [edge, a, b] = RUGS[id];
+  return MATS[id] ? `linear-gradient(90deg, ${edge} 0 16%, transparent 16% 84%, ${edge} 84%), ${stripes(0, [a!, b!], 3)}` : rings(RUGS[id]);
+};
 const FLOOR_SWATCHES = {
   planks: (color: string, seam: string) => stripes(0, [color, seam], 13, 1.5),
   checks: (color: string) => `conic-gradient(${color} 25%, ${CREAM} 0 50%, ${color} 0 75%, ${CREAM} 0) 0 0 / 30px 30px`,
   tiles: (color: string) => `linear-gradient(90deg, ${CREAM} 2px, transparent 0) 0 0 / 18px 18px, linear-gradient(${CREAM} 2px, ${color} 0) 0 0 / 18px 18px`,
 };
+
+/** An answer to the grown-up question, written large in the swatch. */
+const numeral = (n: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='64' font-size='44' font-weight='800' text-anchor='middle' fill='#6b4a3a' font-family='system-ui, sans-serif'>${n}</text></svg>`)}") center / contain no-repeat, ${CREAM}`;
+
+const PACK_ICONS: Record<Entitlement, string> = { winter: 'shop/fireplace', japan: 'shop/pagoda', supporter: 'heart' };
+/** The kerchief as a swatch: patterned ones are drawn as their pattern. */
+function kerchief(id: CollarId): string {
+  const color = COLLARS[id];
+  switch (KERCHIEFS[id]) {
+    case 'knit': return `repeating-linear-gradient(45deg, ${color} 0 6px, #fff6ea 6px 8px, ${color} 8px 14px), ${color}`;
+    case 'blossom': return `radial-gradient(circle, #ffc2d2 0 4px, transparent 5px) 0 0 / 16px 16px, ${color}`;
+    case 'shine': return `linear-gradient(135deg, #fff2b8, ${color} 45%, #b8862a)`;
+    default: return color;
+  }
+}
+
+const COSTUMES = ['hat', 'back', 'collar'];
+
+/** Where a piece from a pack goes when it is put up or on; null for seeds and toys, or a wallpaper on the balcony. */
+function place(piece: string, here: RoomId): { slot: string; kind: string } | null {
+  if (piece in FURNITURE) return { slot: FURNITURE[piece as FurnitureId].slot, kind: FURNITURE[piece as FurnitureId].slot };
+  if (piece in HATS) return { slot: 'hat', kind: 'hat' };
+  if (piece in COLLARS) return { slot: 'collar', kind: 'collar' };
+  if (piece in WALLS) return here === 'balcony' ? null : { slot: `wall-${here}`, kind: `wall-${here}` };
+  if (piece in RUGS) return { slot: `rug-${here}`, kind: 'rug' };
+  return null;
+}
+
+/** How a piece from a pack looks on its card. */
+function look(piece: string): Card {
+  if (piece in FURNITURE) return { icon: `shop/${piece}`, title: pl.furniture[piece as FurnitureId] };
+  if (piece in HATS) return { icon: `shop/hat-${piece}`, title: pl.hats[piece as HatId] };
+  if (piece in COLLARS) return { swatch: kerchief(piece as CollarId), title: pl.collars[piece as CollarId] };
+  if (piece in WALLS) return { swatch: wallSwatch(piece as WallId), title: pl.walls[piece as WallId] };
+  if (piece in RUGS) return { swatch: rugSwatch(piece as RugId), title: pl.rugs[piece as RugId] };
+  if (piece in PLANTS) return { icon: piece, title: pl.plants[piece as PlantId][0] };
+  return { icon: piece, title: pl.packs.toys[piece as 'globe'] };
+}
 
 export interface MenuActions {
   work(tool: Tool): void;
@@ -67,6 +117,8 @@ export interface MenuActions {
   introduce(guide: GuideId, then: () => void): void;
   /** The room the player looks at. */
   room(): RoomId;
+  /** A pack was bought or restored: its toys come out. */
+  unpacked(): void;
 }
 
 /** Everything the player chooses from a list: food, tricks, medicine and the shop. */
@@ -77,10 +129,17 @@ export class Menus {
   /** What the instruments showed, for the illness it has now. */
   private found: { of: IllnessId | null; clues: Map<Instrument, string> } = { of: null, clues: new Map() };
 
+  /** Prices of the packs as the store shows them; empty until it answers. */
+  private prices = new Map<string, string>();
+  /** A wrong answer to the grown-up question locks buying for a while, longer after each one in a row. */
+  private lockedUntil = 0;
+  private fails = 0;
+
   constructor(world: World, actions: MenuActions, album: Album) {
     this.world = world;
     this.actions = actions;
     this.album = album;
+    void prices().then((found) => (this.prices = found));
   }
 
   private price(cost: number): Price {
@@ -115,7 +174,7 @@ export class Menus {
 
   /** For an empty pot, or in place of what grows there: `news` says how that is. */
   seeds({ plant, grown }: Pot, news: string, choose: (plant: PlantId) => void): void {
-    const cards = PLANT_IDS.map((id): Card => ({
+    const cards = PLANT_IDS.filter((id) => unlocked(this.world.life, id)).map((id): Card => ({
       icon: id, title: pl.plants[id][0], text: `${pl.plants[id][1]}. ${pl.waterings(waterings(id))}. ${pl.ripens(PLANTS[id].ripens)}`, chosen: id === plant,
       ...(plant && id !== plant && grown > 0 ? { question: { ask: pl.garden.swap, yes: pl.garden.sowIt, note: pl.garden.lost(pl.plants[plant][0]) } } : {}),
       pick: () => choose(id),
@@ -181,7 +240,8 @@ export class Menus {
     });
     const decor = (slot: string, piece: string, title: string, look: Pick<Card, 'icon' | 'swatch'>, price: number, kind = slot): Card => {
       const has = price === 0 || owns(life, kind, piece);
-      const up = (life.decor[slot] ?? (price === 0 ? piece : undefined)) === piece;
+      // Nothing chosen yet: the piece that comes with the flat is up (pieces from packs cost no buttons either, but are not up).
+      const up = (life.decor[slot] ?? (price === 0 && !packOf(piece) ? piece : undefined)) === piece;
       const other = life.decor[slot] as FurnitureId | undefined;
       return {
         ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { price: this.price(price) }),
@@ -193,14 +253,16 @@ export class Menus {
     const costume = (slot: string, card: Card): Card => (card.chosen ? { ...card, pick: () => this.bought(delete life.decor[slot]) } : card);
     const here = this.actions.room();
     const standard = (id: FurnitureId) => FURNITURE[id].slot;
-    const pieces = (Object.keys(FURNITURE) as FurnitureId[]).sort((a, b) => FURNITURE[a].price - FURNITURE[b].price);
+    // A piece from a pack shows up once the pack is bought, and only in the pack before.
+    const open = <T extends string>(ids: T[]) => ids.filter((id) => unlocked(life, id));
+    const pieces = open(Object.keys(FURNITURE) as FurnitureId[]).sort((a, b) => FURNITURE[a].price - FURNITURE[b].price);
     const furniture = (ids: FurnitureId[]) => ids.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price));
     showSheet(pl.sheets.shop(life.buttons), [
       {
         label: pl.shopHats, icon: 'shop/hat-bow',
         cards: [
-          ...(Object.keys(HATS) as HatId[]).map((id) => costume('hat', decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]))),
-          ...(Object.keys(WINGS) as WingsId[]).map((id) => costume('back', decor('back', id, pl.wings[id], { icon: `shop/wings-${id}` }, WINGS[id]))),
+          ...open(Object.keys(HATS) as HatId[]).map((id) => costume('hat', decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]))),
+          ...open(Object.keys(WINGS) as WingsId[]).map((id) => costume('back', decor('back', id, pl.wings[id], { icon: `shop/wings-${id}` }, WINGS[id]))),
         ],
       },
       {
@@ -225,10 +287,10 @@ export class Menus {
         ],
       },
       { label: pl.shopDreams, icon: 'star', cards: furniture(pieces.filter((id) => FURNITURE[id].price >= DREAM_PRICE)) },
-      { label: pl.shopCollars, icon: 'collar', cards: (Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { swatch: COLLARS[id] }, id === 'teal' ? 0 : COLLAR_PRICE)) },
+      { label: pl.shopCollars, icon: 'collar', cards: open(Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { swatch: kerchief(id) }, id === 'teal' || packOf(id) ? 0 : COLLAR_PRICE)) },
       ...(here === 'balcony' ? [] : [{
         label: pl.shopWalls(pl.rooms[here]), icon: 'wallpaper',
-        cards: (Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { swatch: stripes(90, WALLS[id], 12) }, id === DEFAULT_WALL[here] ? 0 : WALL_PRICE)),
+        cards: open(Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { swatch: wallSwatch(id) }, id === DEFAULT_WALL[here] || packOf(id) ? 0 : WALL_PRICE)),
       }, {
         label: pl.shopFloors,
         cards: (Object.keys(FLOORS) as FloorId[]).map((id) => {
@@ -237,13 +299,113 @@ export class Menus {
           return decor(`floor-${here}`, id, pl.floors[id], { swatch }, id === DEFAULT_FLOOR[here] ? 0 : FLOOR_PRICE, 'floor');
         }),
       }]),
-      { label: pl.shopRugs, cards: (Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { swatch: rings(RUGS[id]) }, id === DEFAULT_RUG[here] ? 0 : RUG_PRICE, 'rug')) },
+      { label: pl.shopRugs, cards: open(Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { swatch: rugSwatch(id) }, id === DEFAULT_RUG[here] || packOf(id) ? 0 : RUG_PRICE, 'rug')) },
       { label: pl.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
       { label: pl.shopCare, cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
+      { label: pl.shopPacks, icon: 'gift', cards: [...([...PACK_IDS, 'supporter'] as const).map((id) => this.packCard(id)), { icon: 'basket', title: pl.packs.restore, text: pl.packs.restoreText, pick: () => void this.restore() }] },
     ], again);
   }
 
-  private bought(done: boolean, slot = '', cost = 0): void {
+  private product(id: Entitlement): string {
+    return id === 'supporter' ? SUPPORTER.product : PACKS[id].product;
+  }
+
+  private packCard(id: Entitlement): Card {
+    const owned = has(this.world.life, id);
+    const price = this.prices.get(this.product(id));
+    // The price goes in the text: a badge would cover the picture.
+    return {
+      icon: PACK_ICONS[id], title: pl.packs.names[id], text: owned || !price ? pl.packs.about[id] : `${price} · ${pl.packs.about[id]}`, chosen: owned,
+      ...(owned ? { badge: '✓' } : {}), pick: () => this.pack(id),
+    };
+  }
+
+  /** What is in a pack, and buying it. Once bought, a tap on a piece puts it up or on. */
+  private pack(id: Entitlement, again = false, note?: Pair): void {
+    const { life } = this.world;
+    const owned = has(life, id);
+    // The supporter pack holds the packs out on the day it was bought: those it brought, or those out today.
+    const packs = id !== 'supporter' ? [id] : owned ? PACK_IDS.filter((pack) => has(life, pack)) : covered(dayKey(new Date()));
+    const pieces = [...(id === 'supporter' ? SUPPORTER.pieces : []), ...packs.flatMap((pack) => PACKS[pack].pieces)];
+    const price = this.prices.get(this.product(id));
+    const buy: Card[] = owned ? [] : [{
+      icon: 'gift', title: price ? pl.packs.get(price) : pl.packs.noPrice, text: pl.packs.getHint,
+      pick: () => this.ask(pl.packs.gateHint(pl.packs.names[id], price ?? null), () => void this.buyPack(id), (news) => this.pack(id, false, news)),
+    }];
+    const here = this.actions.room();
+    const card = (piece: string): Card => {
+      const at = owned && place(piece, here);
+      if (!at) return { ...look(piece), ...(owned ? { badge: '✓' } : {}) };
+      const up = life.decor[at.slot] === piece;
+      return {
+        ...look(piece), chosen: up, badge: up ? '✓' : pl.owns, stay: true,
+        // Tapped again, a costume comes off.
+        pick: () => this.bought(up && COSTUMES.includes(at.slot) ? delete life.decor[at.slot] : furnish(life, at.slot, piece, 0, at.kind), at.slot, 0, () => this.pack(id, true)),
+      };
+    };
+    // What just happened is said here: a note under an open sheet is not seen.
+    const label = note ? `${note[0]}${/[.!?]$/.test(note[0]) ? '' : '.'} ${note[1]}` : pl.packs.intro[id];
+    showSheet(pl.packs.names[id], [{ label, cards: buy }, { label: pl.packs.inside, cards: pieces.map(card) }], again, () => this.shop());
+  }
+
+  /** A grown-up answers first: a wrong answer locks buying for a while. */
+  private ask(label: string, then: () => void, back: (note: Pair) => void): void {
+    const { stage, voice } = this.world;
+    const wait = () => Math.ceil((this.lockedUntil - performance.now()) / 1000);
+    if (wait() > 0) return back(pl.packs.locked(wait()));
+    const { a, b, answers } = gate(stage.rng);
+    showSheet(pl.packs.gate(a, b), [{
+      label, pairs: true,
+      cards: answers.map((n): Card => ({
+        swatch: numeral(n), title: '',
+        pick: () => {
+          if (n === a * b) {
+            this.fails = 0;
+            voice.pop();
+            haptics.success();
+            return then();
+          }
+          this.lockedUntil = performance.now() + gateLock(++this.fails);
+          haptics.hit();
+          back(pl.packs.wrong(wait()));
+        },
+      })),
+    }]);
+  }
+
+  private async buyPack(id: Entitlement): Promise<void> {
+    const { life, name, save, voice } = this.world;
+    const product = this.product(id);
+    if (!this.prices.has(product)) this.prices = await prices();
+    const result = await purchase(life, product);
+    if (result === 'pending') return this.pack(id, false, pl.packs.pending);
+    if (result === 'failed') return this.pack(id, false, this.prices.has(product) ? pl.packs.failed : pl.packs.noStore);
+    save();
+    this.actions.unpacked();
+    voice.buy();
+    haptics.success();
+    // What came in the pack, ready to put up, with the thanks on top.
+    this.pack(id, false, id === 'supporter' ? pl.packs.letter(name) : pl.packs.thanks(name));
+  }
+
+  private async restore(): Promise<void> {
+    const { life, hud, save, voice } = this.world;
+    const back = await restorePacks(life);
+    save();
+    if (back) {
+      this.actions.unpacked();
+      voice.buy();
+      haptics.success();
+    } else {
+      voice.pop();
+      haptics.hit();
+    }
+    // Closed, so the answer is seen: a note under an open sheet is not.
+    hideSheet();
+    hud.say(...(back || life.packs.length ? pl.packs.restored : pl.packs.nothing), 5);
+  }
+
+  private bought(done: boolean, slot = '', cost = 0, again = () => this.shop(true)): void {
     if (!done) return;
     const { life, flat, hud, voice, save, kitten, mind, hearts } = this.world;
     const ready = flat.dress(life);
@@ -263,7 +425,7 @@ export class Menus {
       kitten.bounce(1);
       for (let i = 0; i < 3; i++) hearts.spawn(kitten.headPoint());
     }
-    this.shop(true);
+    again();
   }
 
   /** Everything about the kitten on one card. */

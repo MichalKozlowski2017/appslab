@@ -33,7 +33,8 @@ let open: HTMLElement | null = null;
 let picked: { key: string; price: Price | undefined } | null = null;
 
 /** Cards to choose from, sliding in from the bottom. Choosing one closes the sheet, unless it is one to `stay`. Groups with an icon get a button at the top. `again` changes the cards of the open sheet and nothing moves, `dismissed` hears that the player chose nothing. */
-export function showSheet(title: string, groups: { label?: string; icon?: string; cards: Card[] }[], again = false, dismissed?: () => void): void {
+/** `pairs`: two cards in a row, for four answers. */
+export function showSheet(title: string, groups: { label?: string; icon?: string; pairs?: boolean; cards: Card[] }[], again = false, dismissed?: () => void): void {
   const last = again ? open : null;
   if (!last) open?.remove();
   const sheet = last ?? element('div', 'sheet');
@@ -54,7 +55,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
   if (groups.some((g) => g.icon)) panel.append(jumps);
   const shelves: [HTMLElement, HTMLElement][] = [];
   let fresh: { button: HTMLElement; cost: number } | null = null;
-  for (const { label, icon: sign, cards } of groups) {
+  for (const { label, icon: sign, pairs, cards } of groups) {
     const heading = element('p', '', label ?? '');
     if (label) panel.append(heading);
     if (sign) {
@@ -63,7 +64,7 @@ export function showSheet(title: string, groups: { label?: string; icon?: string
       jumps.append(jump);
       shelves.push([heading, jump]);
     }
-    const grid = element('div', 'cards');
+    const grid = element('div', pairs ? 'cards pairs' : 'cards');
     for (const card of cards) {
       const swatch = element('i', '');
       swatch.style.background = card.swatch ?? '';

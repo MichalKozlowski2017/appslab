@@ -88,7 +88,7 @@ it('every plant does something else', () => {
     const before = structuredClone(life);
     life.garden[1] = { plant, grown: 1, wet: 0 };
     expect(pick(life, life.garden[1])).toBe(plant);
-    return (Object.keys(life) as (keyof typeof life)[]).filter((key) => key !== 'risk' && JSON.stringify(life[key]) !== JSON.stringify(before[key])).map((key) => (key === 'stock' ? `stock ${JSON.stringify(life.stock)}` : key)).join();
+    return (Object.keys(life) as (keyof typeof life)[]).filter((key) => key !== 'risk' && JSON.stringify(life[key]) !== JSON.stringify(before[key])).map((key) => (key === 'stock' ? `stock ${JSON.stringify(life.stock)}` : key === 'petals' ? `petals of ${life.trail}` : key)).join();
   });
   // These are for the game: a wish, balloons and stars.
   expect(PLANT_IDS.filter((_, i) => changes[i] === '')).toEqual(['dandelion', 'balloonia', 'starflower']);

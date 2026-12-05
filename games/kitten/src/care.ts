@@ -7,7 +7,7 @@ import { pl } from './locales/pl.ts';
 import { WISH_ICONS } from './menus.ts';
 import { dream, settled } from './sim/wishes.ts';
 import type { Messes } from './messes.ts';
-import { COLLARS, type CollarId, type HatId, type WingsId } from './sim/decor.ts';
+import { COLLARS, type CollarId, KERCHIEFS, type HatId, type WingsId } from './sim/decor.ts';
 import { ripe, thirsty } from './sim/garden.ts';
 import { type RoomId, ROOMS, type StationId, STATIONS } from './sim/home.ts';
 import { bite, build, find, type Food, FOODS, grown, LITTER_FULL, MAX_FOUND, measure, type Mess, type Mood, mood, pass, relieve, serve, soil } from './sim/life.ts';
@@ -287,7 +287,7 @@ export class Care {
     kitten.group.visible = !this.away;
     kitten.grow(grown(life));
     const collar = (life.decor.collar as CollarId | undefined) ?? 'teal';
-    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now() && !this.world.hiding, (life.decor.hat as HatId | undefined) ?? null, (life.decor.back as WingsId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05 || this.world.hiding);
+    kitten.dress(COLLARS[collar], collar !== 'teal', life.cone > Date.now() && !this.world.hiding, (life.decor.hat as HatId | undefined) ?? null, (life.decor.back as WingsId | undefined) ?? null, mind.things.some((t) => t.place === 'head') || this.world.foam > 0.05 || this.world.hiding, KERCHIEFS[collar]);
     kitten.snug = mind.station === 'tunnel' || (mind.station === 'cat-bed' && life.decor['pet-bed'] === 'mushroom-house');
     kitten.dye((life.decor.fur as CoatId | undefined) ?? 'ginger');
     const coming = sign(life.risk);

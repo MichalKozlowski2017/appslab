@@ -7,6 +7,7 @@ import { COLLAR_PRICE, COLLARS, FLOOR_PRICE, FLOORS, FURNITURE, furnish, HATS, R
 import { ILLNESSES, isGeneral, REMEDIES, type Remedy, sign } from './health.ts';
 import { dream, fulfil, WISH_PAY, wishNow } from './wishes.ts';
 import { reward } from './arcade.ts';
+import { packOf } from './packs.ts';
 import { award, count, type StickerId } from './stickers.ts';
 
 const HOUR = 3_600_000;
@@ -297,7 +298,8 @@ const WISHES: { slot: string; piece: string; price: number }[] = [
   { slot: 'bed', piece: 'bed-royal', price: FURNITURE['bed-royal'].price },
   { slot: 'cat-tree', piece: 'cat-tree-blossom', price: FURNITURE['cat-tree-blossom'].price },
   { slot: 'pet-bed', piece: 'pet-bed-mint', price: 0 },
-].filter((w) => w.price > 0);
+  // Pieces from packs are bought with money, never with buttons.
+].filter((w) => w.price > 0 && !packOf(w.piece));
 export const SHOP_TOTAL = WISHES.reduce((sum, w) => sum + w.price, 0);
 
 /** Plays `days` days the way this player would, at the event level. */

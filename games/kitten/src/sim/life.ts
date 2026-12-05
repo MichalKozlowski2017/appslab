@@ -2,7 +2,8 @@ import type { Arcade } from './arcade.ts';
 import { approach, clamp } from '@appslab/core';
 import type { Deed, StickerId } from './stickers.ts';
 import type { WishId } from './wishes.ts';
-import { grow, newGarden, type Pot } from './garden.ts';
+import { type Entitlement, PACKS } from './packs.ts';
+import { grow, newGarden, type Pot, TRAILS, type TrailId } from './garden.ts';
 import { isWet } from './weather.ts';
 import { type Ailing, FADING_HOURS, HARDY_HOURS, type IllnessId, type Remedy, REMEDIES, sicken, suffer, treat } from './health.ts';
 
@@ -75,11 +76,15 @@ export interface Life {
   stock: Partial<Record<Remedy | Food, number>>;
   /** Furniture, collars and wallpapers it has, as "slot:piece", and what is up in each slot. */
   owned: string[];
+  /** Packs bought for real money, as the store last told it (`packs.ts`). */
+  packs: Entitlement[];
   decor: Partial<Record<string, string>>;
   /** It wears a collar from the vet until then, ms. */
   cone: number;
   /** Rose petals fall behind it until then, ms. */
   petals: number;
+  /** Which plant they come from. */
+  trail: TrailId;
   /** When the last goodbye was said. */
   bye: number;
   /** Rooms and things the player has been told about. */
@@ -144,7 +149,7 @@ export function newLife(now: number): Life {
   return {
     at: now, born: now, food: 0.55, fun: 0.5, love: 0.6, tired: 0.1, weight: 0, coat: 0.8, dirt: 0.1, wet: 0, bladder: 0.3, litter: 2,
     bowl: { kind: 'dry', amount: 0, age: 0 }, messes: [], calm: 6, glee: 0, frolic: null, tall: BORN_HEIGHT, spoiled: 0, risk: {}, ill: null, bouts: 0, vetUntil: 0, buttons: 10, good: 0, found: 0, paid: 0,
-    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], decor: {}, cone: 0, petals: 0, bye: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
+    stock: { treat: 3, wet: 1 }, tricks: {}, tips: [], owned: [], packs: [], decor: {}, cone: 0, petals: 0, trail: 'rose', bye: 0, wish: { id: null, last: null, done: 0, next: now }, deeds: {}, arcade: { best: {}, paid: 0 }, stickers: [], garden: newGarden(),
   };
 }
 
@@ -152,6 +157,8 @@ export function newLife(now: number): Life {
 export function reviveLife(saved: Partial<Life> | null | undefined, now: number): Life {
   const life = { ...newLife(now), ...(saved && { bouts: 1 }), ...saved };
   life.arcade ??= newLife(now).arcade;
+  life.packs = (life.packs ?? []).filter((p) => p === 'supporter' || p in PACKS);
+  if (!TRAILS.includes(life.trail)) life.trail = 'rose';
   // A mess that the game no longer knows.
   life.messes = life.messes.filter((mess) => MESSES.includes(mess));
   if (life.frolic && !MESSES.includes(life.frolic)) life.frolic = null;

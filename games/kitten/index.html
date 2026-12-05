@@ -83,14 +83,15 @@
       body:has(.sheet.shown) :is(.note, .bubble, .ghost).shown { opacity: 0; }
       .panel > strong { display: block; padding: 2px 0 0 42px; text-align: center; color: #6b3520; font-size: 21px; }
       .jumps { position: sticky; top: -16px; z-index: 1; display: flex; gap: 5px; clear: right; margin: 6px -14px 0; padding: 8px 60px 9px 12px; background: #fff4e6; }
-      .jumps button { flex: 0 1 50px; height: 48px; border-radius: 17px; background: #ffe3c8; }
+      .jumps button { flex: 0 1 50px; min-width: 0; padding: 0; height: 48px; border-radius: 17px; background: #ffe3c8; }
       .jumps .on { background: #ffc98f; }
-      .jumps img { width: 36px; height: 36px; margin: 0 auto; }
+      .jumps img { width: 36px; max-width: 100%; height: auto; aspect-ratio: 1; margin: 0 auto; }
       .panel > p { margin: 14px 6px 8px; font-size: 15px; font-weight: 600; }
       .panel > p:first-of-type { margin-top: 8px; }
       .shut { position: sticky; z-index: 2; float: right; top: -8px; margin: -8px -4px 0 0; width: 46px; height: 46px; border-radius: 50%; background: #ffe3c8; font-size: 28px; line-height: 1; }
       .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
       .panel > p + .cards { margin-top: 0; }
+      .cards.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cards button { position: relative; min-height: 124px; padding: 8px 5px 10px; border-radius: 20px; background: #fffdf9; box-shadow: 0 4px 0 #ecd3b8; }
       .cards button:only-child { grid-column: 1 / -1; min-height: 78px; display: grid; grid-template-columns: 66px 1fr; align-content: center; column-gap: 12px; padding: 8px 80px 8px 18px; text-align: left; }
       .cards .stars { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }

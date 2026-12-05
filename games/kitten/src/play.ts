@@ -18,6 +18,8 @@ import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
 import { Petals } from './petals.ts';
+import { checkPacks } from './store.ts';
+import { has } from './sim/packs.ts';
 import { flash, hidePhoto, photoOpen, showPhoto } from './polaroid.ts';
 import { Garden, POTS } from './garden.ts';
 import { Robot } from './robot.ts';
@@ -34,7 +36,7 @@ import { TRACK } from './sim/hurdles.ts';
 import { Resident, type TrickId } from './sim/resident.ts';
 import { award, count, STICKERS } from './sim/stickers.ts';
 import { DAWN, type Reaction, type Story } from './sim/story.ts';
-import type { GiftId, Thing } from './sim/things.ts';
+import type { Keepsake, Thing } from './sim/things.ts';
 import type { Pointer, Stage } from './stage.ts';
 import { Bathing, Brushing, Scooping } from './tools/care-tools.ts';
 import { Chore } from './tools/chores.ts';
@@ -185,7 +187,11 @@ export class Play {
     this.messes = new Messes(flat, rng);
     const bowl = new Bowl(rng);
     this.toybox = new Toybox(kitten);
-    this.toybox.onHit = (thing, strength) => this.voice.thing(thing.id, strength);
+    this.toybox.onHit = (thing, strength) => {
+      this.voice.thing(thing.id, strength);
+      // The snow inside the globe flies up.
+      if (thing.id === 'globe' && strength > 0.3) this.puffs.spawn(new Vector3(thing.x, thing.y + 0.06, thing.z), { color: '#fbfdff', count: Math.round(strength * 10), size: 0.01, up: 0.45, speed: 0.25, gravity: 0.6, spread: 0.08, lasts: 1.1 });
+    };
     if (flat.shelf) flat.shelf.onThud = () => this.voice.thud();
     this.toybox.get('mug').place = 'table';
     for (const id of story.owned) this.toybox.get(id).place = story.save.basket.includes(id) ? 'basket' : 'floor';
@@ -245,6 +251,7 @@ export class Play {
     this.bird = new Bird(rng);
     stage.scene.add(this.butterfly.group, this.bird.group);
     void flat.dress(this.world.life);
+    this.packToys();
     this.menus = new Menus(this.world, {
       work: (tool) => {
         this.using = null;
@@ -260,6 +267,7 @@ export class Play {
       camera: () => this.photograph(),
       explain: (guide) => this.explain(guide),
       introduce: (guide, then) => this.introduce(guide, then),
+      unpacked: () => this.packToys(),
     }, album);
     void flat.pin(album.latest?.src ?? null);
     void flat.hang(album.painting?.src ?? null);
@@ -273,6 +281,8 @@ export class Play {
   /** The game came to the front. */
   visit(): void {
     this.started = true;
+    // A purchase that waited for a parent may have been confirmed while the game was in the background.
+    this.checkPacks();
     this.world.name = this.story.save.name;
     this.flat.setHour(new Date());
     const gone = (Date.now() - this.world.life.at) / 3_600_000;
@@ -430,12 +440,29 @@ export class Play {
       if (reaction === 'play') this.toss(gift);
       else {
         gift.place = 'basket';
-        story.save.basket.push(gift.id as GiftId);
+        story.save.basket.push(gift.id as Keepsake);
         voice.thud();
         this.refreshBasket();
       }
     }
     this.answer(reaction);
+  }
+
+  /** Packs bought on another phone, or a purchase the store confirmed later. */
+  private checkPacks(): void {
+    const { life } = this.world;
+    void checkPacks(life).then((news) => {
+      if (!news) return;
+      this.world.save();
+      this.packToys();
+      void this.flat.dress(life);
+    });
+  }
+
+  /** Toys from a pack lie on the floor once it is bought, or in the basket where the player put them. */
+  private packToys(): void {
+    if (!has(this.world.life, 'winter') || this.toybox.things.some((thing) => thing.id === 'globe')) return;
+    this.toybox.get('globe').place = this.story.save.basket.includes('globe') ? 'basket' : 'floor';
   }
 
   private isGift(thing: Thing | null): boolean {
@@ -1029,7 +1056,7 @@ export class Play {
     const dropped = toybox.release()!;
     if (over) {
       thing.place = 'basket';
-      this.story.save.basket.push(thing.id as GiftId);
+      this.story.save.basket.push(thing.id as Keepsake);
       this.voice.thud();
       haptics.hit();
       if (this.isGift(thing)) this.answer('take');

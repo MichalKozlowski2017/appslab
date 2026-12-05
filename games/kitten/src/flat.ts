@@ -16,14 +16,14 @@ import { Precipitation } from './falling.ts';
 import { CEILING, Gadgets } from './gadgets.ts';
 import { Knocks } from './knocks.ts';
 import { Shelf } from './shelf.ts';
-import { garland, railLights, type Twinkle } from './garland.ts';
-import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
+import { awningLights, garland, railLights, type Twinkle } from './garland.ts';
+import { DEFAULT_FLOOR, DEFAULT_RUG, DEFAULT_WALL, type FloorId, FLOORS, FURNITURE, MATS, type RugId, RUGS, type WallId, WALLS } from './sim/decor.ts';
 import type { Life } from './sim/life.ts';
 import { type InnerRoom, PITCH, type Placed, type PropId, PROPS, type RoomId, roomAt, ROOMS, roomX, TABLE, WALL_Z } from './sim/home.ts';
 import { Scenery } from './scenery.ts';
 import { seasonOf, skyAt, type View } from './sim/weather.ts';
 import { Sunlight } from './sunlight.ts';
-import { contact, corners, floor, glowing, lamplight, rug, wall } from './surfaces.ts';
+import { contact, corners, floor, glowing, lamplight, mat, rug, wall } from './surfaces.ts';
 
 interface Style { board: string; groove: string }
 
@@ -41,10 +41,14 @@ const EXTRAS = ['lamp', 'aquarium', 'tunnel', 'cat-shelf', 'rug-cat', 'garland',
 type Extra = (typeof EXTRAS)[number];
 
 /** Pieces that do not stand exactly like the one they replace. */
-const FIT: Record<string, { turn?: number; scale?: number; x?: number; z?: number; thin?: boolean }> = {
+const FIT: Record<string, { turn?: number; scale?: number; x?: number; y?: number; z?: number; thin?: boolean }> = {
   'herb-rack': { scale: 0.86, x: -0.14 },
   piano: { turn: -0.9, x: -0.04, z: -0.08 },
   'mushroom-house': { scale: 0.78, turn: 0.3, z: -0.06, thin: true },
+  // From the packs.
+  fireplace: { turn: -0.7, x: 0.04 },
+  pagoda: { scale: 0.8, turn: 0.3, z: -0.04, thin: true },
+  bonsai: { y: -0.35, x: -0.06 },
 };
 
 /** Warm light turns blue tiles grey, so the bathroom has whiter lamps. */
@@ -177,7 +181,7 @@ export class Flat {
     const model = await this.loader.loadAsync(`models/home/${file}.glb`).then((gltf) => gltf.scene, () => standIn(placed));
     // Another piece was chosen while this one was loading.
     if ((this.worn.get(placed.id) ?? placed.id) !== file) return discard(model);
-    const { turn = placed.turn, scale = 1, x = 0, z = 0, thin = false } = FIT[file] ?? {};
+    const { turn = placed.turn, scale = 1, x = 0, y = 0, z = 0, thin = false } = FIT[file] ?? {};
     model.traverse((o) => {
       if ((o as Mesh).isMesh) {
         o.castShadow = !CEILING[placed.id] && file !== 'garland';
@@ -191,7 +195,7 @@ export class Flat {
     const box = new Box3().setFromObject(model);
     // Under the thin base of some pieces, and not at all under a rug.
     if (placed.y < 0.1 && box.max.y - box.min.y > 0.06) model.add(contact(box, thin ? 0.008 : undefined));
-    model.position.set(roomX(placed.room) + placed.x + x, placed.y, placed.z + z);
+    model.position.set(roomX(placed.room) + placed.x + x, placed.y + y, placed.z + z);
     model.rotation.y = turn;
     model.scale.setScalar(scale);
     const before = this.props.get(placed.id)?.model;
@@ -200,7 +204,7 @@ export class Flat {
       if (this.pinned?.parent === before) model.add(this.pinned);
       discard(before);
     }
-    const string = { garland, 'railing-winter': railLights }[file];
+    const string = { garland, 'railing-winter': railLights, 'awning-lights': awningLights }[file];
     this.lamplets.delete(placed.id);
     if (string) this.lamplets.set(placed.id, string(model));
     else this.gadgets.add(placed.id, model);
@@ -245,7 +249,7 @@ export class Flat {
         return floor({ floor: kind, tint }, this.rng);
       });
     }
-    for (const room of ROOMS) this.cover(`rug-${room}`, decor, DEFAULT_RUG[room], (id: RugId) => rug(RUGS[id], room === 'living' ? 1.28 : 1.02));
+    for (const room of ROOMS) this.cover(`rug-${room}`, decor, DEFAULT_RUG[room], (id: RugId) => (MATS[id] ? mat : rug)(RUGS[id], room === 'living' ? 1.28 : 1.02));
   }
 
   private cover<Id extends string>(slot: string, decor: Life['decor'], standard: Id, make: (id: Id) => Object3D): void {

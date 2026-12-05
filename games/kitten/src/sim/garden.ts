@@ -11,9 +11,16 @@ export const PLANTS = {
   buttonbush: { ripens: 36, lasts: 9, takes: 2 },
   balloonia: { ripens: 20, lasts: 9, takes: 1.8 },
   starflower: { ripens: 30, lasts: 9, takes: 2 },
+  // From the Japanese pack: they only look, like the rose.
+  maple: { ripens: 18, lasts: 9, takes: 1.7 },
+  iris: { ripens: 14, lasts: 9, takes: 1.4 },
+  bamboo: { ripens: 10, lasts: 8, takes: 1.2 },
 } as const;
 export type PlantId = keyof typeof PLANTS;
 export const PLANT_IDS = Object.keys(PLANTS) as PlantId[];
+/** Plants that leave something falling behind the kitten for a day. */
+export const TRAILS = ['rose', 'maple', 'iris', 'bamboo'] as const satisfies readonly PlantId[];
+export type TrailId = (typeof TRAILS)[number];
 
 export interface Pot {
   plant: PlantId | null;
@@ -80,7 +87,13 @@ export function pick(life: Life, pot: Pot): PlantId | null {
     case 'catnip': life.fun = Math.min(1, life.fun + 0.5); break;
     case 'sunflower': life.stock.treat = (life.stock.treat ?? 0) + TREATS; break;
     case 'thyme': life.stock.syrup = (life.stock.syrup ?? 0) + 1; break;
-    case 'rose': life.petals = life.at + PETALS; break;
+    case 'rose':
+    case 'maple':
+    case 'iris':
+    case 'bamboo':
+      life.petals = life.at + PETALS;
+      life.trail = plant;
+      break;
     case 'buttonbush': life.buttons += BUTTONS; break;
     default: break;
   }

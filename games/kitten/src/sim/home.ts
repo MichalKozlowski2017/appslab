@@ -84,7 +84,7 @@ export type StationId =
   | 'water' | 'counter' | 'tap' | 'fridge' | 'bag'
   | 'litter' | 'washer' | 'washer-top' | 'paper' | 'tub'
   | 'bed' | 'wardrobe' | 'cat-bed' | 'robot'
-  | 'view' | 'hammock';
+  | 'view' | 'hammock' | 'fireplace';
 
 /** Something in the flat the kitten uses by itself. */
 export interface Station {
@@ -124,6 +124,8 @@ export const STATIONS: readonly Station[] = [
   station('table', 'living', 'fun', [TABLE.x + 0.15, TABLE.top, TABLE.z], [0.5, -0.35], 0, ['sit', 'lick'], 5),
   station('aquarium', 'living', 'fun', [0.92, 0, -0.42], [0.92, -0.4], 1.5, ['watch'], 9, { needs: 'aquarium' }),
   station('piano', 'living', 'fun', [1.2, 0.43, -0.42], [0.75, -0.25], -0.9, ['knead'], 9, { needs: 'piano' }),
+  // On the little rug in front of the stove, its face to the player.
+  station('fireplace', 'living', 'nap', [1.14, 0.01, -0.16], [1.0, -0.05], 0.35, ['loaf', 'sleep'], 18, { needs: 'fireplace' }),
   station('water', 'kitchen', 'drink', [0.42, 0, 0.06], [0.42, 0.06], 0, ['drink'], 4.5),
   station('counter', 'kitchen', 'naughty', [-0.36, 0.8, -1.5], [-0.3, -0.75], 0, ['sit', 'lick'], 7),
   station('tap', 'kitchen', 'drink', [0.2, 0.8, -1.5], [0.1, -0.75], 1.3, ['drink'], 5),

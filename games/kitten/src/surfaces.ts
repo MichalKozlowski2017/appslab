@@ -1,14 +1,14 @@
 import type { Rng } from '@appslab/core';
 import { AdditiveBlending, type Box3, BoxGeometry, CircleGeometry, CylinderGeometry, type DataTexture, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { matte } from './furniture.ts';
-import { type WallId, WALLS } from './sim/decor.ts';
+import { WALL_INKS, type WallId, WALLS } from './sim/decor.ts';
 import { PITCH, WALL_Z } from './sim/home.ts';
 import { paintTexture } from './textures.ts';
 
 export interface Ground { floor: 'planks' | 'deck' | 'checks' | 'tiles'; /** Hue, saturation and extra lightness. */ tint: readonly [number, number, number?] }
 
-type Motif = 'heart' | 'leaf' | 'cloud' | 'star' | 'dot' | 'bow';
-const MOTIFS: Record<WallId, Motif> = { peach: 'heart', mint: 'leaf', sky: 'cloud', lilac: 'star', honey: 'dot', rose: 'bow' };
+type Motif = 'heart' | 'leaf' | 'cloud' | 'star' | 'dot' | 'bow' | 'flake' | 'blossom';
+const MOTIFS: Record<WallId, Motif> = { peach: 'heart', mint: 'leaf', sky: 'cloud', lilac: 'star', honey: 'dot', rose: 'bow', snowflakes: 'flake', sakura: 'blossom' };
 
 export function floor({ floor: kind, tint: [hue, sat, light = 0] }: Ground, rng: Rng): Mesh {
   const map = paintTexture(1024, (ctx) => {
@@ -69,11 +69,12 @@ export function wall(id: WallId): Mesh {
     ctx.fillRect(0, 0, 256, 256);
     ctx.fillStyle = stripe;
     ctx.fillRect(0, 0, 128, 256);
-    ctx.fillStyle = 'rgb(255 255 255 / 0.55)';
+    const ink = WALL_INKS[id];
+    ctx.fillStyle = ink ?? 'rgb(255 255 255 / 0.55)';
     stamp(ctx, MOTIFS[id], 64, 64, 15);
     stamp(ctx, MOTIFS[id], 64, 192, 15);
-    ctx.fillStyle = base;
-    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = ink ?? base;
+    if (!ink) ctx.globalCompositeOperation = 'multiply';
     stamp(ctx, MOTIFS[id], 192, 128, 13);
   }, [6, 12.4]);
   const back = new Mesh(new PlaneGeometry(PITCH, 7), new MeshStandardMaterial({ map: paper, roughness: 1 }));
@@ -121,6 +122,29 @@ function stamp(ctx: CanvasRenderingContext2D, motif: Motif, x: number, y: number
       ctx.bezierCurveTo(-1.5, 0.7, -0.7, 1.1, 0, 0);
       ctx.bezierCurveTo(0.7, -1.1, 1.5, -0.7, 1.2, 0);
       ctx.bezierCurveTo(1.5, 0.7, 0.7, 1.1, 0, 0);
+      break;
+    case 'flake':
+      // Six arms, each with a pair of twigs.
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const along = (d: number, side: number) => [Math.cos(a) * d - Math.sin(a) * side, Math.sin(a) * d + Math.cos(a) * side] as const;
+        for (const [d0, s0, d1, s1] of [[0, 0, 1.1, 0], [0.55, 0, 0.85, 0.32], [0.55, 0, 0.85, -0.32]] as const) {
+          ctx.moveTo(...along(d0, s0));
+          ctx.lineTo(...along(d1, s1));
+        }
+      }
+      ctx.lineWidth = 0.2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    case 'blossom':
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        ctx.moveTo(Math.cos(a) * 0.3, Math.sin(a) * 0.3);
+        ctx.arc(Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.42, 0, Math.PI * 2);
+      }
   }
   ctx.fill();
   ctx.restore();
@@ -155,6 +179,35 @@ export function rug(colors: readonly string[], radius: number): Group {
   const edge = new Mesh(new CylinderGeometry(radius, radius + 0.02, 0.02, 64), matte(colors[0]!, 1));
   edge.position.y = 0.01;
   group.add(edge);
+  return group;
+}
+
+/** A rectangular straw mat with a cloth border, in place of a round rug. */
+export function mat(colors: readonly string[], radius: number): Group {
+  const group = new Group();
+  const [width, depth] = [radius * 2.1, radius * 1.5];
+  const straw = paintTexture(128, (ctx) => {
+    ctx.fillStyle = colors[1]!;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = 'rgb(90 80 30 / 0.18)';
+    ctx.lineWidth = 2;
+    for (let x = 2; x < 128; x += 5) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 128);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgb(90 80 30 / 0.1)';
+    ctx.fillRect(62, 0, 4, 128);
+  }, [width * 3, depth * 3]);
+  const top = new Mesh(new PlaneGeometry(width - 0.08, depth - 0.08), new MeshStandardMaterial({ map: straw, roughness: 1 }));
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 0.023;
+  top.receiveShadow = true;
+  const border = new Mesh(new BoxGeometry(width, 0.02, depth), matte(colors[0]!, 1));
+  border.position.y = 0.01;
+  border.receiveShadow = true;
+  group.add(border, top);
   return group;
 }
 

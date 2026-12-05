@@ -87,6 +87,21 @@ export function railLights(model: Object3D): Twinkle {
   return lights;
 }
 
+/** Warm bulbs under the awning on the balcony, like in tools/home/packs.py. */
+const AWNING = { width: 3.26 - 0.1, count: 27 };
+const AWNING_BULBS = ['#ffd76a', '#fff1c4', '#ffb35c'].map((c) => new Color(c));
+
+export function awningLights(model: Object3D): Twinkle {
+  const at: number[] = [];
+  for (let i = 0; i < AWNING.count; i++) {
+    const drop = 0.04 + 0.06 * Math.abs(Math.sin((i * Math.PI) / 3));
+    at.push(-AWNING.width / 2 + (AWNING.width * i) / (AWNING.count - 1), -drop - 0.026, 0.32);
+  }
+  const lights = new Twinkle(model, at, AWNING_BULBS);
+  model.add(lights.halos);
+  return lights;
+}
+
 export type { Twinkle };
 
 export const halo = () => paintTexture(64, (ctx) => {

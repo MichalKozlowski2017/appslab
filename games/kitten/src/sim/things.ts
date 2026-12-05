@@ -4,7 +4,10 @@ import { PITCH, TABLE } from './home.ts';
 /** What the kitten brings in the morning, in this order. */
 export const GIFTS = ['sock', 'duck', 'hat', 'bell', 'key', 'yarn', 'glasses', 'mitten', 'shell', 'teddy', 'pinecone', 'spoon'] as const;
 export type GiftId = (typeof GIFTS)[number];
-export type ThingId = GiftId | 'mug';
+/** The mug stands on the table; the snow globe comes with the winter pack. */
+export type ThingId = GiftId | 'mug' | 'globe';
+/** What goes into the basket: everything but the mug. */
+export type Keepsake = Exclude<ThingId, 'mug'>;
 
 /** Where a thing is. Only things on the floor fall and roll, the others follow whoever holds them. */
 export type Place = 'floor' | 'mouth' | 'hand' | 'head' | 'basket' | 'table';
@@ -31,6 +34,7 @@ export const FEEL: Record<ThingId, Feel> = {
   pinecone: { size: 0.065, bounce: 0.35, drag: 2.2 },
   spoon: { size: 0.02, bounce: 0.3, drag: 3 },
   mug: { size: 0.063, bounce: 0.35, drag: 2 },
+  globe: { size: 0.105, bounce: 0.3, drag: 1.4 },
 };
 
 export interface Thing {

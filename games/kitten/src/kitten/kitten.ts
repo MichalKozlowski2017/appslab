@@ -11,7 +11,7 @@ import type { HatId, WingsId } from '../sim/decor.ts';
 import { Fleas, Thorn } from '../effects.ts';
 import { paintTexture } from '../textures.ts';
 import type { CoatId } from './coats.ts';
-import { bandana } from './bandana.ts';
+import { bandana, type Pattern, pattern } from './bandana.ts';
 import { Body, type Hit, type Leg } from './body.ts';
 import { addFace, dye, fitTo, type Coat, type Face } from './face.ts';
 
@@ -407,9 +407,15 @@ export class Kitten {
   }
 
   /** What it wears. A thing carried on the head pushes the hat off. */
-  dress(collar: string, scarf: boolean, cone: boolean, hat: HatId | null, wings: WingsId | null, bare: boolean): void {
+  dress(collar: string, scarf: boolean, cone: boolean, hat: HatId | null, wings: WingsId | null, bare: boolean, print: Pattern = 'dots'): void {
     this.band.color.set(collar);
     this.scarf.material.color.set(collar);
+    if (this.scarf.material.emissiveMap !== pattern(print)) {
+      this.scarf.material.emissiveMap = pattern(print);
+      this.scarf.material.needsUpdate = true;
+      // The sweater covers more of the chest.
+      this.scarf.scale.setScalar(print === 'knit' ? 1.12 : 1);
+    }
     this.scarf.visible = scarf && !cone;
     this.cone.visible = cone;
     this.bell.visible = !cone;

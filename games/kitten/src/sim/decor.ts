@@ -33,15 +33,23 @@ export const FURNITURE = {
   'counter-cake': { slot: 'counter', price: 85 },
   'bed-royal': { slot: 'bed', price: 90 },
   'cat-tree-blossom': { slot: 'cat-tree', price: 120 },
+  // From packs (`packs.ts`): no buttons, the pack has to be bought.
+  fireplace: { slot: 'aquarium', price: 0 },
+  'awning-lights': { slot: 'awning', price: 0 },
+  pagoda: { slot: 'pet-bed', price: 0 },
+  screen: { slot: 'lamp', price: 0 },
+  bonsai: { slot: 'herb-rack', price: 0 },
 } as const satisfies Record<string, { slot: PropId; price: number }>;
 export type FurnitureId = keyof typeof FURNITURE;
 
-export const COLLARS = { teal: '#4fa69b', coral: '#ff7d6b', sun: '#ffb52e', violet: '#8f7fd0', navy: '#3f5f9e', rose: '#f58bb0' } as const;
+export const COLLARS = { teal: '#4fa69b', coral: '#ff7d6b', sun: '#ffb52e', violet: '#8f7fd0', navy: '#3f5f9e', rose: '#f58bb0', sweater: '#c9473a', kimono: '#3f5f9e', gold: '#e3b23c' } as const;
 export type CollarId = keyof typeof COLLARS;
 export const COLLAR_PRICE = 6;
+/** What is on the kerchief, when it is not dots. The sweater is knitted and bigger. */
+export const KERCHIEFS: Partial<Record<CollarId, 'knit' | 'blossom' | 'shine'>> = { sweater: 'knit', kimono: 'blossom', gold: 'shine' };
 
 /** Worn on the head. */
-export const HATS = { bow: 12, wreath: 14, party: 14, chef: 16, santa: 18, strawberry: 22, wizard: 26, crown: 40 } as const;
+export const HATS = { bow: 12, wreath: 14, party: 14, chef: 16, santa: 18, strawberry: 22, wizard: 26, crown: 40, pompom: 0 } as const;
 export type HatId = keyof typeof HATS;
 
 /** Worn on the back. */
@@ -51,8 +59,11 @@ export type WingsId = keyof typeof WINGS;
 /** Wallpapers: the wall and its stripe. */
 export const WALLS = {
   peach: ['#ffdcc8', '#ffe5d4'], mint: ['#cfeadd', '#dbf1e6'], sky: ['#cfe8f4', '#dcf0f9'], lilac: ['#ddd0f2', '#e7dcf8'], honey: ['#ffe6ab', '#fff0c8'], rose: ['#ffd0dc', '#ffdfe7'],
+  snowflakes: ['#d6e4f3', '#e4eef9'], sakura: ['#f6e6dc', '#fdf1ea'],
 } as const satisfies Record<string, readonly [string, string]>;
 export type WallId = keyof typeof WALLS;
+/** Wallpapers from packs have a coloured pattern, so it is seen from afar. */
+export const WALL_INKS: Partial<Record<WallId, string>> = { snowflakes: '#8fb4de', sakura: '#f2a3b9' };
 export const WALL_PRICE = 7;
 export const DEFAULT_WALL: Record<InnerRoom, WallId> = { living: 'peach', kitchen: 'mint', bath: 'sky', bedroom: 'lilac' };
 
@@ -64,9 +75,13 @@ export const RUGS = {
   lilac: ['#9b86cc', '#b5a1e0', '#fbf6ff', '#cdbcec', '#fbf6ff'],
   leaf: ['#6fae74', '#8fcb86', '#f7fff0', '#b4e0a0', '#f7fff0'],
   candy: ['#f58bb0', '#ffc2d2', '#ffe9a6', '#b8ead6', '#cfe0fb'],
+  frost: ['#c9473a', '#fff6ea', '#9ec3e6', '#fff6ea', '#dfeefa'],
+  tatami: ['#4f6e5c', '#d8d08c', '#cfc683', '#d8d08c', '#cfc683'],
 } as const satisfies Record<string, readonly string[]>;
 export type RugId = keyof typeof RUGS;
 export const RUG_PRICE = 9;
+/** Rugs that are not round. */
+export const MATS: Partial<Record<RugId, true>> = { tatami: true };
 export const DEFAULT_RUG: Record<RoomId, RugId> = { living: 'coral', kitchen: 'honey', bath: 'sky', bedroom: 'lilac', balcony: 'leaf' };
 
 /** Floors: the kind, its hue, saturation and how much lighter than usual. */

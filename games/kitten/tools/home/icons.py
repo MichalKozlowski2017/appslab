@@ -71,6 +71,17 @@ def render(path):
         o.data.color_attributes[0].name = "Color"
         for slot in o.material_slots:
             slot.material = mats["gloss" if slot.material and slot.material.name.startswith("gloss") else "matte"]
+        if o.name.startswith("chimney"):
+            # Goes up out of sight in the room: on the icon it would shrink the piece to a dot.
+            o.hide_render = True
+            continue
+        if o.name.startswith("glass"):
+            # Like in the game: clear, so what is inside shows.
+            clear = mats["gloss"].copy()
+            shader = next(n for n in clear.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            shader.inputs["Alpha"].default_value = 0.18
+            for slot in o.material_slots:
+                slot.material = clear
         points += [o.matrix_world @ v.co for v in o.data.vertices]
     yaw, pitch = math.radians(YAW.get(name, 24)), math.radians(PITCH.get(name, 18))
     turn = Euler((math.pi / 2 - pitch, 0, yaw))

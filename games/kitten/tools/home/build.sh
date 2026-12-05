@@ -7,7 +7,7 @@ root="$(cd "$here/../../../.." && pwd)"
 tmp="$(mktemp -d)"
 echo "$*" > "$tmp/only.txt"
 log="$tmp/log.txt"
-"$root/tools/mesh/blender.sh" "$here/build.py" "$tmp/out" "$tmp/only.txt" "$here"/{kit,kitchen,bathroom,living,bedroom,care,play,extra,wear,wings,balcony,luxury,chores,pranks,wild}.py > "$log" 2>&1 || true
+"$root/tools/mesh/blender.sh" "$here/build.py" "$tmp/out" "$tmp/only.txt" "$here"/{kit,kitchen,bathroom,living,bedroom,care,play,extra,wear,wings,balcony,luxury,chores,pranks,wild,packs}.py > "$log" 2>&1 || true
 grep -E "^PROP |FAILED|Error|File|^  " "$log" || cat "$log"
 game="$root/games/kitten/public/models/home" icons="$root/assets-raw/kitten/home/icon-models"
 mkdir -p "$game" "$icons"

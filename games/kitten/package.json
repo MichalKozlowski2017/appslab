@@ -11,16 +11,18 @@
     "ios": "vite build && cap sync ios && cap open ios",
     "android": "vite build && cap sync android && cap open android",
     "apk": "vite build && cap sync android && cd android && JAVA_HOME=\"${JAVA_HOME_21:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}\" ./gradlew assembleDebug",
+    "aab": "vite build && cap sync android && cd android && JAVA_HOME=\"${JAVA_HOME_21:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}\" ./gradlew bundleRelease",
     "ios:device": "vite build && cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination generic/platform=iOS -derivedDataPath ios/App/build -allowProvisioningUpdates -quiet build && xcrun devicectl device install app --device \"${IOS_DEVICE:?set IOS_DEVICE: device name or UDID from xcrun devicectl list devices}\" ios/App/build/Build/Products/Debug-iphoneos/App.app"
   },
   "dependencies": {
+    "@appslab/core": "workspace:*",
     "@capacitor/android": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.2",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/preferences": "^8.0.1",
-    "@appslab/core": "workspace:*",
+    "@capgo/native-purchases": "8.9.17",
     "three": "^0.187.0"
   },
   "devDependencies": {

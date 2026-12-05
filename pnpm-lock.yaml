@@ -124,6 +124,9 @@ importers:
       '@capacitor/preferences':
         specifier: ^8.0.1
         version: 8.0.1(@capacitor/core@8.6.2)
+      '@capgo/native-purchases':
+        specifier: 8.9.17
+        version: 8.9.17(@capacitor/core@8.6.2)
       three:
         specifier: ^0.187.0
         version: 0.187.0

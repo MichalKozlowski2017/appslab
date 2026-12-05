@@ -1,6 +1,6 @@
 import { clamp } from '@appslab/core';
 import type { Life } from './life.ts';
-import { GIFTS, type GiftId } from './things.ts';
+import { GIFTS, type GiftId, type Keepsake } from './things.ts';
 
 /** What the player did with the thing the kitten brought. */
 export type Reaction = 'play' | 'cuddle' | 'take';
@@ -23,7 +23,7 @@ export interface Save {
   /** -0.5 a cuddler, 0.5 a rascal. */
   wild: number;
   days: Day[];
-  basket: GiftId[];
+  basket: Keepsake[];
   /** When the game was opened. Stays on the phone: the prototype asks whether anybody looks in the morning. */
   opened: string[];
   /** Test builds can move on to the next morning. */

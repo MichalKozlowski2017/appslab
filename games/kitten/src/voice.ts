@@ -225,6 +225,12 @@ export class Voice {
           { wave: 'sine', freq: 1250, freqEnd: 1180, duration: 0.16, volume: 0.2 * v },
           { wave: 'noise', freq: 1, duration: 0.04, volume: 0.22 * v, filter: 'bandpass', filterFreq: 2400 },
         ], { pitch });
+      case 'globe':
+        // Glass, and the snow shaken inside.
+        return this.sound.synth([
+          { wave: 'sine', freq: 2100, freqEnd: 2050, duration: 0.22, volume: 0.1 * v },
+          ...[3520, 4700, 3950, 5270].map((freq, i) => ({ wave: 'sine' as const, freq, duration: 0.18, delay: 0.06 + i * 0.07, volume: 0.035 * v })),
+        ], { pitch });
       case 'shell':
       case 'glasses':
       case 'pinecone':

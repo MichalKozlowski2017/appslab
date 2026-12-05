@@ -4,7 +4,7 @@ Stan na 2026-12-04: cały ekosystem z planu poniżej działa w `games/kitten/` (
 
 ## W jednym zdaniu
 
-**Tamagotchi w prawdziwym 3D:** opiekujesz się kotkiem w całym mieszkaniu i pilnujesz równowagi, bo zaniedbany albo rozpieszczony kotek rozrabia. Bez reklam i abonamentu.
+**Tamagotchi w prawdziwym 3D:** opiekujesz się kotkiem w całym mieszkaniu i pilnujesz równowagi, bo zaniedbany albo rozpieszczony kotek rozrabia. Bez reklam i abonamentu; płatne tylko jednorazowe paczki tematyczne.
 
 ## Ekosystem kotka (plan z 2026-12-03)
 
@@ -171,10 +171,39 @@ Ostrzeżenie: w próbce z polskiego App Store żadna z 21 podobnych gier wydanyc
 
 ## Zarabianie
 
-- **Za darmo na zawsze:** pierwszy kotek, całe mieszkanie z opieką i zabawami oraz codzienne rzeczy.
-- **Od 3. dnia jednorazowo „Koci dom”, 29,99 zł:** drugi kotek, balkon z ogródkiem i umaszczenia (w wersji z nocy oba są darmowe; podział ustala właściciel). Później jednorazowe pakiety po 9,99–14,99 zł. Bez abonamentu i bez reklam.
-- Oferta w 30. dniu nie miałaby komu się pokazać: mediana gier ma po 28 dniach 0,85% graczy (GameAnalytics, I kw. 2024).
-- Założenie do sprawdzenia: przy 1% kupujących z 10 000 pobrań zostaje ok. 2000 zł. Płatna reklama się nie zwróci, więc gra musi roznosić się sama (nagrania kotka do wysłania znajomym).
+**Decyzja właściciela (2026-12-05): model jak Finch.** Wybór spośród trzech: jak Finch, jak Cats & Soup (guziki do kupienia i reklamy z nagrodą), jednorazowe odblokowanie jak w Bystrzakowie.
+
+- **Cała obecna gra za darmo na zawsze**, bez reklam i bez abonamentu: kotek, całe mieszkanie z balkonem i ogródkiem, opieka, zabawy, sklep za guziki.
+- **Guzików, leków i karmy nie sprzedajemy.** Kotek nigdy nie prosi o zakup, gra nie wyskakuje z ofertą.
+- **Płatne są jednorazowe paczki tematyczne** (9,99–19,99 zł): zestaw mebli, stroju, tapety i rzeczy w jednym klimacie, którego nie da się kupić za guziki. Paczka nie daje przewagi ani guzików.
+- **Pakiet wspierający:** wszystkie wydane paczki i drobiazg tylko dla wspierających.
+- Zakupy przez `@appslab/core/purchases` (jak Bystrzakowo i Na Literę), bramka rodzica przed zakupem, przycisk „Przywróć zakupy”.
+
+Konkurencja (sprawdzone 2026-12-05, iTunes API i strony sklepu): Cats & Soup (US 340 tys. ocen, 4,88) zarabia głównie na dobrowolnych reklamach; Finch (US 783 tys., 4,95) nie ma reklam, darmowa wersja jest pełna, płatny jest dobrowolny Plus; My Cat (US 109 tys., 4,6) ma abonament od 23,99 zł tygodniowo i co trzecią ostatnią opinię ze skargą na niego. Gracze najbardziej nie znoszą płatnej ściany po starcie, reklam przed czynnością, energii i rzeczy, które przestały być darmowe.
+
+### Pierwsze paczki (zatwierdzone 2026-12-05)
+
+| Paczka | Produkt | Cena | Co w środku |
+|---|---|---|---|
+| Zimowy wieczór | `kitten.winter` | 9,99 zł / 2,99 $ | piecyk z ogniem (w miejscu akwarium, nowe miejsce drzemki), sweterek, czapka z pomponem, tapeta „Płatki śniegu”, dywan „Zimowy”, lampki pod markizą, kula śnieżna do zabawy |
+| Japoński ogród | `kitten.japan` | 14,99 zł / 3,99 $ | domek pagoda (w miejscu legowiska), mata tatami, lampa parawan, chustka kimono, tapeta „Gałązka wiśni”, półka z bonsai, nasiona klonu, irysa i bambusa |
+| Wspieram kotka | `kitten.supporter` | 29,99 zł / 7,99 $ | paczki wydane do dnia zakupu, złota chustka, list od kotka |
+
+- Logika: `src/sim/packs.ts` (paczki, `entitle`, pytanie dla dorosłego), sklep: `src/store.ts`, karta „Paczki” na końcu sklepu w `src/menus.ts`. Zapis gracza ma `life.packs`; paczki tylko przybywają, sklep bez połączenia niczego nie zabiera.
+- Elementy paczki są w zwykłych działach sklepu dopiero po zakupie, za 0 guzików. Przed zakupem widać je tylko w arkuszu paczki.
+- Przed zakupem pytanie dla dorosłego: tabliczka mnożenia, cztery odpowiedzi (każda pozycja wygrywa rzadziej niż w co trzecim pytaniu), zła odpowiedź blokuje na 15 s, potem 1 min i 5 min. W sklepie „Przywróć zakupy”. Po zakupie otwiera się arkusz paczki: stuknięcie zakłada rzecz.
+- Komunikaty o zakupie (podziękowanie, zła odpowiedź, blokada) stoją w arkuszu paczki, bo notka pod otwartym arkuszem jest niewidoczna.
+- Piecyk stoi w rogu po akwarium: na telefonie widać go dopiero po przesunięciu kamery (sklep sam ją tam przesuwa po założeniu).
+- `?debug` i `VITE_TEST=1` kupują od razu, bez sklepu.
+- Modele: `games/kitten/tools/home/packs.py` (Blender na Legionie). Kula śnieżna to model z kodu (`models.ts`), plik `icon-globe` służy tylko do ikony. Obiekty `chimney*` (rura piecyka) nie trafiają na ikonę.
+- Produktów w sklepach jeszcze nie ma: założenie ich i cen czeka na osobną zgodę właściciela.
+
+Założenie do sprawdzenia: przy 1% kupujących z 10 000 pobrań zostaje ok. 2–3 tys. zł. Płatna reklama się nie zwróci, więc gra musi roznosić się sama (nagrania kotka do wysłania znajomym), a nowe paczki są powodem do powrotu.
+
+## Testy w sklepach
+
+- **Android, test wewnętrzny (2026-12-05):** aplikacja „Kotek” (`com.mkdev.kitten`), lista testerów „Kotek testy” (Oliwka). Build 1.0.0 (1) z `main` z 2026-12-05 (`f721ae38`), bez paczek płatnych i bez panelu testowego.
+- Klucz uploadu: `~/.appslab-keys/kitten-upload.jks` + `.properties` (hasło w pliku obok, **zrób kopię zapasową**). AAB: `pnpm --filter @appslab-game/kitten aab`, przed każdym wgraniem podnieś `versionCode` w `android/app/build.gradle`.
 
 ## Wiek i zasady sklepów
 
