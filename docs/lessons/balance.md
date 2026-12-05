@@ -11,6 +11,9 @@ Wzór: `games/glut/src/sim/bot.ts`, `games/glut/src/sim/balance.ts`, opis w `doc
 - `balance-17` **Bot ma robić to, co człowiek, razem z błędami.** W grze o opiece bot bezbłędny dawał 100% zdrowego kota, a gracz raz dziennie widział smutnego w każdej wizycie. Potrzebne są profile: dwie minuty dziennie, powrót po weekendzie i po tygodniu, zapominalski, dziecko klikające karmę. Wizyta składa się ze zdarzeń (chwyty, sekundy głaskania), nie z jednej liczby. Miarę, pod którą stroisz, zdefiniuj wprost w bocie i w raporcie (Kotek, 2026-12-03).
 - `balance-18` **Krótką przerwę (noc, dzień) rozdziel od długiej (weekend)** i mierz obie: jeden czynnik „gracza nie ma”, obniżony pod weekend, usunął wszystkie choroby z zaniedbania (Kotek, 2026-12-03).
 - `balance-19` **Źródło waluty z limitem dziennym** strój botem, który codziennie wykorzystuje cały limit. Nadmiar zabawy hamuj malejącym efektem (zmęczenie: 20 minut daje ok. 3 razy tyle co 2 minuty), nie twardym limitem (Kotek, 2026-12-04).
+- `balance-20` **Nowe źródło bałaganu albo zdarzenia to nowe źródło waluty.** Zerwana zasłona i jej powieszenie dawały guziki bez końca, a piłka liczyła złapania, których nie było (recenzja kodu, Kotek 2026-12-04). Zanim dodasz, policz nagrodę na minutę przy ciągłym psuciu i sprzątaniu; nagrodzone zdarzenie ma limit czasowy (`STURDY_HOURS`).
+- `balance-21` **Nagroda, która przyspiesza termin** (dmuchawiec: następne marzenie od razu), nic nie daje, gdy termin już minął albo zbiera się dwie naraz. Test nagrody ma przypadki: termin minął, nagroda drugi raz z rzędu (Kotek, 2026-12-04).
+- `balance-22` **Minigra na refleks:** puść symulację ze stukaniem na oślep w szybkim tempie, ze stałym spóźnieniem i bez dotyku. W płotkach 8 stuknięć na sekundę wygrywało zawsze i wyprowadzało kotka za ścianę (Kotek, 2026-12-04; to samo pytanie co `playtest-06`).
 
 ## Wnioski, które się powtórzą
 

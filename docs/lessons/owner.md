@@ -30,6 +30,10 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-13` Nisze na polskim rynku i pomysły wyrastające z życia codziennego (zakupy, przedszkolaki).
 - `owner-37` **Gra w prawdziwym 3D** (modele, kamera i światło na żywo), nie 2D w stylu 3D. Po teście kotka: „Super, rozwijamy”; z czterech wyglądów wybrał „zabawkę” (2026-12-03).
 - `owner-38` **Najpierw cały świat gry, potem dodatki.** Album psot odrzucił jako następny krok: „trzeba zrobić najpierw cały ekosystem”, z balansem jako sednem (Kotek, 2026-12-03).
+- `owner-39` **Drobne czynności gestami.** W Kotku podobały mu się klinika z leczeniem gestami, psoty na żywo i ręczne sprzątanie; poprosił o więcej leków, psot i zajęć. Podczas czynności postać nie przeszkadza: kotek nie wchodzi w sprzątany bałagan i nie goni narzędzi (2026-12-04).
+- `owner-40` **Wybór większy niż liczba miejsc.** Trzy rośliny na trzy doniczki to „sadzimy wszystkie i koniec”. Każda rzecz do wyboru ma dawać postaci coś innego albo coś wywoływać (Kotek, 2026-12-04).
+- `owner-41` **Instrukcje obrazkowe albo animowane, nie tekst.** Okienko pokazuje się samo przed pierwszym razem, potem wraca pod ikonką „i” (Kotek, 2026-12-04).
+- `owner-42` **Szalone zabawy:** po próbie na telefonie przyjął piłkę odbijającą się po całym pokoju i lot w bańce, odrzucił bieg kotka po ścianie, huśtanie na wędce i zerwaną zasłonę, bez podania powodu (Kotek, 2026-12-04). Wniosek nasz, nie jego: cztery zabawy zbudowane naraz kosztowały dwie odrzucone. Nowy kierunek rozgrywki pokaż najpierw na jednej zabawie i daj do zagrania, zanim przerobisz resztę.
 - `owner-35` **Premiera od razu po akceptacji, kampania później.** Bystrzakowo wyszło w dniu akceptacji Apple, bez czekania na kampanię reklamową i na Google; reklamy dopiero, gdy statystyki pokażą konwersję próby na zakup (2026-12-02, decyzja właściciela po rekomendacji, przed świętami).
 
 ## Czego nie chce
@@ -38,7 +42,7 @@ Zebrane z Gluta, Ostatniej Bramy, Bystrzakowa i Pełnej Spiżarni (listopad 2026
 - `owner-15` Reklam z nagrodą i reklam w trakcie rozgrywki. Glut wyszedł w ogóle bez reklam, do czasu sensownego ruchu. W Na Literę: reklamy poza rundą i jednorazowy zakup, który je wyłącza, już w 1.0 (2026-12-01; przy zleceniu nocy wybrał „Akceptuję, ale z reklamami”). Sam zaproponował potem kolejną próbę litery dnia za reklamę, ale odrzucił wszystkie modele z nią; decyzja o reklamie z nagrodą jest otwarta (2026-12-01).
 - `owner-24` **Braków oczywistej treści.** Brak znanego miasta (Bruksela) w słowniku to dla niego błąd blokujący dalszy test (Na Literę, 2026-11-30).
 - `owner-25` **Widocznych usterek układu na telefonie:** „Czy game tester i designer w ogóle patrzą na to, co robią?” po napisie wychodzącym poza ekran (Na Literę, 2026-12-01). Rozwija `owner-06`.
-- `owner-28` **Zasad, których nie widać.** Po „Zakończ” w pojedynku duch grał dalej zgodnie z zasadą, ale gracz widział tylko wynik, więc właściciel uznał to za nie fair. Każda reguła liczenia działająca poza widokiem gracza musi być pokazana na ekranie (Na Literę, 2026-12-01).
+- `owner-28` **Zasad, których nie widać.** Po „Zakończ” w pojedynku duch grał dalej zgodnie z zasadą, ale gracz widział tylko wynik, więc właściciel uznał to za nie fair. Każda reguła liczenia działająca poza widokiem gracza musi być pokazana na ekranie (Na Literę, 2026-12-01). Tak samo czekanie: chory kotek dostał wszystkie leki po kolei, a gra mówiła tylko „następna dawka za kilka godzin”. Gdy coś wymaga czekania albo powtórzenia, pokaż ile zostało i o której (Kotek, 2026-12-04).
 - `owner-26` **Komunikatów na klawiaturze:** na klawiszach tracą czytelność; idą nad klawiaturę (Na Literę, 2026-12-01).
 - `owner-16` Subskrypcji w grze dla dzieci: jednorazowy zakup po krótkiej próbie.
 - `owner-17` Kar, obowiązkowych liczników czasu i presji w grach spokojnych (Spiżarnia v2.0, Bystrzakowo).

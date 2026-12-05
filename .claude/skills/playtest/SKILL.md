@@ -88,6 +88,7 @@ W nowej grze skopiuj ten skrypt do `games/<slug>/scripts/` i podmień listę sce
 Wzór: `games/kitten`. Z `?debug` gra wystawia w konsoli obiekt `play`, więc stan ustawisz w kroku `eval`.
 
 - **Każde miejsce po kolei.** `node games/kitten/scripts/places.ts` stawia postać na każdym meblu i składa arkusz `.shots/kitten-places/sheet.png`. Szukaj łap i głowy wewnątrz mebla. Uruchamiaj po każdej zmianie mebli albo animacji. W nowej grze skopiuj ten skrypt: pojedyncze zrzuty przepuściły kotka stojącego w środku stolika (2026-12-04).
+- **Każda gra przerwana.** `node games/kitten/scripts/stops.ts [gra,gra|all] [seed]` uruchamia każdą minigrę z pięciu stanów kotka (podłoga, mebel, sen, niesie rzecz, przychodzi z innego pokoju), odkłada ją po 0, 0,4, 1,2 i 3 s i sprawdza, czy kotek stoi w pokoju, nie wisi i nie skoczył więcej niż 0,35 m w jednej klatce. Kod 1 i lista problemów, gdy coś jest nie tak (2026-12-05).
 - **Dotyk:** `tap` trwa zero klatek i gra może go nie zauważyć. Używaj `hold:x:y:x:y`, `wait:120`, `release`.
 - **Przewijanie czasu:** `eval:for(let i=0;i<600;i++)play.update(1/60)` to 10 sekund gry w jednej chwili. W tej samej pętli policz dźwięki i największy skok pozycji na klatkę: tego na zrzucie nie widać.
 - **Data i pora roku:** podmień `Date` przez `--init` (podklasa z przesunięciem).

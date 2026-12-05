@@ -30,6 +30,10 @@ Najpierw przeczytaj `docs/lessons/owner.md` i `docs/lessons/playtest.md`. To do�
    - nakładkę oceniaj razem z tym, co prześwituje spod przyciemnienia: przyciski sceny pod spodem nie mogą stać pod przyciskami nakładki ani się z nimi zlewać;
    - napis z treścią z danych albo wypełniany później (dymek rywala, komunikat po zakupie) obejrzyj z najdłuższą wartością z prawdziwych danych, wstrzykniętą przez `eval`;
    - scenę z banerem i animowanym wejściem złap zrzutem tuż po starcie i po 1,5 s: udawany baner (`?banner=60`) pojawia się po 0,9 s, jak prawdziwy, a układ musi się po nim przeliczyć bez śladu (równe karty, nic pod banerem).
+12. **Gesty, przejścia i pełne miejsca** (retro 2026-12-05, trzy przecieki w Kotku):
+   - każdy nowy gest wykonaj tak, jak podpowiada obrazek, od miejsca, w którym leży przedmiot (tabletkę przeciągnij do pyszczka, nie stukaj w pyszczek). Zgłoś, gdy działa tylko skrót albo gdy nie wiadomo, co zrobić;
+   - po dotknięciu karty, przycisku, zakupu albo startu minigry zrób zrzuty po 0,08, 0,3 i 1,5 s (albo nagranie `rec:`): menu nie może się zamykać i wysuwać od nowa. Stan ustawiony przez `eval` zeruj przed krokiem;
+   - wybór z ograniczonej liczby miejsc (doniczki, sloty, półki) sprawdź też w stanie „wszystkie zajęte”: lista i zmiana wyboru mają działać.
 
 Kod wyjścia 1 oznacza błąd JS na stronie albo scenę, która nie zgłosiła gotowości (`markReady`). To zawsze jest zgłoszenie.
 

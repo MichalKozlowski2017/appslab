@@ -30,6 +30,14 @@ interface Rule {
 const inGame = (f: string) => /^(games\/[^/]+|templates\/game)\/src\//.test(f);
 const inPackage = (f: string) => /^packages\/[^/]+\/src\//.test(f);
 const POLISH = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
+/** Counted amounts written out in on-screen text, Polish and English. "One" is left out: it is mostly not a count. */
+const NUMBER_WORDS =
+  /(?<!\p{L})(dw(a|ie|óch|oma|om)|trz(y|ech|ema)|czter(y|ech|ema)|pię(ć|ciu)|sześ(ć|ciu)|siedem|siedmiu|osiem|ośmiu|dziewię(ć|ciu)|dziesię(ć|ciu)|\p{L}*naście|\p{L}*dzieści|two|three|four|five|six|seven|eight|nine|twelve|twenty)(?!\p{L})/iu;
+/** The static parts of the string literals on a line; `${…}` in a template comes from logic and is dropped. */
+const literals = (line: string): string[] =>
+  [...line.matchAll(/'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`/g)].map((m) =>
+    (m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, '').replace(/\\(u[\da-fA-F]{4}|x[\da-fA-F]{2}|.)/g, ' '),
+  );
 
 const rules: Rule[] = [
   {
@@ -123,6 +131,14 @@ const rules: Rule[] = [
       const activity = readdirSync(java, { recursive: true, encoding: 'utf8' }).find((n) => n.endsWith('MainActivity.java'));
       return !!activity && !readFileSync(join(java, activity), 'utf8').includes('OnBackPressedCallback');
     },
+  },
+  {
+    id: 'numbers-in-locales',
+    source: 'lesson code-39 (two repeats in Kotek 2026-12-04: "three treats" in the garden, fish points in the guides)',
+    fix: 'take the number from the constant the logic uses: a function with a parameter, e.g. (n: number) => `${n} ...`',
+    applies: (f) => /^(games\/(?!glut\/)[^/]+|templates\/game)\/src\/(sim\/)?locales\/[^/]+\.ts$/.test(f),
+    // A function with a parameter gets its numbers from the caller, so the logic owns them.
+    line: (l) => !/\(\s*\w[^)]*\)\s*(:[^=]*)?=>/.test(l) && literals(l).some((s) => /\d/.test(s) || NUMBER_WORDS.test(s)),
   },
   {
     id: 'package-imports-game',
