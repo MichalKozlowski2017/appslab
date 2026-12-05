@@ -232,7 +232,7 @@ Właściciel wybrał nową markę zamiast „Kotek”: **Miaumi**, od „miau”
 
 - Sprawdzone 2026-12-05: w App Store (us, pl, de, fr, br, it, es) nie ma aplikacji z „Miaumi” w nazwie, w Google Play i w sieci też jej nie znalazłem. Samo „Kotek” jest w App Store zajęte (aplikacja edukacyjna z 2026).
 - Ryzyko: podobieństwo do „Miu Miu” (Prada sprzeciwia się w EUIPO podobnym znakom, np. MUMU). Przed wydaniem sprawdzić „Miaumi” w EUIPO eSearch i TMview (klasy 9 i 41).
-- Do zmiany za zgodą właściciela: tytuł karty w Google Play (dziś „Kotek”), strona i polityka na mkdev (`/apps/kitten`), nowy rekord w App Store Connect od razu z nazwą Miaumi.
+- Zmienione 2026-12-05: tytuł w Google Play (pl-PL „Miaumi: mój wirtualny kot”), strona, polityka i statystyki na mkdev (adresy bez zmian: `/apps/kitten`). Rekord w App Store Connect zakładamy od razu jako Miaumi.
 
 ## Wiek i zasady sklepów
 
