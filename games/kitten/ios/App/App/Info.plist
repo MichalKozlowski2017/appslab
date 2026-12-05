@@ -23,7 +23,7 @@
 		<string>it</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Kitten</string>
+	<string>Miaumi</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

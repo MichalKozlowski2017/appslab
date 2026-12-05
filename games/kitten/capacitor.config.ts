@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.mkdev.kitten',
-  appName: 'Kotek',
+  appName: 'Miaumi',
   webDir: 'dist',
   ios: { contentInset: 'never' },
   android: { backgroundColor: '#f3c9b0' },

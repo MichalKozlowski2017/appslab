@@ -222,9 +222,17 @@ Właściciel: jak najwięcej rynków, jak Bystrzakowo (wszystkie kraje). Języki
 
 - **Gra:** `src/locales/index.ts` wybiera słownik raz przy starcie: `?lang=xx`, potem języki telefonu, poza listą angielski. Kod czyta teksty przez `tx` (`tx.rooms.living`). Słowniki `src/locales/<lang>.ts` mają typ polskiego (`Texts`), a `locales.test.ts` pilnuje tych samych kluczy, liczby parametrów funkcji i braku polskich liter.
 - **iOS:** WebView podaje tylko pierwszy język telefonu, więc `SceneDelegate.swift` wstrzykuje `window.appLanguages` z `Bundle.main.preferredLocalizations` (cała lista języków i język aplikacji z Ustawień). Sprawdzone w symulatorze: `-AppleLanguages "(ja, fr)"` daje francuski.
-- **Natywnie:** nazwa na telefonie Kotek / Kitten / Kätzchen / Gatito / Chaton / Gatinho / Gattino (Android `values-<lang>/strings.xml`, domyślnie angielski; iOS `<lang>.lproj/InfoPlist.strings` razem z opisem zgody na zdjęcia). To nazwy robocze, do decyzji razem z nazwą w sklepach.
+- **Natywnie:** pod ikoną „Miaumi” w każdym języku (Android `values/strings.xml`, iOS `<lang>.lproj/InfoPlist.strings`, tam też opis zgody na zdjęcia w języku telefonu).
 - **Etykiety w paskach** mają stałą szerokość: niemieckie pokoje to „Wohnen” i „Schlafen”, włoska wędka „Piuma”. Nowy język sprawdzaj na 375×667.
 - **Do zrobienia przed wydaniem:** przegląd tłumaczeń przez osoby mówiące tymi językami, karty sklepu, zrzuty i grafiki w każdym języku, ceny paczek w USD i EUR.
+
+## Nazwa: Miaumi (decyzja 2026-12-05)
+
+Właściciel wybrał nową markę zamiast „Kotek”: **Miaumi**, od „miau” (tak miauczy kot po polsku, niemiecku, hiszpańsku, portugalsku i włosku). W sklepach z dopiskiem w języku kraju (do 30 znaków), np. „Miaumi: My Cozy Kitten”, „Miaumi: mój wirtualny kot”. Wewnątrz repo gra zostaje `games/kitten`, `com.mkdev.kitten`, „kotek”.
+
+- Sprawdzone 2026-12-05: w App Store (us, pl, de, fr, br, it, es) nie ma aplikacji z „Miaumi” w nazwie, w Google Play i w sieci też jej nie znalazłem. Samo „Kotek” jest w App Store zajęte (aplikacja edukacyjna z 2026).
+- Ryzyko: podobieństwo do „Miu Miu” (Prada sprzeciwia się w EUIPO podobnym znakom, np. MUMU). Przed wydaniem sprawdzić „Miaumi” w EUIPO eSearch i TMview (klasy 9 i 41).
+- Do zmiany za zgodą właściciela: tytuł karty w Google Play (dziś „Kotek”), strona i polityka na mkdev (`/apps/kitten`), nowy rekord w App Store Connect od razu z nazwą Miaumi.
 
 ## Wiek i zasady sklepów
 
