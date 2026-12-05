@@ -1,5 +1,5 @@
 import { haptics } from '@appslab/core';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import { type PropId, type RoomId, ROOMS, roomX, WALL_Z } from './sim/home.ts';
 import { EFFORT, exercise } from './sim/life.ts';
 import type { World } from './tools/tool.ts';
@@ -53,7 +53,7 @@ export class HideAndSeek {
     flat.lit = false;
     mind.drop();
     mind.food = 0;
-    hud.say(...pl.hide.count, 3);
+    hud.say(...tx.hide.count, 3);
   }
 
   /** The player looks behind something, or sees the kitten itself. True when it is found. */
@@ -70,7 +70,7 @@ export class HideAndSeek {
     world.flat.shake(prop);
     haptics.hit();
     world.voice.thud();
-    world.hud.say(pl.hide.wrong(++this.looked), this.where, 2.5);
+    world.hud.say(tx.hide.wrong(++this.looked), this.where, 2.5);
     return false;
   }
 
@@ -92,7 +92,7 @@ export class HideAndSeek {
     voice.meow();
     kitten.meow();
     haptics.success();
-    hud.say(...pl.hide.found, 3);
+    hud.say(...tx.hide.found, 3);
   }
 
   /** Call after the mind: while it hides, the kitten stays where it is. */
@@ -104,8 +104,8 @@ export class HideAndSeek {
       this.dark -= dt;
       if (this.dark > 0) return;
       flat.lit = true;
-      hud.say(...pl.hide.seek, 4);
-      hud.setSearch(pl.hide.task(world.name));
+      hud.say(...tx.hide.seek, 4);
+      hud.setSearch(tx.hide.task(world.name));
     }
     world.hiding = true;
     mind.hide(roomX(spot.room) + spot.x, spot.y, spot.z);
@@ -114,12 +114,12 @@ export class HideAndSeek {
     this.hintIn = HINT_EVERY;
     voice.meow(0.6);
     flat.shake(spot.prop);
-    if (hud.viewed !== spot.room) hud.say(pl.hide.meow, this.where, 2.5);
+    if (hud.viewed !== spot.room) hud.say(tx.hide.meow, this.where, 2.5);
   }
 
   /** Where the meowing comes from. */
   private get where(): string {
     const way = ROOMS.indexOf(this.spot!.room) - ROOMS.indexOf(this.world.hud.viewed);
-    return pl.hide.where[way < 0 ? 'left' : way > 0 ? 'right' : 'here'];
+    return tx.hide.where[way < 0 ? 'left' : way > 0 ? 'right' : 'here'];
   }
 }

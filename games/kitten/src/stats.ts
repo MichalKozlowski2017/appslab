@@ -16,6 +16,7 @@
  * - setting: music, sounds, reminders, statistics.
  */
 import { Stats, range } from '@appslab/core';
+import { lang } from './locales/index.ts';
 import { dayKey, type Save } from './sim/story.ts';
 
 const DAY_RANGES = [0, 1, 3, 6, 13, 29, 89, 179];
@@ -42,7 +43,7 @@ const stats = new Stats({
     days: range(daysSinceInstall(), DAY_RANGES),
     ...(save?.life?.packs.length ? { paid: true } : {}),
   }),
-  lang: () => 'pl',
+  lang: () => lang,
   today: () => dayKey(new Date()),
   activeData: () => (RETURN_DAYS.includes(daysSinceInstall()) ? { day: daysSinceInstall() } : {}),
   dev: Boolean(import.meta.env.DEV || import.meta.env.VITE_TEST),

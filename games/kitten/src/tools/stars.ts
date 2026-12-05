@@ -3,7 +3,7 @@ import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group,
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
 import { halo } from '../garland.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { roomX, WALL_Z } from '../sim/home.ts';
 import type { ToySense } from '../sim/mind.ts';
 import type { Pointer } from '../stage.ts';
@@ -24,7 +24,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -SKY.z);
 /** Stars fall over the balcony: each one that is caught plays the next note. */
 export class FallingStars implements Tool {
   readonly guide = 'stars';
-  hint: string = pl.hints.stars;
+  hint: string = tx.hints.stars;
   readonly seat = { x: 0, z: 0.1 };
   readonly gaze = new Vector3(roomX('balcony'), 1.6, 2);
   done = false;
@@ -141,7 +141,7 @@ export class FallingStars implements Tool {
     const { voice, hearts, kitten } = this.world;
     star.caught = 0.001;
     voice.note(this.count++ % 8);
-    this.hint = pl.starsCaught(this.count);
+    this.hint = tx.starsCaught(this.count);
     haptics.tap();
     if (this.count % 4 === 0) hearts.spawn(kitten.headPoint());
   }
@@ -150,7 +150,7 @@ export class FallingStars implements Tool {
     if (this.done || this.gone) return;
     this.done = true;
     const { hearts, kitten, voice, hud } = this.world;
-    hud.say(pl.starsOver, pl.starsCaught(this.count), 5);
+    hud.say(tx.starsOver, tx.starsCaught(this.count), 5);
     for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
     voice.jingle();
   }

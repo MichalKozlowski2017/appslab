@@ -1,5 +1,5 @@
 import { COAT_IDS, type CoatId } from './kitten/coats.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import { ILLNESSES } from './sim/health.ts';
 import type { Save } from './sim/story.ts';
 
@@ -7,7 +7,7 @@ export interface TestActions { morning(): void; hours(count: number): void; wild
 
 /** Only in test builds (VITE_TEST=1 or ?test): the next morning now, a chosen character, and when the game was opened. */
 export function addTestPanel(save: Save, actions: TestActions): void {
-  const t = pl.test;
+  const t = tx.test;
   const panel = document.createElement('details');
   panel.className = 'test';
   const summary = document.createElement('summary');
@@ -44,7 +44,7 @@ export function addTestPanel(save: Save, actions: TestActions): void {
   const log = document.createElement('p');
   panel.append(log);
   panel.addEventListener('toggle', () => {
-    const times = save.opened.slice(-8).reverse().map((iso) => new Date(iso).toLocaleString('pl', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }));
+    const times = save.opened.slice(-8).reverse().map((iso) => new Date(iso).toLocaleString(tx.language, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }));
     log.textContent = `${t.opened}: ${times.join(' · ')}`;
   });
   document.body.append(panel);

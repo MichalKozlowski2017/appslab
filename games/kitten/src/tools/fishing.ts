@@ -2,7 +2,7 @@ import { haptics } from '@appslab/core';
 import { Group, Object3D, Plane, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { type Drop, type Falling, FishRain, WIDTH } from '../sim/fish-rain.ts';
 import type { Pointer } from '../stage.ts';
 import type { Shot, Tool, World } from './tool.ts';
@@ -14,7 +14,7 @@ const MODELS: Record<Falling, { file: string; size: number }> = { fish: { file: 
 /** Fish fall from above, and the kitten runs where the finger is. */
 export class Fishing implements Tool {
   readonly guide = 'fish';
-  hint = pl.hints.fish;
+  hint = tx.hints.fish;
   done = false;
   readonly seat = { x: 0, z: 0.12 };
   readonly shot: Shot;
@@ -64,7 +64,7 @@ export class Fishing implements Tool {
     this.draw(dt);
     const lowest = this.rain.drops.find((d) => d.y > 0.6 && d.kind !== 'cucumber');
     if (lowest) this.gaze.set(mind.base + lowest.x, lowest.y, DEPTH);
-    if (this.rain.time > 3.5) this.hint = pl.fishing(this.rain.score, Math.ceil(this.rain.left));
+    if (this.rain.time > 3.5) this.hint = tx.fishing(this.rain.score, Math.ceil(this.rain.left));
     this.done = this.rain.over;
     return null;
   }

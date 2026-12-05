@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Guide, type GuideId, GUIDES } from './guides.ts';
 import { COAT_IDS } from './kitten/coats.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 
 const art = resolve(import.meta.dirname, '../public/art/icons');
 
@@ -14,7 +14,7 @@ it('has the kitten in every coat', () => {
 
 describe.each(Object.entries(GUIDES) as [GuideId, Guide][])('instruction: %s', (id, { icons, cast }) => {
   it('has a picture for every line', () => {
-    expect(pl.guides[id].length - 1).toBe(icons.length);
+    expect(tx.guides[id].length - 1).toBe(icons.length);
   });
 
   it('has all its pictures', () => {

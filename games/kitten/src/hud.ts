@@ -1,6 +1,6 @@
 import { haptics } from '@appslab/core';
 import { type CoatId, COAT_IDS } from './kitten/coats.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import type { RoomId } from './sim/home.ts';
 import type { Need } from './sim/life.ts';
 import type { Reaction } from './sim/story.ts';
@@ -62,7 +62,7 @@ export class Hud {
   private readonly bubble = element('div', 'bubble');
   private readonly signs = new Map<string, HTMLElement>();
   private readonly finish = element('div', 'finish');
-  private readonly camera = element('button', 'camera', icon('camera', pl.photo));
+  private readonly camera = element('button', 'camera', icon('camera', tx.photo));
   private readonly help = element('button', 'help', 'i');
   /** What the photo will show. */
   private readonly finder = element('div', 'finder');
@@ -84,13 +84,13 @@ export class Hud {
   constructor(actions: HudActions) {
     this.answer = actions.answer;
     for (const [room, tools] of Object.entries(TOOLS) as [RoomId, readonly ToolId[]][]) {
-      const tab = element('button', '', icon(ROOM_ICONS[room]), element('span', '', pl.rooms[room]));
+      const tab = element('button', '', icon(ROOM_ICONS[room]), element('span', '', tx.rooms[room]));
       tab.addEventListener('click', () => actions.go(room));
       this.tabs.set(room, tab);
       this.nav.append(tab);
       for (const id of tools) {
         if (this.tools.has(id)) continue;
-        const tool = element('button', '', icon(ICONS[id]), element('span', '', pl.tools[id]));
+        const tool = element('button', '', icon(ICONS[id]), element('span', '', tx.tools[id]));
         tool.addEventListener('click', () => {
           tool.classList.remove('nudge');
           actions.use(id);
@@ -100,25 +100,25 @@ export class Hud {
       }
     }
     for (const need of NEEDS) {
-      const ring = element('i', '', icon(NEED_ICONS[need], pl.needs[need]));
+      const ring = element('i', '', icon(NEED_ICONS[need], tx.needs[need]));
       this.needs.set(need, ring);
       this.status.append(ring);
     }
-    const face = element('i', 'face', icon('paw', pl.allNeeds));
+    const face = element('i', 'face', icon('paw', tx.allNeeds));
     this.status.prepend(face, this.wish);
     this.status.addEventListener('click', actions.needs);
-    this.purse.append(icon('button-coin', pl.shop), element('span', '', this.coins, element('small', '', pl.shopSign)));
+    this.purse.append(icon('button-coin', tx.shop), element('span', '', this.coins, element('small', '', tx.shopSign)));
     this.purse.addEventListener('click', actions.shop);
     this.note.setAttribute('role', 'status');
     this.ghost.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${HAND}</svg>`;
-    const done = element('button', '', pl.done);
+    const done = element('button', '', tx.done);
     done.addEventListener('click', actions.finish);
     const shutter = element('button', 'shutter');
-    shutter.ariaLabel = pl.photo;
+    shutter.ariaLabel = tx.photo;
     shutter.addEventListener('click', actions.snap);
     this.finish.append(element('p', ''), done, shutter);
     this.camera.addEventListener('click', actions.camera);
-    this.help.ariaLabel = pl.howTo;
+    this.help.ariaLabel = tx.howTo;
     this.help.addEventListener('click', actions.help);
     document.body.append(this.bar, this.nav, this.status, this.purse, this.note, this.camera, this.help, this.finder, this.bubble, this.finish, this.inHand, this.ghost);
     this.setRoom('living');
@@ -151,7 +151,7 @@ export class Hud {
     document.body.classList.toggle('seeking', task !== null);
     const [text, button] = this.finish.children;
     if (task !== null) text!.textContent = task;
-    button!.textContent = task === null ? pl.done : pl.giveUp;
+    button!.textContent = task === null ? tx.done : tx.giveUp;
   }
 
   /** Points at a button until it is used. */
@@ -240,7 +240,7 @@ export class Hud {
     this.say(title, text, Infinity);
     const row = element('div', 'choices');
     for (const reaction of ['cuddle', 'play', 'take'] as const) {
-      const choice = element('button', '', icon(CHOICES[reaction]), pl.choices[reaction]);
+      const choice = element('button', '', icon(CHOICES[reaction]), tx.choices[reaction]);
       choice.addEventListener('click', () => this.answer(reaction));
       row.append(choice);
       if (reaction === 'cuddle') this.cuddle = choice;
@@ -289,7 +289,7 @@ export class Hud {
   sign(id: string, name: string, at: Point, pick: () => void): void {
     let sign = this.signs.get(id);
     if (!sign) {
-      sign = element('button', 'sign', icon(name, pl.clean));
+      sign = element('button', 'sign', icon(name, tx.clean));
       sign.addEventListener('click', pick);
       this.signs.set(id, sign);
       document.body.prepend(sign);
@@ -383,15 +383,15 @@ export interface Gauge { at: Point; sign: 'water' | 'empty' | 'ripe'; fill: numb
 export function askName(wear: (coat: CoatId) => void): Promise<string> {
   const card = element('form', 'card');
   const input = document.createElement('input');
-  Object.assign(input, { maxLength: 12, autocomplete: 'off', spellcheck: false, ariaLabel: pl.nameLabel, placeholder: pl.names[0], enterKeyHint: 'done' });
+  Object.assign(input, { maxLength: 12, autocomplete: 'off', spellcheck: false, ariaLabel: tx.nameLabel, placeholder: tx.names[0], enterKeyHint: 'done' });
   input.addEventListener('focus', () => card.classList.add('typing'));
   const ideas = element('div', 'ideas');
-  for (const name of pl.names) {
+  for (const name of tx.names) {
     const idea = element('button', '', name);
     idea.addEventListener('click', () => (input.value = name));
     ideas.append(idea);
   }
-  const done = element('button', 'done', pl.done);
+  const done = element('button', 'done', tx.done);
   done.type = 'submit';
   const portrait = element('img', 'portrait');
   Object.assign(portrait, { src: 'art/welcome.webp', alt: '' });
@@ -400,7 +400,7 @@ export function askName(wear: (coat: CoatId) => void): Promise<string> {
     const face = element('img', '');
     Object.assign(face, { src: `art/coats/${id}.webp`, alt: '' });
     const coat = element('button', id === 'ginger' ? 'chosen' : '', face);
-    Object.assign(coat, { type: 'button', ariaLabel: pl.coats[id] });
+    Object.assign(coat, { type: 'button', ariaLabel: tx.coats[id] });
     coat.addEventListener('click', () => {
       for (const other of coats.children) other.classList.toggle('chosen', other === coat);
       Object.assign(portrait, { src: id === 'ginger' ? 'art/welcome.webp' : `art/welcome-${id}.webp` });
@@ -409,14 +409,14 @@ export function askName(wear: (coat: CoatId) => void): Promise<string> {
     });
     coats.append(coat);
   }
-  card.append(portrait, coats, element('strong', '', pl.askName), input, ideas, done);
+  card.append(portrait, coats, element('strong', '', tx.askName), input, ideas, done);
   document.body.append(card);
   return new Promise((resolve) => {
     card.addEventListener('submit', (e) => {
       e.preventDefault();
       input.blur();
       card.remove();
-      resolve(input.value.trim() || pl.names[0]!);
+      resolve(input.value.trim() || tx.names[0]!);
     });
   });
 }

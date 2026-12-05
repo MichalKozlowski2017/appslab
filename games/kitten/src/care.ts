@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { NEED_ICONS } from './hud.ts';
 import type { CoatId } from './kitten/coats.ts';
 import type { Litter } from './litter.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import { WISH_ICONS } from './menus.ts';
 import { dream, settled } from './sim/wishes.ts';
 import type { Messes } from './messes.ts';
@@ -246,13 +246,13 @@ export class Care {
     const { life, hud, mind, name } = this.world;
     const { away } = this;
     if (away && !this.gone) mind.drop();
-    if (away && (!this.gone || hud.quiet)) hud.say(...pl.atVet(name, Math.ceil((life.vetUntil - Date.now()) / 3_600_000)), 3600);
+    if (away && (!this.gone || hud.quiet)) hud.say(...tx.atVet(name, Math.ceil((life.vetUntil - Date.now()) / 3_600_000)), 3600);
     if (!away && this.gone) {
       mind.reveal(mind.base, 0);
-      this.onHome(pl.backHome(name));
+      this.onHome(tx.backHome(name));
     }
     this.gone = away;
-    if (this.stale && !this.warned && hud.viewed === 'kitchen' && hud.quiet) hud.say(...pl.stale, 5);
+    if (this.stale && !this.warned && hud.viewed === 'kitchen' && hud.quiet) hud.say(...tx.stale, 5);
     this.warned = this.stale && (this.warned || hud.viewed === 'kitchen');
   }
 
@@ -263,12 +263,12 @@ export class Care {
     const told = life.tips.indexOf(ROUND_TIP);
     if (mind.heavy && told < 0) {
       life.tips.push(ROUND_TIP);
-      hud.say(...pl.tubby(name), 7, 'wheel');
+      hud.say(...tx.tubby(name), 7, 'wheel');
     } else if (told >= 0 && build(life) === 'fit') {
       life.tips.splice(told, 1);
       life.buttons += SLIM_PAY;
-      const [title, text] = pl.slimAgain(name);
-      hud.say(title, `${text} ${pl.dreamPay(SLIM_PAY)}`, 6, 'wheel');
+      const [title, text] = tx.slimAgain(name);
+      hud.say(title, `${text} ${tx.dreamPay(SLIM_PAY)}`, 6, 'wheel');
       kitten.bounce(1.2);
       for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
       voice.jingle();
@@ -307,7 +307,7 @@ export class Care {
     if (sheetHeight() > 0 || photoOpen()) return;
     const wish = dream(life, Date.now(), stage.rng);
     if (!wish) return this.goodbye();
-    hud.say(pl.dreams(name), pl.wishes[wish], 6);
+    hud.say(tx.dreams(name), tx.wishes[wish], 6);
     hud.think(WISH_ICONS[wish], 6);
   }
 
@@ -322,7 +322,7 @@ export class Care {
     life.bye = now;
     const hour = new Date().getHours();
     const back = hour >= EVENING || hour < DAWN ? 'tomorrow' : life.found < MAX_FOUND ? 'button' : 'soon';
-    hud.say(pl.goodbye.title(name), pl.goodbye[back], 7);
+    hud.say(tx.goodbye.title(name), tx.goodbye[back], 7);
   }
 
   /** Now and then it thinks of what it misses. */

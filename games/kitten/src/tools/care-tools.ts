@@ -1,5 +1,5 @@
 import { clamp, haptics } from '@appslab/core';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { roomX } from '../sim/home.ts';
 import { count } from '../sim/stickers.ts';
 import { type CoatId, COATS } from '../kitten/coats.ts';
@@ -17,7 +17,7 @@ const effort = (speed: number) => clamp(speed / FULL_SPEED, 0, 1);
 export class Scooping implements Tool {
   readonly guide = 'scoop';
   readonly alone = true;
-  hint = pl.hints.scoop;
+  hint = tx.hints.scoop;
   icon = 'scoop';
   done = false;
   seat = { x: -0.7, z: 0.2 };
@@ -47,7 +47,7 @@ export class Scooping implements Tool {
       puffs.spawn(at, { color: '#ffd76a', count: 16, size: 0.016, up: 1.1, speed: 0.6, lasts: 1 });
       voice.pop();
       haptics.success();
-      this.hint = pl.clean;
+      this.hint = tx.clean;
     }
   }
 
@@ -62,7 +62,7 @@ export class Scooping implements Tool {
 /** Soap, water, towel. A kitten that stays wet catches a cold. */
 export class Bathing implements Tool {
   readonly guide = 'wash';
-  hint = pl.hints.wait;
+  hint = tx.hints.wait;
   icon: string | undefined;
   progress = 0;
   done = false;
@@ -123,7 +123,7 @@ export class Bathing implements Tool {
       for (let i = 0; i < 3; i++) hearts.spawn(kitten.headPoint());
       return;
     }
-    this.hint = pl.hints[phase];
+    this.hint = tx.hints[phase];
     this.icon = phase === 'soap' ? 'shampoo' : phase === 'rinse' ? 'shower' : 'towel';
     if (phase !== 'towel') return;
     mind.attend = { x: mind.base - 0.3, z: 0.05 };
@@ -153,7 +153,7 @@ const GINGER = ['#ffe9cf', '', '#f0a052'] as const;
 export class Brushing implements Tool {
   readonly guide = 'brush';
   seat = FRONT;
-  hint = pl.hints.brush;
+  hint = tx.hints.brush;
   icon = 'brush';
   done = false;
   private readonly world: World;
@@ -181,7 +181,7 @@ export class Brushing implements Tool {
       haptics.tap();
     }
     if (life.coat < 1 || this.combed > 0) return;
-    this.hint = pl.combed;
+    this.hint = tx.combed;
     this.combed = 1.2;
     this.world.hearts.spawn(point);
     haptics.success();

@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Kotek";
+"CFBundleName" = "Kotek";
+"NSPhotoLibraryAddUsageDescription" = "Pozwala zapisać zdjęcie kotka w Zdjęciach.";

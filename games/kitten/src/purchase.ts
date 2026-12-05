@@ -1,5 +1,5 @@
 import { element, icon } from './hud.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 
 export interface Price {
   cost: number;
@@ -30,8 +30,8 @@ const FLIGHT = 450;
 /** A question before anything is paid for or lost. */
 export function offer({ picture, title, text, price }: Offer, buy: () => void): HTMLElement {
   const asked = performance.now();
-  const refuse = element('button', 'plain', pl.notNow);
-  const { ask, yes, note } = 'ask' in price ? price : { ask: pl.buyThis, yes: pl.buy, note: pl.buttonsLeft(price.left) };
+  const refuse = element('button', 'plain', tx.notNow);
+  const { ask, yes, note } = 'ask' in price ? price : { ask: tx.buyThis, yes: tx.buy, note: tx.buttonsLeft(price.left) };
   const accept = element('button', '', yes, ...('cost' in price ? [icon('button-coin'), String(price.cost)] : []));
   const box = element('div', '', picture, element('p', '', ask), element('strong', '', title));
   if (text) box.append(element('small', '', text));

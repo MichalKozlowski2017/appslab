@@ -2,7 +2,7 @@ import { haptics } from '@appslab/core';
 import { Group, Plane, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { Cups } from '../sim/cups.ts';
 import type { Pointer } from '../stage.ts';
 import type { Shot, Tool, World } from './tool.ts';
@@ -15,7 +15,7 @@ const HELP_AFTER = 5;
 /** Three cups, and a toy mouse under one of them. */
 export class ShellGame implements Tool {
   readonly guide = 'cups';
-  hint = pl.cups.show;
+  hint = tx.cups.show;
   done = false;
   readonly seat = { x: 0, z: -0.34 };
   readonly shot: Shot;
@@ -90,7 +90,7 @@ export class ShellGame implements Tool {
     this.gaze.set(world.mind.base + (knows ? x : 0), 0.15, knows ? DEPTH + z : 2);
     this.patience -= dt;
     const missed = phase === 'reveal' && cups.picked !== cups.mouse && cups.spare > 0;
-    this.hint = missed ? pl.cups.missed : phase === 'reveal' || (phase === 'mix' && score > 0 && this.patience < 0) ? pl.round(score) : pl.cups[phase];
+    this.hint = missed ? tx.cups.missed : phase === 'reveal' || (phase === 'mix' && score > 0 && this.patience < 0) ? tx.round(score) : tx.cups[phase];
     this.done = cups.over;
     return null;
   }

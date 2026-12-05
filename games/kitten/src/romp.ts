@@ -1,6 +1,6 @@
 import { haptics } from '@appslab/core';
 import type { Vector3 } from 'three';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import type { Messes } from './messes.ts';
 import type { RoomId } from './sim/home.ts';
 import { frolic, FROLICS, hush, type Mess, playful } from './sim/life.ts';
@@ -47,7 +47,7 @@ export class Romp {
     const at = this.messes.place(mess);
     this.plan = { mess, room, at, time: 0, whirl: null };
     mind.call(at);
-    hud.say(pl.romps.title(name), pl.romps.text, 4);
+    hud.say(tx.romps.title(name), tx.romps.text, 4);
     voice.trill();
     haptics.tap();
   }
@@ -61,7 +61,7 @@ export class Romp {
       kitten.boop();
       hearts.spawn(kitten.headPoint());
       voice.meow();
-      hud.say(...pl.romps.stopped, 3);
+      hud.say(...tx.romps.stopped, 3);
       return haptics.hit();
     }
     // The player has something better to do.

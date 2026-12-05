@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Chaton";
+"CFBundleName" = "Chaton";
+"NSPhotoLibraryAddUsageDescription" = "Permet d’enregistrer les photos de ton chaton dans Photos.";

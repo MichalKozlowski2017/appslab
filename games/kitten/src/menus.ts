@@ -3,7 +3,8 @@ import type { Album, Photo } from './album.ts';
 import { allowCalls, callBack, callsBack } from './calls.ts';
 import { NEED_ICONS } from './hud.ts';
 import type { GuideId } from './guides.ts';
-import { type Pair, pl } from './locales/pl.ts';
+import type { Pair } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import type { Price } from './purchase.ts';
 import { type Card, hideSheet, offerHelp, showSheet } from './sheet.ts';
 import { cureOf, dosesLeft, dueAt, FADING_HOURS, type IllnessId, isGeneral, REMEDIES, type Remedy, sign } from './sim/health.ts';
@@ -41,7 +42,7 @@ const REMEDY_ICONS: Record<Remedy, string> = {
 /** When something will be possible, in the words of the player. */
 function hour(time: number): string {
   const date = new Date(Math.ceil(time / 60_000) * 60_000);
-  return pl.hour(date.toLocaleTimeString(pl.language, { hour: 'numeric', minute: '2-digit' }), date.toDateString() !== new Date().toDateString());
+  return tx.hour(date.toLocaleTimeString(tx.language, { hour: 'numeric', minute: '2-digit' }), date.toDateString() !== new Date().toDateString());
 }
 const PAID = (Object.keys(REMEDIES) as Remedy[]).filter((r) => REMEDIES[r].price > 0);
 /** Furniture to save up for has its own shelf. */
@@ -94,13 +95,13 @@ function place(piece: string, here: RoomId): { slot: string; kind: string } | nu
 
 /** How a piece from a pack looks on its card. */
 function look(piece: string): Card {
-  if (piece in FURNITURE) return { icon: `shop/${piece}`, title: pl.furniture[piece as FurnitureId] };
-  if (piece in HATS) return { icon: `shop/hat-${piece}`, title: pl.hats[piece as HatId] };
-  if (piece in COLLARS) return { swatch: kerchief(piece as CollarId), title: pl.collars[piece as CollarId] };
-  if (piece in WALLS) return { swatch: wallSwatch(piece as WallId), title: pl.walls[piece as WallId] };
-  if (piece in RUGS) return { swatch: rugSwatch(piece as RugId), title: pl.rugs[piece as RugId] };
-  if (piece in PLANTS) return { icon: piece, title: pl.plants[piece as PlantId][0] };
-  return { icon: piece, title: pl.packs.toys[piece as 'globe'] };
+  if (piece in FURNITURE) return { icon: `shop/${piece}`, title: tx.furniture[piece as FurnitureId] };
+  if (piece in HATS) return { icon: `shop/hat-${piece}`, title: tx.hats[piece as HatId] };
+  if (piece in COLLARS) return { swatch: kerchief(piece as CollarId), title: tx.collars[piece as CollarId] };
+  if (piece in WALLS) return { swatch: wallSwatch(piece as WallId), title: tx.walls[piece as WallId] };
+  if (piece in RUGS) return { swatch: rugSwatch(piece as RugId), title: tx.rugs[piece as RugId] };
+  if (piece in PLANTS) return { icon: piece, title: tx.plants[piece as PlantId][0] };
+  return { icon: piece, title: tx.packs.toys[piece as 'globe'] };
 }
 
 export interface MenuActions {
@@ -153,7 +154,7 @@ export class Menus {
       const { price } = FOODS[id];
       const left = life.stock[id] ?? 0;
       return {
-        icon: FOOD_ICONS[id], title: pl.foods[id][0], text: pl.foods[id][1],
+        icon: FOOD_ICONS[id], title: tx.foods[id][0], text: tx.foods[id][1],
         ...(price === 0 ? {} : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
         pick: () => {
           if (price > 0 && left === 0 && !this.spent(buy(life, id), id, price)) return;
@@ -161,32 +162,32 @@ export class Menus {
         },
       };
     });
-    showSheet(pl.sheets.food, [{ cards }]);
+    showSheet(tx.sheets.food, [{ cards }]);
   }
 
   tricks(): void {
     const { life } = this.world;
     const cards = (['paw', 'spin', 'jump'] as const).map((id): Card => {
       const skill = life.tricks[id] ?? 0;
-      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'spin' : 'hoop', title: pl.trickNames[id], stars: [skill, 3], pick: () => this.actions.trick(id) };
+      return { icon: id === 'paw' ? 'paw' : id === 'spin' ? 'spin' : 'hoop', title: tx.trickNames[id], stars: [skill, 3], pick: () => this.actions.trick(id) };
     });
-    showSheet(pl.sheets.tricks, [{ label: pl.tricksHint(life.stock.treat ?? 0), cards }]);
+    showSheet(tx.sheets.tricks, [{ label: tx.tricksHint(life.stock.treat ?? 0), cards }]);
   }
 
   /** For an empty pot, or in place of what grows there: `news` says how that is. */
   seeds({ plant, grown }: Pot, news: string, choose: (plant: PlantId) => void): void {
     const cards = PLANT_IDS.filter((id) => unlocked(this.world.life, id)).map((id): Card => ({
-      icon: id, title: pl.plants[id][0], text: `${pl.plants[id][1]}. ${pl.waterings(waterings(id))}. ${pl.ripens(PLANTS[id].ripens)}`, chosen: id === plant,
-      ...(plant && id !== plant && grown > 0 ? { question: { ask: pl.garden.swap, yes: pl.garden.sowIt, note: pl.garden.lost(pl.plants[plant][0]) } } : {}),
+      icon: id, title: tx.plants[id][0], text: `${tx.plants[id][1]}. ${tx.waterings(waterings(id))}. ${tx.ripens(PLANTS[id].ripens)}`, chosen: id === plant,
+      ...(plant && id !== plant && grown > 0 ? { question: { ask: tx.garden.swap, yes: tx.garden.sowIt, note: tx.garden.lost(tx.plants[plant][0]) } } : {}),
       pick: () => choose(id),
     }));
-    showSheet(pl.sheets.seeds, [{ ...(news ? { label: news } : {}), cards }]);
+    showSheet(tx.sheets.seeds, [{ ...(news ? { label: news } : {}), cards }]);
   }
 
   /** `news` says why it is open again. */
-  clinic(news = pl.examFirst): void {
+  clinic(news = tx.examFirst): void {
     this.ward(news);
-    offerHelp(pl.howTo, () => this.actions.explain('heal'));
+    offerHelp(tx.howTo, () => this.actions.explain('heal'));
   }
 
   private ward(news: string): void {
@@ -197,7 +198,7 @@ export class Menus {
     if (this.found.of !== ill) this.found = { of: ill, clues: new Map() };
     const { clues } = this.found;
     const instruments = INSTRUMENTS.map((id): Card => ({
-      icon: id, title: pl.instruments[id], text: clues.get(id) ?? pl.notChecked, chosen: clues.has(id),
+      icon: id, title: tx.instruments[id], text: clues.get(id) ?? tx.notChecked, chosen: clues.has(id),
       pick: () => this.actions.work(treatment(this.world, id, id, () => this.examined(id))),
     }));
     // Once it is known what helps, nothing else is in the way.
@@ -210,10 +211,10 @@ export class Menus {
       const useless = life.ill?.wrong?.includes(id);
       const { doses } = REMEDIES[id];
       const card: Card = {
-        icon: REMEDY_ICONS[id], title: pl.remedies[id][0], text: useless ? pl.useless : wait ? pl.again(hour(due)) : id === cure ? pl.now : pl.remedies[id][1],
+        icon: REMEDY_ICONS[id], title: tx.remedies[id][0], text: useless ? tx.useless : wait ? tx.again(hour(due)) : id === cure ? tx.now : tx.remedies[id][1],
         chosen: id === cure,
         ...(life.ill && id === cure ? { stars: [doses - dosesLeft(life.ill, id), doses] } : {}),
-        ...(price === 0 ? { badge: pl.free } : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
+        ...(price === 0 ? { badge: tx.free } : left > 0 ? { badge: `×${left}` } : { price: this.price(price) }),
         pick: () => {
           if (price > 0 && left === 0 && !this.spent(buy(life, id), id, price)) return;
           this.actions.work(treatment(this.world, id, REMEDY_ICONS[id], () => this.cured(id)));
@@ -224,18 +225,18 @@ export class Menus {
     if (!life.ill) {
       const hardy = life.hardy ?? 0;
       const vitamins = medicine('vitamins');
-      return showSheet(pl.sheets.clinic, [{ label: pl.keepWell, cards: hardy > FADING_HOURS ? [{ ...vitamins, text: pl.hardy(Math.ceil(hardy / 24)), off: true }] : [vitamins] }, { label: pl.examAgain, cards: instruments }]);
+      return showSheet(tx.sheets.clinic, [{ label: tx.keepWell, cards: hardy > FADING_HOURS ? [{ ...vitamins, text: tx.hardy(Math.ceil(hardy / 24)), off: true }] : [vitamins] }, { label: tx.examAgain, cards: instruments }]);
     }
-    const general = { label: pl.general, cards: all.filter(isGeneral).map(medicine) };
-    if (!cure) return showSheet(pl.sheets.clinic, [{ label: news, cards: instruments }, ...(clues.size ? [{ label: pl.thenCure, cards: all.filter((id) => !isGeneral(id)).map(medicine) }, general] : [])]);
+    const general = { label: tx.general, cards: all.filter(isGeneral).map(medicine) };
+    if (!cure) return showSheet(tx.sheets.clinic, [{ label: news, cards: instruments }, ...(clues.size ? [{ label: tx.thenCure, cards: all.filter((id) => !isGeneral(id)).map(medicine) }, general] : [])]);
     const due = dueAt(life.ill, cure);
-    showSheet(pl.sheets.clinic, [{ label: pl.course(pl.remedies[cure][0], due > life.at ? hour(due) : null), cards: [medicine(cure)] }, general, { label: pl.examAgain, cards: instruments }]);
+    showSheet(tx.sheets.clinic, [{ label: tx.course(tx.remedies[cure][0], due > life.at ? hour(due) : null), cards: [medicine(cure)] }, general, { label: tx.examAgain, cards: instruments }]);
   }
 
   shop(again = false): void {
     const { life } = this.world;
     const supply = (id: Food | Remedy, name: string, icon: string, price: number): Card => ({
-      icon, title: name, text: life.stock[id] ? pl.owned(life.stock[id]) : '', price: this.price(price),
+      icon, title: name, text: life.stock[id] ? tx.owned(life.stock[id]) : '', price: this.price(price),
       stay: true,
       pick: () => this.bought(this.spent(buy(life, id), id, price), '', price),
     });
@@ -245,7 +246,7 @@ export class Menus {
       const up = (life.decor[slot] ?? (price === 0 && !packOf(piece) ? piece : undefined)) === piece;
       const other = life.decor[slot] as FurnitureId | undefined;
       return {
-        ...look, title, chosen: up, text: !up && other && other in FURNITURE ? pl.insteadOf(pl.furniture[other]) : '', ...(has ? { badge: up ? '✓' : pl.owns } : { price: this.price(price) }),
+        ...look, title, chosen: up, text: !up && other && other in FURNITURE ? tx.insteadOf(tx.furniture[other]) : '', ...(has ? { badge: up ? '✓' : tx.owns } : { price: this.price(price) }),
         stay: true,
         pick: () => this.bought(this.spent(furnish(life, slot, piece, price, kind), piece, has ? 0 : price, slot), slot, has ? 0 : price),
       };
@@ -257,19 +258,19 @@ export class Menus {
     // A piece from a pack shows up once the pack is bought, and only in the pack before.
     const open = <T extends string>(ids: T[]) => ids.filter((id) => unlocked(life, id));
     const pieces = open(Object.keys(FURNITURE) as FurnitureId[]).sort((a, b) => FURNITURE[a].price - FURNITURE[b].price);
-    const furniture = (ids: FurnitureId[]) => ids.map((id) => decor(standard(id), id, pl.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price));
-    showSheet(pl.sheets.shop(life.buttons), [
+    const furniture = (ids: FurnitureId[]) => ids.map((id) => decor(standard(id), id, tx.furniture[id], { icon: `shop/${id}` }, FURNITURE[id].price));
+    showSheet(tx.sheets.shop(life.buttons), [
       {
-        label: pl.shopHats, icon: 'shop/hat-bow',
+        label: tx.shopHats, icon: 'shop/hat-bow',
         cards: [
-          ...open(Object.keys(HATS) as HatId[]).map((id) => costume('hat', decor('hat', id, pl.hats[id], { icon: `shop/hat-${id}` }, HATS[id]))),
-          ...open(Object.keys(WINGS) as WingsId[]).map((id) => costume('back', decor('back', id, pl.wings[id], { icon: `shop/wings-${id}` }, WINGS[id]))),
+          ...open(Object.keys(HATS) as HatId[]).map((id) => costume('hat', decor('hat', id, tx.hats[id], { icon: `shop/hat-${id}` }, HATS[id]))),
+          ...open(Object.keys(WINGS) as WingsId[]).map((id) => costume('back', decor('back', id, tx.wings[id], { icon: `shop/wings-${id}` }, WINGS[id]))),
         ],
       },
       {
-        label: pl.shopParty, icon: 'shop/balloons',
+        label: tx.shopParty, icon: 'shop/balloons',
         cards: ([['balloons', BALLOONS, Balloons], ['fireflies', FLIES, Fireflies], ['stars', STARS, FallingStars]] as const).map(([id, count, Treat]) => ({
-          icon: `shop/${id}`, title: pl.party[id], text: pl.partyText[id](count), price: this.price(PARTY[id]),
+          icon: `shop/${id}`, title: tx.party[id], text: tx.partyText[id](count), price: this.price(PARTY[id]),
           pick: () => {
             if (!this.actions.playful()) return;
             this.actions.introduce(id, () => {
@@ -281,29 +282,29 @@ export class Menus {
         })),
       },
       {
-        label: pl.shopFurniture, icon: 'sofa',
+        label: tx.shopFurniture, icon: 'sofa',
         cards: [
           ...furniture(pieces.filter((id) => FURNITURE[id].price < DREAM_PRICE)),
-          ...[...new Set(pieces.map(standard))].filter((slot) => pl.standard[slot] && life.decor[slot] && life.decor[slot] !== slot).map((slot) => decor(slot, slot, pl.standard[slot]!, { icon: `shop/${slot}` }, 0)),
+          ...[...new Set(pieces.map(standard))].filter((slot) => tx.standard[slot] && life.decor[slot] && life.decor[slot] !== slot).map((slot) => decor(slot, slot, tx.standard[slot]!, { icon: `shop/${slot}` }, 0)),
         ],
       },
-      { label: pl.shopDreams, icon: 'star', cards: furniture(pieces.filter((id) => FURNITURE[id].price >= DREAM_PRICE)) },
-      { label: pl.shopCollars, icon: 'collar', cards: open(Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, pl.collars[id], { swatch: kerchief(id) }, id === 'teal' || packOf(id) ? 0 : COLLAR_PRICE)) },
+      { label: tx.shopDreams, icon: 'star', cards: furniture(pieces.filter((id) => FURNITURE[id].price >= DREAM_PRICE)) },
+      { label: tx.shopCollars, icon: 'collar', cards: open(Object.keys(COLLARS) as CollarId[]).map((id) => decor('collar', id, tx.collars[id], { swatch: kerchief(id) }, id === 'teal' || packOf(id) ? 0 : COLLAR_PRICE)) },
       ...(here === 'balcony' ? [] : [{
-        label: pl.shopWalls(pl.rooms[here]), icon: 'wallpaper',
-        cards: open(Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, pl.walls[id], { swatch: wallSwatch(id) }, id === DEFAULT_WALL[here] || packOf(id) ? 0 : WALL_PRICE)),
+        label: tx.shopWalls(tx.rooms[here]), icon: 'wallpaper',
+        cards: open(Object.keys(WALLS) as WallId[]).map((id) => decor(`wall-${here}`, id, tx.walls[id], { swatch: wallSwatch(id) }, id === DEFAULT_WALL[here] || packOf(id) ? 0 : WALL_PRICE)),
       }, {
-        label: pl.shopFloors,
+        label: tx.shopFloors,
         cards: (Object.keys(FLOORS) as FloorId[]).map((id) => {
           const [kind, hue, sat, light = 0] = FLOORS[id] as readonly [keyof typeof FLOOR_SWATCHES, number, number, number?];
           const swatch = FLOOR_SWATCHES[kind](`hsl(${hue} ${sat}% ${74 + light}%)`, `hsl(${hue} ${sat}% ${64 + light}%)`);
-          return decor(`floor-${here}`, id, pl.floors[id], { swatch }, id === DEFAULT_FLOOR[here] ? 0 : FLOOR_PRICE, 'floor');
+          return decor(`floor-${here}`, id, tx.floors[id], { swatch }, id === DEFAULT_FLOOR[here] ? 0 : FLOOR_PRICE, 'floor');
         }),
       }]),
-      { label: pl.shopRugs, cards: open(Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, pl.rugs[id], { swatch: rugSwatch(id) }, id === DEFAULT_RUG[here] || packOf(id) ? 0 : RUG_PRICE, 'rug')) },
-      { label: pl.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, pl.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
-      { label: pl.shopCare, cards: PAID.map((id) => supply(id, pl.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
-      { label: pl.shopPacks, icon: 'gift', cards: [...([...PACK_IDS, 'supporter'] as const).map((id) => this.packCard(id)), { icon: 'basket', title: pl.packs.restore, text: pl.packs.restoreText, pick: () => void this.restore() }] },
+      { label: tx.shopRugs, cards: open(Object.keys(RUGS) as RugId[]).map((id) => decor(`rug-${here}`, id, tx.rugs[id], { swatch: rugSwatch(id) }, id === DEFAULT_RUG[here] || packOf(id) ? 0 : RUG_PRICE, 'rug')) },
+      { label: tx.shopFood, icon: 'can', cards: (['treat', 'wet', 'fish'] as const).map((id) => supply(id, tx.foods[id][0], FOOD_ICONS[id], FOODS[id].price)) },
+      { label: tx.shopCare, cards: PAID.map((id) => supply(id, tx.remedies[id][0], REMEDY_ICONS[id], REMEDIES[id].price)) },
+      { label: tx.shopPacks, icon: 'gift', cards: [...([...PACK_IDS, 'supporter'] as const).map((id) => this.packCard(id)), { icon: 'basket', title: tx.packs.restore, text: tx.packs.restoreText, pick: () => void this.restore() }] },
     ], again);
   }
 
@@ -316,7 +317,7 @@ export class Menus {
     const price = this.prices.get(this.product(id));
     // The price goes in the text: a badge would cover the picture.
     return {
-      icon: PACK_ICONS[id], title: pl.packs.names[id], text: owned || !price ? pl.packs.about[id] : `${price} · ${pl.packs.about[id]}`, chosen: owned,
+      icon: PACK_ICONS[id], title: tx.packs.names[id], text: owned || !price ? tx.packs.about[id] : `${price} · ${tx.packs.about[id]}`, chosen: owned,
       ...(owned ? { badge: '✓' } : {}), pick: () => this.pack(id),
     };
   }
@@ -331,8 +332,8 @@ export class Menus {
     const pieces = [...(id === 'supporter' ? SUPPORTER.pieces : []), ...packs.flatMap((pack) => PACKS[pack].pieces)];
     const price = this.prices.get(this.product(id));
     const buy: Card[] = owned ? [] : [{
-      icon: 'gift', title: price ? pl.packs.get(price) : pl.packs.noPrice, text: pl.packs.getHint,
-      pick: () => this.ask(pl.packs.gateHint(pl.packs.names[id], price ?? null), () => void this.buyPack(id), (news) => this.pack(id, false, news)),
+      icon: 'gift', title: price ? tx.packs.get(price) : tx.packs.noPrice, text: tx.packs.getHint,
+      pick: () => this.ask(tx.packs.gateHint(tx.packs.names[id], price ?? null), () => void this.buyPack(id), (news) => this.pack(id, false, news)),
     }];
     const here = this.actions.room();
     const card = (piece: string): Card => {
@@ -340,14 +341,14 @@ export class Menus {
       if (!at) return { ...look(piece), ...(owned ? { badge: '✓' } : {}) };
       const up = life.decor[at.slot] === piece;
       return {
-        ...look(piece), chosen: up, badge: up ? '✓' : pl.owns, stay: true,
+        ...look(piece), chosen: up, badge: up ? '✓' : tx.owns, stay: true,
         // Tapped again, a costume comes off.
         pick: () => this.bought(up && COSTUMES.includes(at.slot) ? delete life.decor[at.slot] : furnish(life, at.slot, piece, 0, at.kind), at.slot, 0, () => this.pack(id, true)),
       };
     };
     // What just happened is said here: a note under an open sheet is not seen.
-    const label = note ? `${note[0]}${/[.!?]$/.test(note[0]) ? '' : '.'} ${note[1]}` : pl.packs.intro[id];
-    showSheet(pl.packs.names[id], [{ label, cards: buy }, { label: pl.packs.inside, cards: pieces.map(card) }], again, () => this.shop());
+    const label = note ? `${note[0]}${/[.!?]$/.test(note[0]) ? '' : '.'} ${note[1]}` : tx.packs.intro[id];
+    showSheet(tx.packs.names[id], [{ label, cards: buy }, { label: tx.packs.inside, cards: pieces.map(card) }], again, () => this.shop());
   }
 
   /** A grown-up answers first: a wrong answer locks buying for a while. */
@@ -356,10 +357,10 @@ export class Menus {
     const wait = () => Math.ceil((this.lockedUntil - performance.now()) / 1000);
     if (wait() > 0) {
       track('funnel', { s: 'gate', r: 'locked' });
-      return back(pl.packs.locked(wait()));
+      return back(tx.packs.locked(wait()));
     }
     const { a, b, answers } = gate(stage.rng);
-    showSheet(pl.packs.gate(a, b), [{
+    showSheet(tx.packs.gate(a, b), [{
       label, pairs: true,
       cards: answers.map((n): Card => ({
         swatch: numeral(n), title: '',
@@ -373,7 +374,7 @@ export class Menus {
           }
           this.lockedUntil = performance.now() + gateLock(++this.fails);
           haptics.hit();
-          back(pl.packs.wrong(wait()));
+          back(tx.packs.wrong(wait()));
         },
       })),
     }]);
@@ -385,14 +386,14 @@ export class Menus {
     if (!this.prices.has(product)) this.prices = await prices();
     const result = await purchase(life, product);
     track('funnel', { s: 'buy', id, r: result });
-    if (result === 'pending') return this.pack(id, false, pl.packs.pending);
-    if (result === 'failed') return this.pack(id, false, this.prices.has(product) ? pl.packs.failed : pl.packs.noStore);
+    if (result === 'pending') return this.pack(id, false, tx.packs.pending);
+    if (result === 'failed') return this.pack(id, false, this.prices.has(product) ? tx.packs.failed : tx.packs.noStore);
     save();
     this.actions.unpacked();
     voice.buy();
     haptics.success();
     // What came in the pack, ready to put up, with the thanks on top.
-    this.pack(id, false, id === 'supporter' ? pl.packs.letter(name) : pl.packs.thanks(name));
+    this.pack(id, false, id === 'supporter' ? tx.packs.letter(name) : tx.packs.thanks(name));
   }
 
   private async restore(): Promise<void> {
@@ -410,7 +411,7 @@ export class Menus {
     }
     // Closed, so the answer is seen: a note under an open sheet is not.
     hideSheet();
-    hud.say(...(back || life.packs.length ? pl.packs.restored : pl.packs.nothing), 5);
+    hud.say(...(back || life.packs.length ? tx.packs.restored : tx.packs.nothing), 5);
   }
 
   /** Buttons spent: what on, for the statistics. */
@@ -447,7 +448,7 @@ export class Menus {
     const { life, name, mind, save } = this.world;
     const { wild } = story;
     const toggle = (key: 'music' | 'sounds', icon: string): Card => ({
-      icon, title: pl[key], text: story.save[key] ? pl.on : pl.off, chosen: story.save[key], stay: true,
+      icon, title: tx[key], text: story.save[key] ? tx.on : tx.off, chosen: story.save[key], stay: true,
       pick: () => {
         story.save[key] = !story.save[key];
         track('setting', { k: key, on: story.save[key] });
@@ -456,7 +457,7 @@ export class Menus {
       },
     });
     const statsCard: Card = {
-      icon: 'magnifier', title: pl.stats, text: story.save.stats ? pl.on : pl.off, chosen: story.save.stats, stay: true,
+      icon: 'magnifier', title: tx.stats, text: story.save.stats ? tx.on : tx.off, chosen: story.save.stats, stay: true,
       pick: () => {
         // Switched off, nothing more is sent, not even this change; switched on, the first event says so (`setStatsOn`).
         story.save.stats = !story.save.stats;
@@ -465,35 +466,35 @@ export class Menus {
         this.profile(story, true);
       },
     };
-    const [mood, advice] = pl.moods[mind.mood](name);
+    const [mood, advice] = tx.moods[mind.mood](name);
     const days = Math.floor(age(life)) + 1;
     const calling = callsBack(story);
     const { id } = life.wish;
-    const wish: Card[] = id ? [{ icon: WISH_ICONS[id], title: pl.wishes[id], text: pl.rooms[wishRoom(id)], badge: `+${WISH_PAY}`, coin: true, pick: () => this.actions.go(wishRoom(id)) }] : [];
-    showSheet(name, [...(id ? [{ label: pl.dreams(name), cards: wish }] : []), {
+    const wish: Card[] = id ? [{ icon: WISH_ICONS[id], title: tx.wishes[id], text: tx.rooms[wishRoom(id)], badge: `+${WISH_PAY}`, coin: true, pick: () => this.actions.go(wishRoom(id)) }] : [];
+    showSheet(name, [...(id ? [{ label: tx.dreams(name), cards: wish }] : []), {
       label: `${mood}${/\p{L}$/u.test(mood) ? '.' : ''} ${advice}`,
       cards: [
-        { icon: NEED_ICONS.food, title: pl.needs.food, meter: Math.min(1, life.food) },
-        { icon: NEED_ICONS.litter, title: pl.needs.litter, meter: 1 - life.litter / LITTER_FULL },
-        { icon: NEED_ICONS.fun, title: pl.needs.fun, meter: life.fun },
-        { icon: NEED_ICONS.love, title: pl.needs.love, meter: life.love },
-        { icon: 'brush', title: pl.coat, meter: Math.min(life.coat, 1 - life.dirt) },
-        { icon: 'moon', title: pl.rested, meter: 1 - life.tired },
+        { icon: NEED_ICONS.food, title: tx.needs.food, meter: Math.min(1, life.food) },
+        { icon: NEED_ICONS.litter, title: tx.needs.litter, meter: 1 - life.litter / LITTER_FULL },
+        { icon: NEED_ICONS.fun, title: tx.needs.fun, meter: life.fun },
+        { icon: NEED_ICONS.love, title: tx.needs.love, meter: life.love },
+        { icon: 'brush', title: tx.coat, meter: Math.min(life.coat, 1 - life.dirt) },
+        { icon: 'moon', title: tx.rested, meter: 1 - life.tired },
       ],
     }, {
-      label: pl.keepsakes,
+      label: tx.keepsakes,
       cards: [
-        { icon: 'trophy', title: pl.stickers, text: pl.outOf(life.stickers.length, STAR_COUNT), pick: () => this.stickers() },
-        { ...(this.album.latest ? { photo: this.album.latest.src } : { icon: 'camera' }), title: pl.album, text: pl.photos(this.album.photos.length), pick: () => this.gallery() },
-        { icon: 'star', title: pl.ageTitle, text: pl.age(days, height(life)) },
-        { icon: 'treats', title: pl.weight, text: pl.builds[build(life)] },
-        { icon: 'hoop', title: pl.tools.tricks, text: pl.outOf(Object.values(life.tricks).filter((skill) => skill === 3).length, 3) },
-        { icon: 'paw', title: pl.character, text: wild > 0.65 ? pl.test.rascal : wild < 0.35 ? pl.test.cuddler : pl.undecided },
+        { icon: 'trophy', title: tx.stickers, text: tx.outOf(life.stickers.length, STAR_COUNT), pick: () => this.stickers() },
+        { ...(this.album.latest ? { photo: this.album.latest.src } : { icon: 'camera' }), title: tx.album, text: tx.photos(this.album.photos.length), pick: () => this.gallery() },
+        { icon: 'star', title: tx.ageTitle, text: tx.age(days, height(life)) },
+        { icon: 'treats', title: tx.weight, text: tx.builds[build(life)] },
+        { icon: 'hoop', title: tx.tools.tricks, text: tx.outOf(Object.values(life.tricks).filter((skill) => skill === 3).length, 3) },
+        { icon: 'paw', title: tx.character, text: wild > 0.65 ? tx.test.rascal : wild < 0.35 ? tx.test.cuddler : tx.undecided },
       ],
     }, {
-      label: pl.settings,
+      label: tx.settings,
       cards: [toggle('music', 'note'), toggle('sounds', 'bell'), {
-        icon: 'heart', title: pl.calls.title, text: calling ? pl.on : pl.off, chosen: calling, stay: true,
+        icon: 'heart', title: tx.calls.title, text: calling ? tx.on : tx.off, chosen: calling, stay: true,
         pick: () => {
           if (!calling) return void this.allowCalls(story).then((allowed) => allowed && this.profile(story, true));
           track('setting', { k: 'calls', on: false });
@@ -510,7 +511,7 @@ export class Menus {
     const allowed = await allowCalls(story);
     track('setting', { k: 'calls', on: allowed });
     this.world.save();
-    if (!allowed) this.world.hud.say(...pl.calls.blocked, 6);
+    if (!allowed) this.world.hud.say(...tx.calls.blocked, 6);
     return allowed;
   }
 
@@ -522,13 +523,13 @@ export class Menus {
       track('setting', { k: 'calls', on: false });
       story.save.calls = false;
       save();
-      hud.say(...pl.calls.later, 5);
+      hud.say(...tx.calls.later, 5);
     };
-    showSheet(pl.calls.ask(name), [{
-      label: pl.calls.how,
-      cards: [{ icon: 'heart', title: pl.calls.yes, pick: () => void this.allowCalls(story).then((allowed) => allowed && hud.say(...pl.calls.thanks, 5)) }],
+    showSheet(tx.calls.ask(name), [{
+      label: tx.calls.how,
+      cards: [{ icon: 'heart', title: tx.calls.yes, pick: () => void this.allowCalls(story).then((allowed) => allowed && hud.say(...tx.calls.thanks, 5)) }],
     }, {
-      cards: [{ icon: 'moon', title: pl.calls.no, pick: refuse }],
+      cards: [{ icon: 'moon', title: tx.calls.no, pick: refuse }],
     }], false, refuse);
     return true;
   }
@@ -536,12 +537,12 @@ export class Menus {
   /** Long goals and how far they are. */
   stickers(): void {
     const { life } = this.world;
-    showSheet(pl.stickers, [{
-      label: pl.stickersHint,
+    showSheet(tx.stickers, [{
+      label: tx.stickersHint,
       cards: STICKER_IDS.map((id): Card => {
         const has = stars(life, id);
         const all = STICKERS[id].targets.length;
-        const [title, text] = pl.sticker[id];
+        const [title, text] = tx.sticker[id];
         return {
           icon: STICKERS[id].icon, title, text: text(target(life, id)), chosen: has > 0, ...(all > 1 ? { stars: [has, all] as const } : {}),
           ...(has === all ? { badge: '✓' } : { badge: String(STICKER_PAY * (has + 1)), coin: true, meter: progress(life, id) }),
@@ -551,14 +552,14 @@ export class Menus {
   }
 
   private gallery(): void {
-    const photos = this.album.photos.map((photo): Card => ({ photo: photo.src, title: pl.dayNumber(photo.day), pick: () => this.actions.photo(photo) })).reverse();
-    showSheet(pl.album, [{ cards: [{ icon: 'camera', title: pl.newPhoto, pick: this.actions.camera }, ...photos] }]);
+    const photos = this.album.photos.map((photo): Card => ({ photo: photo.src, title: tx.dayNumber(photo.day), pick: () => this.actions.photo(photo) })).reverse();
+    showSheet(tx.album, [{ cards: [{ icon: 'camera', title: tx.newPhoto, pick: this.actions.camera }, ...photos] }]);
   }
 
   private examined(id: Instrument): void {
     const { life, voice } = this.world;
     const coming = sign(life.risk);
-    const clue = life.ill ? pl.clues[life.ill.id][id] : coming && id === 'magnifier' ? pl.warnings[coming] : pl.healthy[id];
+    const clue = life.ill ? tx.clues[life.ill.id][id] : coming && id === 'magnifier' ? tx.warnings[coming] : tx.healthy[id];
     this.found.clues.set(id, clue);
     voice.pop();
     haptics.success();
@@ -568,8 +569,8 @@ export class Menus {
   private cured(id: Remedy): void {
     const { life, hud, kitten, hearts, voice, name } = this.world;
     const result = medicate(life, id);
-    const [title, general] = pl.treated[result](name);
-    const text = result !== 'better' || !life.ill ? general : isGeneral(id) ? pl.soothed[id](hour(dueAt(life.ill, id))) : pl.next(dosesLeft(life.ill, id), hour(dueAt(life.ill, id)));
+    const [title, general] = tx.treated[result](name);
+    const text = result !== 'better' || !life.ill ? general : isGeneral(id) ? tx.soothed[id](hour(dueAt(life.ill, id))) : tx.next(dosesLeft(life.ill, id), hour(dueAt(life.ill, id)));
     hud.say(title, text, 5);
     track('cure', { id, r: result });
     if (result === 'cured') count(life, 'cure');

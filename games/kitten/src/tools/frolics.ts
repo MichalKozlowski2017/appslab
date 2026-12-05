@@ -1,14 +1,14 @@
 import { clamp, damp, haptics } from '@appslab/core';
 import { type Object3D, type Ray, type Sprite, Vector3 } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { prop, reel, threadWay } from '../messes.ts';
 import { roomX } from '../sim/home.ts';
 import { Job, type Kind } from './job.ts';
 
 /** The ball of wool rolls back along its thread. */
 export class Follow extends Job {
-  readonly hint = pl.chores.follow;
+  readonly hint = tx.chores.follow;
   private way = 0;
   private leap = 0;
 
@@ -49,7 +49,7 @@ export class Follow extends Job {
 
 /** Socks find their other halves and jump into the basket. */
 export class Match extends Job {
-  readonly hint = pl.chores.match;
+  readonly hint = tx.chores.match;
   private sock: Object3D | null = null;
   private readonly going: { pair: Object3D[]; time: number; from: Vector3 }[] = [];
   private time = 0;
@@ -126,7 +126,7 @@ export class Match extends Job {
 
 /** The vacuum cleaner: whatever comes near its nozzle is gone. */
 export class Hoover extends Job {
-  readonly hint = pl.chores.hoover;
+  readonly hint = tx.chores.hoover;
   private readonly nozzle = prop('vacuum');
   private humIn = 0;
   private full = 0;
@@ -173,7 +173,7 @@ const HOLES = [-0.28, 0, 0.28];
 
 /** Tulips back into the soil. */
 export class Bloom extends Job {
-  readonly hint = pl.chores.bloom;
+  readonly hint = tx.chores.bloom;
   private tulip: Object3D | null = null;
   private time = 0;
 
@@ -255,7 +255,7 @@ export class Bloom extends Job {
 
 /** Bubbles everywhere. Big ones leave small ones behind. */
 export class Burst extends Job {
-  readonly hint = pl.chores.burst;
+  readonly hint = tx.chores.burst;
   private time = 0;
 
   override start(): void {

@@ -1,7 +1,7 @@
 import { haptics } from '@appslab/core';
 import { ConeGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { trim } from '../sim/life.ts';
 import type { Pointer } from '../stage.ts';
 import type { Shot, Tool, World } from './tool.ts';
@@ -44,7 +44,7 @@ export class Trimming implements Tool {
   }
 
   get hint(): string {
-    return this.done || this.progress >= 1 ? pl.trimmed.hint : pl.hints.clipper;
+    return this.done || this.progress >= 1 ? tx.trimmed.hint : tx.hints.clipper;
   }
 
   point(kind: 'down' | 'move' | 'up', { ndc }: Pointer): void {

@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import WebKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -42,6 +43,11 @@ class GameViewController: CAPBridgeViewController {
     /// Plugins from the app's own code (not from npm), registered by hand.
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SystemInfoPlugin())
+        // The web view reports only the phone's first language; iOS knows which of the game's languages fits best
+        // (the whole list of preferred languages and the per-app language in Settings). Read by src/locales/index.ts.
+        let languages = Bundle.main.preferredLocalizations.map { "\"\($0)\"" }.joined(separator: ",")
+        let script = WKUserScript(source: "window.appLanguages = [\(languages)];", injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        webView?.configuration.userContentController.addUserScript(script)
     }
 }
 

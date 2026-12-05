@@ -3,7 +3,7 @@ import {
   CircleGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Plane, PlaneGeometry, type Ray, Vector2, Vector3,
 } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import type { GuideId } from '../guides.ts';
 import type { ToySense } from '../sim/mind.ts';
 import type { Pointer } from '../stage.ts';
@@ -24,7 +24,7 @@ function above(world: World, { ndc }: Pointer, lift: number): Ray {
 /** Feathers on a string. */
 export class WandGame implements Tool {
   readonly guide = 'wand';
-  readonly hint = pl.hints.wand;
+  readonly hint = tx.hints.wand;
   done = false;
   private readonly world: World;
   private readonly wand: Wand;
@@ -92,7 +92,7 @@ abstract class FloorGame implements Tool {
 /** A red dot nobody can ever catch. */
 export class Laser extends FloorGame {
   readonly guide = 'laser';
-  readonly hint = pl.hints.laser;
+  readonly hint = tx.hints.laser;
   private readonly dot = new Group();
 
   constructor(world: World) {
@@ -128,7 +128,7 @@ const COVER = { width: 1.7, depth: 0.86, z: 0.36, columns: 48, rows: 26 };
 /** Something moves under the blanket. */
 export class BlanketMouse extends FloorGame {
   readonly guide = 'mouse';
-  readonly hint = pl.hints.mouse;
+  readonly hint = tx.hints.mouse;
   private readonly blanket: Mesh<PlaneGeometry, MeshStandardMaterial>;
   private readonly flat: Float32Array;
   private time = 0;

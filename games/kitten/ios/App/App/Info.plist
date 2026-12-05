@@ -7,13 +7,23 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Pozwala zapisać zdjęcie kotka w Zdjęciach.</string>
+	<string>Lets you save photos of your kitten to Photos.</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pl</string>
+		<string>de</string>
+		<string>es</string>
+		<string>fr</string>
+		<string>pt-BR</string>
+		<string>it</string>
+	</array>
 	<key>CFBundleDisplayName</key>
-        <string>Kotek</string>
+	<string>Kitten</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

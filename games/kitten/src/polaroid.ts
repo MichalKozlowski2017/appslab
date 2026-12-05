@@ -1,6 +1,6 @@
 import { element } from './hud.ts';
 import type { Photo } from './album.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 
 let open: HTMLElement | null = null;
 
@@ -12,7 +12,7 @@ export function showPhoto(photo: Photo, name: string, remove: () => void): void 
   const card = element('div', 'polaroid', picture, element('b', '', name), element('small', '', caption(photo)));
   const veil = element('div', 'gallery', card);
   const buttons = element('div', 'row');
-  const close = element('button', '', pl.done);
+  const close = element('button', '', tx.done);
   const shut = () => {
     veil.remove();
     open = null;
@@ -20,16 +20,16 @@ export function showPhoto(photo: Photo, name: string, remove: () => void): void 
   close.addEventListener('click', shut);
   const file = new File([bytes(photo.src)], `${name}.jpg`, { type: 'image/jpeg' });
   if (navigator.canShare?.({ files: [file] })) {
-    const send = element('button', 'plain', pl.send);
+    const send = element('button', 'plain', tx.send);
     // Closing the share sheet without sending is not an error.
     send.addEventListener('click', () => void navigator.share({ files: [file] }).catch(() => undefined));
     buttons.append(send);
   }
-  const bin = element('button', 'plain', pl.remove);
+  const bin = element('button', 'plain', tx.remove);
   // A lost photo does not come back: the first tap only asks.
   bin.addEventListener('click', () => {
-    if (bin.textContent !== pl.sure) {
-      bin.textContent = pl.sure;
+    if (bin.textContent !== tx.sure) {
+      bin.textContent = tx.sure;
       return;
     }
     remove();
@@ -59,7 +59,7 @@ export function flash(): void {
   document.body.append(light);
 }
 
-const caption = ({ at, day }: Photo): string => `${new Date(at).toLocaleDateString(pl.language, { day: 'numeric', month: 'long' })} · ${pl.dayNumber(day)}`;
+const caption = ({ at, day }: Photo): string => `${new Date(at).toLocaleDateString(tx.language, { day: 'numeric', month: 'long' })} · ${tx.dayNumber(day)}`;
 
 function bytes(src: string): Uint8Array<ArrayBuffer> {
   const text = atob(src.slice(src.indexOf(',') + 1));

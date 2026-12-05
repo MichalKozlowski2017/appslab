@@ -1,7 +1,7 @@
 import { clamp, damp, haptics } from '@appslab/core';
 import { Plane, Vector3 } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { prop } from '../messes.ts';
 import { roomX } from '../sim/home.ts';
 import { ROUND, run } from '../sim/life.ts';
@@ -50,9 +50,9 @@ export class Wheel implements Tool {
   }
 
   get hint(): string {
-    if (this.finished) return pl.wheel.cheer;
-    if (this.tumbling > 0 || this.rest > 0) return pl.wheel.tooFast;
-    return this.metres < 2 ? pl.hints.wheel : pl.wheel.left(Math.ceil(ROUND - this.metres));
+    if (this.finished) return tx.wheel.cheer;
+    if (this.tumbling > 0 || this.rest > 0) return tx.wheel.tooFast;
+    return this.metres < 2 ? tx.hints.wheel : tx.wheel.left(Math.ceil(ROUND - this.metres));
   }
 
   point(kind: 'down' | 'move' | 'up', { ndc }: Pointer): void {

@@ -1,5 +1,5 @@
 import { allowReminders, type Reminder, setReminders } from '@appslab/core/reminders';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import { type CallId, plan } from './sim/calls.ts';
 import type { RoomId } from './sim/home.ts';
 import type { Story } from './sim/story.ts';
@@ -18,11 +18,11 @@ let blocked = false;
 export function callBack({ save, today }: Story, now = Date.now()): void {
   const calls = save.calls && save.life ? plan(save.life, now, today?.date ?? '', save.skip) : [];
   const reminders = calls.map(({ at, id }) => {
-    const texts = pl.calls.about[id];
+    const texts = tx.calls.about[id];
     const [title, text] = texts[Math.floor(at / DAY) % texts.length]!(save.name);
     return { at, title, text, about: id };
   });
-  void setReminders([...(trial && trial.at > now ? [trial] : []), ...reminders], pl.calls.channel).then((allowed) => (blocked = !allowed));
+  void setReminders([...(trial && trial.at > now ? [trial] : []), ...reminders], tx.calls.channel).then((allowed) => (blocked = !allowed));
 }
 
 /** The player wants reminders, and the phone lets them through. */
@@ -38,7 +38,7 @@ export async function allowCalls(story: Story): Promise<boolean> {
 
 export async function tryCall(story: Story): Promise<void> {
   if (!(await allowCalls(story))) return;
-  const [title, text] = pl.calls.about.food[0]!(story.save.name);
+  const [title, text] = tx.calls.about.food[0]!(story.save.name);
   trial = { at: Date.now() + 10_000, title, text, about: 'food' };
   callBack(story);
 }

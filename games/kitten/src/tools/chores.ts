@@ -2,7 +2,7 @@ import { clamp, damp, haptics } from '@appslab/core';
 import { CapsuleGeometry, Group, Mesh, MeshStandardMaterial, type Object3D, type Ray, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { discard } from '../discard.ts';
 import { matte } from '../furniture.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { LYING, type MessItem, prop, unroll } from '../messes.ts';
 import { type RoomId, roomX } from '../sim/home.ts';
 import type { Mess } from '../sim/life.ts';
@@ -17,7 +17,7 @@ const REACH = 0.62;
 
 /** Crumbs or soil, pushed into the dustpan with a broom. */
 class Sweep extends Job {
-  readonly hint = pl.chores.sweep;
+  readonly hint = tx.chores.sweep;
   private readonly broom = prop('broom');
   private readonly pan = prop('dustpan');
   private readonly speeds = new Map<Object3D, Vector3>();
@@ -91,7 +91,7 @@ class Sweep extends Job {
 
 /** Out of sight, out of smell. */
 class Toss extends Job {
-  readonly hint = pl.chores.toss;
+  readonly hint = tx.chores.toss;
   private readonly bin = prop('trash');
   private grabbed = false;
   private falling = 0;
@@ -168,7 +168,7 @@ class Toss extends Job {
 
 /** Foam over the stain. */
 class Lather extends Job {
-  readonly hint: string = pl.chores.lather;
+  readonly hint: string = tx.chores.lather;
   protected readonly file: string = 'sponge';
   /** 1 makes foam, -1 takes it away. */
   protected readonly rise: number = 1;
@@ -237,14 +237,14 @@ class Lather extends Job {
 
 /** And off again with the towel. */
 class Wipe extends Lather {
-  override readonly hint = pl.chores.wipe;
+  override readonly hint = tx.chores.wipe;
   protected override readonly file = 'towel';
   protected override readonly rise = -1;
 }
 
 /** Circles with the finger wind the paper up. */
 class Wind extends Job {
-  readonly hint = pl.chores.wind;
+  readonly hint = tx.chores.wind;
   private readonly last = new Vector3();
   private readonly way = new Vector3();
   private leap = 0;
@@ -306,7 +306,7 @@ const SOFA_X = -0.62;
 
 /** A needle that follows the finger along the scratches. */
 class Sew extends Job {
-  readonly hint = pl.chores.sew;
+  readonly hint = tx.chores.sew;
   private readonly marks: { seam: number; at: Vector3; dot: Mesh; stitch: Group; grown: number; sewn: boolean }[] = [];
   private time = 0;
 
@@ -367,7 +367,7 @@ class Sew extends Job {
 
 /** Books, one on top of the other. */
 class Stack extends Job {
-  readonly hint = pl.chores.stack;
+  readonly hint = tx.chores.stack;
   private readonly ring = new Mesh(new TorusGeometry(0.2, 0.012, 10, 40), new MeshStandardMaterial({ color: '#ffd76a', emissive: '#ffc23d', emissiveIntensity: 0.5 }));
   private readonly piled: Object3D[] = [];
   private book: Object3D | null = null;
@@ -434,7 +434,7 @@ interface Flying { feather: Object3D; phase: number; y: number; caught: number; 
 
 /** Feathers in the air. */
 class Gather extends Job {
-  readonly hint = pl.chores.gather;
+  readonly hint = tx.chores.gather;
   private flying: Flying[] = [];
   private time = 0;
   private all = 1;
@@ -503,7 +503,7 @@ class Gather extends Job {
 
 /** The flower gets up again. */
 class Raise extends Job {
-  readonly hint = pl.chores.raise;
+  readonly hint = tx.chores.raise;
   private angle = LYING;
   private from: number | null = null;
   private wobble = 0;
@@ -546,7 +546,7 @@ class Raise extends Job {
 
 /** Paw prints: wiped one by one, along the way it went. */
 class Mop extends Job {
-  readonly hint = pl.chores.mop;
+  readonly hint = tx.chores.mop;
   private readonly pad = prop('sponge');
 
   override start(): void {
@@ -649,7 +649,7 @@ export class Chore implements Tool {
   }
 
   get hint(): string {
-    return this.jobs[0]?.hint ?? pl.clean;
+    return this.jobs[0]?.hint ?? tx.clean;
   }
 
   point(kind: Kind, { ndc }: Pointer): void {

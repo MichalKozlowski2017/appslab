@@ -1,7 +1,7 @@
 import { element, HAND, icon } from './hud.ts';
 import { type Actor, type Guide, type GuideId, GUIDES, type Step } from './guides.ts';
 import type { CoatId } from './kitten/coats.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 
 /** The touch that opened it is not an answer. */
 const TOO_SOON = 350;
@@ -32,11 +32,11 @@ export function showGuide(id: GuideId, coat: CoatId, first: boolean, done: () =>
   hideGuide();
   read = done;
   const { icons, color, seconds, cast }: Guide = GUIDES[id];
-  const [title, ...lines] = pl.guides[id];
+  const [title, ...lines] = tx.guides[id];
   const scene = element('div', 'scene', element('div', '', ...cast.flatMap((actor) => [act(actor, coat, seconds), ...taps(actor, seconds)])));
   scene.style.setProperty('--sky', color);
   const steps = element('div', 'steps', ...lines.map((line, i) => element('span', '', icon(icons[i]!), line)));
-  const start = element('button', '', first ? pl.letsGo : pl.gotIt);
+  const start = element('button', '', first ? tx.letsGo : tx.gotIt);
   const asked = performance.now();
   start.addEventListener('click', () => performance.now() - asked > TOO_SOON && closeGuide());
   open = element('div', 'guide', element('div', '', scene, element('strong', '', title), steps, start));

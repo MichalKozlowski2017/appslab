@@ -267,7 +267,18 @@
           shown = true;
           var box = document.createElement('div');
           box.className = 'failed';
-          box.textContent = 'Kotek nie może się uruchomić na tym telefonie.';
+          var words = {
+            pl: 'Kotek nie może się uruchomić na tym telefonie.', en: 'Kitten cannot start on this phone.',
+            de: 'Das Kätzchen kann auf diesem Handy nicht starten.', es: 'El gatito no puede iniciarse en este teléfono.',
+            fr: 'Le chaton ne peut pas démarrer sur ce téléphone.', pt: 'O gatinho não consegue abrir neste celular.',
+            it: 'Il gattino non può avviarsi su questo telefono.'
+          };
+          // The same choice as src/locales/index.ts: ?lang=, the languages iOS picked, the phone's languages, English.
+          var forced = (/[?&]lang=(\w\w)/.exec(location.search) || [])[1];
+          var wanted = forced ? [forced] : window.appLanguages || navigator.languages || [navigator.language || ''];
+          var text = '';
+          for (var j = 0; j < wanted.length && !text; j++) text = words[String(wanted[j]).slice(0, 2).toLowerCase()] || '';
+          box.textContent = text || words.en;
           var detail = document.createElement('small');
           detail.textContent = [reason, android ? 'Android ' + android[1] : '', webview ? 'WebView ' + webview[1] : '', '%VITE_APP_VERSION%'].filter(Boolean).join(' · ');
           box.appendChild(detail);

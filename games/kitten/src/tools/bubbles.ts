@@ -2,7 +2,7 @@ import { clamp, damp, haptics, type Rng, Spring } from '@appslab/core';
 import { DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Plane, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { DUSK_ORDER } from '../dusk.ts';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { MIDDLE } from '../sim/acrobat.ts';
 import type { ToySense } from '../sim/mind.ts';
 import type { Pointer } from '../stage.ts';
@@ -73,7 +73,7 @@ export class Bubbles implements Tool {
   }
 
   get hint(): string {
-    return this.flight?.aboard ? pl.hints.flight : pl.hints.bubbles;
+    return this.flight?.aboard ? tx.hints.flight : tx.hints.bubbles;
   }
 
   point(kind: 'down' | 'move' | 'up', { ndc }: Pointer): void {

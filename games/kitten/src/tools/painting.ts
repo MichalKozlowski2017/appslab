@@ -1,7 +1,7 @@
 import { haptics } from '@appslab/core';
 import { type Group, Mesh, MeshStandardMaterial, Plane, PlaneGeometry, Vector3 } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { prop } from '../messes.ts';
 import type { Pointer } from '../stage.ts';
 import { paintTexture } from '../textures.ts';
@@ -23,7 +23,7 @@ const WORTHY = 0.5;
 /** A picture by two: the finger paints, and the kitten adds its paw prints. */
 export class Painting implements Tool {
   readonly guide = 'easel';
-  readonly hint = pl.hints.easel;
+  readonly hint = tx.hints.easel;
   done = false;
   readonly seat = { x: -0.46, z: 0.02 };
   readonly shot: Shot;

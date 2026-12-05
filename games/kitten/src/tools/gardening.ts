@@ -4,7 +4,7 @@ import { type Garden, POTS } from '../garden.ts';
 import type { Puff } from '../effects.ts';
 import type { Gauge } from '../hud.ts';
 import type { GuideId } from '../guides.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { level, pick, type PlantId, PLANTS, type Pot, ripe, ripening, sow, water } from '../sim/garden.ts';
 import { roomAt, roomX } from '../sim/home.ts';
 import { count } from '../sim/stickers.ts';
@@ -33,7 +33,7 @@ export interface GardenActions {
   /** `news` is how the plant in the pot is, '' when there is none. */
   seeds(pot: Pot, news: string, choose: (plant: PlantId) => void): void;
   /** Why the kitten cannot join in now, if so. */
-  absence(): keyof typeof pl.garden.waits | null;
+  absence(): keyof typeof tx.garden.waits | null;
   /** The plant is picked: what it starts in the flat. */
   blossom(plant: PlantId): void;
   /** Goes on when the instruction has been read. */
@@ -75,7 +75,7 @@ export class Gardening implements Tool {
   get hint(): string {
     if (this.news.left > 0) return this.news.text;
     const pots = this.world.life.garden;
-    return pots.some(ripe) ? pl.garden.pick : pots.some((p) => p.plant && level(p) < 0.9) ? pl.garden.pour : pots.some((p) => !p.plant) ? pl.garden.sow : pl.garden.fine;
+    return pots.some(ripe) ? tx.garden.pick : pots.some((p) => p.plant && level(p) < 0.9) ? tx.garden.pour : pots.some((p) => !p.plant) ? tx.garden.sow : tx.garden.fine;
   }
 
   private tell(text: string): void {
@@ -127,7 +127,7 @@ export class Gardening implements Tool {
       if (pot.plant === plant || ripe(pot)) return;
       sow(pot, plant);
       garden.sync(life.garden);
-      this.tell(pl.garden.sown(pl.plants[plant][0]));
+      this.tell(tx.garden.sown(tx.plants[plant][0]));
       voice.thud();
       haptics.tap();
       this.world.save();
@@ -147,7 +147,7 @@ export class Gardening implements Tool {
     const { hours, dries } = ripening(pot);
     // A full pot needs nothing now, even when the water will not last until the end.
     const next = !dries ? null : level(pot) < 0.9 ? 0 : pot.wet;
-    return pl.garden.growing(pl.plants[pot.plant][0], hours, next);
+    return tx.garden.growing(tx.plants[pot.plant][0], hours, next);
   }
 
   private harvest(at: number): void {
@@ -155,7 +155,7 @@ export class Gardening implements Tool {
     const absence = TOGETHER.has(plant!) ? this.actions.absence() : null;
     if (absence) {
       this.garden.nudge(at);
-      return this.tell(pl.garden.waits[absence]);
+      return this.tell(tx.garden.waits[absence]);
     }
     // First the instruction, so that the game does not go by while it is read.
     const game = STARTS[plant!];
@@ -169,7 +169,7 @@ export class Gardening implements Tool {
     const plant = pick(life, life.garden[at]!)!;
     puffs.spawn(from, { count: 22, size: 0.022, up: 1.2, speed: 0.7, spread: 0.14, lasts: 1.1, ...BURST[plant] });
     this.garden.sync(life.garden);
-    this.tell(pl.picked[plant]?.join(' ') ?? '');
+    this.tell(tx.picked[plant]?.join(' ') ?? '');
     count(life, 'plant');
     this.world.save();
     voice.trill();
@@ -223,7 +223,7 @@ export class Gardening implements Tool {
     voice.jingle();
     haptics.success();
     for (const color of ['#a9dcf5', '#ffd76a']) puffs.spawn(this.garden.top(at), { color, count: 9, size: 0.02, up: 1.1, speed: 0.6, lasts: 0.9 });
-    this.tell(pl.garden.full);
+    this.tell(tx.garden.full);
   }
 
   /** Too much: it drips on the paws of whoever sits below. */
@@ -231,12 +231,12 @@ export class Gardening implements Tool {
     const { voice, kitten, mind, puffs } = this.world;
     this.full = -2.5;
     this.garden.spill(at);
-    this.tell(pl.garden.over);
+    this.tell(tx.garden.over);
     voice.swish();
     haptics.hit();
     const here = kitten.group.visible && !mind.asleep && roomAt(mind.pos.x) === 'balcony';
     if (!here || !mind.perform('paw')) return;
-    this.tell(pl.garden.spilled);
+    this.tell(tx.garden.spilled);
     kitten.meow();
     voice.meow(0.5);
     puffs.spawn(kitten.body.bones.pawFR.getWorldPosition(spot), { color: '#a9dcf5', count: 12, size: 0.018, up: 0.9, speed: 0.8, gravity: 3 });

@@ -216,6 +216,16 @@ Decyzje właściciela: wariant A bez żadnego identyfikatora (jak Na Literę i B
 - **mkdev:** strona https://www.mkdev.com.pl/apps/kitten, polityka `/apps/kitten/privacy-policy`, statystyki `/apps/kitten/stats` (`kitten-view.tsx`).
 - **Sklepy (przy wydaniu, za zgodą właściciela):** Apple App Privacy „Data Not Linked to You” (Usage Data/Product Interaction, Diagnostics, Purchases), Google Data safety: aktywność w aplikacji, informacje o aplikacji i wydajności, historia zakupów, nieudostępniane. To samo w `PrivacyInfo.xcprivacy`.
 
+## Rynki i języki (decyzja 2026-12-05)
+
+Właściciel: jak najwięcej rynków, jak Bystrzakowo (wszystkie kraje). Języki: polski, angielski, niemiecki, hiszpański, francuski, portugalski (Brazylia) i włoski.
+
+- **Gra:** `src/locales/index.ts` wybiera słownik raz przy starcie: `?lang=xx`, potem języki telefonu, poza listą angielski. Kod czyta teksty przez `tx` (`tx.rooms.living`). Słowniki `src/locales/<lang>.ts` mają typ polskiego (`Texts`), a `locales.test.ts` pilnuje tych samych kluczy, liczby parametrów funkcji i braku polskich liter.
+- **iOS:** WebView podaje tylko pierwszy język telefonu, więc `SceneDelegate.swift` wstrzykuje `window.appLanguages` z `Bundle.main.preferredLocalizations` (cała lista języków i język aplikacji z Ustawień). Sprawdzone w symulatorze: `-AppleLanguages "(ja, fr)"` daje francuski.
+- **Natywnie:** nazwa na telefonie Kotek / Kitten / Kätzchen / Gatito / Chaton / Gatinho / Gattino (Android `values-<lang>/strings.xml`, domyślnie angielski; iOS `<lang>.lproj/InfoPlist.strings` razem z opisem zgody na zdjęcia). To nazwy robocze, do decyzji razem z nazwą w sklepach.
+- **Etykiety w paskach** mają stałą szerokość: niemieckie pokoje to „Wohnen” i „Schlafen”, włoska wędka „Piuma”. Nowy język sprawdzaj na 375×667.
+- **Do zrobienia przed wydaniem:** przegląd tłumaczeń przez osoby mówiące tymi językami, karty sklepu, zrzuty i grafiki w każdym języku, ceny paczek w USD i EUR.
+
 ## Wiek i zasady sklepów
 
 Dla nastolatków i dorosłych, kategoria Symulacja, nie dziecięca. Uroczy kotek przyciąga jednak dzieci (wydawca KleptoCats zapłacił w USA 150 tys. $ za dane zbierane od dzieci), więc budujemy grę tak, żeby przeszła też jako dziecięca: bez reklam i identyfikatorów, z bramką rodzica przed zakupem, a kotek nigdy nie prosi o zakup.

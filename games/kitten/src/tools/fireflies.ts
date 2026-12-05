@@ -3,7 +3,7 @@ import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group,
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
 import { halo } from '../garland.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import type { ToySense } from '../sim/mind.ts';
 import type { Pointer } from '../stage.ts';
 import { TOY_Z } from '../toys.ts';
@@ -22,7 +22,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -TOY_Z);
 /** A jar of fireflies: it gets dark, they follow the finger, and the kitten follows them. */
 export class Fireflies implements Tool {
   readonly guide = 'fireflies';
-  readonly hint = pl.hints.fireflies;
+  readonly hint = tx.hints.fireflies;
   done = false;
   private readonly world: World;
   private readonly group = new Group();

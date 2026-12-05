@@ -1,7 +1,7 @@
 import { clamp, damp, haptics } from '@appslab/core';
 import { Mesh, MeshStandardMaterial, Object3D, Plane, Ray, SphereGeometry, Vector3 } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import type { Instrument } from '../menus.ts';
 import type { Remedy } from '../sim/health.ts';
 import type { Pointer } from '../stage.ts';
@@ -449,7 +449,7 @@ const WAYS: Record<Instrument | Remedy, new (world: World, hint: string, icon: s
   swabs: Twirl, eyewash: Rinse, tweezers: Pluck, toothbrush: Scrub, syrup: Spoon, vitamins: Chew,
 };
 
-export const treatment = (world: World, id: Instrument | Remedy, icon: string, finish: () => void): Tool => new WAYS[id](world, pl.gestures[id], icon, finish);
+export const treatment = (world: World, id: Instrument | Remedy, icon: string, finish: () => void): Tool => new WAYS[id](world, tx.gestures[id], icon, finish);
 
 const ray = new Ray();
 const ahead = new Vector3(0, 0, -1);

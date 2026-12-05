@@ -2,7 +2,7 @@ import { clamp, damp, haptics, Spring } from '@appslab/core';
 import { Box3, Group, Plane, Quaternion, Vector3 } from 'three';
 import { discard } from '../discard.ts';
 import type { Flat } from '../flat.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { buildBall } from '../models.ts';
 import { type Block, type Hit, RubberBall } from '../sim/ball.ts';
 import { PITCH, PROPS, type PropId, TABLE, WALL_Z } from '../sim/home.ts';
@@ -55,7 +55,7 @@ function solids(flat: Flat): Block<Solid>[] {
 export class BallGame implements Tool {
   readonly guide = 'ball';
   readonly vigour = 0.55;
-  readonly hint = pl.hints.ball;
+  readonly hint = tx.hints.ball;
   done = false;
   readonly shot: Shot;
   private readonly world: World;

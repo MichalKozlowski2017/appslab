@@ -13,6 +13,10 @@ import type { WishId } from '../sim/wishes.ts';
 import type { GiftId } from '../sim/things.ts';
 import type { GuideId } from '../guides.ts';
 import type { ToolId } from '../hud.ts';
+import { HARDY_HOURS } from '../sim/health.ts';
+
+/** How long vitamins and a cured illness protect the kitten (the logic counts hours). */
+const HARDY_DAYS = HARDY_HOURS / 24;
 
 export type Pair = [string, string];
 /** The name, and a few words for every picture. */
@@ -29,7 +33,7 @@ const GIFTS = {
   glasses: 'czyjeś okulary', mitten: 'rękawiczkę', shell: 'muszelkę', teddy: 'małego misia', pinecone: 'szyszkę', spoon: 'łyżeczkę',
 } satisfies Record<GiftId, string>;
 
-/** Present tense everywhere: the name may be of any gender. */
+/** Present tense everywhere: the name may be of any gender. Other languages: same shape (`Texts`), see index.ts. */
 export const pl = {
   language: 'pl',
   tools: {
@@ -245,7 +249,7 @@ export const pl = {
     syrup: (hour: string) => `Od razu lżej. Następna łyżka ${hour}.`,
   } satisfies Record<General, (hour: string) => string>,
   general: 'Pomaga na wszystko',
-  keepWell: 'Witaminy chronią zdrowego kotka przez trzy dni',
+  keepWell: `Witaminy chronią zdrowego kotka przez ${HARDY_DAYS} dni`,
   hardy: (days: number) => `chronią jeszcze ${days === 1 ? '1 dzień' : `${days} dni`}`,
   again: (hour: string) => `znów ${hour}`,
   now: 'podaj teraz!',
@@ -290,7 +294,7 @@ export const pl = {
     wrong: () => ['To nie ten lek', 'Kotek się krzywi. Zbadaj jeszcze raz.'],
     'too-soon': () => ['Jeszcze za wcześnie', 'Poprzednia dawka wciąż działa.'],
     healthy: () => ['Kotek jest w formie', 'Żaden lek nie jest potrzebny.'],
-    hardy: () => ['Zdrowie jak u tygrysa!', 'Przez trzy dni nic się nie przyplącze.'],
+    hardy: () => ['Zdrowie jak u tygrysa!', `Przez ${HARDY_DAYS} dni nic się nie przyplącze.`],
     none: () => ['Brak leku', 'Kupisz go w sklepie za guziki.'],
   } satisfies Record<Cure, (name: string) => Pair>,
   coat: 'Futro',
@@ -540,3 +544,4 @@ export const pl = {
     hours: '+6 godzin', sick: 'Następna choroba', fat: 'Gruby / chudy', rich: '+20 guzików', fur: 'Następne futerko', mess: 'Następna psota',
   },
 };
+export type Texts = typeof pl;

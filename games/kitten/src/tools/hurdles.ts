@@ -1,7 +1,7 @@
 import { clamp, haptics } from '@appslab/core';
 import { Group } from 'three';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import { prop } from '../messes.ts';
 import { roomX } from '../sim/home.ts';
 import { BARS, Race, SPARE, START, TRACK, TURN } from '../sim/hurdles.ts';
@@ -46,8 +46,8 @@ export class HurdleRun implements Tool {
 
   get hint(): string {
     const { score, bumps, over } = this.race;
-    if (over) return pl.hurdles.over;
-    return score + bumps === 0 ? pl.hints.hurdles : pl.hurdles.score(score, bumps, SPARE);
+    if (over) return tx.hurdles.over;
+    return score + bumps === 0 ? tx.hints.hurdles : tx.hurdles.score(score, bumps, SPARE);
   }
 
   point(kind: 'down' | 'move' | 'up', _: Pointer): void {

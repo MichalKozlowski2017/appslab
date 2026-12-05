@@ -13,7 +13,7 @@ import { ICONS, Hud, type Point, type ToolId } from './hud.ts';
 import type { CoatId } from './kitten/coats.ts';
 import type { Kitten } from './kitten/kitten.ts';
 import { Litter } from './litter.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import { Menus } from './menus.ts';
 import { type MessItem, Messes } from './messes.ts';
 import { HideAndSeek } from './hide-and-seek.ts';
@@ -231,13 +231,13 @@ export class Play {
       else this.hud.say(...news, 8);
     };
     this.care.onFound = () => {
-      this.tell(pl.found);
+      this.tell(tx.found);
       this.puffs.spawn(this.kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
       haptics.success();
     };
     this.care.onTaller = () => {
       const { kitten, hearts, puffs, voice, world } = this;
-      this.tell(pl.taller(world.name, height(world.life)));
+      this.tell(tx.taller(world.name, height(world.life)));
       for (let i = 0; i < 5; i++) hearts.spawn(kitten.headPoint());
       puffs.spawn(kitten.headPoint(), { color: '#ffd76a', count: 16, size: 0.02, up: 1.2, lasts: 1.1 });
       kitten.bounce(1.1);
@@ -303,7 +303,7 @@ export class Play {
     callBack(this.story);
     // Right after the start, a gift that nobody has answered yet is brought again.
     if (this.care.returning) return;
-    if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet(gone > LONG_AWAY ? pl.missed[this.mind.mood === 'offended' ? 'offended' : 'fond'](this.world.name) : undefined);
+    if (morning || (this.story.today?.reaction === null && !this.mind.gift)) this.greet(gone > LONG_AWAY ? tx.missed[this.mind.mood === 'offended' ? 'offended' : 'fond'](this.world.name) : undefined);
     else if (news.length) this.hud.say(...this.messes.news(news.find((mess) => mess !== this.world.life.frolic) ?? news[0]!, this.room, this.world.life.frolic));
     else if (gone >= AWAY) this.welcome();
   }
@@ -321,8 +321,8 @@ export class Play {
     haptics.success();
     for (let i = 0; i < 4; i++) hearts.spawn(kitten.headPoint());
     if (button) puffs.spawn(kitten.headPoint(), { color: '#ff8fa0', count: 10, size: 0.02, up: 1, lasts: 1 });
-    const tale = pl.meanwhile[this.stage.rng.int(0, pl.meanwhile.length - 1)]!;
-    hud.say(pl.welcome(world.name), button ? `${tale} ${pl.onTheWay}` : tale, 7);
+    const tale = tx.meanwhile[this.stage.rng.int(0, tx.meanwhile.length - 1)]!;
+    hud.say(tx.welcome(world.name), button ? `${tale} ${tx.onTheWay}` : tale, 7);
   }
 
   /** Nothing is open and no game goes on. */
@@ -412,7 +412,7 @@ export class Play {
     mind.arrive(this.toybox.get(gift));
     const { name } = story.save;
     const before = story.yesterday?.reaction;
-    hud.ask(pl.brings(name, gift), news ?? (story.today!.stolenBack ? pl.stolenBack : before ? pl.remembers[before][story.save.days.length % 3]!(name) : story.yesterday ? '' : pl.firstGift));
+    hud.ask(tx.brings(name, gift), news ?? (story.today!.stolenBack ? tx.stolenBack : before ? tx.remembers[before][story.save.days.length % 3]!(name) : story.yesterday ? '' : tx.firstGift));
     this.refreshBasket();
   }
 
@@ -426,7 +426,7 @@ export class Play {
     this.mind.answered();
     const first = !story.yesterday;
     if (first) this.hud.nudge('wand');
-    this.hud.say(pl.answered[reaction], (first ? pl.nowPlay : pl.tomorrow)(story.save.name), 7);
+    this.hud.say(tx.answered[reaction], (first ? tx.nowPlay : tx.tomorrow)(story.save.name), 7);
     haptics.success();
   }
 
@@ -489,7 +489,7 @@ export class Play {
 
   private tellMood(): void {
     this.care.feel();
-    const [title, text] = pl.moods[this.mind.mood](this.world.name);
+    const [title, text] = tx.moods[this.mind.mood](this.world.name);
     if (!this.hud.asking) this.hud.say(title, text, 5);
   }
 
@@ -524,7 +524,7 @@ export class Play {
     const { tips } = this.world.life;
     if (tips.includes(room) || this.mind.gift || this.seek.on) return;
     tips.push(room);
-    this.hud.say(...pl.tips[room], 7);
+    this.hud.say(...tx.tips[room], 7);
   }
 
   /** The back button of the phone closes what is open. False when nothing is. */
@@ -543,7 +543,7 @@ export class Play {
     this.freeAt = this.time + 0.5;
     if (!this.seek.on) return this.begin(null);
     this.seek.end(false);
-    this.tell(pl.hide.gaveUp(this.world.name));
+    this.tell(tx.hide.gaveUp(this.world.name));
   }
 
   /** Not while it is ill or at the vet. Then it says so. */
@@ -623,13 +623,13 @@ export class Play {
 
   /** Not through something that has been spilled. */
   private race(): void {
-    if (this.messes.patches.some(({ z, r }) => Math.abs(z - TRACK) < r + 0.1)) return this.tell(pl.hurdles.messy);
+    if (this.messes.patches.some(({ z, r }) => Math.abs(z - TRACK) < r + 0.1)) return this.tell(tx.hurdles.messy);
     this.begin(new HurdleRun(this.world));
   }
 
   private trim(): void {
     const { blunt = 0 } = this.world.life;
-    if (blunt > 24) return this.tell(pl.trimmed.short(Math.ceil(blunt / 24)));
+    if (blunt > 24) return this.tell(tx.trimmed.short(Math.ceil(blunt / 24)));
     this.begin(new Trimming(this.world));
   }
 
@@ -679,15 +679,15 @@ export class Play {
     if (willEat(world.life)) mind.fillBowl();
     else {
       mind.food = 0;
-      this.tell(pl.fullBelly);
+      this.tell(tx.fullBelly);
     }
     this.save();
   }
 
   private treat(): void {
     const { world, mind } = this;
-    if (!world.life.stock.treat) return this.tell(pl.noTreats);
-    if (!giveTreat(world.life)) return this.tell(pl.fullBelly);
+    if (!world.life.stock.treat) return this.tell(tx.noTreats);
+    if (!giveTreat(world.life)) return this.tell(tx.fullBelly);
     this.hud.toss('treat', this.onScreen(this.kitten.mouth.getWorldPosition(this.spot)));
     this.care.feel();
     mind.call({ x: mind.base, z: 0.25 });
@@ -703,10 +703,10 @@ export class Play {
     const { world, mind } = this;
     const { life } = world;
     const skill = life.tricks[trick] ?? 0;
-    if (skill < 3 && !life.stock.treat) return this.tell(pl.noTreats);
-    if (skill < 3 && !willEat(life)) return this.tell(pl.fullBelly);
+    if (skill < 3 && !life.stock.treat) return this.tell(tx.noTreats);
+    if (skill < 3 && !willEat(life)) return this.tell(tx.fullBelly);
     if (mind.gift && mind.mouth === mind.gift) return this.hud.remind();
-    if (!mind.perform(trick)) return mind.mood === 'happy' || mind.mood === 'content' ? this.tell(pl.occupied) : this.tellMood();
+    if (!mind.perform(trick)) return mind.mood === 'happy' || mind.mood === 'content' ? this.tell(tx.occupied) : this.tellMood();
     this.voice.trill();
     haptics.success();
     if (skill < 3) {
@@ -714,8 +714,8 @@ export class Play {
       life.tricks[trick] = skill + 1;
       this.chews = 2;
       this.chewIn = 2;
-      const title = pl.trickNames[trick];
-      this.tell(skill === 2 ? pl.trickLearned(title) : pl.trickStep(title, skill + 1));
+      const title = tx.trickNames[trick];
+      this.tell(skill === 2 ? tx.trickLearned(title) : tx.trickStep(title, skill + 1));
     }
     exercise(life, EFFORT.trick);
     this.grant('trick');
@@ -759,7 +759,7 @@ export class Play {
     const { world } = this;
     if (!fulfil(world.life, id, Date.now())) return;
     track('wish', { id });
-    this.news = () => this.hud.say(pl.dreamCame, pl.dreamPay(WISH_PAY), 5);
+    this.news = () => this.hud.say(tx.dreamCame, tx.dreamPay(WISH_PAY), 5);
     this.puffs.spawn(this.kitten.headPoint(), { color: '#ffd76a', count: 22, size: 0.022, up: 1.4, speed: 0.8, lasts: 1.2 });
     for (let i = 0; i < 3; i++) this.hearts.spawn(this.kitten.headPoint());
     this.voice.jingle();
@@ -794,7 +794,7 @@ export class Play {
     this.cheer();
     cuddle(world.life, 0.05);
     this.grant('easel');
-    this.news ??= () => this.hud.say(...pl.painted, 5, ICONS.easel);
+    this.news ??= () => this.hud.say(...tx.painted, 5, ICONS.easel);
     showPhoto(painting, world.name, () => {
       // The one before gets its place back.
       this.news = null;
@@ -819,7 +819,7 @@ export class Play {
     const won = award(world.life);
     if (!won) return;
     const { id, pay } = won;
-    hud.say(pl.newSticker(pl.sticker[id][0]), pl.dreamPay(pay), 5, STICKERS[id].icon);
+    hud.say(tx.newSticker(tx.sticker[id][0]), tx.dreamPay(pay), 5, STICKERS[id].icon);
     for (const color of ['#ff8fa0', '#ffd76a', '#7fc8bd']) puffs.spawn(kitten.headPoint(), { color, count: 14, size: 0.022, up: 1.6, speed: 0.9, lasts: 1.4 });
     voice.jingle();
     haptics.success();
@@ -836,9 +836,9 @@ export class Play {
     const { id } = due;
     save.feasts.push(due.key);
     const { hat, piece, buttons } = unwrap(life, id);
-    const [title, text] = pl.holidays[id](this.world.name);
+    const [title, text] = tx.holidays[id](this.world.name);
     const shown = () => {
-      this.hud.say(title, buttons ? `${text} ${pl.dreamPay(buttons)}` : text, 8, hat ? `shop/hat-${hat}` : `shop/${piece}`);
+      this.hud.say(title, buttons ? `${text} ${tx.dreamPay(buttons)}` : text, 8, hat ? `shop/hat-${hat}` : `shop/${piece}`);
       for (const color of ['#ff8fa0', '#ffd76a', '#7fc8bd', '#ffffff']) this.puffs.spawn(this.kitten.headPoint(), { color, count: 16, size: 0.024, up: 1.7, speed: 1, lasts: 1.6 });
       this.voice.jingle();
       haptics.success();
@@ -868,7 +868,7 @@ export class Play {
 
   private emptyBasket(): void {
     const { basket } = this.story.save;
-    if (basket.length === 0) return this.tell(pl.emptyBasket);
+    if (basket.length === 0) return this.tell(tx.emptyBasket);
     const { base, pos } = this.mind;
     basket.splice(0).forEach((id, i) => {
       // On both sides of the kitten, not on its head.
@@ -1139,7 +1139,7 @@ export class Play {
         this.kitten.munch();
         return haptics.tap();
       case 'steal':
-        this.tell(pl.pranks.steal);
+        this.tell(tx.pranks.steal);
         return this.voice.trill();
       case 'dodge':
         this.kitten.bounce(-0.8);
@@ -1147,26 +1147,26 @@ export class Play {
         return haptics.tap();
       case 'shove':
         this.voice.thing('mug', 0.4);
-        this.tell(pl.pranks.push);
+        this.tell(tx.pranks.push);
         return haptics.tap();
       case 'topple':
         this.prank(true);
         this.kitten.bounce(0.6);
-        this.tell(pl.pranks.topple);
+        this.tell(tx.pranks.topple);
         this.voice.swish();
         return haptics.heavy();
       case 'escaped':
         this.prank(true);
-        return this.tell(pl.pranks.escaped);
+        return this.tell(tx.pranks.escaped);
       case 'stopped':
       case 'caught':
         this.prank(false);
         this.kitten.boop();
         this.voice.meow();
-        this.tell(pl.pranks[event]);
+        this.tell(tx.pranks[event]);
         return haptics.hit();
       case 'use':
-        if (mind.wrecking && this.sent !== mind.station) this.tell(mind.station === 'counter' ? pl.onCounter : pl.wrecking);
+        if (mind.wrecking && this.sent !== mind.station) this.tell(mind.station === 'counter' ? tx.onCounter : tx.wrecking);
         if (this.sent && mind.station === this.sent) this.grant(this.sent as WishId);
         this.sent = null;
         return;
@@ -1175,10 +1175,10 @@ export class Play {
       case 'stuck':
         this.kitten.boop();
         this.voice.meow();
-        return this.tell(pl.stuck);
+        return this.tell(tx.stuck);
       case 'refuse':
         this.voice.thud();
-        return this.tell(mind.mood === 'offended' ? pl.moods.offended() : pl.heavy);
+        return this.tell(mind.mood === 'offended' ? tx.moods.offended() : tx.heavy);
       case 'ask':
         this.hud.think('bowl');
         this.kitten.meow();
@@ -1355,12 +1355,12 @@ export class Play {
     this.begin(null);
     if (tool instanceof Wheel) {
       this.cheer();
-      this.hud.say(...pl.wheel.done(this.world.name), 5, ICONS.wheel);
+      this.hud.say(...tx.wheel.done(this.world.name), 5, ICONS.wheel);
       return;
     }
     if (tool instanceof Trimming) {
       this.cheer();
-      this.hud.say(...pl.trimmed.done(BLUNT_HOURS / 24), 5, ICONS.clipper);
+      this.hud.say(...tx.trimmed.done(BLUNT_HOURS / 24), 5, ICONS.clipper);
       return;
     }
     if (!(tool instanceof Bathing || tool instanceof Brushing)) return;
@@ -1375,12 +1375,12 @@ export class Play {
     const { life } = this.world;
     const { buttons, best, record } = reward(life, game, score);
     track('round', { g: game, score, done: played, ...(record ? { record: true } : {}) });
-    const [title, text] = pl.scored(score, best, record);
+    const [title, text] = tx.scored(score, best, record);
     if (game === 'fish') count(life, 'fish', score);
     exercise(life, Math.min(0.5, (score / GAMES[game]) * 0.17));
     if (!this.care.away) this.cheer();
     if (record) haptics.success();
-    this.hud.say(title, [text, buttons ? pl.dreamPay(buttons) : ''].filter(Boolean).join(' · '), 6, ICONS[game]);
+    this.hud.say(title, [text, buttons ? tx.dreamPay(buttons) : ''].filter(Boolean).join(' · '), 6, ICONS[game]);
     if (score) this.grant(game);
     this.save();
   }

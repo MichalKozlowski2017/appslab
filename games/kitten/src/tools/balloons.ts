@@ -2,7 +2,7 @@ import { haptics } from '@appslab/core';
 import { BufferGeometry, Color, Group, Line, LineBasicMaterial, type Mesh, type MeshStandardMaterial, type Object3D, Plane, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from '../discard.ts';
-import { pl } from '../locales/pl.ts';
+import { tx } from '../locales/index.ts';
 import type { ToySense } from '../sim/mind.ts';
 import type { Pointer } from '../stage.ts';
 import { TOY_Z } from '../toys.ts';
@@ -24,7 +24,7 @@ const AIR = new Plane(new Vector3(0, 0, 1), -DEPTH);
 /** Balloons float over the rug: the player pops them, and the kitten jumps at their strings. */
 export class Balloons implements Tool {
   readonly guide = 'balloons';
-  readonly hint = pl.hints.balloons;
+  readonly hint = tx.hints.balloons;
   done = false;
   private readonly world: World;
   private balloons: Balloon[] = [];

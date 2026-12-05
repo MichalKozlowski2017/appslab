@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { discard } from './discard.ts';
 import type { Flat } from './flat.ts';
 import { matte, part } from './furniture.ts';
-import { pl } from './locales/pl.ts';
+import { tx } from './locales/index.ts';
 import { type RoomId, roomX } from './sim/home.ts';
 import type { Mess } from './sim/life.ts';
 import type { Patch } from './sim/walker.ts';
@@ -102,9 +102,9 @@ export class Messes {
 
   /** What happened, and where when that is another room. */
   news(mess: Mess, viewed: RoomId, frolic: Mess | null): [title: string, text: string, seconds: number, icon?: string] {
-    const [title, text] = (mess === frolic && pl.frolic[mess]) || pl.messes[mess];
+    const [title, text] = (mess === frolic && tx.frolic[mess]) || tx.messes[mess];
     const { room } = PLACES[mess];
-    return [title, room === viewed ? text : `${pl.rooms[room]}. ${text}`, NEWS_SECONDS, ICONS[mess]];
+    return [title, room === viewed ? text : `${tx.rooms[room]}. ${text}`, NEWS_SECONDS, ICONS[mess]];
   }
 
   under(ray: Ray): MessItem | null {
