@@ -347,9 +347,10 @@ export class Mind extends Walker {
     this.turn(dt, Math.atan2(dx, dz), 9);
     this.speed = Math.max(0.5, Math.hypot(this.slide.x, this.slide.z));
     pos.x += this.slide.x * dt;
+    // It may start further back, by the wall: it comes out, but never goes further.
     const deep = pos.z + this.slide.z * dt;
-    pos.z = clamp(deep, ROOM.back, ROOM.front);
-    if (pos.z !== deep) this.slide.z = 0;
+    if ((deep < ROOM.back && deep < pos.z) || (deep > ROOM.front && deep > pos.z)) this.slide.z = 0;
+    else pos.z = deep;
     const over = Math.abs(pos.x - base) - ROOM.x - 0.3;
     if (over <= 0) return;
     pos.x -= Math.sign(pos.x - base) * over;

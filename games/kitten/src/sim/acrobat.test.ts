@@ -62,6 +62,18 @@ describe('Acrobat', () => {
     expect(drift).toBeGreaterThan(0.8);
   });
 
+  it('comes out from the wall without a jump when it skids', () => {
+    const { mind } = start();
+    Object.assign(mind.pos, { x: 0.3, z: -1.2 });
+    let z = mind.pos.z;
+    for (let i = 0; i < 300; i++) {
+      mind.update(1 / 60, { ...CALM, toy: { x: -0.6, y: 0.12, z: 0.3, speed: 2, floor: true, pace: 2.2, slip: true } });
+      expect(Math.abs(mind.pos.z - z)).toBeLessThan(0.1);
+      z = mind.pos.z;
+    }
+    expect(z).toBeGreaterThan(-0.5);
+  });
+
   it('catches what lies still, wherever that is', () => {
     for (const [x, z] of [[0, 0.5], [0.9, 0.1], [-0.9, -0.5], [0.4, -0.6], [-0.3, 0.65]] as const) {
       const { mind, events } = start();

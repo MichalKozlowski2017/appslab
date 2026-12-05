@@ -136,10 +136,8 @@ export class Wheel implements Tool {
   stop(): void {
     const { mind, kitten } = this.world;
     mind.jog = null;
-    if (this.inside > 0.01) {
-      mind.pos.y = 0;
-      mind.pos.x = clamp(mind.pos.x, mind.base - 0.6, mind.base + 0.6);
-    }
+    // Still in the drum: it hops down to the floor, it is not put there in one frame (lesson code-51).
+    if (this.inside > 0.01) mind.reveal(clamp(mind.pos.x, mind.base - 0.6, mind.base + 0.6), mind.pos.z);
     mind.roll = 0;
     discard(this.wheel);
   }
